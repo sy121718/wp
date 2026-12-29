@@ -242,6 +242,106 @@
         syncDirty(field.form);
     }
 
-    WBUI.dirty = { any: anyDirty, of: isDirty, clear, watch, beginSubmit, commitSubmit, endSubmit };
+    const blocked = '[inert], [aria-disabled="true"], [aria-readonly="true"], [data-authz-hidden], [data-permission-hidden]';
+    function saveButton(form: HTMLFormElement) {
+        if (form.closest(blocked) || form.getAttribute('aria-busy') === 'true' || !form.getClientRects().length) return;
+        const selector = form.dataset.workSave || (form.hasAttribute('data-dirty-guard') ? '[data-shortcut~="ctrl+s"]' : '');
+        if (!selector) return;
+        const buttons = Array.from(form.elements).filter((el): el is HTMLButtonElement | HTMLInputElement =>
+            (el instanceof HTMLButtonElement || el instanceof HTMLInputElement) && el.type === 'submit' &&
+            el.matches(selector) && !el.matches('[formaction], :disabled') && !el.closest(blocked) && el.getClientRects().length > 0);
+        if (buttons.length === 1) return buttons[0];
+    }
+
+    // 必须早于 document 上的二次确认与按需加载的目录脚本。只续接同一次保存的成功结果，
+    // 重新走原生操作，让 submitter、校验、危险操作确认和成功动作继续由既有基座处理。
+    const saving = new WeakSet<HTMLElement>();
+    async function saveBefore(event: Event, action: HTMLAnchorElement | HTMLFormElement, submitter?: HTMLElement | null) {
+        const area = action.closest<HTMLElement>('[data-work-area]');
+        const id = action.getAttribute('data-save-before') || '';
+        const main = id && document.getElementById(id);
+        const stop = () => { event.preventDefault(); event.stopImmediatePropagation(); };
+        const warn = (loading = false) => {
+            const words = area?.querySelector<HTMLElement>('[data-work-save-first]')?.dataset;
+            const message = loading ? words?.workSaveWait : words?.workSaveFirst;
+            if (message) WBUI.toast?.(message, {type:'error'});
+        };
+        if (!area || !(main instanceof HTMLFormElement) || main === action || !area.contains(main) ||
+            !main.matches('[data-work-main][data-write][data-dirty-guard]') || !baselines.has(main)) {
+            stop();
+            warn();
+            return;
+        }
+        if (saving.has(area) || area.querySelector('form[data-write][aria-busy="true"]')) {
+            stop();
+            return;
+        }
+        const location = global.location.href;
+        const path = action instanceof HTMLAnchorElement ? action.href : action.getAttribute('action');
+        const endpoint = submitter?.getAttribute('formaction');
+        const ready = () => {
+            if (global.location.href !== location || !action.isConnected || !area.contains(action) || !area.contains(main) ||
+                action.getAttribute('data-save-before') !== id || document.getElementById(id) !== main ||
+                action.closest(blocked) || main.closest(blocked) || area.hasAttribute('data-work-reload') ||
+                (action instanceof HTMLAnchorElement ? action.href : action.getAttribute('action')) !== path) return false;
+            if (submitter && (!(submitter instanceof HTMLButtonElement || submitter instanceof HTMLInputElement) ||
+                !submitter.isConnected || submitter.form !== action || submitter.matches(':disabled') ||
+                !['submit','image'].includes(submitter.type) || submitter.closest(blocked) ||
+                submitter.getAttribute('formaction') !== endpoint)) return false;
+            syncDirty(main);
+            for (const form of area.querySelectorAll<HTMLFormElement>('form[data-dirty-guard]')) {
+                if (form === main) continue;
+                syncDirty(form);
+                if (isDirty(form)) return false;
+            }
+            return true;
+        };
+        if (!ready()) {
+            stop();
+            warn();
+            return;
+        }
+        if (!isDirty(main)) return;
+        stop();
+        // 富文本扩展异步接管隐藏域。尚未接管时，既不能保存过渡形态，也不能丢下正文直接离开。
+        const loading = Array.from(main.elements).some(el => el instanceof HTMLInputElement &&
+            el.type === 'hidden' && el.closest('[data-rich-editor]') && !readers.has(el));
+        if (loading) {
+            warn(true);
+            return;
+        }
+        const button = saveButton(main);
+        const leaving = '[data-write-reload], [data-write-nav], [data-write-next]';
+        if (!button || main.matches(leaving) || button.matches(leaving) || !WBUI.submitAndWait) {
+            warn();
+            return;
+        }
+        saving.add(area);
+        try {
+            if (!await WBUI.submitAndWait(button)) return;
+        } finally {
+            saving.delete(area);
+        }
+        if (!ready() || isDirty(main) || saveButton(main) !== button) {
+            warn();
+            return;
+        }
+        if (action instanceof HTMLAnchorElement) action.click();
+        else HTMLFormElement.prototype.requestSubmit.call(action, submitter || undefined);
+    }
+    window.addEventListener('submit', event => {
+        if (!event.defaultPrevented && event.target instanceof HTMLFormElement && event.target.matches('[data-write][data-save-before]')) {
+            void saveBefore(event, event.target, event.submitter);
+        }
+    }, true);
+    const beforeLink = (event: MouseEvent) => {
+        if (event.defaultPrevented || event.button > 1 || !(event.target instanceof Element)) return;
+        const link = event.target.closest<HTMLAnchorElement>('a[href][data-save-before]');
+        if (link) void saveBefore(event, link);
+    };
+    window.addEventListener('click', beforeLink, true);
+    window.addEventListener('auxclick', beforeLink, true);
+
+    WBUI.dirty = { any: anyDirty, of: isDirty, clear, watch, saveButton, beginSubmit, commitSubmit, endSubmit };
     WBUI.register(init);
 })(window as WBUIGlobalHost);

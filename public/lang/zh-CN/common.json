@@ -19967,6 +19967,22 @@
       "httpCode": 0,
       "category": "ui",
       "remark": "pkg/view/ui/templates/admin/partials/work_area.html"
+    },
+    {
+      "key": "workSaveFirst",
+      "value": "请先保存未完成的改动，再继续操作。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ui",
+      "remark": "pkg/view/ui/templates/admin/partials/work_area.html"
+    },
+    {
+      "key": "workSaveWait",
+      "value": "编辑器尚未就绪，请稍后再试。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ui",
+      "remark": "pkg/view/ui/templates/admin/partials/work_area.html"
     }
   ]
 }

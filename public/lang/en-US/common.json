@@ -19967,6 +19967,22 @@
       "httpCode": 0,
       "category": "ui",
       "remark": "pkg/view/ui/templates/admin/partials/work_area.html"
+    },
+    {
+      "key": "workSaveFirst",
+      "value": "Save your pending changes before continuing.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ui",
+      "remark": "pkg/view/ui/templates/admin/partials/work_area.html"
+    },
+    {
+      "key": "workSaveWait",
+      "value": "The editor is not ready yet. Please try again shortly.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ui",
+      "remark": "pkg/view/ui/templates/admin/partials/work_area.html"
     }
   ]
 }

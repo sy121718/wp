@@ -581,6 +581,8 @@ interface WBUIRuntime {
         clear(form: HTMLFormElement | null): void;
         /** 工作区异步控件用原始语义值参与快照，避免回显覆盖其它字段的改动。 */
         watch(field: HTMLInputElement, read: () => string): void;
+        /** 工作区内明确声明且可操作的唯一保存按钮，快捷键与操作前保存共用。 */
+        saveButton(form: HTMLFormElement): HTMLButtonElement | HTMLInputElement | undefined;
         /** 写请求实际发起时锁定当前快照作为待确认基线；不受并发输入或重复回车影响。 */
         beginSubmit?(form: HTMLFormElement): void;
         /** 写请求确认成功时，仅将基线推进到已提交快照，并按最新现值重算 dirty 与 saved 状态。 */
@@ -601,6 +603,8 @@ interface WBUIRuntime {
     /** 写基座（首次加载 write-base 后可用）。 */
     readFilter?(source: HTMLElement, committed: () => void): void;
     writeBase?: WBWriteBaseApi;
+    /** 通过真实按钮提交，仅返回本次同步点击实际获准发出的请求。 */
+    submitAndWait?(button: HTMLButtonElement | HTMLInputElement): Promise<boolean> | undefined;
     morphHTML?(target: Element, html: string): void;
     /** 请求进度（首次加载 request-progress 后可用）。 */
     requestProgress?: Record<string, unknown>;

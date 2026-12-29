@@ -1,6 +1,8 @@
 {* 长表单和详情页共用目录、未保存区域提示。目录链接指向当前工作区内的真实锚点。 *}
 {{block workNavHead()}}
-<div class="work-nav-head" t:data-work-deferred="workDeferred|此部分已保存。保存其余改动后将刷新页面。">
+<div class="work-nav-head" t:data-work-deferred="workDeferred|此部分已保存。保存其余改动后将刷新页面。"
+     t:data-work-save-wait="workSaveWait|编辑器尚未就绪，请稍后再试。"
+     t:data-work-save-first="workSaveFirst|请先保存未完成的改动，再继续操作。">
     <strong t="workNavTitle">本页目录</strong>
     <button type="button" class="btn btn-sm btn-ghost" data-work-toggle aria-expanded="true" t:title="workNavToggle|切换目录" t:aria-label="workNavToggle|切换目录">{{icon("panel-left")}}</button>
 </div>

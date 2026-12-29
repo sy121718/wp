@@ -27,13 +27,8 @@
         if (active && (active.closest('[inert], [aria-readonly="true"], [readonly]') ||
             (!owner && active !== document.body && !area.contains(active)))) return;
         const form = owner || (area instanceof HTMLFormElement ? area : area.querySelector<HTMLFormElement>('form[data-work-main]'));
-        if (!form || !area.contains(form) || !visible(form) || form.matches('[aria-busy="true"], [aria-disabled="true"]')) return;
-        const selector = form.dataset.workSave || (form.hasAttribute('data-dirty-guard') ? '[data-shortcut~="ctrl+s"]' : '');
-        if (!selector) return;
-        const buttons = Array.from(form.elements).filter((el): el is HTMLButtonElement | HTMLInputElement =>
-            (el instanceof HTMLButtonElement || el instanceof HTMLInputElement) && el.type === 'submit' &&
-            el.matches(selector) && !el.matches('[formaction], :disabled, [aria-disabled="true"]') && visible(el));
-        if (buttons.length === 1) buttons[0].click();
+        if (!form || !area.contains(form)) return;
+        (window.WBUI as WBUIRuntime).dirty?.saveButton(form)?.click();
     }
 
     function helpDialog(): HTMLDialogElement | null {

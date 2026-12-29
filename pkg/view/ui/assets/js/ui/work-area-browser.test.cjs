@@ -13,7 +13,7 @@ function fixture() {
 <body data-ui-surface="console"><div class="admin-layout"><div class="admin-main"><header class="admin-topbar">后台</header>
 <main class="admin-content"><div class="work-area" data-work-area>
 <nav class="work-nav">
-    <div class="work-nav-head" data-work-deferred="保存其余部分后刷新"><strong>目录</strong><button type="button" data-work-toggle aria-expanded="true">切换</button></div>
+    <div class="work-nav-head" data-work-save-first="请先保存" data-work-save-wait="编辑器尚未就绪" data-work-deferred="保存其余部分后刷新"><strong>目录</strong><button type="button" data-work-toggle aria-expanded="true">切换</button></div>
     <a href="#basic">名称</a><a href="#rich">正文</a><a href="#seo">SEO</a><a href="#options">选项</a><a href="#logs">更改记录</a><a href="#actions">保存操作</a>
 </nav>
 <div class="work-body stack">
@@ -42,6 +42,10 @@ function fixture() {
         <div data-work-pending hidden><div data-work-links></div></div>
         <button type="submit" form="f1" id="first" data-shortcut="ctrl+s">保存名称</button>
     </div>
+    <a id="next" href="#canvas" data-save-before="f1">进画布</a>
+    <button id="create" type="submit" name="mode" value="visual" form="target">生成</button>
+    <form id="target" hidden data-write method="post" action="/create" data-save-before="f1" data-confirm="确定生成？"
+          data-write-target="result" data-write-swap="innerHTML"><div data-write-result></div></form>
     <div class="card card-body" style="min-height:850px">摘要</div>
     <details id="logs" data-work-refresh><summary>记录</summary>
         <div id="widget" data-widget data-read-src="/logs" data-read-trigger="load" data-read-swap="innerHTML" data-read-target="this"></div>
@@ -50,19 +54,22 @@ function fixture() {
 </div></main></div></div><dialog><input></dialog><script src="/bundle"></script></body></html>`;
 }
 
-test('工作区分区导航、关联控件、分表保存与刷新保护', {timeout:30000}, async t => {
+async function openFixture(t, {loadMenu = true, loadEditor = true} = {}) {
     const writes = [];
-    let error = false;
+    const state = {error:false, payloads:[]};
     let reads = 0;
     let waitForReply;
     const delayed = new Promise(resolve => { waitForReply = resolve; });
     const server = http.createServer((req, res) => {
         if (req.method === 'POST') {
             writes.push(req.url);
+            let body = '';
+            req.on('data', chunk => { body += chunk; });
+            req.on('end', () => state.payloads.push(new URLSearchParams(body)));
             const reply = () => {
-                const code = error ? 422 : 200;
+                const code = state.error ? 422 : 200;
                 res.writeHead(code, {'Content-Type':'application/json', 'X-UI-Action':'1'});
-                res.end(JSON.stringify({code, message:'操作结果', data:error ? {fields:{seo:'请检查'}} : {}}));
+                res.end(JSON.stringify({code, message:'操作结果', data:state.error ? {fields:{seo:'请检查'}} : {}}));
             };
             if (req.url === '/wait') waitForReply(reply);
             else reply();
@@ -76,7 +83,8 @@ test('工作区分区导航、关联控件、分表保存与刷新保护', {time
         const filename = req.url.split('?')[0];
         if (filename === '/bundle' || /^\/static\/js\/ui\/(work-area|rich-editor-boot)\.js$/.test(filename)) {
             res.writeHead(200, {'Content-Type':'application/javascript'});
-            res.end(filename === '/bundle' ? bundle : fs.readFileSync(path.join(__dirname, path.basename(filename))));
+            if ((!loadMenu && filename.endsWith('/work-area.js')) || (!loadEditor && filename.endsWith('/rich-editor-boot.js'))) res.end('');
+            else res.end(filename === '/bundle' ? bundle : fs.readFileSync(path.join(__dirname, path.basename(filename))));
             return;
         }
         if (/^\/static\/(js\/rich-editor\/[\w-]+\.js|css\/rich-editor\.css|vendor\/trix\/trix\.(css|umd\.min\.js))$/.test(filename)) {
@@ -106,8 +114,13 @@ test('工作区分区导航、关联控件、分表保存与刷新保护', {time
     const pending = () => page.$$eval('[data-work-links] a', links => links.map(a => a.hash));
     await page.setViewport({width:1400,height:800});
     await page.goto(`http://127.0.0.1:${server.address().port}/#seo`);
+    if (loadEditor) await page.waitForSelector('.sre-statusbar');
+    return {state, writes, delayed, page, edit, activate, pending, save, errors};
+}
+
+test('工作区分区导航、关联控件、分表保存与刷新保护', {timeout:30000}, async t => {
+    const {state, writes, delayed, page, edit, activate, pending, save, errors} = await openFixture(t);
     await page.waitForSelector('#seo[open]');
-    await page.waitForSelector('.sre-statusbar');
     assert.deepEqual(await pending(), [], '富文本回显不能标脏');
     assert.equal(await page.$eval('.work-nav', el => getComputedStyle(el).flexDirection), 'column');
     assert.equal(await page.evaluate(() => window.scrollY), 0);
@@ -144,11 +157,11 @@ test('工作区分区导航、关联控件、分表保存与刷新保护', {time
     await page.waitForFunction(() => document.querySelector('#widget').textContent.includes('2'));
     await page.$eval('#f1', el => el.action = '/save');
     await page.$eval('#seo', el => el.open = false);
-    error = true;
+    state.error = true;
     await save();
     await page.waitForSelector('#seo[open] #meta[aria-invalid="true"]');
     assert.deepEqual(await pending(), ['#basic','#options']);
-    error = false;
+    state.error = false;
     await page.focus('#price');
     await save();
     await page.waitForSelector('[data-work-notice]');
@@ -181,5 +194,91 @@ test('工作区分区导航、关联控件、分表保存与刷新保护', {time
         return rect.top >= document.querySelector('.work-nav').getBoundingClientRect().bottom && rect.bottom < innerHeight &&
             document.querySelector('.work-area').scrollWidth <= document.querySelector('.work-area').clientWidth;
     }), true);
+    assert.deepEqual(errors, []);
+});
+
+test('先保存再切换不依赖懒加载，失败、重入和在途修改均不能放行', {timeout:30000}, async t => {
+    const {state, writes, delayed, page, edit, activate, errors} = await openFixture(t, {loadMenu:false});
+    const setAction = value => page.$eval('#f1', (form, path) => form.action = path, value);
+    const hasConfirm = () => page.$eval('body', el => !!el.querySelector('.wb-confirm[open]'));
+    const hash = () => page.evaluate(() => location.hash);
+    await activate('#next');
+    assert.equal(await hash(), '#canvas');
+    assert.deepEqual(writes, []);
+    await page.evaluate(() => history.replaceState(null, '', '#seo'));
+    await edit('#price', '13');
+    await activate('#next');
+    await page.waitForSelector('.wb-toast.is-error');
+    assert.equal(await hash(), '#seo');
+    await edit('#price', '');
+    await edit('#name', 'a');
+    await page.$eval('#first', button => button.disabled = true);
+    await activate('#create');
+    assert.equal(await hasConfirm(), false);
+    await page.$eval('#first', button => button.disabled = false);
+    await page.$eval('#name', field => field.setCustomValidity('检查名称'));
+    await activate('#create');
+    assert.deepEqual(writes, []);
+    await page.$eval('#name', field => field.setCustomValidity(''));
+    state.error = true;
+    await activate('#create');
+    await page.waitForSelector('#meta[aria-invalid="true"]');
+    assert.equal(await hasConfirm(), false);
+    assert.deepEqual(writes, ['/save']);
+    state.error = false;
+    await setAction('/wait');
+    await activate('#create');
+    await activate('#create');
+    await activate('#next');
+    await edit('#name', 'b');
+    (await delayed)();
+    await page.waitForSelector('#f1:not([aria-busy])');
+    assert.equal(await hasConfirm(), false);
+    assert.equal(await hash(), '#seo');
+    assert.deepEqual(writes, ['/save', '/wait']);
+    await setAction('/save');
+    await activate('#create');
+    await page.waitForSelector('.wb-confirm[open]');
+    assert.deepEqual(writes, ['/save', '/wait', '/save']);
+    await activate('.wb-confirm-cancel');
+    await page.waitForSelector('.wb-confirm:not([open])');
+    assert.equal(writes.length, 3);
+    await activate('#create');
+    await page.waitForSelector('.wb-confirm[open]');
+    await activate('.wb-confirm-ok');
+    await page.waitForSelector('#target:not([aria-busy])');
+    assert.deepEqual(writes, ['/save', '/wait', '/save', '/create']);
+    assert.equal(state.payloads.at(-1).get('mode'), 'visual');
+    await page.type('trix-editor', 'x');
+    await page.waitForFunction(() => document.querySelector('#description').value.includes('x'));
+    await activate('#next');
+    await page.waitForFunction(() => location.hash === '#canvas');
+    assert.deepEqual(writes, ['/save', '/wait', '/save', '/create', '/save']);
+    assert.ok(state.payloads.at(-1).get('description').includes('x'));
+    assert.deepEqual(errors, []);
+});
+
+test('正文尚未就绪时不提交临时内容，也不打开画布', {timeout:30000}, async t => {
+    const {page, edit, activate, writes, errors} = await openFixture(t, {loadEditor:false});
+    await edit('#name', 'changed');
+    await activate('#next');
+    await page.waitForSelector('.wb-toast.is-error');
+    assert.equal(await page.$eval('.wb-toast-text', el => el.textContent), '编辑器尚未就绪');
+    assert.equal(await page.evaluate(() => location.hash), '#seo');
+    assert.deepEqual(writes, []);
+    assert.deepEqual(errors, []);
+});
+
+for (const replace of ['保存端点', '切换目标']) test('先保存再切换忽略已替换的' + replace, {timeout:30000}, async t => {
+    const {page, edit, activate, delayed, writes, errors} = await openFixture(t);
+    await page.$eval('#f1', form => form.action = '/wait');
+    await edit('#name', 'changed');
+    await activate('#next');
+    if (replace === '切换目标') await page.$eval('#next', anchor => anchor.href = '#unexpected');
+    else await page.$eval('#f1', form => form.action = '/superseded');
+    (await delayed)();
+    await page.waitForSelector('#f1:not([aria-busy])');
+    assert.equal(await page.evaluate(() => location.hash), '#seo');
+    assert.deepEqual(writes, ['/wait']);
     assert.deepEqual(errors, []);
 });

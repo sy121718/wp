@@ -86,8 +86,8 @@
         box.setAttribute('data-tone', 'error');
     }
 
-    async function send(form: HTMLFormElement, button: HTMLElement | null) {
-        if (!form.isConnected || busy.has(form) || button?.matches(':disabled')) return;
+    async function send(form: HTMLFormElement, button: HTMLElement | null): Promise<boolean> {
+        if (!form.isConnected || busy.has(form) || button?.matches(':disabled')) return false;
         const source = button?.hasAttribute('formaction') ? button : form;
         const target = targetOf(form, source);
         const swap = source.getAttribute('data-write-swap');
@@ -100,7 +100,7 @@
             button?.hasAttribute('formenctype') ||
             (button?.hasAttribute('formmethod') && button.getAttribute('formmethod')?.toLowerCase() !== 'post')) {
             report(form, (uiWords?.uiBadForm || '表单配置无效，请刷新页面'));
-            return;
+            return false;
         }
 
         // 刷新型表单按目标取代在途请求。普通写表单保持提交锁，不取消已经发出的业务写入。
@@ -121,7 +121,7 @@
                     && source.getAttribute(actionAttr) === action && source.getAttribute('data-write-swap') === swap
                     && targetOf(form, source) === target
             });
-            if (controller) { await pending; return; }
+            if (controller) return await pending;
             for (const el of Array.from(form.elements)) {
                 if ((el instanceof HTMLButtonElement || el instanceof HTMLInputElement && el.type === 'submit')
                     && !el.matches(':disabled')) {
@@ -129,9 +129,10 @@
                     el.disabled = true;
                 }
             }
-            await pending;
+            return await pending;
         } catch {
             report(form, (uiWords?.uiSubmitFail || '表单提交失败，请检查输入'));
+            return false;
         } finally {
             for (const el of disabled) el.disabled = false;
             if (controller) {
@@ -140,6 +141,20 @@
         }
     }
 
+    // 点击会同步执行原生约束校验、编辑器序列化及 submit。被取消时不留监听，
+    // 避免把之后的一次正常保存误当成原操作的成功回执。
+    const waiting = new WeakMap<HTMLElement, (pending: Promise<boolean>) => void>();
+    ui.submitAndWait = button => {
+        let accepted: Promise<boolean> | undefined;
+        waiting.set(button, pending => { accepted = pending; });
+        try {
+            button.click();
+            return accepted;
+        } finally {
+            waiting.delete(button);
+        }
+    };
+
     document.addEventListener('submit', event => {
         const form = event.target;
         if (event.defaultPrevented || !(form instanceof HTMLFormElement) || !form.matches('form[data-write]')) return;
@@ -147,7 +162,8 @@
             && !form.querySelector('[formaction][data-write-target]')) return;
         event.preventDefault();
         if (host.WPSitePreview?.active) return;
-        void send(form, event.submitter);
+        const pending = send(form, event.submitter);
+        if (event.submitter) waiting.get(event.submitter)?.(pending);
     });
 
     // 动态插入和主动重扫都经过控件基座。同一表单只自动触发一次，不让后台返回的表单递归自提交。
