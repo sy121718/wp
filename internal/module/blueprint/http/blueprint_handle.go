@@ -1,18 +1,23 @@
 package blueprinthttp
 
 import (
-	blueprintcontract "go_wp/internal/module/blueprint/contract"
+	"context"
 	blueprintdto "go_wp/internal/module/blueprint/dto"
+	blueprintservice "go_wp/internal/module/blueprint/service"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/web"
 )
 
 type Handle struct {
-	svc blueprintcontract.BlueprintService
+	svc    *blueprintservice.Service
+	create func(ctx context.Context, req *blueprintdto.CreateReq) (res *blueprintdto.BlueprintResp, err error)
+	get    func(ctx context.Context, req *blueprintdto.GetReq) (res *blueprintdto.BlueprintResp, err error)
+	list   func(ctx context.Context, req *blueprintdto.ListReq) (list []*blueprintdto.BlueprintResp, err error)
+	update func(ctx context.Context, req *blueprintdto.UpdateReq) (res *blueprintdto.BlueprintResp, err error)
 }
 
-func NewHandle(svc blueprintcontract.BlueprintService) *Handle {
-	return &Handle{svc: svc}
+func NewHandle(svc *blueprintservice.Service) *Handle {
+	return &Handle{svc: svc, create: svc.Create, get: svc.Get, list: svc.List, update: svc.Update}
 }
 
 func (h *Handle) Create(c *web.Ctx) (any, error) {
@@ -20,7 +25,7 @@ func (h *Handle) Create(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return h.svc.Create(c.Context(), req)
+	return h.create(c.Context(), req)
 }
 
 func (h *Handle) Update(c *web.Ctx) (any, error) {
@@ -28,7 +33,7 @@ func (h *Handle) Update(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return h.svc.Update(c.Context(), req)
+	return h.update(c.Context(), req)
 }
 
 func (h *Handle) Publish(c *web.Ctx) (any, error) {
@@ -47,7 +52,7 @@ func (h *Handle) Get(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return h.svc.Get(c.Context(), req)
+	return h.get(c.Context(), req)
 }
 
 func (h *Handle) List(c *web.Ctx) (any, error) {
@@ -55,7 +60,7 @@ func (h *Handle) List(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return h.svc.List(c.Context(), req)
+	return h.list(c.Context(), req)
 }
 
 func (h *Handle) Delete(c *web.Ctx) (any, error) {

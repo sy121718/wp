@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	jet "go_wp/pkg/view/engine"
+
 	"gorm.io/gorm"
 
 	blueprintmodel "go_wp/internal/module/blueprint/model"
@@ -15,7 +16,6 @@ import (
 
 	artifactservice "go_wp/internal/module/artifact/service"
 	blockservice "go_wp/internal/module/block/service"
-	pagecontract "go_wp/internal/module/page/contract"
 	pageservice "go_wp/internal/module/page/service"
 	projectdto "go_wp/internal/module/project/dto"
 	projectservice "go_wp/internal/module/project/service"
@@ -266,7 +266,7 @@ func TestShowcaseBlueprintsSeedIdempotent(t *testing.T) {
 	}
 }
 
-func newShowcasePageService(t *testing.T, db *gorm.DB) (pagecontract.PageService, string) {
+func newShowcasePageService(t *testing.T, db *gorm.DB) (*pageservice.Service, string) {
 	t.Helper()
 	t.Setenv("GO_WP_ARTIFACT_ROOT", t.TempDir())
 	projects := projectservice.NewService(db)

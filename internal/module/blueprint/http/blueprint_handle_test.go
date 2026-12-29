@@ -8,14 +8,12 @@ import (
 	"strings"
 	"testing"
 
-	blueprintcontract "go_wp/internal/module/blueprint/contract"
 	blueprintdto "go_wp/internal/module/blueprint/dto"
 	blueprintenums "go_wp/internal/module/blueprint/enums"
 	"go_wp/pkg/web"
 )
 
 type blueprintStubSvc struct {
-	blueprintcontract.BlueprintService
 	updateErr error
 	getErr    error
 	listErr   error
@@ -42,7 +40,7 @@ func TestBlueprintHandlePreservesStatusCodes(t *testing.T) {
 		listErr:   errors.New("pq: secret db failure"),
 		createErr: blueprintenums.Err(blueprintenums.ErrInvalidKind),
 	}
-	h := NewHandle(svc)
+	h := (&Handle{create: svc.Create, get: svc.Get, list: svc.List, update: svc.Update})
 	r := web.New(nil)
 	r.POST("/update", h.Update).JSON().OnSuccess(blueprintenums.MsgUpdateSuccess)
 	r.GET("/get", h.Get).JSON().OnSuccess(blueprintenums.MsgDetailSuccess)
