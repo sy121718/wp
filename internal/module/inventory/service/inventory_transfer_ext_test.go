@@ -61,7 +61,6 @@ type memTransferState struct {
 	lastUnitFreight  float64
 	shipStockCalls   int
 	returnStockCalls int
-	attachments      []*inventorymodel.TransferAttachmentEntity
 }
 
 func (m *memTransferState) clone() *memTransferState {
@@ -92,7 +91,6 @@ func (m *memTransferState) clone() *memTransferState {
 		itCopy := *it
 		cp.items = append(cp.items, &itCopy)
 	}
-	cp.attachments = append([]*inventorymodel.TransferAttachmentEntity(nil), m.attachments...)
 	return cp
 }
 
@@ -184,10 +182,6 @@ func newMemTransferOps(state *memTransferState, bp *fakeBatchInventoryPort) tran
 		},
 		updateTransfer: func(_ context.Context, _ *gorm.DB, e *inventorymodel.TransferEntity) error {
 			txState.transfer = *e
-			return nil
-		},
-		createAttachments: func(_ context.Context, _ *gorm.DB, _ string, rows []*inventorymodel.TransferAttachmentEntity) error {
-			txState.attachments = append(txState.attachments, rows...)
 			return nil
 		},
 		loadResp: func(_ context.Context, _, _ string) (*inventorydto.TransferResp, error) {

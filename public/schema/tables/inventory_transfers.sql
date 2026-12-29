@@ -31,6 +31,7 @@ CREATE TABLE public.inventory_transfers (
     returned_by bigint DEFAULT 0 NOT NULL,
     returned_at timestamp with time zone,
     returned_reason text DEFAULT ''::text NOT NULL,
+    item jsonb DEFAULT '{}'::jsonb NOT NULL,
     CONSTRAINT ck_inventory_transfers_diff_wh CHECK (((to_warehouse_id IS NULL) OR (from_warehouse_id <> to_warehouse_id))),
     CONSTRAINT ck_inventory_transfers_to_on_received CHECK (((status <> 'completed'::text) OR (to_warehouse_id IS NOT NULL))),
     CONSTRAINT ck_inventory_transfers_status CHECK ((status = ANY (ARRAY['requested'::text, 'pending'::text, 'in_transit'::text, 'completed'::text, 'rejected'::text, 'cancelled'::text, 'returned'::text])))
@@ -69,3 +70,5 @@ COMMENT ON COLUMN public.inventory_transfers.requested_by IS '申请人（建单
 COMMENT ON COLUMN public.inventory_transfers.approved_by IS '审批人：0 表示尚未审批（或被驳回）';
 
 COMMENT ON COLUMN public.inventory_transfers.rejected_reason IS '驳回原因（纯文本，运营填给申请人看）；仅 rejected 态有值';
+
+COMMENT ON COLUMN public.inventory_transfers.item IS '调拨单扩展数据，vouchers 保存申请、出货和签收凭证，含附件编号、阶段、排序和创建时间';

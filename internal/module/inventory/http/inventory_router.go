@@ -272,7 +272,6 @@ func Manifest() modulekit.Manifest {
 			"inventory_stock_movements_default",
 			"inventory_stocks",
 			"inventory_reservations",
-			"inventory_transfer_attachments",
 			"inventory_transfer_items",
 			"inventory_transfers",
 			"inventory_warehouses",

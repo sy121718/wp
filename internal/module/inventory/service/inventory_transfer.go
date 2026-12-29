@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"go_wp/pkg/utils"
 	"math"
 	"slices"
 	"sort"
@@ -23,6 +22,7 @@ import (
 	"go_wp/pkg/database"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/pagination"
+	"go_wp/pkg/utils"
 	"go_wp/pkg/web/bulkids"
 )
 
@@ -102,12 +102,6 @@ func (s *Service) createTransfer(ctx context.Context, req *inventorydto.CreateTr
 		if dryRun {
 			return nil
 		}
-		atts := make([]*inventorymodel.TransferAttachmentEntity, 0, len(requestAtts))
-		for i, att := range requestAtts {
-			atts = append(atts, &inventorymodel.TransferAttachmentEntity{
-				AttachmentID: att, UsageType: TransferAttachmentRequest, Sort: i, CreateTime: now,
-			})
-		}
 		draft := &inventorymodel.TransferEntity{
 			ID: transferID, ProjectID: projectID,
 			FromWarehouseID: fromWh.ID, ToWarehouseID: toWarehouseID,
@@ -117,6 +111,9 @@ func (s *Service) createTransfer(ctx context.Context, req *inventorydto.CreateTr
 
 			RequestedBy: req.OperatorID, RequestedAt: &now,
 			CreateTime: now, UpdateTime: now,
+		}
+		if err := addTransferVouchers(draft, TransferAttachmentRequest, requestAtts, now); err != nil {
+			return err
 		}
 		day := now.Truncate(24 * time.Hour)
 		n, err := s.m.CountTransfersOnDayTx(ctx, tx, projectID, day, day.Add(24*time.Hour))
@@ -131,7 +128,7 @@ func (s *Service) createTransfer(ctx context.Context, req *inventorydto.CreateTr
 				return err
 			}
 			if inserted {
-				return s.m.CreateTransferDetailsTx(ctx, tx, draft, items, atts)
+				return s.m.CreateTransferItemsTx(ctx, tx, draft, items)
 			}
 			if requestID != "" {
 				existing, err := s.m.FindTransferByRequestIDTx(ctx, tx, projectID, requestID)
@@ -228,7 +225,6 @@ type transferTxOps struct {
 	receiveStock         func(ctx context.Context, tx *gorm.DB, e *inventorymodel.TransferEntity, items []*inventorymodel.TransferItemEntity, receivedByItem map[int64]int, unitFreight float64, attachmentIDs []int64, operatorName string) (*transferReceiveOutcome, error)
 	returnStock          func(ctx context.Context, tx *gorm.DB, e *inventorymodel.TransferEntity, items []*inventorymodel.TransferItemEntity, reason, operatorName string) (map[string]float64, error)
 	updateTransfer       func(ctx context.Context, tx *gorm.DB, e *inventorymodel.TransferEntity) error
-	createAttachments    func(ctx context.Context, tx *gorm.DB, projectID string, rows []*inventorymodel.TransferAttachmentEntity) error
 	loadResp             func(ctx context.Context, projectID, id string) (*inventorydto.TransferResp, error)
 	createInboundBatchTx func(ctx context.Context, tx *gorm.DB, req *inventorydto.CreateInboundBatchReq) (*inventorydto.InventoryBatchItemResp, error)
 	deductBatchTx        func(ctx context.Context, tx *gorm.DB, req *inventorydto.DeductBatchReq) (*inventorydto.DeductBatchResult, error)
@@ -255,11 +251,10 @@ func (s *Service) defaultTransferOps() transferTxOps {
 		shipStock: func(ctx context.Context, tx *gorm.DB, e *inventorymodel.TransferEntity, items []*inventorymodel.TransferItemEntity, attachmentIDs []int64, operatorName string) error {
 			return s.transferStockTx(ctx, tx, e, items, attachmentIDs, inventoryenums.DirectionOut, operatorName)
 		},
-		receiveStock:      s.transferReceiveStockTx,
-		returnStock:       s.transferReturnStockTx,
-		updateTransfer:    s.m.UpdateTransferTx,
-		createAttachments: s.m.CreateTransferAttachmentsTx,
-		loadResp:          s.transferResp,
+		receiveStock:   s.transferReceiveStockTx,
+		returnStock:    s.transferReturnStockTx,
+		updateTransfer: s.m.UpdateTransferTx,
+		loadResp:       s.transferResp,
 	}
 
 }
@@ -381,6 +376,9 @@ func (s *Service) shipTransferWithOps(ctx context.Context, req *inventorydto.Tra
 		if !transferActions(e.Status).CanShip {
 			return inventoryenums.Err(inventoryenums.ErrTransferStatusInvalid)
 		}
+		if err := addTransferVouchers(e, TransferAttachmentShip, ids, now); err != nil {
+			return err
+		}
 		items, ierr := ops.listItems(ctx, tx, projectID, e.ID)
 		if ierr != nil {
 			return ierr
@@ -418,18 +416,7 @@ func (s *Service) shipTransferWithOps(ctx context.Context, req *inventorydto.Tra
 		if note := strings.TrimSpace(req.Remark); note != "" {
 			e.Remark = orJoinRemark(e.Remark, note)
 		}
-		if uerr := ops.updateTransfer(ctx, tx, e); uerr != nil {
-			return uerr
-		}
-
-		atts := make([]*inventorymodel.TransferAttachmentEntity, 0, len(ids))
-		for i, att := range ids {
-			atts = append(atts, &inventorymodel.TransferAttachmentEntity{
-				TransferID: e.ID, AttachmentID: att,
-				UsageType: TransferAttachmentShip, Sort: i, CreateTime: now,
-			})
-		}
-		return ops.createAttachments(ctx, tx, projectID, atts)
+		return ops.updateTransfer(ctx, tx, e)
 	})
 	if err != nil {
 		return nil, err
@@ -468,6 +455,9 @@ func (s *Service) receiveTransferWithOps(ctx context.Context, req *inventorydto.
 		}
 		if !transferActions(e.Status).CanReceive {
 			return inventoryenums.Err(inventoryenums.ErrTransferStatusInvalid)
+		}
+		if err := addTransferVouchers(e, TransferAttachmentReceive, ids, now); err != nil {
+			return err
 		}
 		// 签收人定目标仓：发起时没定、或审批时改过，都以签收这次为准。
 		// 目标仓没定就收货，等于货落地却没处入账，必须在写库存之前拦住。
@@ -558,17 +548,7 @@ func (s *Service) receiveTransferWithOps(ctx context.Context, req *inventorydto.
 		if note := strings.TrimSpace(req.Remark); note != "" {
 			e.Remark = orJoinRemark(e.Remark, note)
 		}
-		if uerr := ops.updateTransfer(ctx, tx, e); uerr != nil {
-			return uerr
-		}
-		atts := make([]*inventorymodel.TransferAttachmentEntity, 0, len(ids))
-		for i, att := range ids {
-			atts = append(atts, &inventorymodel.TransferAttachmentEntity{
-				TransferID: e.ID, AttachmentID: att,
-				UsageType: TransferAttachmentReceive, Sort: i, CreateTime: now,
-			})
-		}
-		return ops.createAttachments(ctx, tx, projectID, atts)
+		return ops.updateTransfer(ctx, tx, e)
 	})
 	if err != nil {
 		return nil, err
@@ -1270,11 +1250,7 @@ func (s *Service) GetTransfer(ctx context.Context, req *inventorydto.GetTransfer
 	if perr != nil {
 		return nil, perr
 	}
-	e, gerr := s.m.GetTransfer(ctx, strings.TrimSpace(req.ID), projectID)
-	if gerr != nil {
-		return nil, mapTransferNotFound(gerr)
-	}
-	base, err := s.transferResp(ctx, projectID, e.ID)
+	base, err := s.transferResp(ctx, projectID, strings.TrimSpace(req.ID))
 	if err != nil {
 		return nil, err
 	}
@@ -1298,14 +1274,15 @@ func (s *Service) transferResp(ctx context.Context, projectID, id string) (
 	if gerr != nil {
 		return nil, mapTransferNotFound(gerr)
 	}
-	items, ierr := s.m.ListTransferItems(ctx, projectID, id)
+	items, ierr := s.m.ListTransferItems(ctx, projectID, e.ID)
 	if ierr != nil {
 		return nil, ierr
 	}
-	atts, aerr := s.m.ListTransferAttachments(ctx, projectID, id)
+	_, atts, aerr := transferVouchers(e.Item)
 	if aerr != nil {
 		return nil, aerr
 	}
+	sortTransferVouchers(atts)
 	row := &inventorydto.TransferRowResp{
 		Actions: transferActions(e.Status),
 		ID:      e.ID, TransferNo: e.TransferNo, Status: e.Status,
@@ -1375,17 +1352,18 @@ func (s *Service) transferResp(ctx context.Context, projectID, id string) (
 	if s.media != nil && len(atts) > 0 {
 		attIDs := make([]uint64, 0, len(atts))
 		for _, att := range atts {
-			if att.AttachmentID > 0 {
+			if _, ok := byAttID[att.AttachmentID]; !ok {
 				attIDs = append(attIDs, uint64(att.AttachmentID))
+				byAttID[att.AttachmentID] = nil
 			}
 		}
-		if len(attIDs) > 0 {
-			if resolved, aerr := s.media.ListByIDs(ctx, attIDs); aerr == nil {
-				for _, brief := range resolved {
-					if brief != nil {
-						byAttID[int64(brief.ID)] = brief
-					}
-				}
+		resolved, err := s.media.ListByIDs(ctx, attIDs)
+		if err != nil {
+			return nil, err
+		}
+		for _, brief := range resolved {
+			if brief != nil {
+				byAttID[int64(brief.ID)] = brief
 			}
 		}
 	}

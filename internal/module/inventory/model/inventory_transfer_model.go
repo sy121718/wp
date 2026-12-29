@@ -5,9 +5,9 @@ import (
 	"time"
 
 	"gorm.io/gorm"
-
 	"gorm.io/gorm/clause"
 
+	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/rls"
 	"go_wp/pkg/utils"
 )
@@ -43,9 +43,10 @@ type TransferEntity struct {
 	ReturnedAt       *time.Time `gorm:"column:returned_at"`
 	ReturnedReason   string     `gorm:"column:returned_reason;not null"`
 
-	RequestID  string    `gorm:"column:request_id;not null"`
-	CreateTime time.Time `gorm:"column:create_time;not null"`
-	UpdateTime time.Time `gorm:"column:update_time;not null"`
+	RequestID  string          `gorm:"column:request_id;not null"`
+	CreateTime time.Time       `gorm:"column:create_time;not null"`
+	UpdateTime time.Time       `gorm:"column:update_time;not null"`
+	Item       json.RawMessage `gorm:"column:item;not null"`
 }
 
 func (TransferEntity) TableName() string { return "inventory_transfers" }
@@ -64,17 +65,6 @@ type TransferItemEntity struct {
 
 func (TransferItemEntity) TableName() string { return "inventory_transfer_items" }
 
-type TransferAttachmentEntity struct {
-	ID           int64     `gorm:"column:id;primaryKey"`
-	TransferID   string    `gorm:"column:transfer_id;not null"`
-	AttachmentID int64     `gorm:"column:attachment_id;not null"`
-	UsageType    string    `gorm:"column:usage_type;not null"`
-	Sort         int       `gorm:"column:sort;not null"`
-	CreateTime   time.Time `gorm:"column:create_time;not null"`
-}
-
-func (TransferAttachmentEntity) TableName() string { return "inventory_transfer_attachments" }
-
 // TryCreateTransferTx 由唯一索引裁定单号与请求号归属，冲突时事务仍可回读原单。
 func (m *Model) TryCreateTransferTx(ctx context.Context, tx *gorm.DB, e *TransferEntity) (bool, error) {
 	if err := rls.ScopeTx(tx, e.ProjectID); err != nil {
@@ -84,32 +74,17 @@ func (m *Model) TryCreateTransferTx(ctx context.Context, tx *gorm.DB, e *Transfe
 	return res.RowsAffected == 1, res.Error
 }
 
-func (m *Model) CreateTransferDetailsTx(ctx context.Context, tx *gorm.DB, e *TransferEntity,
-	items []*TransferItemEntity, attachments []*TransferAttachmentEntity) (err error) {
+func (m *Model) CreateTransferItemsTx(ctx context.Context, tx *gorm.DB, e *TransferEntity, items []*TransferItemEntity) error {
+	if len(items) == 0 {
+		return nil
+	}
+	if err := rls.ScopeTx(tx, e.ProjectID); err != nil {
+		return err
+	}
 	for _, it := range items {
 		it.TransferID = e.ID
 	}
-	if len(items) > 0 {
-		if err = tx.WithContext(ctx).Create(&items).Error; err != nil {
-			return err
-		}
-	}
-	for _, a := range attachments {
-		a.TransferID = e.ID
-	}
-	if len(attachments) > 0 {
-		return tx.WithContext(ctx).Create(&attachments).Error
-	}
-	return nil
-}
-
-func (m *Model) GetTransferTx(ctx context.Context, tx *gorm.DB, projectID, id string) (e *TransferEntity, err error) {
-	if serr := rls.ScopeTx(tx, projectID); serr != nil {
-		return nil, serr
-	}
-	e = &TransferEntity{}
-	err = tx.WithContext(ctx).Model(&TransferEntity{}).Where("id = ?", id).First(e).Error
-	return e, err
+	return tx.WithContext(ctx).Create(&items).Error
 }
 
 func (m *Model) LockTransferTx(ctx context.Context, tx *gorm.DB, projectID, id string) (e *TransferEntity, err error) {
@@ -118,7 +93,7 @@ func (m *Model) LockTransferTx(ctx context.Context, tx *gorm.DB, projectID, id s
 	}
 	e = &TransferEntity{}
 	err = tx.WithContext(ctx).Model(&TransferEntity{}).
-		Clauses(clause.Locking{Strength: "UPDATE"}).Where("id = ?", id).First(e).Error
+		Clauses(clause.Locking{Strength: "UPDATE"}).Where("project_id = ? AND id = ?", projectID, id).First(e).Error
 	return e, err
 }
 
@@ -126,7 +101,18 @@ func (m *Model) UpdateTransferTx(ctx context.Context, tx *gorm.DB, e *TransferEn
 	if serr := rls.ScopeTx(tx, e.ProjectID); serr != nil {
 		return serr
 	}
-	return tx.WithContext(ctx).Model(&TransferEntity{}).Where("id = ?", e.ID).Save(e).Error
+	res := tx.WithContext(ctx).Model(&TransferEntity{}).Where("project_id = ? AND id = ?", e.ProjectID, e.ID).
+		Select("status", "to_warehouse_id", "remark", "approved_by", "approved_at", "approved_name",
+			"rejected_by", "rejected_at", "rejected_name", "rejected_reason", "shipped_by", "shipped_at",
+			"shipping_currency", "shipping_cost", "received_by", "received_at", "returned_by", "returned_at",
+			"returned_reason", "item", "update_time").Updates(e)
+	if res.Error != nil {
+		return res.Error
+	}
+	if res.RowsAffected != 1 {
+		return gorm.ErrRecordNotFound
+	}
+	return nil
 }
 
 func (m *Model) ListTransferItemsTx(ctx context.Context, tx *gorm.DB, projectID, transferID string) (list []*TransferItemEntity, err error) {
@@ -150,17 +136,6 @@ func (m *Model) UpdateTransferItemReceiptTx(ctx context.Context, tx *gorm.DB, pr
 			"discrepancy_quantity": discrepancyQty,
 			"discrepancy_reason":   discrepancyReason,
 		}).Error
-}
-
-func (m *Model) CreateTransferAttachmentsTx(ctx context.Context, tx *gorm.DB, projectID string,
-	rows []*TransferAttachmentEntity) (err error) {
-	if len(rows) == 0 {
-		return nil
-	}
-	if serr := rls.ScopeTx(tx, projectID); serr != nil {
-		return serr
-	}
-	return tx.WithContext(ctx).Create(&rows).Error
 }
 
 func (m *Model) FindTransferByRequestID(ctx context.Context, projectID, requestID string) (e *TransferEntity, err error) {
@@ -218,11 +193,11 @@ type TransferListRow struct {
 	ShippedAt  *time.Time `gorm:"column:shipped_at"`
 	ReceivedAt *time.Time `gorm:"column:received_at"`
 
-	RequestedBy    int64      `gorm:"column:requested_by"`
-	RequestedAt    *time.Time `gorm:"column:requested_at"`
-	ApprovedBy     int64      `gorm:"column:approved_by"`
-	ApprovedAt     *time.Time `gorm:"column:approved_at"`
-	ApprovedName   string     `gorm:"column:approved_name"`
+	RequestedBy      int64      `gorm:"column:requested_by"`
+	RequestedAt      *time.Time `gorm:"column:requested_at"`
+	ApprovedBy       int64      `gorm:"column:approved_by"`
+	ApprovedAt       *time.Time `gorm:"column:approved_at"`
+	ApprovedName     string     `gorm:"column:approved_name"`
 	RejectedAt       *time.Time `gorm:"column:rejected_at"`
 	RejectedName     string     `gorm:"column:rejected_name"`
 	RejectedReason   string     `gorm:"column:rejected_reason"`
@@ -287,7 +262,7 @@ func (m *Model) CountTransfers(ctx context.Context, f TransferListFilter) (n int
 func (m *Model) GetTransfer(ctx context.Context, id, projectID string) (e *TransferEntity, err error) {
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
 		e = &TransferEntity{}
-		return tx.WithContext(ctx).Model(&TransferEntity{}).Where("id = ?", id).First(e).Error
+		return tx.WithContext(ctx).Model(&TransferEntity{}).Where("project_id = ? AND id = ?", projectID, id).First(e).Error
 	})
 	if err != nil {
 		return nil, err
@@ -299,15 +274,6 @@ func (m *Model) ListTransferItems(ctx context.Context, projectID, transferID str
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
 		return tx.WithContext(ctx).Model(&TransferItemEntity{}).
 			Where("transfer_id = ?", transferID).Order("id ASC").Find(&list).Error
-	})
-	return list, err
-}
-
-func (m *Model) ListTransferAttachments(ctx context.Context, projectID, transferID string) (
-	list []*TransferAttachmentEntity, err error) {
-	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return tx.WithContext(ctx).Model(&TransferAttachmentEntity{}).
-			Where("transfer_id = ?", transferID).Order("usage_type ASC, sort ASC, id ASC").Find(&list).Error
 	})
 	return list, err
 }

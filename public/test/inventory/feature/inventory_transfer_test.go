@@ -1,25 +1,35 @@
 package feature
 
 import (
-	productservice "go_wp/internal/module/product/service"
 	"context"
 	"errors"
 	"fmt"
 	"testing"
+	"time"
+
+	"gorm.io/gorm"
 
 	inventorydto "go_wp/internal/module/inventory/dto"
 	inventoryenums "go_wp/internal/module/inventory/enums"
 	inventoryservice "go_wp/internal/module/inventory/service"
 	mediacontract "go_wp/internal/module/media/contract"
 	mediadto "go_wp/internal/module/media/dto"
+	productservice "go_wp/internal/module/product/service"
+	projectdto "go_wp/internal/module/project/dto"
+	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/rls"
 )
 
 type stubAttachments struct {
 	mediacontract.MediaService
-	known map[int64]bool
+	known  map[int64]bool
+	onList func([]uint64)
 }
 
 func (s *stubAttachments) ListByIDs(_ context.Context, ids []uint64) ([]*mediadto.AttachmentResp, error) {
+	if s.onList != nil {
+		s.onList(ids)
+	}
 	out := make([]*mediadto.AttachmentResp, 0, len(ids))
 	for _, id := range ids {
 		if !s.known[int64(id)] {
@@ -65,14 +75,31 @@ func (f *invFixture) unclaimedStockID(t *testing.T, warehouseID, sku string) str
 	return id
 }
 
-func (f *invFixture) attachmentsOf(t *testing.T, transferID, usage string) int64 {
+type savedTransferItem struct {
+	Vouchers []struct {
+		AttachmentID int64     `json:"attachment_id"`
+		UsageType    string    `json:"usage_type"`
+		Sort         int       `json:"sort"`
+		CreateTime   time.Time `json:"create_time"`
+	} `json:"vouchers"`
+	Extra int64 `json:"extra"`
+}
+
+func (f *invFixture) transferItem(t *testing.T, transferID string) savedTransferItem {
 	t.Helper()
-	var n int64
-	if err := f.db.Raw("SELECT COUNT(*) FROM inventory_transfer_attachments WHERE transfer_id = ? AND usage_type = ?",
-		transferID, usage).Scan(&n).Error; err != nil {
-		t.Fatalf("读凭证条数失败: %v", err)
+	var row struct{ Item json.RawMessage }
+	err := rls.InProjectScope(context.Background(), f.db, f.projectID, func(tx *gorm.DB) error {
+		return tx.Table("inventory_transfers").Select("item").
+			Where("project_id = ? AND id = ?", f.projectID, transferID).Take(&row).Error
+	})
+	if err != nil {
+		t.Fatalf("读取调拨单扩展数据失败 %v", err)
 	}
-	return n
+	var item savedTransferItem
+	if err := json.Unmarshal(row.Item, &item); err != nil {
+		t.Fatalf("解析调拨单扩展数据失败 %v", err)
+	}
+	return item
 }
 
 func newTransferFixture(t *testing.T) (*invFixture, *inventorydto.WarehouseResp, *inventorydto.WarehouseResp) {
@@ -316,7 +343,7 @@ func TestTransferUnknownAttachmentRollsBack(t *testing.T) {
 	}); !errors.Is(err, inventoryenums.Err(inventoryenums.ErrAttachmentNotFound)) {
 		t.Fatalf("凭证不存在应报 ErrAttMissing，实际 %v", err)
 	}
-	if got := f.attachmentsOf(t, created.ID, "ship"); got != 0 {
+	if got := len(f.transferItem(t, created.ID).Vouchers); got != 0 {
 		t.Fatalf("被拒的出货不该留下凭证行，实际 %d 条", got)
 	}
 	if got := f.stockQty(t, v.ID, from.ID); got != 5 {
@@ -389,11 +416,10 @@ func TestTransferFullChain(t *testing.T) {
 		t.Fatalf("签收后目标仓应有 5 件，实际 %d", toQty)
 	}
 
-	if got := f.attachmentsOf(t, created.ID, "ship"); got != 1 {
-		t.Fatalf("出货凭证应有 1 条，实际 %d", got)
-	}
-	if got := f.attachmentsOf(t, created.ID, "receive"); got != 1 {
-		t.Fatalf("签收凭证应有 1 条，实际 %d", got)
+	vouchers := f.transferItem(t, created.ID).Vouchers
+	if len(vouchers) != 2 || vouchers[0].UsageType != "receive" || vouchers[0].AttachmentID != 2 ||
+		vouchers[1].UsageType != "ship" || vouchers[1].AttachmentID != 1 {
+		t.Fatalf("主单应保留签收和出货凭证，实际 %+v", vouchers)
 	}
 }
 
@@ -480,37 +506,104 @@ func TestTransferIdempotentByRequestID(t *testing.T) {
 	}
 }
 
-func TestTransferAttachmentUniqueIndex(t *testing.T) {
+func TestTransferVoucherStagesAndConcurrentShip(t *testing.T) {
 	f, from, to := newTransferFixture(t)
 	if f == nil {
 		return
 	}
 	ctx := context.Background()
-	atts := &stubAttachments{known: map[int64]bool{1: true}}
+	atts := &stubAttachments{known: map[int64]bool{1: true, 2: true, 3: true}}
 	f.inventory = inventoryservice.NewService(f.db, f.projects, "", atts)
 	f.inventory.Link(inventoryservice.InventoryLinkDeps{VariantWarehouseStocks: f.products})
 	f.products.Link(productservice.ProductLinkDeps{Inventory: f.inventory})
-	p := mustProduct(t, f, "调拨凭证唯一")
+	p := mustProduct(t, f, "调拨凭证分阶段")
 	v := f.firstVariant(t, p.ID)
 	changeIn(t, f, p, v, from.ID, 5, "purchase_in")
 	stockID := f.transferStockID(t, v.ID, from.ID)
 	created, err := f.inventory.CreateTransfer(ctx, &inventorydto.CreateTransferReq{
 		ProjectID: f.projectID, FromWarehouseID: from.ID, ToWarehouseID: to.ID,
-		Lines: []inventorydto.TransferLineReq{{StockID: stockID, Quantity: 1}},
+		Lines:         []inventorydto.TransferLineReq{{StockID: stockID, Quantity: 1}},
+		AttachmentIDs: []int64{3, 1, 3},
 	})
 	if err != nil {
-		t.Fatalf("建单失败: %v", err)
+		t.Fatalf("建单失败 %v", err)
+	}
+	other, err := f.projects.Create(ctx, &projectdto.CreateReq{Name: "调拨凭证隔离"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.inventory.GetTransfer(ctx, &inventorydto.GetTransferReq{ProjectID: other.ID, ID: created.ID}); !errors.Is(err, inventoryenums.Err(inventoryenums.ErrTransferNotFound)) {
+		t.Fatalf("其他工程不应读到凭证 %v", err)
+	}
+	if _, err := f.inventory.ApproveTransfer(ctx, &inventorydto.TransferApproveReq{ProjectID: other.ID, ID: created.ID}); !errors.Is(err, inventoryenums.Err(inventoryenums.ErrTransferNotFound)) {
+		t.Fatalf("其他工程不应能操作调拨单 %v", err)
+	}
+	item := f.transferItem(t, created.ID)
+	if len(item.Vouchers) != 2 {
+		t.Fatalf("申请凭证应去重 %+v", item.Vouchers)
+	}
+	// 模拟同一张调拨单上其他业务已经写入的扩展字段。
+	const extra = 9007199254740993
+	item.Extra = extra
+	raw, err := json.Marshal(item)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := rls.InProjectScope(ctx, f.db, f.projectID, func(tx *gorm.DB) error {
+		return tx.Table("inventory_transfers").Where("project_id = ? AND id = ?", f.projectID, created.ID).Update("item", string(raw)).Error
+	}); err != nil {
+		t.Fatal(err)
 	}
 	mustApproveTransfer(t, f, created.ID)
-	if _, err := f.inventory.ShipTransfer(ctx, &inventorydto.TransferShipReq{
-		ProjectID: f.projectID, ID: created.ID, AttachmentIDs: []int64{1},
-	}); err != nil {
-		t.Fatalf("出货失败: %v", err)
+	results := make(chan error, 2)
+	for range 2 {
+		go func() {
+			_, shipErr := f.inventory.ShipTransfer(ctx, &inventorydto.TransferShipReq{
+				ProjectID: f.projectID, ID: created.ID, AttachmentIDs: []int64{1, 1, 2},
+			})
+			results <- shipErr
+		}()
 	}
-
-	if err := f.db.Exec("INSERT INTO inventory_transfer_attachments (transfer_id, attachment_id, usage_type) "+
-		"VALUES (?, 1, 'ship')", created.ID).Error; err == nil {
-		t.Fatalf("同 (transfer_id, attachment_id, usage_type) 插第二次应撞唯一索引")
+	first, second := <-results, <-results
+	if first != nil {
+		first, second = second, first
+	}
+	if first != nil || !errors.Is(second, inventoryenums.Err(inventoryenums.ErrTransferStatusInvalid)) || f.stockQty(t, v.ID, from.ID) != 4 {
+		t.Fatalf("并发出货应只成功并扣库一次 %v / %v", first, second)
+	}
+	if _, err := f.inventory.ReceiveTransfer(ctx, &inventorydto.TransferReceiveReq{
+		ProjectID: f.projectID, ID: created.ID, AttachmentIDs: []int64{3, 3},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	got := f.transferItem(t, created.ID)
+	if got.Extra != extra || len(got.Vouchers) != 5 {
+		t.Fatalf("主单扩展字段或阶段凭证丢失 %+v", got)
+	}
+	var batches [][]uint64
+	atts.onList = func(ids []uint64) { batches = append(batches, ids) }
+	detail, err := f.inventory.GetTransfer(ctx, &inventorydto.GetTransferReq{ProjectID: f.projectID, ID: created.ID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(batches) != 1 || len(batches[0]) != 3 {
+		t.Fatalf("跨阶段的 5 条凭证只需一次批量查询 3 个附件，实际 %v", batches)
+	}
+	if len(detail.ShipAttachments) != 2 || len(detail.RequestAttachments) != 2 || len(detail.ReceiveAttachments) != 1 || len(detail.Transfer.Attachments) != 5 {
+		t.Fatalf("凭证分组错误 %+v", detail)
+	}
+	for i, want := range []struct {
+		stage string
+		id    int64
+		sort  int
+	}{
+		{"receive", 3, 0}, {"request", 3, 0}, {"request", 1, 1}, {"ship", 1, 0}, {"ship", 2, 1},
+	} {
+		row, brief := got.Vouchers[i], detail.Transfer.Attachments[i]
+		if row.UsageType != want.stage || row.AttachmentID != want.id || row.Sort != want.sort || row.CreateTime.IsZero() ||
+			brief.UsageType != want.stage || brief.AttachmentID != want.id || brief.FileName != "voucher.pdf" {
+			t.Fatalf("第 %d 个凭证的存储或附件回读错误 %+v / %+v", i, row, brief)
+		}
 	}
 }
 
@@ -590,8 +683,8 @@ func TestTransferUnclaimedRechecksReservedAndAuditsActors(t *testing.T) {
 	if _, err := f.inventory.ShipTransfer(ctx, ship); !errors.Is(err, inventoryenums.Err(inventoryenums.ErrStockNotEnough)) {
 		t.Fatalf("发货必须复核预占 %v", err)
 	}
-	if f.movementCount(t) != before {
-		t.Fatal("拒绝后不应有流水")
+	if f.movementCount(t) != before || len(f.transferItem(t, tr.ID).Vouchers) != 0 {
+		t.Fatal("拒绝后不应有流水或出货凭证")
 	}
 	if err := f.db.Exec("UPDATE inventory_stocks SET reserved_quantity=3 WHERE id=?", src.ID).Error; err != nil {
 		t.Fatal(err)

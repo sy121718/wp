@@ -1,19 +1,5 @@
-/* ui/attachment_pick.js — 凭证附件字段（多选媒体库 → 同名多值隐藏域里的 media id）。
-
- * 为什么需要它：调拨页的「申请凭证 / 出货凭证 / 签收凭证」要的是**媒体 id**
- * （inventory_transfer_attachments.attachment_id 是 bigint），而既有的
- * ui/media-gallery.js 写回的是**地址文本**（图集字段的形状）。两者不能混用：
- * 把地址塞进 attachmentIds 会让服务端绑成 0，落库后指向一条不存在的附件 ——
- * 而出货那一刻才发现（服务端 resolveAttachmentIDs 会拒，但那时人已经在仓库门口）。
- *
- * 真正的问题在模板层：调拨页原来写的是 <div data-media-picker ...>，
- * 而**没有任何脚本认领 data-media-picker**（媒体字段的契约是 data-media-field，
- * 图集是 data-media-gallery）—— 于是三个抽屉里的凭证区是空 div，
- * 「至少上传一张凭证」这条硬规则在前端根本没有入口。
- *
- * 唯一真值来源是隐藏域（每选中一个附件一个 <input name="attachmentIds">，
- * 同名多值 → Go 侧 []int64 直接绑上）。缩略图只是这些 id 的视图，
- * 每次变更都从视图写回隐藏域，页面的表单收集逻辑一行都不用改。
+/* 调拨凭证以媒体 ID 提交。每个选中的附件写入一个同名的 attachmentIds 隐藏域，
+ * 由服务端按 []int64 绑定并校验。缩略图仅供预览，图集选择器返回的地址不能用作 ID。
  */
 (function (global: WBUIGlobalHost) {
     'use strict';
