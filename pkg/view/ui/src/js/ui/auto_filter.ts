@@ -66,7 +66,10 @@
         return qs ? (action + sep + qs) : action;
     }
 
+    WBUI.filterURL = buildFilterURL;
+
     function navigate(form: HTMLFormElement, submitter?: HTMLElement | null): void {
+        if (form.dataset.filterDraft) return;
         var url = buildFilterURL(form, submitter);
         if (!form.reportValidity()) return;
         refreshSeq.set(form, (refreshSeq.get(form) || 0) + 1);
@@ -75,7 +78,7 @@
     }
 
     function liveRefresh(form: HTMLFormElement): void {
-        if (!form.isConnected || !form.reportValidity()) return;
+        if (form.dataset.filterDraft || !form.isConnected || !form.reportValidity()) return;
         var url = buildFilterURL(form);
         if (typeof fetch !== 'function' || typeof DOMParser !== 'function') {
             navigate(form);
@@ -137,6 +140,15 @@
                 }
             });
 
+            // 手机价格排序链接与输入表单属于同一筛选卡，局部刷新后同步新条件。
+            const price = curFilterCard.querySelector<HTMLAnchorElement>('a[data-price-toggle]');
+            const nextPrice = nextFilterCard.querySelector<HTMLAnchorElement>('a[data-price-toggle]');
+            if (price && nextPrice) {
+                price.setAttribute('href', nextPrice.getAttribute('href') || url);
+                price.textContent = nextPrice.textContent;
+            }
+            const total = nextFilterCard.querySelector<HTMLFormElement>('form[data-filter-total]')?.dataset.filterTotal;
+            if (total !== undefined) form.dataset.filterTotal = total;
             var curReset = form.querySelector<HTMLElement>('[data-filter-reset]');
             var nextReset = nextFilterCard.querySelector<HTMLElement>('[data-filter-reset]');
             if (curReset && nextReset) {
@@ -182,7 +194,14 @@
             }
         }
 
+        form?.addEventListener('wb:filter-draft', clearTimer);
+
         function commitNow(useLive: boolean) {
+            if (form?.dataset.filterDraft) {
+                syncClear();
+                input!.dispatchEvent(new Event('input', { bubbles: true }));
+                return;
+            }
             clearTimer();
             var next = input!.value.trim();
             lastCommitted = next;
@@ -197,7 +216,7 @@
 
         function scheduleDebounce() {
             clearTimer();
-            if (!form || debounceMs <= 0 || composing) { return; }
+            if (!form || form.dataset.filterDraft || debounceMs <= 0 || composing) { return; }
             timer = global.setTimeout(function () {
                 timer = undefined;
                 if (composing) { return; }
@@ -272,7 +291,15 @@
             }
         }
 
+        form.addEventListener('wb:filter-draft', () => {
+            clearMsTimer();
+            refreshSeq.set(form, (refreshSeq.get(form) || 0) + 1);
+            pendingControllers.get(form)?.abort();
+            syncMultiselectSnapshots(form);
+        });
+
         function commitMultiselectNow(useLive: boolean) {
+            if (form.dataset.filterDraft) return;
             clearMsTimer();
             var nextUrl = buildFilterURL(form);
             if (nextUrl === lastCommittedUrls.get(form)) {
@@ -286,6 +313,7 @@
         }
 
         form.addEventListener('change', function (e) {
+            if (form.dataset.filterDraft) return;
             var target = e.target as Element | null;
             if (!target) { return; }
             if (target.closest('[data-ui-multiselect]') ||
@@ -311,6 +339,7 @@
         });
 
         form.addEventListener('wb:multiselect:change', function (e) {
+            if (form.dataset.filterDraft) return;
             clearMsTimer();
             var target = e.target as Element | null;
             var msRoot = target && target.closest ? target.closest<HTMLElement>('[data-ui-multiselect]') : null;

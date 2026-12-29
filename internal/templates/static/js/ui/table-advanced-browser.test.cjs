@@ -313,7 +313,7 @@ test('只读表格、动态列表和首次导出分开加载，退出卡片视�
     assert.equal(await page.$$eval('.list-card tbody tr', rows => rows.length), 1);
 });
 
-test('嵌套列表在移动抽屉搜索后保留入口、条件摘要及工程级联', async () => {
+test('嵌套列表手机面板只预览真实总数，确认时提交一次并保留工程级联', async () => {
     const auto = fs.readFileSync(path.join(repoRoot, 'pkg/view/ui/assets/js/ui/auto_filter.js'), 'utf8');
     const requests = [];
     const server = http.createServer((req, res) => {
@@ -324,7 +324,7 @@ test('嵌套列表在移动抽屉搜索后保留入口、条件摘要及工程�
         <main id="adminMainContent"><div class="stack">
           <div class="stack"><div class="filter-card"></div><div id="other">独立区域</div></div>
           <div class="stack"><section class="filter-card"><div class="filter-bar">
-            <form action="/items" data-auto-filter class="filter-fields" data-filter-scope="project" data-filter-dependent="siteId tag">
+            <form action="/items" data-auto-filter data-filter-total="${url.searchParams.has('q') ? 9 : 47}" class="filter-fields" data-filter-scope="project" data-filter-dependent="siteId tag">
               <select name="project"><option>A</option><option>B</option></select>
               <input type="hidden" name="siteId" value="s1"><input type="hidden" name="tag" value="t1">
               <div data-wb-search data-debounce="40"><input type="search" name="q" aria-label="关键词"></div>
@@ -349,17 +349,57 @@ test('嵌套列表在移动抽屉搜索后保留入口、条件摘要及工程�
         // 一次粘贴对应一次输入事件，不依赖三个按键能否在防抖时间内完成。
         await page.focus('[name=q]');
         await page.keyboard.sendCharacter('cup');
-        await page.waitForFunction(() => document.querySelector('#result')?.textContent === '已刷新', {timeout:4000});
+        await page.waitForFunction(() => document.querySelector('[data-mobile-filter-apply]')?.textContent === '查看 9 个结果', {timeout:4000});
+        assert.equal(await page.$eval('#result', el => el.textContent), '初始');
+        assert.equal(page.url(),href);
         assert.equal(await page.$eval('#other', el => el.dataset.keep), '1');
         assert.deepEqual(await page.$$eval('.filter-chip', els => els.map(el => el.firstChild.textContent)), ['关键词：cup','状态：可用']);
-        await page.click('[data-mobile-filter-close]');
-        await page.click('[data-mobile-filter-toggle]');
-        await Promise.all([page.waitForNavigation({timeout:4000}),page.click('.filter-chip:last-of-type button')]);
+        await page.click('.filter-chip:last-of-type button');
+        await Promise.all([page.waitForNavigation({timeout:4000}),page.click('[data-mobile-filter-apply]')]);
         assert.deepEqual(Object.fromEntries(requests.at(-1)), {project:'A',siteId:'s1',tag:'t1',q:'cup'});
         await page.click('[data-mobile-filter-toggle]');
-        await Promise.all([page.waitForNavigation({timeout:4000}),page.select('[name=project]', 'B')]);
+        await page.select('[name=project]', 'B');
+        await Promise.all([page.waitForNavigation({timeout:4000}),page.click('[data-mobile-filter-apply]')]);
         assert.deepEqual(Object.fromEntries(requests.at(-1)), {project:'B',status:'ready'});
         assert.equal(requests.length,4);
+    } finally {
+        await browser.close();
+        server.close();
+    }
+});
+
+test('手机快捷搜索局部刷新保留吸顶筛选栏、同步总数和价格链接', async () => {
+    const auto = fs.readFileSync(path.join(repoRoot, 'pkg/view/ui/assets/js/ui/auto_filter.js'), 'utf8');
+    const server = http.createServer((req, res) => {
+        const filtered = new URL(req.url, 'http://localhost').searchParams.get('q') === 'cup';
+        res.writeHead(200, {'Content-Type': 'text/html; charset=utf-8'});
+        res.end(`<!doctype html><style>${themeCss}\n${uiCss}</style><header style="height:68px">工具栏</header>
+        <main id="adminMainContent" class="admin-content" style="height:520px">
+          <div class="stack"><section class="card filter-card"><div class="filter-bar">
+            <form action="/items" data-auto-filter class="filter-fields" data-filter-total="${filtered ? 0 : 11}">
+              <div class="filter-field"><div data-wb-search data-debounce="30"><input class="form-input" type="search" name="q" aria-label="关键词"></div></div>
+              <a data-price-toggle class="btn btn-sm" href="/items?sort=priceAsc${filtered ? '&q=cup' : ''}">价格 ↑</a>
+            </form></div></section>
+            <section class="list-card" style="min-height:1400px"><p id="result">${filtered ? '已刷新' : '初始'}</p></section>
+          </div></main><script>${listJs + '\n' + auto}</script>`);
+    });
+    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+    const browser = await puppeteer.launch({executablePath:chromePath, headless:true, args:['--no-sandbox']});
+    try {
+        const page = await browser.newPage();
+        await page.setViewport({width:375,height:800});
+        await page.goto('http://127.0.0.1:' + server.address().port + '/items');
+        await page.focus('[name=q]');
+        await page.keyboard.sendCharacter('cup');
+        await page.waitForFunction(() => document.querySelector('#result')?.textContent === '已刷新', {timeout:4000});
+        assert.equal(await page.evaluate(() => document.activeElement.name), 'q');
+        assert.equal(await page.$eval('[data-price-toggle]', el => el.search), '?sort=priceAsc&q=cup');
+        assert.equal(await page.$eval('.mobile-filter-count', el => el.textContent), '1');
+        await page.$eval('#adminMainContent', el => { el.scrollTop = 360; });
+        assert.ok(await page.$eval('#adminMainContent', el => el.scrollTop > 300 &&
+            Math.abs(el.querySelector('.filter-card').getBoundingClientRect().top - el.getBoundingClientRect().top) < 1));
+        await page.click('[data-mobile-filter-toggle]');
+        assert.equal(await page.$eval('[data-mobile-filter-apply]', el => el.textContent), '查看 0 个结果');
     } finally {
         await browser.close();
         server.close();
@@ -393,6 +433,7 @@ test('手机报表、独立范围与商品多选各占一行，展开和切回�
             <div class="action-row"><form class="page-context">${select('projectId', '工程')}</form>
                 <form class="page-context">${select('site', '站点')}</form></div>
             <section class="card filter-card" id="goods"><div class="filter-bar"><form class="filter-fields" id="products">
+                <a href="?sort=priceAsc" data-price-toggle class="btn btn-sm btn-ghost">价格 ↑</a>
                 ${multi('status')}${multi('category')}${multi('brand')}
             </form></div></section>
         </div><script>${listJs}\n${controls}</script>`);
@@ -402,7 +443,7 @@ test('手机报表、独立范围与商品多选各占一行，展开和切回�
         assert.deepEqual(await page.$$eval('.mobile-filter-shortcuts select', els =>
             els.map(el => [el.getAttribute('aria-label'),el.name])), [['Project',''],['Site',''],['工程',''],['站点','']]);
         assert.ok(await page.$eval('[name=path]', el => el.offsetWidth > 0));
-        assert.deepEqual(await page.$$eval('.wbms-trigger', els => els.map(el => el.offsetWidth > 0)), [true,true,false]);
+        assert.deepEqual(await page.$$eval('.wbms-trigger', els => els.map(el => el.offsetWidth > 0)), [true,false,false]);
         const checkPopup = async selector => {
             await page.click(selector);
             await page.waitForFunction(() => {
@@ -414,12 +455,18 @@ test('手机报表、独立范围与商品多选各占一行，展开和切回�
             await page.click('.wbms-panel:popover-open .wbms-option');
             await page.keyboard.press('Escape');
         };
+        assert.ok(await page.$eval('#goods [data-price-toggle]', el => el.nextElementSibling.hasAttribute('data-mobile-filter-toggle') && el.offsetWidth > 0));
         await checkPopup('#status');
+        assert.ok(await page.$eval('#status .wbms-chip-text', el => el.offsetWidth > 20 && el.textContent === '启用'));
+        assert.ok(await page.$eval('#goods', el => el.offsetHeight <= 54));
+        await page.setViewport({ width: 390, height: 760 });
+        await page.waitForFunction(() => document.querySelector('#category').offsetWidth > 0, {timeout: 3000});
         await page.click('#goods [data-mobile-filter-toggle]');
         await checkPopup('.mobile-filter-body #brand');
         await page.setViewport({ width: 1100, height: 760 });
         await page.waitForFunction(() => !document.querySelector('.mobile-filter-toolbar'), {timeout: 3000});
-        assert.deepEqual(await page.$eval('#goods #products', form => [...new FormData(form)]), [['status','1'],['brand','1']]);
+        assert.deepEqual(await page.$eval('#goods #products', form => [...new FormData(form)]), [['status','1']]);
+        assert.equal(await page.$eval('#products [data-price-toggle]', el => el.getAttribute('href')), '?sort=priceAsc');
         assert.equal(await page.$$eval('.action-row > form', forms => forms.length), 2);
         assert.deepEqual(errors, []);
     } finally {

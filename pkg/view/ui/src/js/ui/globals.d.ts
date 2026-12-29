@@ -194,15 +194,6 @@ interface WBChartsApi {
     refresh(scope?: ParentNode): void;
 }
 
-/** 分析视图同步对外接口。 */
-interface WBAnalyticsViewApi {
-    viewOf(tab: Element | null): string;
-    sync(doc: Document | null, view: string): number;
-    syncFromEvent(doc: Document | null, tab: Element | null): number;
-    selectedTab(doc: Document): Element | null;
-    bind(doc: Document | null): boolean;
-}
-
 /** 图标库的窄形状（编辑器宿主只声明 names / svg）。 */
 interface WBMinimalIconsApi {
     /** 图标名清单。 */
@@ -529,6 +520,8 @@ interface WBUILazySpec {
 
 /** 公共控件树挂到 window.WBUI 上的成员（全部脚本加载完之后完整）。 */
 interface WBUIRuntime {
+    /** 与自动提交共用参数、范围联动和日期清理规则。 */
+    filterURL?(form: HTMLFormElement): string;
     /** 文档就绪后回调；已就绪则同步执行。 */
     ready(fn: () => void): void;
     /** 类数组遍历。 */
@@ -640,7 +633,6 @@ interface WBUIRuntime {
     /** 微图表集合。 */
     charts?: WBChartsApi;
     /** 分析视图同步。 */
-    analyticsView?: WBAnalyticsViewApi;
 }
 
 /** 控件树脚本拿到的宿主：Window 的 DOM 能力 + 本树（或别的资产）自举的全局。 */

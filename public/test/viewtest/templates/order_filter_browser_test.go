@@ -61,8 +61,11 @@ func TestPendingOrderFiltersBrowser(t *testing.T) {
         Math.abs(document.querySelector('.mobile-filter-drawer').getBoundingClientRect().bottom - innerHeight) < 1 &&
         [...document.querySelectorAll('.wb-seg-item')].every(el => el.getBoundingClientRect().right<=innerWidth+1)`)
 	click(".mobile-filter-body input[name=status][value=shipped] + span")
+	wait(`location.search==='?project=p1' && document.querySelector('.mobile-filter-body input[name=status][value=shipped]').checked`)
+	click("[data-mobile-filter-apply]")
 	const collapsed = `document.querySelector('.filter-card .filter-chip-remove')?.offsetWidth === 0 &&
         document.querySelector('.mobile-filter-shortcuts select')?.value === 'shipped' &&
+        document.querySelector('.mobile-filter-count').textContent === '1' &&
         document.querySelector('.filter-card').offsetHeight <= 54 &&
         document.querySelector('.filter-card form[data-auto-filter]')?.offsetHeight === 0`
 	wait(`location.search==='?project=p1&status=shipped' && ` + collapsed)
@@ -70,6 +73,7 @@ func TestPendingOrderFiltersBrowser(t *testing.T) {
 	wait(`document.querySelector('.mobile-filter-body .filter-chip')?.textContent.includes("已发待完结") &&
         document.querySelector('.filter-summary-clear')?.search==='?project=p1'`)
 	const focusRestored = `document.activeElement.matches('[data-mobile-filter-toggle][aria-expanded="false"]') && ` + collapsed
+	click(".mobile-filter-body input[name=status][value=pending] + span")
 	must(s.Do(chromedp.KeyEvent(kb.Escape)))
 	wait(focusRestored)
 	click("[data-mobile-filter-toggle]")

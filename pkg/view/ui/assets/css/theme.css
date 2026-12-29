@@ -936,7 +936,7 @@ a.pagination-btn:hover { background: var(--sky-c-bg-hover); color: var(--sky-c-t
     .nav-scrim { position: fixed; inset: 0; z-index: 59; background: rgba(15, 23, 42, .45); }
     body.nav-open .nav-scrim { display: block; }
 
-    .admin-content { padding: var(--sp-lg) var(--sp-md); }
+    .admin-content { padding: var(--sp-lg) var(--sp-md); --mobile-filter-top: calc(-1 * var(--sp-lg)); }
     .admin-layout:has(> .ai-fab) .admin-content { padding-bottom: var(--sp-lg); }
     .page-head--sticky { top: calc(-1 * var(--sp-lg)); margin: calc(-1 * var(--sp-lg)) calc(-1 * var(--sp-md)) 0; padding: 10px var(--sp-md); }
 }
@@ -944,7 +944,7 @@ a.pagination-btn:hover { background: var(--sky-c-bg-hover); color: var(--sky-c-t
 /* 手机：内容区再收一档内边距，让卡片在 375px 上拿到最大可用宽度。
    表格的窄屏表现已由 .table-wrap（ui.css）的横向滚动与页面级 720px 堆叠承担，这里不重复。 */
 @media (max-width: 639px) {
-    .admin-content { padding: var(--sp-md) 10px; }
+    .admin-content { padding: var(--sp-md) 10px; --mobile-filter-top: calc(-1 * var(--sp-md)); }
     .admin-layout:has(> .ai-fab) .admin-content { padding-bottom: var(--sp-md); }
     .page-head--sticky { top: calc(-1 * var(--sp-md)); margin: calc(-1 * var(--sp-md)) -10px 0; padding: 10px; }
 }
@@ -1861,12 +1861,31 @@ button.list-filter-toggle { display: none; }
 body.mobile-filter-open { overflow: hidden; }
 
 @media (max-width: 720px) {
+    .card-body:has(> .mobile-filter-toolbar.mobile-filter-sticky) { overflow: visible; }
+    .mobile-filter-toolbar > a[data-price-toggle] { flex: none; min-height: 44px; padding-inline: 8px; }
+    .mobile-filter-body form[data-filter-draft] :is(a[data-filter-reset], button[type="submit"]:not([name])),
+    .mobile-filter-body form[data-filter-draft] ~ .filter-summary .filter-summary-clear { display: none; }
+    .mobile-filter-body form[data-filter-draft] .filter-actions:has(> a[data-filter-reset]:only-of-type):not(:has(> button, > a:not([data-filter-reset]))) { display: none; }
+    .mobile-filter-footer { flex: none; }
+    body.mobile-filter-open .admin-content { overflow-y: hidden; }
     .mobile-filter-toolbar ~ [data-mobile-filter-ready] { display: none; }
     .mobile-filter-toolbar {
         display: flex; align-items: center; width: 100%; min-width: 0; padding: 2px 4px;
         background: var(--sky-c-surface); border-radius: var(--ui-r-md);
     }
-    .mobile-filter-shortcuts { display: flex; align-items: center; flex: 1; min-width: 0; }
+    .mobile-filter-shortcuts {
+        display: flex; align-items: center; flex: 1; min-width: 0;
+        container: filter-shortcuts / inline-size;
+    }
+    .mobile-filter-shortcuts .wbms-placeholder { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .mobile-filter-shortcuts .wbms-chip-remove { display: none; }
+    /* 按价格、计数和译文实际占位决定可放几项。收起的第二组仍可从面板选择。 */
+    @container filter-shortcuts (max-width: 190px) {
+        .mobile-filter-shortcuts form > .mobile-filter-inline ~ .mobile-filter-inline { display: none; }
+    }
+    @container filter-shortcuts (max-width: 125px) {
+        .mobile-filter-shortcuts .wbms-count { display: none; }
+    }
     .mobile-filter-shortcuts > label {
         display: flex; align-items: center; flex: 1; min-width: 0; padding-inline-start: 8px;
         font-size: 12px; white-space: nowrap; color: var(--sky-c-text-mute);
@@ -1890,7 +1909,7 @@ body.mobile-filter-open { overflow: hidden; }
     .mobile-filter-shortcuts .mobile-filter-inline > label { display: none; }
     .mobile-filter-shortcuts .mobile-filter-inline { flex: 1 1 0; }
     .mobile-filter-shortcuts .mobile-filter-inline :is(.wbms, .wb-search, .form-input) { width: 100%; }
-    .mobile-filter-shortcuts .mobile-filter-inline .wbms-trigger { min-height: 44px; }
+    .mobile-filter-shortcuts .mobile-filter-inline .wbms-trigger { min-height: 44px; gap: 4px; padding-inline: 6px; }
     .mobile-filter-shortcuts .mobile-filter-inline > a.btn { display: none; }
     .mobile-filter-shortcuts:empty { display: none; }
     .mobile-filter-shortcuts:empty + button.list-filter-toggle { width: 100%; }

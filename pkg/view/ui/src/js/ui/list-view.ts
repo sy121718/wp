@@ -66,6 +66,9 @@
         filterSummary: document.body.getAttribute('data-list-filter-summary') || '已选条件',
         filterClearAll: document.body.getAttribute('data-list-filter-clear-all') || '清空筛选',
         filterRemove: document.body.getAttribute('data-list-filter-remove') || '移除',
+        filterApply: document.body.getAttribute('data-list-filter-apply') || '应用',
+        filterResults: document.body.getAttribute('data-list-filter-results') || '查看 {n} 个结果',
+        filterReset: document.body.getAttribute('data-list-filter-reset') || '重置',
         filter: document.body.getAttribute('data-list-filter-label') || '筛选',
         close: document.body.getAttribute('data-list-close-label') || '关闭',
         columns: document.body.getAttribute('data-list-columns-label') || '字段显示',
@@ -1148,6 +1151,164 @@
         }
     }
 
+    // 只保存打开时的字段值。取消后同步原生控件及其增强外观，不复制表单或选项树。
+    function snapshotFilters(forms: HTMLFormElement[]) {
+        const fields = forms.flatMap(form => Array.from(form.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(
+            'input:not([type="file"]), select, textarea'
+        )));
+        const snapshot = fields.map(field => ({
+            field, value: field.value,
+            checked: field instanceof HTMLInputElement && field.checked,
+            selected: field instanceof HTMLSelectElement ? Array.from(field.options, opt => opt.selected) : []
+        }));
+        return () => {
+            const changed: HTMLElement[] = [];
+            for (const { field, value, checked, selected } of snapshot) {
+                if (field instanceof HTMLSelectElement) {
+                    if (Array.from(field.options).every((opt, i) => opt.selected === selected[i])) continue;
+                    Array.from(field.options).forEach((opt, i) => { opt.selected = selected[i]; });
+                } else if (field instanceof HTMLInputElement && field.matches('[type="radio"], [type="checkbox"]')) {
+                    if (field.checked === checked) continue;
+                    field.checked = checked;
+                } else {
+                    if (field.value === value) continue;
+                    field.value = value;
+                }
+                changed.push(field);
+            }
+            for (const field of changed) {
+                field.dispatchEvent(new Event('input', { bubbles: true }));
+                field.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+        };
+    }
+
+    function setupFilterDraft(forms: HTMLFormElement[], host: HTMLElement, drawer: HTMLElement) {
+        if (!forms.length) return;
+        const footer = document.createElement('footer');
+        footer.className = 'mobile-filter-footer';
+        const reset = document.createElement('button');
+        reset.type = 'button';
+        reset.className = 'btn btn-ghost';
+        reset.textContent = labels.filterReset;
+        const apply = document.createElement('button');
+        apply.type = 'button';
+        apply.className = 'btn btn-primary';
+        apply.dataset.mobileFilterApply = '';
+        apply.setAttribute('aria-live', 'polite');
+        footer.append(reset, apply);
+        drawer.append(footer);
+
+        let restore: (() => void) | undefined;
+        let pending: AbortController | undefined;
+        let timer: number | undefined;
+        let current = forms[0];
+        // 相邻的独立工程、站点表单不能拼接提交。工程有变时优先切换工程。
+        const project = forms.length > 1 ? forms[0].querySelector<HTMLSelectElement>('select:is([name="project"],[name="projectId"])') : null;
+        let initialProject = project?.value;
+        let restoring = false;
+        const pageTotal = (card: Element | null) => card?.nextElementSibling?.matches('.list-card')
+            ? card.nextElementSibling.querySelector<HTMLElement>('nav.pagination[data-filter-total]')?.dataset.filterTotal : undefined;
+        function showTotal(total?: string) {
+            apply.textContent = total && /^\d+$/.test(total) ? labels.filterResults.replace('{n}', total) : labels.filterApply;
+        }
+        function cancelPreview() {
+            window.clearTimeout(timer);
+            pending?.abort();
+            pending = undefined;
+        }
+        function preview() {
+            cancelPreview();
+            showTotal();
+            const form = current;
+            // 仅预览有明确总数来源的同源 GET，绝不以当前页行数推算结果。
+            if (!form.hasAttribute('data-auto-filter') || !ui.filterURL || !form.checkValidity() ||
+                (form.dataset.filterTotal === undefined && pageTotal(host) === undefined)) return;
+            const url = new URL(ui.filterURL(form), location.href);
+            if (url.origin !== location.origin) return;
+            timer = window.setTimeout(async () => {
+                const ctrl = new AbortController();
+                pending = ctrl;
+                try {
+                    const response = await fetch(url, { credentials: 'same-origin', redirect: 'error', signal: ctrl.signal });
+                    if (!response.ok) throw new Error('HTTP ' + response.status);
+                    const html = await response.text();
+                    if (pending !== ctrl || !form.isConnected) return;
+                    const doc = new DOMParser().parseFromString(html, 'text/html');
+                    const matches = Array.from(doc.querySelectorAll<HTMLFormElement>('form[data-auto-filter]')).filter(candidate =>
+                        candidate.getAttribute('action') === form.getAttribute('action') && candidate.id === form.id);
+                    if (matches.length !== 1) return;
+                    showTotal(matches[0].dataset.filterTotal ?? pageTotal(matches[0].closest('.filter-card')));
+                } catch (error) {
+                    if (!ctrl.signal.aborted) console.warn('筛选结果预览失败', error);
+                }
+            }, 350);
+        }
+        function onEdit(event: Event) {
+            const field = event.target;
+            if (!(field instanceof HTMLElement)) return;
+            const form = field.closest('form');
+            if (!form || !forms.includes(form)) return;
+            if (field.hasAttribute('data-auto-submit')) event.stopPropagation();
+            if (!restore || restoring || event instanceof InputEvent && event.isComposing) return;
+            current = project && project.value !== initialProject ? forms[0] : form;
+            if (event.type === 'input') renderFilterSummary(form);
+            preview();
+        }
+        for (const name of ['input', 'change', 'wb:multiselect:change', 'wb:daterange:commit', 'wb:customer-picked']) {
+            drawer.addEventListener(name, onEdit);
+        }
+        drawer.addEventListener('submit', event => {
+            if (event.target instanceof HTMLFormElement && event.target.dataset.filterDraft) event.preventDefault();
+        });
+        function revert() {
+            restoring = true;
+            restore?.();
+            restoring = false;
+            for (const form of forms) {
+                form.dispatchEvent(new Event('wb:filter-draft'));
+                renderFilterSummary(form);
+            }
+        }
+        reset.addEventListener('click', () => {
+            const link = current.querySelector<HTMLAnchorElement>('a[data-filter-reset][href]');
+            if (link) {
+                cancelPreview();
+                link.click();
+                return;
+            }
+            revert();
+            cancelPreview();
+            showTotal(current.dataset.filterTotal ?? pageTotal(host));
+        });
+        apply.addEventListener('click', () => {
+            if (!restore || !current.reportValidity()) return;
+            cancelPreview();
+            apply.disabled = true;
+            delete current.dataset.filterDraft;
+            submitFilterForm(current);
+        });
+        return {
+            open() {
+                current = forms[0];
+                initialProject = project?.value;
+                apply.disabled = false;
+                restore = snapshotFilters(forms);
+                for (const form of forms) {
+                    form.dataset.filterDraft = '1';
+                    form.dispatchEvent(new Event('wb:filter-draft'));
+                }
+                showTotal(current.dataset.filterTotal ?? pageTotal(host));
+            },
+            cancel() {
+                cancelPreview();
+                revert();
+                restore = undefined;
+                for (const form of forms) delete form.dataset.filterDraft;
+            }
+        };
+    }
+
     function setupMobileFilter(host: HTMLElement) {
         if (!mobileQuery.matches || host.closest('.mobile-filter-body, [data-mobile-filter-ready]') || host.querySelector(':scope > .mobile-filter-toolbar') ||
             host.matches('form') && host.closest('.filter-card')) return;
@@ -1173,7 +1334,32 @@
         btn.setAttribute('aria-haspopup', 'dialog');
         btn.setAttribute('aria-expanded', 'false');
         btn.textContent = label;
+        const count = document.createElement('span');
+        count.className = 'mobile-filter-count';
+        btn.append(count);
         toolbar.append(row, btn);
+        const price = source.querySelector<HTMLAnchorElement>('a[data-price-toggle]');
+        const priceSlot = document.createComment('price');
+        if (price) {
+            price.before(priceSlot);
+            btn.before(price);
+        }
+        const forms = sources.flatMap(el => el instanceof HTMLFormElement ? [el] :
+            Array.from(el.querySelectorAll<HTMLFormElement>('form'))).filter(form => form.method === 'get');
+        function updateCount() {
+            if (forms.some(form => form.dataset.filterDraft)) return;
+            let total = 0;
+            for (const form of forms) {
+                for (const field of form.querySelectorAll<HTMLInputElement | HTMLSelectElement>('input[name], select[name]')) {
+                    if (field.matches(':disabled') || field.name in FILTER_SCOPE_KEYS || !field.value.trim() ||
+                        field.matches('input[type="hidden"]:not([data-filter-label]), input:is([type="checkbox"],[type="radio"]):not(:checked)')) continue;
+                    if (field instanceof HTMLSelectElement && !field.multiple && !Array.from(field.options).some(opt => !opt.value)) continue;
+                    total += field instanceof HTMLSelectElement ? field.selectedOptions.length : 1;
+                }
+            }
+            count.textContent = total ? String(total) : '';
+        }
+        updateCount();
         // 多选、搜索与日期直接用原控件，表单随控件一起保留，不丢失关联和事件。
         const inline = Array.from(source.querySelectorAll<HTMLElement>(
             ':scope > form.filter-fields > .filter-field:has(> [data-ui-multiselect])'
@@ -1189,16 +1375,24 @@
             }
         }
         const sync = () => {
+            if (!drawer.hidden) return;
+            updateCount();
             if (!inline.length) renderShortcuts(row, sources);
         };
         source.before(toolbar);
+        // 后台顶栏在滚动容器外。吸顶主体需覆盖整个筛选卡，不能局限于自身高度。
+        const sticky = host.matches('.filter-card') ? host :
+            toolbar.closest<HTMLElement>('.action-row') || toolbar;
+        sticky.classList.add('mobile-filter-sticky');
         if (inline.length) {
             for (const el of inline) el.classList.add('mobile-filter-inline');
             row.append(source);
         }
         for (const el of sources) {
             el.setAttribute('data-mobile-filter-ready', '');
+            el.addEventListener('input', updateCount);
             el.addEventListener('change', sync);
+            el.addEventListener('wb:multiselect:change', sync);
         }
 
         var scrim = document.createElement('div');
@@ -1225,11 +1419,13 @@
         body.className = 'mobile-filter-body';
         drawer.appendChild(head);
         drawer.appendChild(body);
+        const draft = setupFilterDraft(forms, host, drawer);
         document.body.appendChild(scrim);
         document.body.appendChild(drawer);
 
         function open() {
             if (!drawer.hidden || !mobileQuery.matches) return;
+            draft?.open();
             body.append(...sources);
             scrim.hidden = false;
             drawer.hidden = false;
@@ -1240,11 +1436,12 @@
         }
         function closeDrawer() {
             if (drawer.hidden) return;
+            draft?.cancel();
             if (inline.length) row.append(...sources);
             else toolbar.after(...sources);
-            sync();
             scrim.hidden = true;
             drawer.hidden = true;
+            sync();
             document.body.classList.remove('mobile-filter-open');
             btn.setAttribute('aria-expanded', 'false');
             if (mobileQuery.matches) btn.focus({ preventScroll: true });
@@ -1262,12 +1459,16 @@
                 closeDrawer();
                 for (const el of sources) {
                     el.removeAttribute('data-mobile-filter-ready');
+                    el.removeEventListener('input', updateCount);
                     el.removeEventListener('change', sync);
+                    el.removeEventListener('wb:multiselect:change', sync);
                 }
                 if (inline.length) {
                     for (const el of inline) el.classList.remove('mobile-filter-inline');
                     toolbar.after(source);
                 }
+                if (price) priceSlot.replaceWith(price);
+                sticky.classList.remove('mobile-filter-sticky');
                 toolbar.remove();
                 document.removeEventListener('keydown', onKeydown);
                 scrim.remove();
@@ -1490,6 +1691,10 @@
     }
 
     function submitFilterForm(form: HTMLFormElement) {
+        if (form.dataset.filterDraft) {
+            form.dispatchEvent(new Event('change', { bubbles: true }));
+            return;
+        }
         if (typeof form.requestSubmit === 'function') {
             form.requestSubmit();
         } else {
@@ -1650,7 +1855,12 @@
             renderFilterSummary(form);
             if (!form.hasAttribute('data-filter-summary-bound')) {
                 form.setAttribute('data-filter-summary-bound', '1');
-                form.addEventListener('change', function () { renderFilterSummary(form); });
+                form.addEventListener('change', event => {
+                    // 文本已在 input 时同步；失焦时重建摘要会移除用户刚刚按下的清除按钮。
+                    if (form.dataset.filterDraft && event.target instanceof HTMLInputElement &&
+                        event.target.matches('[type="text"],[type="search"]')) return;
+                    renderFilterSummary(form);
+                });
             }
         });
         ui.eachInScope<HTMLTableElement>(scope, 'table.data-table:not([data-table-labels-only] *)', table => {

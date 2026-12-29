@@ -1,7 +1,7 @@
 {* 仅按业务层给出的分页位置渲染，沿用当前筛选，由页面指定参数名。 *}
 {{if .Present}}{{pg := .Page}}{{if pg.HasPagination}}
 {{base := pageBase(.ReqPath, .PageParam, .LimitParam)}}{{key := .PageParam}}{{size := .LimitParam}}
-<nav class="pagination" t:aria-label="pagerLabel|分页">
+<nav class="pagination" :data-filter-total="pg.Total" t:aria-label="pagerLabel|分页">
     <div class="pagination-info">{{sprintf(t("pagerPageInfo", "共 %s 条，第 %s-%s 条"), pg.Total, pg.Start, pg.End)}}</div>
     <div class="pagination-pages">
         {*槽*}
