@@ -47,7 +47,7 @@ interface WbBridgeMessage {
 | `wb-editor-state` | `nodes, selectedId, selectedIds, preview, device, doc, immersive, busy` | 同步编辑模型状态（节点表、选择、预览态、当前端与完整文档模型供几何层使用） |
 | `wb-mark-selected` | `id, selectedIds` | 选中描边与浮标定位 |
 | `wb-patch` | `id, html, css, styles, removed, revision` | 节点级局部回写 |
-| `wb-replay-anim` | — | 重播选中节点入场动效 |
+| `wb-replay-anim` | `scope, action, progress?` | 范围为 `node` 或 `page`，支持 `play / pause / resume / seek / reset / status`，拖动进度为 0 到 1 |
 | `wb-catalog-result` | `reqId, data` | 只向发起请求的原画布会话返回商品目录，失败时数据为空 |
 | `wb-query` | `reqId, op, args` | 画布 DOM 查询/滚动（见下） |
 | `wb-geometry-command` | `op, id, value` | 右键菜单/标尺下发的几何工具命令（`ruler-toggle` / `ruler-step` / `geometry-*` 等） |
@@ -60,6 +60,7 @@ interface WbBridgeMessage {
 |---|---|---|
 | `wb-bridge-hello` | — | 桥脚本已加载、等待 init |
 | `wb-bridge-ready` | `token` | 已接受令牌 |
+| `wb-motion-state` | `scope?, status, progress` | 播放、暂停、结束、空闲、无动画或减少动态。预演副本只存在于沙箱，撤下时保留原 CSS 时间线 |
 | `wb-catalog-read` | `reqId, query` | 仅传筛选、排序、搜索、分页与语言，由宿主指定当前工程并只读查询工作台商品目录 |
 | `wb-select` | `id, shiftKey, ctrlKey, metaKey` | 点击选中 |
 | `wb-slot-select` / `wb-slot-edit` / `wb-slot-configure` | 见桥脚本 | 结构槽位交互 |
