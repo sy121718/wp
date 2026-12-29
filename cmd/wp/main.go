@@ -49,6 +49,7 @@ const wireTool = "./cmd/module-wire"
 
 var commands = []command{
 	{name: "wire", summary: "生成模块依赖接线", usage: "wire [-check]", tool: wireTool},
+	{name: "deps", summary: "查看模块依赖，使用 --used-by 查看哪些模块依赖它", usage: depsUsage, local: (*dispatcher).runDeps},
 	{name: "check", summary: "只读校验模块接线、清单和路由门禁", usage: "check", local: (*dispatcher).runCheck},
 	{name: "build", summary: "生成模块接线并编译服务", usage: "build [-o app]", local: (*dispatcher).runBuild},
 	{name: "serve", summary: "生成模块接线并启动 HTTP 服务", usage: "serve [-config config.yaml] [-migrate-only] [-init-admin]", local: (*dispatcher).runServe},

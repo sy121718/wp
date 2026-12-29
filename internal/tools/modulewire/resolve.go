@@ -65,7 +65,7 @@ func fieldRule(tag string) (string, bool, error) {
 }
 
 func (p *plan) resolve(w *types.Struct) error {
-	sources := p.sources(w)
+	p.catalog = p.sources(w)
 	for _, n := range p.routes {
 		st := n.deps.Underlying().(*types.Struct)
 		for i := 0; i < st.NumFields(); i++ {
@@ -84,7 +84,7 @@ func (p *plan) resolve(w *types.Struct) error {
 						err = fmt.Errorf("Link 的类型 %s 不满足契约", late)
 					}
 				default:
-					err = n.match(sources, field, key, optional)
+					err = n.match(p.catalog, field, key, optional)
 				}
 			}
 			if err != nil {
@@ -134,6 +134,13 @@ func (n *node) match(sources []source, field *types.Var, key string, optional bo
 	}
 }
 
+func (p *plan) sourceModule(s source) *node {
+	if s.owner != nil {
+		return s.owner
+	}
+	return p.producers[s.key]
+}
+
 // 构造顺序包括普通契约、特殊适配和初始化所需的前置模块。挂载顺序仍取主路由。
 func (p *plan) sort() error {
 	done := map[*node]bool{}
@@ -152,17 +159,13 @@ func (p *plan) sort() error {
 		}
 		path = append(path, n)
 		for _, f := range n.fields {
-			dep := f.from.owner
-			if dep == nil {
-				dep = p.producers[f.from.key]
-			}
-			if err := visit(dep); err != nil {
+			if err := visit(p.sourceModule(f.from)); err != nil {
 				return fmt.Errorf("%s.%s: %w", n.name, f.field, err)
 			}
 		}
 		for _, dep := range n.requires {
-			if err := visit(dep); err != nil {
-				return fmt.Errorf("%s 的适配或初始化依赖 %s: %w", n.name, dep.name, err)
+			if err := visit(dep.module); err != nil {
+				return fmt.Errorf("%s 的适配或初始化依赖 %s: %w", n.name, dep.module.name, err)
 			}
 		}
 		path = path[:len(path)-1]

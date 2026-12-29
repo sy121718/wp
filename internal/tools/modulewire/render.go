@@ -48,7 +48,7 @@ func render(p *plan) ([]byte, error) {
 			emit("%s,err:=w.wire%s(%s)", n.local(), n.ident(), strings.Join(args, ","))
 		}
 		emit("if err!=nil{return nil,err}")
-		if n.ready {
+		if n.ready.IsValid() {
 			emit("if err:=w.ready%s();err!=nil{return nil,fmt.Errorf(%q,err)}", n.ident(), "初始化模块 "+n.name+": %w")
 		}
 	}
@@ -71,7 +71,7 @@ func render(p *plan) ([]byte, error) {
 		case n.providerErr:
 			emit("d,err:=w.provide%s()", n.ident())
 			emit("if err!=nil{return nil,fmt.Errorf(%q,err)}", "准备模块 "+n.name+" 的依赖: %w")
-		case n.provider:
+		case n.provider.IsValid():
 			emit("d:=w.provide%s()", n.ident())
 		default:
 			emit("var d %shttp.%s", n.name, n.deps.Obj().Name())

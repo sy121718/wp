@@ -85,7 +85,7 @@ func (p *plan) inspectHooks(root *packages.Package, wiring *types.Struct) error 
 	}
 	for i := 0; i < wiring.NumFields(); i++ {
 		f := wiring.Field(i)
-		if after := reflect.StructTag(wiring.Tag(i)).Get("after"); after != "" && !byName[after].ready {
+		if after := reflect.StructTag(wiring.Tag(i)).Get("after"); after != "" && !byName[after].ready.IsValid() {
 			return fmt.Errorf("moduleWiring.%s 依赖未声明的 ready%s", f.Name(), byName[after].ident())
 		}
 	}
@@ -161,12 +161,12 @@ func (p *plan) hook(root *packages.Package, fn *ast.FuncDecl, sig *types.Signatu
 		if n.slot == "" || results.Len() != 1 || !types.Identical(results.At(0).Type(), errType) {
 			return fmt.Errorf("需要实例字段，且必须返回 error")
 		}
-		n.ready = true
+		n.ready = fn.Name.Pos()
 	} else {
 		if results.Len() < 1 || results.Len() > 2 || !types.Identical(results.At(0).Type(), n.deps) || results.Len() == 2 && !types.Identical(results.At(1).Type(), errType) {
 			return fmt.Errorf("必须返回 %s 或 (%s, error)", n.deps, n.deps)
 		}
-		n.provider, n.providerErr = true, results.Len() == 2
+		n.provider, n.providerErr = fn.Name.Pos(), results.Len() == 2
 	}
 	info := root.TypesInfo
 	var problem error
@@ -183,8 +183,8 @@ func (p *plan) hook(root *packages.Package, fn *ast.FuncDecl, sig *types.Signatu
 				break
 			}
 			dep := p.producers[v.Sel.Name]
-			if dep != nil && !(ready && dep == n) && !slices.Contains(n.requires, dep) {
-				n.requires = append(n.requires, dep)
+			if dep != nil && !(ready && dep == n) && !slices.ContainsFunc(n.requires, func(r prerequisite) bool { return r.module == dep && r.method == fn.Name.Name }) {
+				n.requires = append(n.requires, prerequisite{dep, fn.Name.Name, v.Sel.Pos()})
 			}
 		case *ast.ReturnStmt:
 			if ready {

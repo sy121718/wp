@@ -34,19 +34,42 @@ type node struct {
 	deps        *types.Named
 	fields      []binding
 	returnsErr  bool
-	provider    bool
+	provider    token.Pos
 	providerErr bool
-	ready       bool
+	ready       token.Pos
 	supplied    map[string]types.Type
 	late        map[string]types.Type
-	requires    []*node
+	requires    []prerequisite
+}
+
+type prerequisite struct {
+	module *node
+	method string
+	pos    token.Pos
 }
 
 type plan struct {
+	routers   *packages.Package
+	catalog   []source
 	routes    []*node
 	sorted    []*node
 	priority  []*node
 	producers map[string]*node
+}
+
+// 生成、检查和依赖查询共享主路由清单与同一份类型分析。
+func analyze(ctx context.Context, root, name string) (*plan, error) {
+	names, err := moduleroutes.Ordered(root)
+	if err != nil {
+		return nil, err
+	}
+	if name != "" && !slices.Contains(names, name) {
+		return nil, fmt.Errorf("未登记模块 %q，请检查 %s 中的模块名", name, moduleroutes.File)
+	}
+	if err := validateList(root, names); err != nil {
+		return nil, err
+	}
+	return load(ctx, root, names)
 }
 
 func Run(ctx context.Context, root string, check bool) error {
@@ -54,14 +77,7 @@ func Run(ctx context.Context, root string, check bool) error {
 	if err != nil {
 		return err
 	}
-	names, err := moduleroutes.Ordered(root)
-	if err != nil {
-		return err
-	}
-	if err = validateList(root, names); err != nil {
-		return err
-	}
-	p, err := load(ctx, root, names)
+	p, err := analyze(ctx, root, "")
 	if err != nil {
 		return err
 	}
@@ -182,7 +198,7 @@ func load(ctx context.Context, root string, names []string) (*plan, error) {
 	if !ok {
 		return nil, errors.New("moduleWiring 必须是结构体")
 	}
-	p := &plan{producers: map[string]*node{}}
+	p := &plan{routers: routers, producers: map[string]*node{}}
 	for _, name := range names {
 		n := &node{name: name, pkg: loaded[prefix+name+"/http"]}
 		if err := n.constructor(); err != nil {
