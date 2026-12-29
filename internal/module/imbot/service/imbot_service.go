@@ -13,7 +13,6 @@ import (
 	admincontract "go_wp/internal/module/admin/contract"
 	aicontract "go_wp/internal/module/ai/contract"
 	analyticscontract "go_wp/internal/module/analytics/contract"
-	imbotcontract "go_wp/internal/module/imbot/contract"
 	imbotdto "go_wp/internal/module/imbot/dto"
 	imbotenums "go_wp/internal/module/imbot/enums"
 	imbotmodel "go_wp/internal/module/imbot/model"
@@ -28,8 +27,6 @@ import (
 	"go_wp/pkg/schedule"
 	"go_wp/pkg/utils"
 )
-
-var _ imbotcontract.Service = (*Service)(nil)
 
 func validateUUIDParam(raw string) error {
 	if _, err := uuid.Parse(strings.TrimSpace(raw)); err != nil {

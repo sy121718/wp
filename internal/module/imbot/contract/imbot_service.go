@@ -4,7 +4,6 @@ import (
 	"context"
 
 	imbotdto "go_wp/internal/module/imbot/dto"
-	"go_wp/pkg/pagination"
 )
 
 type (
@@ -25,12 +24,4 @@ type BridgePort interface {
 	OpenDedicatedRoom(ctx context.Context, adminUserID uint64, roomName, description string) (botID, externalUserID, chatID string, supported bool, err error)
 	SendToRoom(ctx context.Context, botID, chatID, text string) (msgID string, err error)
 	CloseDedicatedRoom(ctx context.Context, botID, chatID string) error
-}
-
-// Service 是 imbot 模块对外暴露的窄契约接口。
-type Service interface {
-	// SendAlert 通过已配置的 IM 机器人发送实时业务告警。
-	SendAlert(ctx context.Context, req AlertReq) error
-	ListBots(ctx context.Context) ([]BotResp, error)
-	ListDeliveryLogs(ctx context.Context, projectID string, page, limit int) (pagination.Result[*DeliveryLogResp], error)
 }
