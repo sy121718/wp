@@ -52,8 +52,6 @@ type PresentationService interface {
 
 	PublishAttemptPort
 
-	MarkStaleForI18n(ctx context.Context) error
-
 	Get(ctx context.Context, req *presentationdto.GetReq) (res *presentationdto.InstanceResp, err error)
 
 	NavigationPaths(ctx context.Context, projectID, siteID, entityType string) (map[string]string, error)
@@ -61,11 +59,6 @@ type PresentationService interface {
 	List(ctx context.Context, req *presentationdto.ListReq) (list []*presentationdto.InstanceResp, err error)
 
 	EnsureArchiveInstance(ctx context.Context, req *presentationdto.EnsureArchiveReq) (res *presentationdto.EnsureArchiveResp, err error)
-
-	MarkStaleByDependency(ctx context.Context, kind, key string) (ids []string, err error)
-	RebuildStale(ctx context.Context, ids []string) error
-
-	ListArtifactHashes(ctx context.Context) (hashes []string, err error)
 }
 
 // SiteFormProjectOption 是表单收件箱工程筛选可选项。

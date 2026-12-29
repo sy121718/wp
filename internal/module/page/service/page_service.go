@@ -89,7 +89,7 @@ type Service struct {
 	checkoutCountries func(ctx context.Context, lang string) []commerceport.CheckoutCountry
 
 	// blockStaleInstances 是块变更失效传播的实例侧契约；装配期注入，运行期只读。
-	blockStaleInstances presentationcontract.PresentationService
+	blockStaleInstances blockInstanceStale
 
 	// l10n 是构建期译文快照读口；装配期注入，只读 approved 值。
 	l10n l10ncontract.SnapshotReader

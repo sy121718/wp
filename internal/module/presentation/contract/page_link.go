@@ -3,15 +3,20 @@ package presentationcontract
 import (
 	"context"
 
+	"go_wp/pkg/publish"
+
 	"gorm.io/gorm"
 )
 
 // PageLinkPeer 是 page 模块回接实例模块时需要的最小视图：
-// 查询实例产物、解析已发布实例路径，以及在事务内标记 i18n 失效。
+// 查询实例产物、传播区块变更并标记词条失效。
 type PageLinkPeer interface {
-	PresentationService
+	ListArtifactHashes(ctx context.Context) ([]string, error)
 
-	PublishedInstanceLocator
+	MarkStaleByDependency(ctx context.Context, kind, key string) ([]string, error)
+	publish.StaleRebuilder
+
+	MarkStaleForI18n(ctx context.Context) error
 
 	MarkStaleForI18nTx(ctx context.Context, tx *gorm.DB, projectID string) error
 
