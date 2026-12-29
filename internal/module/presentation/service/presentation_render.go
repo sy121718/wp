@@ -32,6 +32,7 @@ import (
 	"go_wp/pkg/richtext"
 	seoutil "go_wp/pkg/seo"
 	"go_wp/pkg/storage/upload"
+	"go_wp/pkg/utils/money"
 )
 
 func (s *Service) resolveTemplate(ctx context.Context, projectID, entityType, templateID string) (tpl *contenttemplatecontract.ResolvedTemplate, err error) {
@@ -679,8 +680,10 @@ func applyEntitySEO(page *builder.Page, entityType, urlPath string,
 		page.Settings.SEO.SchemaType = st
 	}
 	if entityType == entityTypeProduct {
-		if offer := productOfferLD(entityType, writable, resolver); offer != nil {
-			page.Settings.SEO.ProductOffer = offer
+		// 商品实例只采用本次实体报价，缺失时也要清除模板中的旧报价。
+		page.Settings.SEO.ProductOffer, err = productOfferLD(writable, resolver)
+		if err != nil {
+			return err
 		}
 	}
 
@@ -695,42 +698,91 @@ func applyEntitySEO(page *builder.Page, entityType, urlPath string,
 	return nil
 }
 
-func productOfferLD(entityType string, writable []string, resolver core.ContentResolver) *builder.ProductOfferLD {
-	read := func(field string) string {
-		if !fieldWritable(writable, field) {
-			return ""
-		}
-		v, err := resolver.ResolveString(entityType + "." + field)
+func productOfferLD(writable []string, resolver core.ContentResolver) (*builder.ProductOfferLD, error) {
+	read := func(field string) (string, error) {
+		return pickSEOField(entityTypeProduct, writable, resolver, []string{field}, strings.TrimSpace)
+	}
+	price, err := read("price")
+	if err != nil || price == "" {
+		return nil, err
+	}
+	cents, ok := money.ParseYuanToCents(price)
+	if !ok {
+		return nil, fmt.Errorf("商品报价 product.price 无效")
+	}
+	// 展示规格没有站点可售事实，不能由规格存在或启用推断 availability。
+	offer := &builder.ProductOfferLD{Price: price, PriceCurrency: i18n.GetDefaultCurrency()}
+	if fieldWritable(writable, "sku") {
+		variants, err := read("variants")
 		if err != nil {
-			return ""
+			return nil, err
 		}
-		return strings.TrimSpace(v)
-	}
-	price := read("price")
-	if price == "" {
-		return nil
-	}
-	offer := &builder.ProductOfferLD{
-		SKU:   read("sku"),
-		Price: price,
-
-		PriceCurrency: i18n.GetDefaultCurrency(),
-		Availability:  "InStock",
-	}
-	if variants := read("variants"); variants == "" || variants == "[]" {
-		offer.Availability = "OutOfStock"
-	}
-	if rc := read("ratingCount"); rc != "" {
-		if n, err := strconv.Atoi(rc); err == nil && n > 0 {
-			offer.RatingCount = n
-			if rv := read("rating"); rv != "" {
-				if f, err := strconv.ParseFloat(rv, 64); err == nil && f > 0 {
-					offer.RatingValue = f
-				}
+		if variants != "" {
+			offer.SKU, err = offerVariantSKU(variants, cents)
+			if err != nil {
+				return nil, err
 			}
 		}
 	}
-	return offer
+	count, err := read("ratingCount")
+	if err != nil {
+		return nil, err
+	}
+	if count == "" {
+		return offer, nil
+	}
+	n, err := strconv.Atoi(count)
+	if err != nil {
+		return nil, fmt.Errorf("解析 product.ratingCount: %w", err)
+	}
+	if n <= 0 {
+		return offer, nil
+	}
+	rating, err := read("rating")
+	if err != nil {
+		return nil, err
+	}
+	if rating != "" {
+		value, err := strconv.ParseFloat(rating, 64)
+		if err != nil {
+			return nil, fmt.Errorf("解析 product.rating: %w", err)
+		}
+		if value > 0 && value <= 5 {
+			offer.RatingCount, offer.RatingValue = n, value
+		}
+	}
+	return offer, nil
+}
+
+// product.sku 是首个规格，product.price 是已启用规格的最低价。只有报价能唯一确定规格时才附带 SKU。
+func offerVariantSKU(raw string, cents int64) (string, error) {
+	var variants []struct {
+		SKU     string `json:"sku"`
+		Price   string `json:"price"`
+		Enabled bool   `json:"enabled"`
+	}
+	if err := json.Unmarshal([]byte(raw), &variants); err != nil {
+		return "", fmt.Errorf("解析 product.variants: %w", err)
+	}
+	var sku string
+	matched := false
+	for _, v := range variants {
+		if !v.Enabled {
+			continue
+		}
+		price, ok := money.ParseYuanToCents(v.Price)
+		if !ok {
+			return "", fmt.Errorf("商品规格报价 product.variants.price 无效")
+		}
+		if price != cents {
+			continue
+		}
+		if matched {
+			return "", nil
+		}
+		matched, sku = true, strings.TrimSpace(v.SKU)
+	}
+	return sku, nil
 }
 
 func clampSEOField(entityType, field, value string, limit int) string {

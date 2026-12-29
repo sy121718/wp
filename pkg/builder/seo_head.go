@@ -368,14 +368,16 @@ func buildJSONLD(url, title, description, image, schemaType string, offer *Produ
 			doc["sku"] = offer.SKU
 		}
 		if offer.Price != "" {
-			doc["offers"] = map[string]any{
-				"@type": "Offer",
-				"price": offer.Price,
-
+			entry := map[string]any{
+				"@type":         "Offer",
+				"price":         offer.Price,
 				"priceCurrency": seoDefaultString(offer.PriceCurrency, i18n.GetDefaultCurrency()),
-				"availability":  "https://schema.org/" + seoDefaultString(offer.Availability, "InStock"),
 				"url":           url,
 			}
+			if status := strings.TrimSpace(offer.Availability); status != "" {
+				entry["availability"] = schemaOrgContext + "/" + status
+			}
+			doc["offers"] = entry
 		}
 		if offer.RatingCount > 0 && offer.RatingValue > 0 {
 			doc["aggregateRating"] = map[string]any{

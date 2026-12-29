@@ -20,7 +20,6 @@ import (
 
 	l10nservice "go_wp/internal/module/l10n/service"
 	"go_wp/pkg/builder/core"
-	"go_wp/public/schema"
 	"go_wp/public/test/support"
 
 	masterdataservice "go_wp/internal/module/masterdata/service"
@@ -254,14 +253,7 @@ type seoProductFixture struct {
 func newSEOProductFixture(t *testing.T) *seoProductFixture {
 	t.Helper()
 	t.Setenv("GO_WP_ARTIFACT_ROOT", t.TempDir())
-	db, err := support.NewPGTestDB(t)
-	if err != nil {
-		t.Skipf("本地 PostgreSQL 不可用：%v", err)
-		return nil
-	}
-	if err := schema.Apply(db); err != nil {
-		t.Fatalf("载入 schema 失败: %v", err)
-	}
+	db := support.NewMigratedPGTestDB(t)
 	ctx := context.Background()
 	projects := projectservice.NewService(db)
 	project, err := projects.Create(ctx, &projectdto.CreateReq{Name: "商品 SEO 测试工程"})
@@ -368,7 +360,9 @@ func TestPresentationSEOProductJSONLDContainsOffers(t *testing.T) {
 		"\"@type\":\"Offer\"",
 		"\"price\":\"99\"",
 		"\"priceCurrency\":\"CNY\"",
-		"\"availability\":\"https://schema.org/InStock\"",
 		"\"url\":\""+urlPath+"\"",
 	)
+	if strings.Contains(published, `"availability":`) {
+		t.Fatal("只有展示规格的商品不能断言本站有货或缺货")
+	}
 }

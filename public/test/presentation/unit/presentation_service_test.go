@@ -26,7 +26,6 @@ import (
 	pubservice "go_wp/internal/module/publication/service"
 
 	"go_wp/pkg/builder/core"
-	"go_wp/public/schema"
 	"go_wp/public/test/support"
 
 	"gorm.io/gorm"
@@ -65,14 +64,7 @@ func newPresFixtureWith(t *testing.T,
 	wrapRegistry func(core.EntitySourceRegistry) core.EntitySourceRegistry) *presFixture {
 	t.Helper()
 	t.Setenv("GO_WP_ARTIFACT_ROOT", t.TempDir())
-	db, err := support.NewPGTestDB(t)
-	if err != nil {
-		t.Skipf("本地 PostgreSQL 不可用：%v", err)
-		return nil
-	}
-	if err := schema.Apply(db); err != nil {
-		t.Fatalf("载入 schema 失败: %v", err)
-	}
+	db := support.NewMigratedPGTestDB(t)
 	ctx := context.Background()
 	projects := projectservice.NewService(db)
 	project, err := projects.Create(ctx, &projectdto.CreateReq{Name: "自动发布测试工程"})

@@ -60,3 +60,21 @@ func TestBuildSEOHeadWithSiteAutoCanonicalAndLocale(t *testing.T) {
 		}
 	}
 }
+
+func TestProductOfferAvailabilityRequiresExplicitValue(t *testing.T) {
+	for _, status := range []string{"", "  ", "InStock", "OutOfStock"} {
+		head := BuildSEOHead(SEO{SchemaType: "product", ProductOffer: &ProductOfferLD{Price: "0", Availability: status}}, "/item", "商品", "", "", nil)
+		offers, ok := headJSONLD(t, head)["offers"].(map[string]any)
+		if !ok || offers["price"] != "0" {
+			t.Fatalf("有效零价丢失: %s", head)
+		}
+		got, present := offers["availability"]
+		if strings.TrimSpace(status) == "" {
+			if present {
+				t.Fatalf("无库存事实时生成了 %v", got)
+			}
+		} else if got != "https://schema.org/"+status {
+			t.Fatalf("库存状态被改写: %v", got)
+		}
+	}
+}
