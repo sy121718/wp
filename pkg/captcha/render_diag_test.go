@@ -10,7 +10,10 @@ import (
 func TestRenderPixelsContainGlyph(t *testing.T) {
 	Init(&Config{Length: 6, Width: 120, Height: 40})
 	svc := Get()
-	_, dataURL := svc.GenerateImage()
+	_, dataURL, err := svc.GenerateImage(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
 	const prefix = "data:image/png;base64,"
 	if !bytes.HasPrefix([]byte(dataURL), []byte(prefix)) {
 		t.Fatalf("data URL 前缀错误")
@@ -43,7 +46,10 @@ func TestRenderPixelsContainGlyph(t *testing.T) {
 func TestZeroConfigGeneratesCode(t *testing.T) {
 	Init(&Config{})
 	svc := Get()
-	id, dataURL := svc.GenerateImage()
+	id, dataURL, err := svc.GenerateImage(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
 	if id == "" {
 		t.Fatalf("id 为空")
 	}

@@ -39,6 +39,10 @@ type ServerConfig struct {
 	SiteHTTPS          *bool
 	DebugAllowPublic   bool
 	EdgeStaticOffload  bool
+	RiskShared         bool
+	AdminTOTP          bool
+	TurnstileSiteKey   string
+	TurnstileHostname  string
 	RiskMode           risk.Mode
 	CloudflarePeers    []string
 	EdgeOnePeers       []string

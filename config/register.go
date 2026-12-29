@@ -147,9 +147,20 @@ var runtimeComponents = []runtimeComponent{
 	},
 	{
 		Name:     "captcha",
-		Critical: false,
+		Critical: true,
 		Init: func(cfg *Config) error {
-			captcha.Init(&captcha.Config{
+			var images *captcha.SharedImages
+			if cfg.Server.RiskShared {
+				client, err := cache.GetRedis()
+				if err != nil {
+					return err
+				}
+				images, err = captcha.NewSharedImages(client, cfg.App.Secret)
+				if err != nil {
+					return err
+				}
+			}
+			captcha.Init(&captcha.Config{SharedImages: images,
 				Length:     cfg.Captcha.Length,
 				ExpireTime: cfg.Captcha.ExpireTime,
 				Width:      cfg.Captcha.Width,

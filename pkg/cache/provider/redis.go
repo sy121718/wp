@@ -50,9 +50,10 @@ func (p *redisProvider) initRedis(in Config) (redis.UniversalClient, error) {
 	cfg := normalizeConfig(in)
 
 	client := redis.NewUniversalClient(&redis.UniversalOptions{
-		Addrs:    cfg.Addrs,
-		Password: cfg.Password,
-		DB:       cfg.DB,
+		ContextTimeoutEnabled: cfg.ContextTimeoutEnabled,
+		Addrs:                 cfg.Addrs,
+		Password:              cfg.Password,
+		DB:                    cfg.DB,
 	})
 
 	ctx := context.Background()

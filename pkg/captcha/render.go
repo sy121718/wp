@@ -2,6 +2,7 @@ package captcha
 
 import (
 	"bytes"
+	"context"
 	"encoding/base64"
 	"image"
 	"image/color"
@@ -29,9 +30,12 @@ var digitGlyphs = [10][7]string{
 	{"01110", "10001", "10001", "01111", "00001", "00010", "01100"},
 }
 
-func (s *CaptchaService) GenerateImage() (id, image string) {
-	id, code := s.Generate()
-	return id, renderCodeDataURL(code, s.imgWidth(), s.imgHeight())
+func (s *CaptchaService) GenerateImage(ctx context.Context) (id, image string, err error) {
+	id, code, err := s.IssueDigits(ctx)
+	if err != nil {
+		return "", "", err
+	}
+	return id, renderCodeDataURL(code, s.imgWidth(), s.imgHeight()), nil
 }
 
 func (s *CaptchaService) imgWidth() int {

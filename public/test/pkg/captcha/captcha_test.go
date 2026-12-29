@@ -16,7 +16,10 @@ import (
 const pngDataURLPrefix = "data:image/png;base64,"
 
 func TestCaptchaGenerateImageReturnsPNG(t *testing.T) {
-	id, image := captcha.Get().GenerateImage()
+	id, image, err := captcha.Get().GenerateImage(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
 	if id == "" {
 		t.Fatal("captcha_id 不应为空")
 	}

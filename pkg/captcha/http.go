@@ -9,7 +9,11 @@ import (
 func HTTPServe(c *web.Ctx) {
 	c.NoStore()
 	svc := Get()
-	id, image := svc.GenerateImage()
+	id, image, err := svc.GenerateImage(c.Context())
+	if err != nil {
+		response.ErrorAuto(c, web.ErrorStatus(err), "captcha", err)
+		return
+	}
 	response.Success(c, map[string]any{
 		"captcha_id":     id,
 		"captcha_image":  image,

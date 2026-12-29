@@ -41,6 +41,13 @@ server:
   trusted_proxies: []
   # 业务风控独立于 CRS 观察与原有限流。off 关闭、observe 观察、login 仅执行登录限流、enforce 全部已接入动作。
   risk_mode: observe
+  # 以下三项彼此独立，都需启用 Redis。共享模式还要求所有实例使用相同的高熵 app.secret（至少 32 字节）。
+  risk_shared: false
+  # 启用前将管理员 ID 到认证器密钥的 JSON 映射放在 GOWP_ADMIN_TOTP_SECRETS。详见 docs/security-waf.md。
+  admin_totp: false
+  # 同时填写公钥、后台主机名并设置 GOWP_TURNSTILE_SECRET 后，后台登录强制验证 Turnstile。
+  turnstile_site_key: ""
+  turnstile_hostname: ""
   # 仅配置已认证并覆盖安全头的专用回源对端 CIDR，禁止直接信任公共代理。见 docs/security-waf.md。
   cloudflare_peers: []
   edgeone_peers: []

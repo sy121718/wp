@@ -208,7 +208,10 @@ func LoginAdminSession(t *testing.T, engine *web.Router, username, password stri
 		return nil, errors.New("engine 不能为空")
 	}
 
-	captchaID, captchaCode := captcha.Get().Generate()
+	captchaID, captchaCode, err := captcha.Get().IssueDigits(t.Context())
+	if err != nil {
+		return nil, err
+	}
 
 	recorder, err := SendRequest(engine, RequestOptions{
 		Method: http.MethodPost,

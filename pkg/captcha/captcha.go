@@ -112,10 +112,11 @@ func (s *MemoryStore) Close() error {
 }
 
 type Config struct {
-	Length     int
-	ExpireTime time.Duration
-	Width      int
-	Height     int
+	SharedImages *SharedImages
+	Length       int
+	ExpireTime   time.Duration
+	Width        int
+	Height       int
 }
 
 type CaptchaService struct {

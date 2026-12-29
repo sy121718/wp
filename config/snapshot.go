@@ -135,6 +135,10 @@ type rawConfigFile struct {
 		MaxConnections     int      `yaml:"max_connections"`
 		SiteHTTPS          *bool    `yaml:"site_https"`
 		EdgeStaticOffload  bool     `yaml:"edge_static_offload"`
+		RiskShared         bool     `yaml:"risk_shared"`
+		AdminTOTP          bool     `yaml:"admin_totp"`
+		TurnstileSiteKey   string   `yaml:"turnstile_site_key"`
+		TurnstileHostname  string   `yaml:"turnstile_hostname"`
 		RiskMode           string   `yaml:"risk_mode"`
 		CloudflarePeers    []string `yaml:"cloudflare_peers"`
 		EdgeOnePeers       []string `yaml:"edgeone_peers"`
@@ -241,6 +245,15 @@ func LoadBytes(data []byte) (*Config, error) {
 		problems = append(problems, fmt.Errorf("解析 redis.port 失败: 端口必须在 1-65535 之间"))
 	}
 
+	if srv.RiskShared && len(strings.TrimSpace(raw.App.Secret)) < 32 {
+		problems = append(problems, fmt.Errorf("共享风控需要至少 32 字节的独立部署 app.secret"))
+	}
+	if srv.RiskShared || srv.AdminTOTP || srv.TurnstileSiteKey != "" {
+		if !raw.Redis.Enabled {
+			problems = append(problems, fmt.Errorf("共享风控、管理登录挑战和二次验证需要启用 Redis"))
+		}
+		raw.Redis.ContextTimeoutEnabled = true
+	}
 	diagCfg := parseDiagnosticsFromRaw(&raw, &problems)
 	cdnCfg := parseCDNFromRaw(&raw, srv, &problems)
 
@@ -761,6 +774,13 @@ func parseServerFromRaw(raw *rawConfigFile, problems *[]error) ServerConfig {
 		out.RateLimitLimit = def.RateLimitLimit
 	}
 
+	out.RiskShared = s.RiskShared
+	out.AdminTOTP = s.AdminTOTP
+	out.TurnstileSiteKey = strings.TrimSpace(s.TurnstileSiteKey)
+	out.TurnstileHostname = strings.TrimSpace(s.TurnstileHostname)
+	if (out.TurnstileSiteKey == "") != (out.TurnstileHostname == "") {
+		*problems = append(*problems, fmt.Errorf("Turnstile 必须同时提供站点公钥与后台主机名"))
+	}
 	out.RiskMode = risk.Mode(strings.TrimSpace(s.RiskMode))
 	switch out.RiskMode {
 	case "":

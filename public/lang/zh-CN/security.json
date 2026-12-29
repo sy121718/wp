@@ -99,6 +99,14 @@
       "remark": ""
     },
     {
+      "key": "secCounterKind",
+      "value": "行为计数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
       "key": "secCountry",
       "value": "国家代码",
       "scope": "admin_ui",
@@ -347,6 +355,30 @@
       "remark": ""
     },
     {
+      "key": "secHumanBad",
+      "value": "人机验证无效或已过期，请重新验证",
+      "scope": "response",
+      "httpCode": 403,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secHumanBusy",
+      "value": "人机验证服务暂不可用，请稍后重试",
+      "scope": "response",
+      "httpCode": 503,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secHumanWait",
+      "value": "请先完成人机验证，若未加载请刷新页面",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
       "key": "secIP",
       "value": "客户端 IP",
       "scope": "admin_ui",
@@ -363,6 +395,14 @@
       "remark": ""
     },
     {
+      "key": "secImageBusy",
+      "value": "图形验证码服务暂不可用，请稍后重试",
+      "scope": "response",
+      "httpCode": 503,
+      "category": "security",
+      "remark": ""
+    },
+    {
       "key": "secLimited",
       "value": "检查范围受限",
       "scope": "admin_ui",
@@ -373,6 +413,14 @@
     {
       "key": "secListsHint",
       "value": "当前没有由 WAF 执行的 IP 黑白名单，也没有持久化放行例外。观察命中不会自动封禁来源；请先在防护事件中核对请求与规则。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secLocal",
+      "value": "仅本实例",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "security",
@@ -517,6 +565,30 @@
     {
       "key": "secOn",
       "value": "启用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secOtpBusy",
+      "value": "动态码验证服务暂不可用，请稍后重试",
+      "scope": "response",
+      "httpCode": 503,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secOtpInvalid",
+      "value": "动态码无效或尝试过多，请稍后用新动态码重试",
+      "scope": "response",
+      "httpCode": 401,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secOtpLabel",
+      "value": "认证器动态码",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "security",
@@ -843,6 +915,14 @@
       "remark": ""
     },
     {
+      "key": "secShared",
+      "value": "Redis 共享",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
       "key": "secSinceStart",
       "value": "自进程启动累计",
       "scope": "admin_ui",
@@ -885,6 +965,14 @@
     {
       "key": "secStatsScope",
       "value": "以下统计仅来自已保存的观察事件，受队列丢弃、写入失败与保留期限影响；不代表全量流量、已确认攻击或拦截数量。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secStoreFails",
+      "value": "共享计数异常次数",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "security",

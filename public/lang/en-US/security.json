@@ -99,6 +99,14 @@
       "remark": ""
     },
     {
+      "key": "secCounterKind",
+      "value": "Behavior counters",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
       "key": "secCountry",
       "value": "Country code",
       "scope": "admin_ui",
@@ -347,6 +355,30 @@
       "remark": ""
     },
     {
+      "key": "secHumanBad",
+      "value": "Human verification failed or expired. Please try again.",
+      "scope": "response",
+      "httpCode": 403,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secHumanBusy",
+      "value": "Human verification is temporarily unavailable. Try again later.",
+      "scope": "response",
+      "httpCode": 503,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secHumanWait",
+      "value": "Complete the human verification first. Refresh the page if it does not load.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
       "key": "secIP",
       "value": "Client IP",
       "scope": "admin_ui",
@@ -363,6 +395,14 @@
       "remark": ""
     },
     {
+      "key": "secImageBusy",
+      "value": "The image verification service is temporarily unavailable. Try again later.",
+      "scope": "response",
+      "httpCode": 503,
+      "category": "security",
+      "remark": ""
+    },
+    {
       "key": "secLimited",
       "value": "Limited inspection",
       "scope": "admin_ui",
@@ -373,6 +413,14 @@
     {
       "key": "secListsHint",
       "value": "The WAF currently enforces no IP allow/block lists or persistent allow exceptions. Observations do not automatically ban sources. Review the request and rule in protection events first.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secLocal",
+      "value": "Local to this instance",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "security",
@@ -517,6 +565,30 @@
     {
       "key": "secOn",
       "value": "Enabled",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secOtpBusy",
+      "value": "Authenticator verification is temporarily unavailable. Try again later.",
+      "scope": "response",
+      "httpCode": 503,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secOtpInvalid",
+      "value": "Invalid code or too many attempts. Try again later with a new code.",
+      "scope": "response",
+      "httpCode": 401,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secOtpLabel",
+      "value": "Authenticator code",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "security",
@@ -843,6 +915,14 @@
       "remark": ""
     },
     {
+      "key": "secShared",
+      "value": "Shared via Redis",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
       "key": "secSinceStart",
       "value": "Since this process started",
       "scope": "admin_ui",
@@ -885,6 +965,14 @@
     {
       "key": "secStatsScope",
       "value": "These statistics include saved observation events only and are affected by queue drops, write failures and retention. They do not represent total traffic, confirmed attacks or blocked requests.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secStoreFails",
+      "value": "Shared counter errors",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "security",
