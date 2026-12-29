@@ -4,14 +4,32 @@
 
 [HTTP 路由](http/page_router.go) · [模块契约](contract/) · [后台任务](tasks/) · [后台模板](../../templates/admin/page/) · [相关测试](../../../public/test/page/feature/)
 
-## 页面发布的移动端性能门槛
+## 页面体检与发布条件
 
-[画布操作](../workbench/README.md)使用 [Lighthouse](../../../pkg/lighthouse/) 的移动端 Performance 分类分，按百分制取整，本站要求达到 85 分且必要资源加载完整才能发布。检测的是本次编译的页面，网络环境、服务器和 CDN 与线上不同，分数可能与 [PageSpeed Insights](https://developers.google.com/speed/docs/insights/v5/about) 不同。访客实测另见 [Core Web Vitals](../analytics/README.md)。
+一次移动设备模拟加载得到 [Lighthouse](../../../pkg/lighthouse/) 四个官方分类的分数。按百分制四舍五入后逐项比较，任何一项未达标都会阻止发布。各项门槛是本站发布规则。
+
+| 分类 | 发布要求 | 常见检查内容 |
+| --- | --- | --- |
+| 性能 | ≥ 85 | 首屏显示、布局变化、主线程阻塞 |
+| 无障碍 | ≥ 90 | 按钮名称、对比度、表单标签、图片替代文字 |
+| 最佳实践 | ≥ 90 | 浏览器错误、图片比例、浏览器 API |
+| SEO | ≥ 95 | 标题、摘要、规范网址、抓取指令 |
+| GEO | 仅提示 | 正文、主体、站内链接、文章与商品信息 |
+
+检查对象是当前语种编译出的页面。隔离环境与公网域名、服务器和 CDN 不同，分数可能与 [PageSpeed Insights](https://developers.google.com/speed/docs/insights/v5/about) 有差异。上线后通过[工程抓取](../seo/README.md)复核公网响应，通过[访客性能](../analytics/README.md)跟踪真实用户体验。自动检查无法覆盖所有无障碍要求，键盘和读屏体验仍需人工复核。
+
+### GEO 站内自评
+
+[自评规则](../../../pkg/seo/compliance/geo.go)按适用检查通过比例计算百分制分数。基础检查包括索引和摘要指令、单个有效 H1、可提取的正文与重复段落、段落或列表等内容结构、站内链接。对文章再检查作者和日期，对商品再检查标识、报价和库存状态。存在 JSON-LD 时检查格式，并在主体唯一时对照文章或商品名称与 H1。规则只读取静态 HTML，不能核实事实真伪或预测引用概率。自评结果不影响发布。参见 [Google 生成式 AI 搜索指南](https://developers.google.com/search/docs/fundamentals/ai-optimization-guide?hl=zh-cn)。
+
+### 手动检查和发布时复检
 
 - 手动检查向 `POST /api/page/build` 发送 `performance=true`、当前页、语种、草稿版本和 `auditDocument`。服务端校验版本与文档，沿正式编译链路渲染，跳过草稿保存、媒体引用同步、产物归档及暂存。手动报告不能授权发布。
-- 正式构建不带 `auditDocument`。传入 `performance=true` 时返回暂存产物的分数、指标和问题。即使构建成功，仍要检查 `performance.passed`。拒绝发布时可以保留草稿和暂存产物，当前上线版本不变。
+- 正式构建不带 `auditDocument`。传入 `performance=true` 时，`performance.scores` 返回分类分，`thresholds` 返回四项门槛，`metrics` 返回性能读数，`issues` 按分类给出检查标识与可定位节点。即使构建成功，仍要检查 `performance.passed`。拒绝发布时可以保留草稿和暂存产物，当前上线版本不变。
 - [发布服务](service/page_performance.go)在激活前核验实际产物。一次正式构建的结论仅可在同一进程中复用一次，有效期 60 秒。工程、站点、页面、语种、路径、产物哈希、草稿版本和输入版本必须全部一致。没有匹配结论时现场检测，直接调用发布接口、批量和多语种发布也逐页逐语种检查。恢复历史版本、移动已发布地址、模板及区块保存不走这条检查。
-- 低分或必要资源加载失败时，直接发布返回 409。检测器忙、超时或环境不可用时返回 503。检测异常可查 `publication` 日志。检测在发布事务和路径锁之前执行。
+- 四项中的任何一项低分或必要资源加载失败时，直接发布返回 409。检测器忙、超时或环境不可用时返回 503。检测异常可查 `publication` 日志。检测在发布事务和路径锁之前执行。
+
+部署时同步升级应用和工作台前端，并按[词库升级流程](../../../docs/i18n-l10n-upgrade.md)更新默认翻译。旧的单项报告无法满足四项发布条件。对于有意禁止索引的页面，先确认发布策略，避免为了提高 SEO 分数意外开放索引。
 
 ### 部署和自检
 
