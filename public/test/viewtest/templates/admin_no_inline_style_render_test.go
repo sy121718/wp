@@ -12,12 +12,7 @@ var renderedInlineStyleRe = regexp.MustCompile(`(?i)(?:^|[\s"'])style\s*=`)
 // TestControlPlanePagesRenderWithoutInlineStyle 断言控制面关键页面实际渲染结果
 // 不再包含 style="" 属性或 <style> 标签（CSP 已去掉 unsafe-inline）。
 func TestControlPlanePagesRenderWithoutInlineStyle(t *testing.T) {
-	articleEditData := groupDData(map[string]any{
-		"title": "编辑文章", "IsNew": false, "EditUnavailable": false, "ListURL": "/admin/articles",
-		"Form":  map[string]any{"ProjectID": "pr1", "ID": "a1", "Slug": "summer", "Title": "夏季新品", "Revision": "3", "UpdatedAt": "2026-12-05"},
-		"Score": l10nTestScore{OK: false}, "Err": map[string]any{"Key": "", "Fallback": ""}, "ImportHint": map[string]any{"Key": "", "Fallback": ""},
-		"L10n": l10nEditorFacts(false),
-	})
+	articleEditData := articleLanguageData(false)
 	themeData := themeRenderData(t, &projectdto.ThemeSettingsPageResp{ThemeID: "t-1", ThemeName: "默认主题", ProjectID: "p1", ThemeSettingsJSON: `{"colors":{"primary":"#123456"}}`, Values: map[string]string{"colors.primary": "#123456"}})
 	cases := []struct {
 		name string

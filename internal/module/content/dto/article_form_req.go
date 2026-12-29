@@ -30,8 +30,6 @@ type ArticleFormReq struct {
 	Categories       []string `form:"-"`
 	CategorySlugs    []string `form:"-"`
 	Body             string   `form:"body"`
-	BodyMode         string   `form:"bodyMode"`
-	BodyBlockID      string   `form:"bodyBlockId"`
 	OpenVisual       string   `form:"openVisual"`
 	Excerpt          string   `form:"excerpt"`
 	FeaturedImage    string   `form:"featuredImage"`
@@ -102,12 +100,6 @@ func (r *ArticleFormReq) Normalize() {
 		r.CategoryIDs = []string{r.CategoryID}
 	}
 	r.Body = richtext.SanitizeRichHTML(r.Body)
-	if strings.TrimSpace(r.BodyMode) == "visual" {
-		r.BodyMode = "visual"
-	} else {
-		r.BodyMode = "rich"
-	}
-	r.BodyBlockID = strings.TrimSpace(r.BodyBlockID)
 	r.OpenVisual = strings.TrimSpace(r.OpenVisual)
 	r.Excerpt = strings.TrimSpace(r.Excerpt)
 	r.FeaturedImage = strings.TrimSpace(r.FeaturedImage)
@@ -120,7 +112,7 @@ func (r *ArticleFormReq) Normalize() {
 	r.TargetSitesPresent = strings.TrimSpace(r.TargetSitesPresent)
 }
 
-// Data 把表单投影成内容实体的数据字段。
+// Data 只投影可编辑字段。正文模式和区块归专用动作，普通保存不能覆盖锁内最新关联。
 func (r *ArticleFormReq) Data() map[string]any {
 	out := map[string]any{
 		"title":            r.Title,
@@ -138,12 +130,6 @@ func (r *ArticleFormReq) Data() map[string]any {
 		"seoDescription":   utils.FirstNonEmpty(r.SEODescription, r.Excerpt),
 		"focusKeyword":     utils.FirstNonEmpty(r.FocusKeyword, seo.AutoFocusKeyword(r.Title, r.Body)),
 	}
-	if r.BodyMode != "" {
-		out["bodyMode"] = r.BodyMode
-	}
-	if r.BodyBlockID != "" {
-		out["bodyBlockId"] = r.BodyBlockID
-	}
 	if r.Author != nil {
 		out["author"] = strings.TrimSpace(*r.Author)
 	}
@@ -158,6 +144,7 @@ func (r *ArticleFormReq) Data() map[string]any {
 
 // ArticleVisualBodyReq 是「用可视化编辑本文正文」的表单。
 type ArticleVisualBodyReq struct {
+	SiteID    string `form:"siteId" binding:"omitempty,uuid"`
 	ID        string `form:"id"`
 	ProjectID string `form:"projectId"`
 }
@@ -172,7 +159,7 @@ func (r *ArticleVisualBodyReq) Validate() error {
 	return nil
 }
 
-// ArticleBodyModeReq 是切换文章正文编辑模式（rich / visual）的表单。
+// ArticleBodyModeReq 是切回普通富文本的表单。开启画布另走区块授权和转换。
 type ArticleBodyModeReq struct {
 	ID        string `form:"id"`
 	ProjectID string `form:"projectId"`
@@ -184,7 +171,7 @@ func (r *ArticleBodyModeReq) Validate() error {
 	r.ID = strings.TrimSpace(r.ID)
 	r.ProjectID = strings.TrimSpace(r.ProjectID)
 	r.BodyMode = strings.TrimSpace(r.BodyMode)
-	if r.ID == "" || r.ProjectID == "" || (r.BodyMode != "rich" && r.BodyMode != "visual") {
+	if r.ID == "" || r.ProjectID == "" || r.BodyMode != "rich" {
 		return contentenums.Err(contentenums.ErrInvalidParam)
 	}
 	return nil

@@ -92,8 +92,8 @@ func articleTargetsTestEngine(h *Handle) *web.Router {
 
 func TestArticleEditPageEchoesPublishTargetsAndDefaultSite(t *testing.T) {
 	sites := []projectcontract.SiteResp{
-		{ID: "site-1", Code: "main", Name: "主站", IsDefault: true},
-		{ID: "site-2", Code: "eu", Name: "欧洲站", IsDefault: false},
+		{ID: "site-1", ProjectID: "p1", Code: "main", Name: "主站", IsDefault: true},
+		{ID: "site-2", ProjectID: "p1", Code: "eu", Name: "欧洲站", IsDefault: false},
 	}
 
 	t.Run("编辑已有文章回显已投放站点与隐藏标记", func(t *testing.T) {
@@ -240,6 +240,9 @@ func TestArticleEditTargetsCannotClearOnIncompleteRead(t *testing.T) {
 	item := &contentdto.ContentResp{ID: "a1", Slug: "test", Data: map[string]any{"title": "投放"}}
 	h := &Handle{editor: &articleCreateUpdateStub{}, sites: &articleSitesStub{sites: []projectcontract.SiteResp{{ID: "site-1", ProjectID: "p1"}}}}
 	data := articleEditFixture(t, h, item, "p1")
+	if len(data.Sites) != 1 || data.Sites[0].ID != "site-1" {
+		t.Fatal("缺投放读口时仍应保留本站布局选择")
+	}
 	if strings.Contains(renderAdminTemplate(t, "admin/content/article_edit.html", articleLayoutData(data)), `name="targetSitesPresent"`) {
 		t.Fatal("没有读口时不得提交投放替换标记")
 	}

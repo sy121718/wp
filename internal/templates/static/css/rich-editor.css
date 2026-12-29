@@ -469,7 +469,7 @@ dialog.sre-dialog::backdrop {
 .article-meta-grid {
     display: grid;
     gap: var(--ui-sp-lg, 16px) var(--ui-sp-xl, 24px);
-    grid-template-columns: minmax(0, 1fr) minmax(280px, 380px);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
     align-items: stretch;
 }
 

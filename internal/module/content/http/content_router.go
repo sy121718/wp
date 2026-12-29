@@ -65,7 +65,6 @@ type ContentModule struct {
 	projects          projectcontract.ProjectReader
 	templates         contenttemplatecontract.ContentTemplateService
 	pages             ArticlePagePort
-	blocks            blockcontract.BlockService
 	instances         ArticleInstances
 	searchEntities    contentcontract.EntitySearchSource
 	publishedEntities presentationcontract.PublishedEntityIndex
@@ -81,7 +80,7 @@ type ContentModule struct {
 // NewContentModule 构造 content 服务与两份构建期注册表。
 func NewContentModule(d ContentDeps) (*ContentModule, error) {
 	svc := contentservice.NewService(d.Platform.DB, d.Invalidator, d.Translator)
-	svc.Link(contentservice.ContentLinkDeps{PublishedLocator: d.PublishedLocator, Projects: d.Projects, ModuleSettings: d.ModuleSettings, Targets: d.Targets})
+	svc.Link(contentservice.ContentLinkDeps{PublishedLocator: d.PublishedLocator, Projects: d.Projects, ModuleSettings: d.ModuleSettings, Targets: d.Targets, Blocks: d.Blocks})
 	collections, err := contentservice.NewCollectionRegistry(svc)
 	if err != nil {
 		return nil, err
@@ -122,7 +121,7 @@ func (m *ContentModule) Link(d ContentDeps) {
 		m.pages = d.Pages
 	}
 	if d.Blocks != nil {
-		m.blocks = d.Blocks
+		m.Service.Link(contentservice.ContentLinkDeps{Blocks: d.Blocks})
 	}
 	if d.Instances != nil {
 		m.instances = d.Instances
@@ -160,7 +159,7 @@ func (m *ContentModule) Setup() {
 	p := m.platform
 	registerContentAPI(p.API, m.Service, m.Collections)
 	setupContentOpenAPI(p.OpenAPI, m.Service)
-	registerContentPages(p.AdminPages, m.Service, m.projects, m.templates, m.pages, m.blocks,
+	registerContentPages(p.AdminPages, m.Service, m.projects, m.templates, m.pages,
 		m.instances, m.l10n, m.publishedEntities, m.publishedLocator, m.sites, m.targets)
 	setupContentPublicRoutes(p.Router,
 		contentservice.NewPublicSearchService(m.Service, m.searchEntities, m.publishedEntities),
@@ -201,7 +200,7 @@ func setupContentOpenAPI(api *web.Router, svc contentOpenAPIStore) {
 // registerContentPages 挂后台页面组；跨模块端口与本地化读口都是入参，只由 Setup 调用。
 func registerContentPages(pages *web.Router, contents *contentservice.Service,
 	projects ArticleProjectPort, templates contenttemplatecontract.ContentTemplateService,
-	pageSvc ArticlePagePort, blocks blockcontract.BlockService,
+	pageSvc ArticlePagePort,
 	instances ArticleInstances,
 	l10nEditor l10ncontract.EditReader,
 	publishedEntities presentationcontract.PublishedEntityIndex,
@@ -214,7 +213,7 @@ func registerContentPages(pages *web.Router, contents *contentservice.Service,
 
 	articlePages := NewHandle(contents, nil, ArticlePagePorts{
 		Projects: projects, Templates: templates, PublishInstances: instances,
-		Pages: pageSvc, Blocks: blocks, LinkLocator: linkLocator, L10n: l10nEditor,
+		Pages: pageSvc, LinkLocator: linkLocator, L10n: l10nEditor,
 		PublishedEntities: publishedEntities,
 		Sites:             sites, Targets: targets,
 	})

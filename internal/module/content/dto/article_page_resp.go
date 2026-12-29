@@ -190,7 +190,7 @@ type ArticleDetailPageResp struct {
 	EditUnavailable bool
 	ListURL         string
 
-	TemplateID string
+	Sites []projectcontract.SiteResp
 
 	// SelectedSiteID 供文章详情页发布、重建、切换模板与改 URL 表单透传当前站点。
 	SelectedSiteID string
@@ -207,11 +207,10 @@ type ArticleEditPageResp struct {
 	CategoryOptions []ArticleCategoryOptionResp
 	Err             any
 
-	InvalidField    string
 	EditUnavailable bool
 	ListURL         string
 
-	TemplateEditURL string
+	SelectedSiteID string
 
 	VisualBodyAvailable bool
 
@@ -269,6 +268,8 @@ type ArticlePublishBlockResp struct {
 	ProjectName       string
 	ProjectID         string
 	InstanceExists    bool
+	InstanceID        string
+	TemplateID        string
 	Publications      []ArticlePublicPath
 	PublishHint       any
 	Published         bool
@@ -336,6 +337,7 @@ type PreviewNoticeResp struct {
 
 // ArticleCreatedView 是新建成功的业务视图：只带实体事实与可选正文区块 ID。
 type ArticleCreatedView struct {
+	SiteID    string
 	ID        string
 	ProjectID string
 	BlockID   string

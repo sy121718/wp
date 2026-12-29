@@ -2,127 +2,130 @@
 {* admin/content/article_detail.html — 文章详情：只读事实 + 发布状态 + 详情预览。
    编辑与转可视化走 /admin/articles/edit，详情页不再承载正文编辑或转换表单。 *}
 {{extends "../layout.html"}}
+{{import "../partials/work_area.html"}}
+{{import "components/article_layout.html"}}
 {{block pageTitle()}}{{.Form.Title}}{{end}}
 {{block body()}}
 {{form := .Form}}
-{{listURL := route("admin.content.index")}}
+{{listURL := queryURL(route("admin.content.index"), "projectId", form.ProjectID)}}
+{{canPreview := canAccess("/api/content/list", "GET")}}
 {{canPublish := canAccess("/admin/articles/publish", "POST")}}
-<div class="stack">
-    <header class="page-head">
-        <div class="page-head-nav">
-            <span class="page-sub">{{t("artUpdatedVer", "版本 v{version}，最近更新 {time}", map("version", form.Revision, "time", form.UpdatedAt))}} · <code>{{form.Slug}}</code></span>
-        </div>
-        <div class="page-actions">
-            <a x-can class="btn btn-ghost" data-translate-entity="article" target="_blank" rel="noopener noreferrer"
-               :href='route("admin.l10n.translationsEdit", "projectId", .ProjectID, "type", "article", "entityId", form.ID)' t="trEditSaved">翻译已保存内容</a>
-            <a class="btn" :href="listURL" t="artBackToList">← 返回列表</a>
-            <a class="btn" href="{{ queryURL("/admin/articles/edit", "projectId", .ProjectID, "id", form.ID) }}" t="artsEdit">编辑</a>
-            <a x-if='.["Published"]' class="btn" href="#article-publication" t="artViewOnline">查看线上</a>
-            <a x-can x-if='.TemplateID != ""' class="btn" :href='queryURL("/workbench", "template", .TemplateID, "entityType", "article", "entityId", form.ID, "projectId", form.ProjectID)' t="artEditTemplate">编辑详情页模板</a>
-            {{if .InstanceExists}}
-            <form x-action method="post" action="/admin/articles/rebuild" reload>
+<div class="work-area" data-work-area>
+    <nav class="work-nav" t:aria-label="pRowDetail|详情">
+        {{yield workNavHead()}}
+        <a href="#article-detail" t="artBasics">基本信息</a>
+        <a href="#article-publication" t="artSourceDetail">原文章详情页</a>
+        <a x-if="canPreview" href="#article-preview" t="artPrevRealHead">详情页预览</a>
+        <a href="#article-layout" t="artSiteLayout">本站整页布局</a>
+        <a href="#article-actions" t="commonActions">操作</a>
+    </nav>
+    <div class="work-body stack">
+        <section class="card card-body" id="article-detail">
+            <h2 class="card-title" t="artBasics">基本信息</h2>
+            <dl class="kv">
+                <div x-data-item t:label="artsColTitle|标题" :value="form.Title"></div>
+                <div x-data-item t:label="artsColSlug|路径"><span class="text-mono">{{form.Slug}}</span></div>
+                <div x-data-item t:label="artsColExcerpt|摘要" :value="form.Excerpt" wide></div>
+            </dl>
+            <img x-if='form.FeaturedImage != ""' :src="form.FeaturedImage" :alt="form.FeaturedImageAlt" class="article-cover-img">
+        </section>
+
+        <section class="card card-body" id="article-publication">
+            <h2 t="artSourceDetail">原文章详情页</h2>
+            <div x-if="len(.Sites) > 0" class="action-row">
+                <span class="hint" t="siteFilterLabel">站点</span>
+                <a href="#article-layout">{{range _, site := .Sites}}{{if site.ID == .SelectedSiteID}}{{site.Name}}{{end}}{{end}}</a>
+            </div>
+            {{if .Published}}
+            <p x-for="pub in .Publications" class="page-sub">{{t("artPubPathLabel", "线上路径：")}} {{pub.Lang}} <a data-article-public :href="pub.Path" target="_blank" rel="noopener" class="text-mono">{{pub.Path}}</a></p>
+            <p>
+                <span x-if='.["Stale"]' class="badge badge-warn" t="artStale">内容有更新，产物待重建</span>
+                <span x-if='!.["Stale"]' class="badge badge-success" t="artUpToDate">已是最新</span>
+            </p>
+            <form x-if=".HasTemplates" x-action method="post" action="/admin/articles/switch-template" reload>
+                <input type="hidden" name="id" :value="form.ID">
+                <input type="hidden" name="projectId" :value=".ProjectID">
+                <input type="hidden" name="siteId" :value=".SelectedSiteID">
+                <select x-field t:label="artSwitchTpl|详情模板" class="form-select" id="article-switch-template" name="templateId" :value=".CurrentTemplateID">
+                    <option value="" t="artFollowTpl">跟随默认模板</option>
+                    <option x-for="tpl in .Templates" :value="tpl.ID">{{tpl.Name}}（v{{tpl.Version}}）</option>
+                </select>
+                <p class="form-hint" t="artSwitchHint">切换即按所选模板重新发布；选「跟随默认模板」回到文章设置里的默认模板，独立文档中的改动会被放弃。</p>
+                <button class="btn" type="submit" t="artSwitchSend">切换模板并重新发布</button>
+            </form>
+            <form x-action method="post" action="/admin/articles/url" reload>
                 <input type="hidden" name="projectId" :value=".ProjectID">
                 <input type="hidden" name="siteId" :value=".SelectedSiteID">
                 <input type="hidden" name="id" :value="form.ID">
-                <button class="btn" type="submit" t="artRepublish">重新发布</button>
+                <input x-field t:label="artPathLabel|修改访问路径" class="form-input" id="article-url-path" type="text" name="newPath" :value='.URLPath' required>
+                <label class="checkbox">
+                    <input type="checkbox" name="withRedirect" value="1" :checked=".Published">
+                    {{t("artKeepRedirect", "旧链接保留 301 跳转（不勾则旧链接直接失效）")}}
+                </label>
+                <button class="btn" type="submit" t="artPathSubmit">改 URL</button>
             </form>
-            {{else if !.InstanceExists && .["PublishConfigured"] && canPublish}}
-            <button x-if='.["HasTemplates"]' type="submit" form="article-publish-form" class="btn btn-primary" t="artPublishSend">发布</button>
+            {{else if .PublishConfigured}}
+            <p class="page-sub" data-article-unpublished t="artNotLive">原文章详情页尚未发布。独立页面有自己的草稿和公开地址。</p>
+            {{if .InstanceExists}}<p t="artRetryDetail">已有详情实例，但还没有可访问的产物。请重新发布。</p>
+            {{else if .HasTemplates && canPublish}}
+            <h3 t="artPublishHead">发布</h3>
+            <form x-action method="post" action="/admin/articles/publish" id="article-publish-form" reload>
+                <input type="hidden" name="id" :value="form.ID">
+                <input type="hidden" name="projectId" :value=".ProjectID">
+                <input type="hidden" name="siteId" :value=".SelectedSiteID">
+                <p x-if=".ProjectName" class="form-hint"><span t="artProjectLabel">站点工程</span> {{.ProjectName}}</p>
+                <input x-field t:label="artUrlPathLabel|访问路径" class="form-input" id="article-publish-url" type="text" name="urlPath" :value='.DefaultURLPath' required>
+                <select x-field t:label="artTemplateLbl|详情模板" class="form-select" id="article-publish-template" name="templateId">
+                    <option x-for="tpl in .Templates" :value="tpl.ID">{{tpl.Name}}（v{{tpl.Version}}）</option>
+                </select>
+            </form>
+            {{else if !.HasTemplates && .ProjectID}}
+            <p class="empty-title" t="artNoDetail">这个工程还没有可用的文章详情模板。</p>
+            {{else if len(.Projects)==0}}<a x-can class="btn" :href='route("admin.page.index")' t="artPickSite">先到页面管理创建工程</a>
             {{end}}
-        </div>
-    </header>
+            {{else if !.EditUnavailable}}
+            <div x-alert tone="warning" live="assertive">{{t(.PublishHint.Key, .PublishHint.Fallback)}}</div>
+            {{end}}
+        </section>
 
-
-    <section class="card card-body">
-        <h2 t="pRowDetail">详情</h2>
-        <dl class="kv">
-            <div x-data-item t:label="artsColTitle|标题" :value="form.Title"></div>
-            <div x-data-item t:label="artsColSlug|路径"><span class="text-mono">{{form.Slug}}</span></div>
-            <div x-data-item t:label="artsColExcerpt|摘要" :value="form.Excerpt" wide></div>
-        </dl>
-        <img x-if='form.FeaturedImage != ""' :src="form.FeaturedImage" :alt="form.FeaturedImageAlt" class="article-cover-img">
-    </section>
-
-    <section class="card card-body" id="article-publication">
-        <h2 t="artSourceDetail">原文章详情页</h2>
-        <form x-if="len(.Projects) > 1" method="get" action="/admin/articles/detail">
-            <input type="hidden" name="id" :value="form.ID">
-            <select x-field t:label="artProjectLabel|站点工程" id="article-scope" name="projectId" class="form-select" required :value=".ProjectID">
-                <option value="">—</option>
-                <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
-            </select>
-            <button class="btn" type="submit" t="artShowSite">查看该工程的发布状态</button>
-        </form>
-        {{if .Published}}
-        <p x-for="pub in .Publications" class="page-sub">{{t("artPubPathLabel", "线上路径：")}} {{pub.Lang}} <a data-article-public :href="pub.Path" target="_blank" rel="noopener" class="text-mono">{{pub.Path}}</a></p>
-        <p>
-            <span x-if='.["Stale"]' class="badge badge-warn" t="artStale">内容有更新，产物待重建</span>
-            <span x-if='!.["Stale"]' class="badge badge-success" t="artUpToDate">已是最新</span>
-        </p>
-        {{if .HasTemplates}}
-        <p class="page-sub">{{if .RenderMode == "document"}}<span class="badge badge-info" t="artDocMode">独立文档</span>{{t("artDocModeHint", "本页已是独立文档：编辑器里的改动只影响这篇文章。")}}{{else}}<span class="badge badge-mute" t="artTplMode">跟随模板</span>{{end}}</p>
-        <form x-action method="post" action="/admin/articles/switch-template" reload>
-            <input type="hidden" name="id" :value="form.ID">
-            <input type="hidden" name="projectId" :value=".ProjectID">
-            <input type="hidden" name="siteId" :value=".SelectedSiteID">
-            <select x-field t:label="artSwitchTpl|详情模板" class="form-select" id="article-switch-template" name="templateId" :value=".CurrentTemplateID">
-                <option value="" t="artFollowTpl">跟随默认模板</option>
-                <option x-for="tpl in .Templates" :value="tpl.ID">{{tpl.Name}}（v{{tpl.Version}}）</option>
-            </select>
-            <p class="form-hint" t="artSwitchHint">切换即按所选模板重新发布；选「跟随默认模板」回到文章设置里的默认模板，独立文档中的改动会被放弃。</p>
-            <button class="btn" type="submit" t="artSwitchSend">切换模板并重新发布</button>
-        </form>
-        {{end}}
-        <form x-action method="post" action="/admin/articles/url" reload>
-            <input type="hidden" name="projectId" :value=".ProjectID">
-            <input type="hidden" name="siteId" :value=".SelectedSiteID">
-            <input type="hidden" name="id" :value="form.ID">
-            <input x-field t:label="artPathLabel|修改访问路径" class="form-input" id="article-url-path" type="text" name="newPath" :value='.URLPath' required>
-            <label class="checkbox">
-                <input type="checkbox" name="withRedirect" value="1" :checked=".Published">
-                {{t("artKeepRedirect", "旧链接保留 301 跳转（不勾则旧链接直接失效）")}}
-            </label>
-            <button class="btn" type="submit" t="artPathSubmit">改 URL</button>
-        </form>
-        {{else if .PublishConfigured}}
-        <p class="page-sub" data-article-unpublished t="artNotLive">原文章详情页尚未发布。独立页面有自己的草稿和公开地址。</p>
-        {{if .InstanceExists}}<p t="artRetryDetail">已有详情实例，但还没有可访问的产物。请重新发布。</p>
-        {{else if .HasTemplates && canPublish}}
-        <h3 t="artPublishHead">发布</h3>
-        <form x-action method="post" action="/admin/articles/publish" id="article-publish-form" reload>
-            <input type="hidden" name="id" :value="form.ID">
-            <input type="hidden" name="projectId" :value=".ProjectID">
-            <input type="hidden" name="siteId" :value=".SelectedSiteID">
-            <p x-if=".ProjectName" class="form-hint"><span t="artProjectLabel">站点工程</span> {{.ProjectName}}</p>
-            <input x-field t:label="artUrlPathLabel|访问路径" class="form-input" id="article-publish-url" type="text" name="urlPath" :value='.DefaultURLPath' required>
-            <select x-field t:label="artTemplateLbl|详情模板" class="form-select" id="article-publish-template" name="templateId">
-                <option x-for="tpl in .Templates" :value="tpl.ID">{{tpl.Name}}（v{{tpl.Version}}）</option>
-            </select>
-            <button type="submit" class="btn btn-primary" t="artPublishSend">发布</button>
-        </form>
-        {{else if !.HasTemplates && .ProjectID}}
-        <p class="empty-title" t="artNoDetail">这个工程还没有可用的文章详情模板。</p>
-        {{else if len(.Projects)==0}}<a x-can class="btn" :href='route("admin.page.index")' t="artPickSite">先到页面管理创建工程</a>
-        {{end}}
-        {{else if !.EditUnavailable}}
-        <div x-alert tone="warning" live="assertive">{{t(.PublishHint.Key, .PublishHint.Fallback)}}</div>
-        {{end}}
-    </section>
-
-    {{include "/partials/preview_zoom.html"}}
-    {{previewURL := route("admin.content.previewFrame", "id", form.ID, "projectId", .ProjectID)}}
-    <section class="card card-body">
-        <h2 class="card-title" t="artPrevRealHead">详情页预览</h2>
-        <div class="preview-thumb" data-preview-thumb data-preview-height="1600" t:data-preview-zoom="artPrevRealHead|详情页预览" role="button" tabindex="0">
-            <iframe id="article-preview-frame" name="article-preview-frame" sandbox="allow-same-origin"
-                    :src="previewURL"
-                    t:title="artPrevRealHead|详情页预览"></iframe>
-        </div>
-        <div class="action-row">
-            <a class="btn btn-ghost" :href="previewURL" target="article-preview-frame" t="artPrevRefresh">刷新预览</a>
-            <a class="btn btn-ghost" :href="previewURL" target="_blank" rel="noopener" t="artPrevOpenFull">新标签打开（1:1）</a>
-        </div>
-    </section>
-
+        {{include "/partials/preview_zoom.html"}}
+        {{previewURL := route("admin.content.previewFrame", "id", form.ID, "projectId", form.ProjectID, "siteId", .SelectedSiteID)}}
+        <section x-if="canPreview" class="card card-body" id="article-preview">
+            <h2 class="card-title" t="artPrevRealHead">详情页预览</h2>
+            <div class="preview-thumb" data-preview-thumb data-preview-height="1600" t:data-preview-zoom="artPrevRealHead|详情页预览" role="button" tabindex="0">
+                <iframe id="article-preview-frame" name="article-preview-frame" sandbox="allow-same-origin"
+                        :src="previewURL"
+                        t:title="artPrevRealHead|详情页预览"></iframe>
+            </div>
+            <div class="action-row">
+                <a class="btn btn-ghost" :href="previewURL" target="article-preview-frame" t="artPrevRefresh">刷新预览</a>
+                <a class="btn btn-ghost" :href="previewURL" target="_blank" rel="noopener" t="artPrevOpenFull">新标签打开（1:1）</a>
+            </div>
+        </section>
+    </div>
+    <aside class="work-side stack">
+        <section class="work-actions card card-body" id="article-actions">
+            <h2 class="card-title" t="commonActions">操作</h2>
+            <p class="hint">{{t("artUpdatedVer", "版本 v{version}，最近更新 {time}", map("version", form.Revision, "time", form.UpdatedAt))}}</p>
+            <div class="action-row">
+                <a x-if='canAccess("/api/content/update", "POST")'  class="btn btn-primary" :href='route("admin.content.edit", "projectId", form.ProjectID, "id", form.ID, "siteId", .SelectedSiteID)' t="artsEdit">编辑</a>
+                <a x-if='.["Published"]' class="btn" href="#article-publication" t="artViewOnline">查看线上</a>
+                {{if .InstanceExists}}
+                <form x-action method="post" action="/admin/articles/rebuild" reload>
+                    <input type="hidden" name="projectId" :value=".ProjectID">
+                    <input type="hidden" name="siteId" :value=".SelectedSiteID">
+                    <input type="hidden" name="id" :value="form.ID">
+                    <button class="btn" type="submit" t="artRepublish">重新发布</button>
+                </form>
+                {{else if !.InstanceExists && .["PublishConfigured"] && canPublish}}
+                <button x-if='.["HasTemplates"]' type="submit" form="article-publish-form" class="btn btn-primary" t="artPublishSend">发布</button>
+                {{end}}
+                <a x-can class="btn btn-ghost" data-translate-entity="article" target="_blank" rel="noopener noreferrer"
+                   :href='route("admin.l10n.translationsEdit", "projectId", form.ProjectID, "type", "article", "entityId", form.ID)' t="trEditSaved">翻译已保存内容</a>
+                <a class="btn" :href="listURL" t="artBackToList">← 返回列表</a>
+            </div>
+        </section>
+        {{yield articleLayout()}}
+    </aside>
 </div>
 {{end}}

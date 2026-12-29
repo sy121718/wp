@@ -407,6 +407,22 @@
       "remark": "admin/article_edit.html"
     },
     {
+      "key": "artBasics",
+      "value": "基本信息",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "internal/templates/admin/content/article_detail.html"
+    },
+    {
+      "key": "artBodyCanvas",
+      "value": "打开正文画布",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "internal/templates/admin/content/article_edit.html"
+    },
+    {
       "key": "artBulkCatAsk",
       "value": "把选中的文章改为所选分类？",
       "scope": "admin_ui",
@@ -719,6 +735,14 @@
       "remark": "复制为独立页面语义"
     },
     {
+      "key": "artCopyPage",
+      "value": "复制为独立页面",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "internal/templates/admin/content/article_edit.html"
+    },
+    {
       "key": "artCoverAlt",
       "value": "封面替代文字",
       "scope": "admin_ui",
@@ -775,12 +799,28 @@
       "remark": "admin/content/article_detail.html"
     },
     {
+      "key": "artDraftLayout",
+      "value": "保存文章后，先在目标站点发布，再为这篇文章单独编辑整页布局。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "internal/templates/admin/content/article_new.html"
+    },
+    {
       "key": "artDraftOk",
       "value": "已转为草稿并下线。",
       "scope": "response",
       "httpCode": 200,
       "category": "admin",
       "remark": "admin.article.publish.ok.unpublished"
+    },
+    {
+      "key": "artEditPage",
+      "value": "编辑本篇整页",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "internal/templates/admin/content/components/article_layout.html"
     },
     {
       "key": "artEditTemplate",
@@ -821,6 +861,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/content/article_detail.html"
+    },
+    {
+      "key": "artGoPublish",
+      "value": "查看发布设置",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "internal/templates/admin/content/components/article_layout.html"
     },
     {
       "key": "artImpActDrop",
@@ -959,6 +1007,14 @@
       "remark": "admin/article_edit.html"
     },
     {
+      "key": "artKeepBody",
+      "value": "原正文画布已保留。继续原画布会恢复上次排版，之后编辑的富文本不会同步到画布。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "internal/templates/admin/content/article_edit.html"
+    },
+    {
       "key": "artKeepRedirect",
       "value": "旧链接保留 301 跳转（不勾则旧链接直接失效）",
       "scope": "admin_ui",
@@ -1021,6 +1077,14 @@
       "httpCode": 200,
       "category": "content",
       "remark": "缺文章详情模板提示"
+    },
+    {
+      "key": "artNoLayout",
+      "value": "当前站点的整页编辑暂不可用。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "internal/templates/admin/content/components/article_layout.html"
     },
     {
       "key": "artNodeDivider",
@@ -1117,6 +1181,14 @@
       "httpCode": 200,
       "category": "content",
       "remark": "文章封面媒体库入口"
+    },
+    {
+      "key": "artPageImpact",
+      "value": "在画布中保存会立即发布，仅改变本站这篇文章的布局。之后不再跟随共享模板。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "internal/templates/admin/content/components/article_layout.html"
     },
     {
       "key": "artPathLabel",
@@ -1263,6 +1335,14 @@
       "remark": "admin.article.publish.ok.urlUpdated"
     },
     {
+      "key": "artPublishFirst",
+      "value": "请先在本站发布文章，再编辑本篇整页布局。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "internal/templates/admin/content/components/article_layout.html"
+    },
+    {
       "key": "artPublishHead",
       "value": "发布",
       "scope": "admin_ui",
@@ -1301,6 +1381,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artResumeBlock",
+      "value": "继续原正文画布",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "internal/templates/admin/content/article_edit.html"
     },
     {
       "key": "artRetryDetail",
@@ -1477,12 +1565,36 @@
       "remark": "admin.article.score.serpTitleEmpty"
     },
     {
+      "key": "artSharedEdit",
+      "value": "编辑共享模板",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "internal/templates/admin/content/components/article_layout.html"
+    },
+    {
+      "key": "artSharedScope",
+      "value": "发布共享模板会影响所有跟随该模板的文章。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "internal/templates/admin/content/components/article_layout.html"
+    },
+    {
       "key": "artShowSite",
       "value": "查看该工程的发布状态",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "content",
       "remark": "切换工程查看发布状态"
+    },
+    {
+      "key": "artSiteLayout",
+      "value": "本站整页布局",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "internal/templates/admin/content/article_edit.html"
     },
     {
       "key": "artSlugAutoHint",

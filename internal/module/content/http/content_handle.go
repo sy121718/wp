@@ -5,7 +5,6 @@ import (
 	contentservice "go_wp/internal/module/content/service"
 	"strings"
 
-	blockcontract "go_wp/internal/module/block/contract"
 	contentdto "go_wp/internal/module/content/dto"
 	contentenums "go_wp/internal/module/content/enums"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
@@ -31,13 +30,12 @@ type Handle struct {
 
 	collections core.CollectionSchemaProvider
 
-	// 后台文章页面用：工程读口、内容模板、发布实例、页面读口、区块服务、内链定位与翻译槽位。
+	// 后台文章页面用：工程读口、内容模板、发布实例、页面读口、内链定位与翻译槽位。
 	projects         ArticleProjectPort
 	tpl              contenttemplatecontract.ContentTemplateService
 	publishInstances ArticleInstances
 
 	pages       ArticlePagePort
-	blocks      blockcontract.BlockService
 	linkLocator presentationcontract.PublishedEntityLocator
 	l10n        l10ncontract.EditReader
 
@@ -57,7 +55,6 @@ type ArticlePagePorts struct {
 	PublishInstances ArticleInstances
 
 	Pages             ArticlePagePort
-	Blocks            blockcontract.BlockService
 	LinkLocator       presentationcontract.PublishedEntityLocator
 	L10n              l10ncontract.EditReader
 	PublishedEntities presentationcontract.PublishedEntityIndex
@@ -82,7 +79,7 @@ func NewHandle(svc *contentservice.Service, collections core.CollectionSchemaPro
 	if len(pages) > 0 {
 		d := pages[0]
 		h.projects, h.tpl, h.publishInstances = d.Projects, d.Templates, d.PublishInstances
-		h.pages, h.blocks, h.linkLocator, h.l10n = d.Pages, d.Blocks, d.LinkLocator, d.L10n
+		h.pages, h.linkLocator, h.l10n = d.Pages, d.LinkLocator, d.L10n
 		h.publishedEntities = d.PublishedEntities
 		h.sites, h.targets = d.Sites, d.Targets
 

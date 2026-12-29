@@ -15,6 +15,7 @@ import (
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 
+	blockcontract "go_wp/internal/module/block/contract"
 	contentcontract "go_wp/internal/module/content/contract"
 	contentdto "go_wp/internal/module/content/dto"
 	contentenums "go_wp/internal/module/content/enums"
@@ -34,7 +35,8 @@ import (
 )
 
 type Service struct {
-	m *contentmodel.Model
+	m      *contentmodel.Model
+	blocks blockcontract.BlockService
 
 	invalidator contentcontract.DependencyInvalidator
 
@@ -89,6 +91,7 @@ func NewService(db *gorm.DB, invalidator contentcontract.DependencyInvalidator,
 
 // ContentLinkDeps 是内容域的晚接依赖；nil 字段不覆盖已接好的端口。
 type ContentLinkDeps struct {
+	Blocks blockcontract.BlockService
 	// L10nEnqueuer 接主语言内容变更的异步预译端口。
 	L10nEnqueuer l10ncontract.PreTranslateEnqueuer
 	// PublishedLocator 是发布索引读口：集合与相邻文章的对外链接按真实发布路径生成。
@@ -107,6 +110,9 @@ type ContentLinkDeps struct {
 func (s *Service) Link(d ContentLinkDeps) {
 	if s == nil {
 		return
+	}
+	if d.Blocks != nil {
+		s.blocks = d.Blocks
 	}
 	if d.L10nEnqueuer != nil {
 		s.enqueuer = d.L10nEnqueuer
@@ -179,7 +185,7 @@ func (s *Service) Create(ctx context.Context, req *contentdto.CreateReq) (res *c
 	}
 	var withdrawReceipts []presentationcontract.TargetWithdrawReceipt
 	replaceTargets := strings.TrimSpace(req.TargetSitesPresent) == "1" && s.targets != nil
-	if req.EntityType == contentcontract.EntityTypeArticleCategory || replaceTargets {
+	if req.EntityType == contentcontract.EntityTypeArticleCategory || replaceTargets || req.VisualBody {
 		if err = s.m.Transaction(ctx, req.ProjectID, func(tx *gorm.DB) error {
 			if req.EntityType == contentcontract.EntityTypeArticleCategory {
 				rows, lerr := s.m.LockArticleCategoriesTx(ctx, tx, req.ProjectID, contentcontract.EntityTypeArticleCategory)
@@ -188,6 +194,18 @@ func (s *Service) Create(ctx context.Context, req *contentdto.CreateReq) (res *c
 				}
 				if cerr := validateCategoryParentFromRows(rows, "", categoryParentOfData(data)); cerr != nil {
 					return cerr
+				}
+			}
+			if req.VisualBody {
+				if req.EntityType != contentcontract.EntityTypeArticle {
+					return contentenums.Err(contentenums.ErrInvalidParam)
+				}
+				if err := s.attachArticleBody(tx.Statement.Context, req.ProjectID, e.ID, e.Slug, data); err != nil {
+					return err
+				}
+				e.Data, err = json.Marshal(data)
+				if err != nil {
+					return err
 				}
 			}
 			if cerr := s.m.CreateTx(ctx, tx, e); cerr != nil {
@@ -258,6 +276,10 @@ func (s *Service) Update(ctx context.Context, req *contentdto.UpdateReq) (res *c
 	var revision int64
 	var withdrawReceipts []presentationcontract.TargetWithdrawReceipt
 	replaceTargets := strings.TrimSpace(req.TargetSitesPresent) == "1" && s.targets != nil
+	if req.ArticleBodyMode != "" && (!req.PatchArticle || len(req.Data) != 0 || replaceTargets || slug != "") {
+		return nil, contentenums.Err(contentenums.ErrInvalidParam)
+	}
+	unchanged := false
 	uerr := s.m.Transaction(ctx, req.ProjectID, func(tx *gorm.DB) error {
 		var current *contentmodel.Entity
 		if e.EntityType == contentcontract.EntityTypeArticleCategory {
@@ -285,7 +307,7 @@ func (s *Service) Update(ctx context.Context, req *contentdto.UpdateReq) (res *c
 			}
 		}
 		e = current
-		if req.PatchArticle {
+		if req.PatchArticle || e.EntityType == contentcontract.EntityTypeArticle {
 			if e.EntityType != contentcontract.EntityTypeArticle {
 				return contentenums.Err(contentenums.ErrNotFound)
 			}
@@ -293,9 +315,33 @@ func (s *Service) Update(ctx context.Context, req *contentdto.UpdateReq) (res *c
 			if err := json.Unmarshal(e.Data, &merged); err != nil {
 				return err
 			}
-			if merged != nil {
+			if req.PatchArticle && merged != nil {
 				maps.Copy(merged, data)
 				data = merged
+			} else {
+				// 整体替换内容也不能清除服务端维护的画布关联。
+				for _, key := range []string{"bodyMode", "bodyBlockId"} {
+					if value, ok := merged[key]; ok {
+						data[key] = value
+					}
+				}
+			}
+			if mode := req.ArticleBodyMode; mode != "" {
+				previous, blockID := articleBodyModeOf(data), articleStr(data, "bodyBlockId")
+				switch mode {
+				case "visual":
+					if err := s.attachArticleBody(tx.Statement.Context, req.ProjectID, e.ID, e.Slug, data); err != nil {
+						return err
+					}
+				case "rich":
+					data["bodyMode"] = "rich"
+				default:
+					return contentenums.Err(contentenums.ErrInvalidParam)
+				}
+				if mode == previous && blockID == articleStr(data, "bodyBlockId") {
+					unchanged = true
+					return nil
+				}
 			}
 			// 只提交一端日期时，另一端必须取锁内最新值。其余局部更新不改旧日期。
 			_, changedPublished := req.Data["publishedAt"]
@@ -329,6 +375,9 @@ func (s *Service) Update(ctx context.Context, req *contentdto.UpdateReq) (res *c
 	}
 	if uerr != nil {
 		return nil, uerr
+	}
+	if unchanged {
+		return toResp(e, data), nil
 	}
 	if replaceTargets {
 		if werr := s.targets.FinalizeWithdrawReceipts(ctx, req.ProjectID, withdrawReceipts); werr != nil {
@@ -813,7 +862,7 @@ func normalizeMediaFields(entityType string, data map[string]any) map[string]any
 func validateData(entityType string, data map[string]any) (map[string]any, error) {
 	out := make(map[string]any, len(data))
 	for key, val := range data {
-		if !contentcontract.IsValidField(entityType, key) {
+		if !contentcontract.IsValidField(entityType, key) || key == "bodyMode" || key == "bodyBlockId" {
 			return nil, contentenums.ErrDetail(contentenums.ErrInvalidField, fmt.Sprintf("%q", key))
 		}
 		out[key] = val

@@ -26,7 +26,7 @@ import (
 // 表单按实际提交地址检查权限。用生产路由解析写入目标，避免夹具维护第二份页面到 API 的映射。
 func articleRenderWriteAccess() func(*web.Ctx, string, string) bool {
 	router := web.New(nil)
-	registerContentPages(router.Group("/admin"), nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil)
+	registerContentPages(router.Group("/admin"), nil, nil, nil, nil, nil, nil, nil, nil, nil, nil)
 	return func(_ *web.Ctx, path, method string) bool {
 		if method != http.MethodPost {
 			return false
@@ -292,16 +292,12 @@ func TestArticleEditTemplateRendersAutoSEOResultEntry(t *testing.T) {
 		}
 	}
 
-	head := articleSection(t, body, `class="page-actions"`, "</header>")
+	head := articleSection(t, body, `class="work-actions card card-body"`, "</section>")
 	if n := strings.Count(head, `form="article-form"`); n != 1 {
-		t.Errorf(".page-actions 里 form=\"article-form\" 的按钮应为 1 个，实际 %d", n)
+		t.Errorf(".work-actions 里 form=\"article-form\" 的按钮应为 1 个，实际 %d", n)
 	}
 	if n := strings.Count(body, `form="article-form"`); n < 1 {
 		t.Errorf("全页缺少 form=\"article-form\" 的保存按钮，实际 %d", n)
-	}
-
-	if strings.Contains(body, "article-save-card") {
-		t.Error("保存卡应已移除（保存按钮进页头），实际仍渲染出 article-save-card")
 	}
 
 	score := articleSection(t, body, `id="article-score-form"`, "</form>")
@@ -532,7 +528,7 @@ func TestArticleEditRendersCopyListBlock(t *testing.T) {
 	body := renderAdminTemplate(t, "admin/content/article_edit.html", articleLayoutData(data))
 
 	for _, want := range []string{
-		`id="tpl-article-visual"`,
+		`id="article-copies"`,
 		"data-article-copy=\"p-copy-1\"", "data-article-copy=\"p-copy-2\"",
 		"/workbench?id=p-copy-1", "/copy-one", "/en/copy-one", "zh-CN", "en-US",
 		"未发布",
@@ -545,14 +541,14 @@ func TestArticleEditRendersCopyListBlock(t *testing.T) {
 	// 未保存的文章不渲染该区块。
 	newData := articleEditFixture(t, &Handle{}, nil, "")
 	bodyNew := renderAdminTemplate(t, "admin/content/article_edit.html", articleLayoutData(newData))
-	if strings.Contains(bodyNew, `data-article-copies`) || strings.Contains(bodyNew, `tpl-article-visual`) {
+	if strings.Contains(bodyNew, `data-article-copies`) || strings.Contains(bodyNew, `article-copies`) {
 		t.Error("新建文章时不该渲染「转为可视化」入口")
 	}
 
 	// 详情页只保留查看与预览，不再承载转换表单。
 	detail := &contentdto.ArticleDetailPageResp{ArticlePublishBlockResp: articlePublishUnavailable(facing.Msg{Key: contentenums.PublishErrDepsMissing}), Form: contentservice.ArticleForm(item, "", nil)}
 	bodyDetail := renderAdminTemplate(t, "admin/content/article_detail.html", articleLayoutData(detail))
-	for _, gone := range []string{"article-visual", `tpl-article-visual`, `data-article-copies`} {
+	for _, gone := range []string{"article-visual", `article-copies`, `data-article-copies`} {
 		if strings.Contains(bodyDetail, gone) {
 			t.Errorf("详情页不应出现转换区块 %q", gone)
 		}
@@ -680,4 +676,47 @@ func articleEditFixture(t *testing.T, h *Handle, item *contentdto.ContentResp, p
 func articleListFixture(rows []*contentdto.ContentResp, paths map[string]string) *contentdto.ArticleListPageResp {
 	facts := contentservice.ArticleListResult(&contentdto.ListPageResp{Items: rows, Pagination: pagination.NewPage(int64(len(rows)), 1, 20)}, &contentdto.ListPageReq{}, paths, nil)
 	return &contentdto.ArticleListPageResp{ArticleListResult: *facts}
+}
+
+func TestArticleLayoutScopeAndGrants(t *testing.T) {
+	for _, tc := range []struct {
+		name, denied      string
+		published, locked bool
+	}{
+		{"已发布", "", true, false},
+		{"尚未发布", "", false, false},
+		{"缺少单页发布权限", "/api/presentation/rebuild", true, false},
+		{"缺少共享模板权限", "/api/contenttemplate/update", true, false},
+		{"缺少工作台权限", "/workbench", true, false},
+		{"只读译文", "", true, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			item := &contentdto.ContentResp{ID: "article1", Slug: "summer", Data: map[string]any{"title": "站点布局"}}
+			data := articleEditFixture(t, &Handle{}, item, "project1")
+			data.SelectedSiteID = "site2"
+			data.L10n.Localized = tc.locked
+			data.ArticlePublishBlockResp = contentdto.ArticlePublishBlockResp{ProjectID: "project1", PublishConfigured: true, Published: tc.published, InstanceExists: true, InstanceID: "instance2", TemplateID: "shared1"}
+			layout := articleLayoutData(data)
+			layout["canAccess"] = func(path string, methods ...string) bool { return path != tc.denied }
+			body := renderAdminTemplate(t, "admin/content/article_edit.html", layout)
+			whole := tc.published && tc.denied != "/workbench" && tc.denied != "/api/presentation/rebuild"
+			shared := tc.denied != "/workbench" && tc.denied != "/api/contenttemplate/update"
+			for marker, want := range map[string]bool{
+				"/workbench?instance=instance2":   whole,
+				"/workbench?template=shared1":     shared,
+				"siteId%3Dsite2":                  whole || shared,
+				"%23article-layout":               whole || shared,
+				"#article-publication":            !tc.published,
+				`data-save-before="article-form"`: !tc.locked,
+				`data-save-before=""`:             false,
+				`data-work-main`:                  !tc.locked,
+				`inert="false"`:                   false,
+				`aria-invalid="true"`:             false,
+			} {
+				if strings.Contains(body, marker) != want {
+					t.Errorf("入口 %q 预期 %t", marker, want)
+				}
+			}
+		})
+	}
 }

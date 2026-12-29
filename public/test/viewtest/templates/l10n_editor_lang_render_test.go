@@ -1,10 +1,20 @@
 package templates
 
 import (
-	l10ncontract "go_wp/internal/module/l10n/contract"
 	"strings"
 	"testing"
+
+	contentdto "go_wp/internal/module/content/dto"
+	l10ncontract "go_wp/internal/module/l10n/contract"
+	"go_wp/pkg/view"
 )
+
+func articleLanguageData(localized bool) map[string]any {
+	return groupDData(view.ViewMap(&contentdto.ArticleEditPageResp{
+		Form:  contentdto.ArticleEditFormResp{ProjectID: "pr1", ID: "a1", Slug: "summer", Title: "夏季新品", Revision: 3, UpdatedAt: "2026-12-05", BodyMode: "rich"},
+		Score: l10nTestScore{}, L10n: l10nEditorFacts(localized), ListURL: "/admin/articles",
+	}))
+}
 
 // l10nTestScore 复刻文章编辑页用到的 SEO 评分事实形状。
 type l10nTestScore struct {
@@ -26,17 +36,12 @@ func l10nEditorFacts(localized bool) l10ncontract.EditFacts {
 
 // TestArticleEditPageLocksMainFormInLocalizedMode 断言非主语言编辑态锁定主表单并渲染译文槽位。
 func TestArticleEditPageLocksMainFormInLocalizedMode(t *testing.T) {
-	data := groupDData(map[string]any{
-		"title": "编辑文章", "IsNew": false, "EditUnavailable": false, "ListURL": "/admin/articles",
-		"Form":  map[string]any{"ProjectID": "pr1", "ID": "a1", "Slug": "summer", "Title": "夏季新品", "Revision": "3", "UpdatedAt": "2026-12-05"},
-		"Score": l10nTestScore{OK: false}, "Err": map[string]any{"Key": "", "Fallback": ""}, "ImportHint": map[string]any{"Key": "", "Fallback": ""},
-		"L10n": l10nEditorFacts(true),
-	})
+	data := articleLanguageData(true)
 	out, err := render(t, groupDSet(t), "admin/content/article_edit", data, groupDRenderScope())
 	if err != nil {
 		t.Fatalf("文章编辑页渲染失败: %v", err)
 	}
-	form := indexOf(out, "<form class=\"article-edit-main\"")
+	form := indexOf(out, "<form class=\"article-edit-main ")
 	if form < 0 {
 		t.Fatalf("文章编辑页缺少主表单")
 	}
@@ -52,12 +57,7 @@ func TestArticleEditPageLocksMainFormInLocalizedMode(t *testing.T) {
 
 // TestArticleEditPageKeepsMainFormEditableInPrimaryLang 断言主语言编辑态不锁定、不渲染槽位区。
 func TestArticleEditPageKeepsMainFormEditableInPrimaryLang(t *testing.T) {
-	data := groupDData(map[string]any{
-		"title": "编辑文章", "IsNew": false, "EditUnavailable": false, "ListURL": "/admin/articles",
-		"Form":  map[string]any{"ProjectID": "pr1", "ID": "a1", "Slug": "summer", "Title": "夏季新品", "Revision": "3", "UpdatedAt": "2026-12-05"},
-		"Score": l10nTestScore{OK: false}, "Err": map[string]any{"Key": "", "Fallback": ""}, "ImportHint": map[string]any{"Key": "", "Fallback": ""},
-		"L10n": l10nEditorFacts(false),
-	})
+	data := articleLanguageData(false)
 	out, err := render(t, groupDSet(t), "admin/content/article_edit", data, groupDRenderScope())
 	if err != nil {
 		t.Fatalf("文章编辑页渲染失败: %v", err)

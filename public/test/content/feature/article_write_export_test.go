@@ -6,6 +6,7 @@ import (
 	blockservice "go_wp/internal/module/block/service"
 	contentdto "go_wp/internal/module/content/dto"
 	contenthttp "go_wp/internal/module/content/http"
+	contentservice "go_wp/internal/module/content/service"
 	projectservice "go_wp/internal/module/project/service"
 	"go_wp/pkg/casbin"
 	json "go_wp/pkg/jsonx"
@@ -66,7 +67,8 @@ func TestArticleCreateRequiresSeparateVisualGrant(t *testing.T) {
 		}
 	}
 	grant("/api/content/create", "content:create")
-	h := contenthttp.NewHandle(svc, nil, contenthttp.ArticlePagePorts{Blocks: blockservice.NewService(db, projectservice.NewService(db), nil)})
+	svc.Link(contentservice.ContentLinkDeps{Blocks: blockservice.NewService(db, projectservice.NewService(db), nil)})
+	h := contenthttp.NewHandle(svc, nil)
 	pageview.InstallOnRouter(engine)
 	engine.Group("", func(c *web.Ctx) { c.Set("user_id", int64(812)); c.Next() }).Fragment().POST("/admin/articles/create", mw.PageAuthzAs("/api/content/create", http.MethodPost), h.ArticleCreate)
 	if err := engine.Group("/admin/articles").BindViews(); err != nil {

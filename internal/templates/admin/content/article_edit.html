@@ -1,10 +1,9 @@
 {* @route GET /admin/articles/edit *}
-{* admin/content/article_edit.html — 文章编辑页：只放单实体表单。
-   发布 / URL / 详情预览 / 复制为独立页面已移到只读详情页（/admin/articles/detail），本页只留一个表单。 *}
+{* 文章信息与投放在主表保存。正文切换、单篇布局、复制独立页面使用各自的授权和写入入口。 *}
 {{extends "../layout.html"}}
 {{import "../partials/rich_editor.html"}}
-{{import "../partials/media_field.html"}}
-{{import "components/article_category_select.html"}}
+{{import "../partials/work_area.html"}}
+{{import "components/article_layout.html"}}
 {{import "components/article_metadata_fields.html"}}
 {{block pageStyles()}}
 <link rel="stylesheet" :href='assetURL("/static/css/translations.css")'>
@@ -14,230 +13,193 @@
 {{include "../partials/rich_words.html"}}
 {{form := .Form}}
 {{canScore := !.IsNew && !.EditUnavailable && canAccess("/api/content/list", "GET")}}
-{{listURL := route("admin.content.index")}}
-<div class="stack article-edit-page">
-    <header class="page-head page-head--sticky">
-        <div class="page-head-nav">
-            <a class="btn btn-ghost" :href="listURL" t="artBackToList">← 返回列表</a>
-            <span x-if="!.IsNew" class="page-sub">{{t("artUpdatedVer", "版本 v{version}，最近更新 {time}", map("version", form.Revision, "time", form.UpdatedAt))}}</span>
-        </div>
-        <div class="page-actions">
-            <a x-if='!.IsNew && !.EditUnavailable && canAccess("/admin/translations", "GET")' class="btn btn-ghost" data-translate-entity="article" target="_blank" rel="noopener noreferrer"
-               :href='route("admin.l10n.translationsEdit", "projectId", form.ProjectID, "type", "article", "entityId", form.ID)' t="trEditSaved">翻译已保存内容</a>
-            {{if !.IsNew}}
-            <a class="btn" href="{{ queryURL("/admin/articles/detail", "projectId", form.ProjectID, "id", form.ID) }}" t="pRowDetail">详情</a>
-            <a x-can class="btn btn-ghost" :href='queryURL("/admin/comments", "project", form.ProjectID, "entityType", "article", "entityId", form.ID)' t="artsComments">评论</a>
+{{listURL := queryURL(route("admin.content.index"), "projectId", form.ProjectID)}}
+{{siteID := .SelectedSiteID}}
+{{saved := !.IsNew && !.EditUnavailable}}
+{{canSave := !.EditUnavailable && !.L10n.Localized && (.IsNew ? canAccess("/api/content/create", "POST") : canAccess("/api/content/update", "POST"))}}
+{{bodyMode := form.BodyMode ?? "rich"}}
+{{bodyBlockID := form.BodyBlockID ?? ""}}
+{{canBodyMode := saved && canSave && .VisualBodyAvailable}}
+{{canOpenBlock := canAccess("/workbench", "GET") && canAccess("/api/block/update", "POST")}}
+{{canVisualBody := canBodyMode && canOpenBlock && bodyMode != "visual" && canAccess("/api/block/create", "POST")}}
+{{hasCopies := saved && !.L10n.Localized && (.ImportAvailable || .Visible)}}
+<div class="work-area article-edit-page" data-work-area>
+    <nav class="work-nav" t:aria-label="MsgArtsEditTtl|编辑文章">
+        {{yield workNavHead()}}
+        <a x-if=".L10n.Localized" href="#l10n-slots" t="l10nEditingLang">编辑语种</a>
+        {{yield articleFieldLinks()}}
+        <a x-if="len(.TargetSites) > 0" href="#article-targets" t="pubTargets">投放站点</a>
+        <a x-if="hasCopies" href="#article-copies" t="artCopyPage">复制为独立页面</a>
+        <a x-if="saved" href="#article-layout" t="artSiteLayout">本站整页布局</a>
+        <a href="#article-actions" t="commonActions">操作</a>
+    </nav>
+    <div class="work-body stack">
+        <div x-if=".EditUnavailable" x-alert tone="warning" live="assertive">{{t("artUnavailable", "文章信息暂时不可用；以下是本次提交内容，请保留后返回列表重新打开文章。")}}</div>
+        {{if .L10n.Langs}}
+        {{curLang := .L10n.Lang}}
+        {{if len(.L10n.Langs) > 1}}
+        <div class="action-row" role="group" t:aria-label="l10nEditingLang|编辑语种">
+            <span class="form-hint" t="l10nEditingLang">编辑语种</span>
+            {{range _, code := .L10n.Langs}}
+            <a :class='classList("btn btn-sm", "btn-primary", code == curLang)' {{if canSave}}data-save-before="article-form"{{end}} :href='route("admin.content.edit", "id", form.ID, "projectId", form.ProjectID, "siteId", siteID, "lang", code)' >{{code}}</a>
             {{end}}
-            <button x-if="canScore" x-drawer-trigger class="btn"
-                    :src='queryURL("/admin/articles/seo/drawer", "id", form.ID, "projectId", form.ProjectID)'
-                    t:title="artSeoScoreHead|SEO 评测">{{t("artSeoScoreHead", "SEO 评测")}}{{if .Score.OK}} <span class="badge badge-mute">{{.Score.Total}} {{.Score.Grade}}</span>{{end}}</button>
-            <a class="btn btn-ghost" :href="listURL" t="uiActionCancel">取消</a>
-            <button x-if="!.EditUnavailable" data-requires-js hidden disabled type="submit" form="article-form" class="btn btn-primary" t="artSave">保存</button>
         </div>
-    </header>
-
-    <div x-if=".EditUnavailable" x-alert tone="warning" live="assertive">{{t("artUnavailable", "文章信息暂时不可用；以下是本次提交内容，请保留后返回列表重新打开文章。")}}</div>
-
-{{if .L10n.Langs}}
-{{curLang := .L10n.Lang}}
-{{if len(.L10n.Langs) > 1}}
-<div class="action-row" role="group" t:aria-label="l10nEditingLang|编辑语种">
-    <span class="form-hint" t="l10nEditingLang">编辑语种</span>
-    {{range _, code := .L10n.Langs}}
-    <a :class='classList("btn btn-sm", "btn-primary", code == curLang)' href="{{ route("admin.content.edit", "id", form.ID, "projectId", form.ProjectID, "lang", code) }}">{{code}}</a>
-    {{end}}
-</div>
-{{else}}
-<div class="action-row" role="group" t:aria-label="l10nEditingLang|编辑语种">
-    <span class="form-hint" t="l10nEditingLang">编辑语种</span>
-    <span class="badge badge-mute">{{curLang}}</span>
-</div>
-{{end}}
-{{end}}
-{{if .L10n.Localized}}
-<p class="form-hint" role="status" t="l10nEditLocked">当前在非主语言下编辑：主表单已锁定，只编辑下方译文槽位。</p>
-<div id="l10n-slots">{{include "../l10n/components/slot_list.html" .L10n}}</div>
-{{end}}
-
-    <form class="article-edit-main" id="article-form"{{if .L10n.Localized}} inert{{end}}
-          method="post" :action='.IsNew ? "/admin/articles/create" : "/admin/articles/update"'
-          data-write
-          {{if .IsNew}}data-write-nav="[data-article-created-link]"{{end}}>
-        <div class="form-hint" data-write-status role="status" hidden></div>
-        <div data-write-result></div>
-        {{if .EditUnavailable}}<fieldset disabled class="fieldset-reset">{{end}}
-        {{csrfField()}}
-        <input type="hidden" name="projectId" :value="form.ProjectID">
-        <input type="hidden" name="bodyMode" :value='form.BodyMode ?? "rich"'>
-        <input type="hidden" name="bodyBlockId" :value='form.BodyBlockID ?? ""'>
-        <input x-if="!.IsNew" type="hidden" name="id" :value="form.ID">
-
-        {{curCatID := form.CategoryID ?? ""}}
-        <section class="card card-body">
-            <div class="article-meta-grid" data-media-with-alt>
-                <div class="article-meta-fields">
-                    <input x-field t:label="artTitleLabel|标题" class="form-input" id="article-title" type="text" name="title"
-                               :value="form.Title" t:placeholder="artTitleHint|文章标题"{{if .["InvalidField"] == "title"}} aria-invalid="true" aria-describedby="article-edit-error"{{end}} required>
-                    <input x-field t:label="artSlugLabel|路径（slug）" class="form-input" id="article-slug" type="text" name="slug" :value="form.Slug" :placeholder='.IsNew ? t("artSlugAutoHint", "留空默认按标题生成") : t("artSlugEditHint", "改动后线上地址随之变化")'>
-                    <div class="form-field">
-                        <div class="article-field-head">
-                            <label class="form-label" for="article-category" t="medColCategory">分类</label>
-                            <div class="article-field-actions">
-                                <button x-drawer-trigger class="article-field-action-btn text-sm"
-                                        :src='queryURL("/admin/article-categories/new", "projectId", form.ProjectID, "mode", "inline")'
-                                        t:title="artCatNewBtn|新建分类">＋ <span t="artCatNewBtn">新建分类</span></button>
-                                <a class="article-field-action-link text-sm" href="{{ queryURL(route("admin.content.categories"), "projectId", form.ProjectID) }}" t="artCatManage">管理分类</a>
-                            </div>
-                        </div>
-                        <div id="article-category-select-wrap">
-                            {{yield articleCategorySelect(selectedID=curCatID, selectedIDs=(form.CategoryIDs ?? nil))}}
-                        </div>
-                    </div>
-                    <input x-field t:label="artCoverAlt|封面替代文字" class="form-input" id="article-cover-alt" name="featuredImageAlt" type="text" maxlength="500" :value="form.FeaturedImageAlt" data-media-alt>
-                </div>
-                <div class="article-meta-cover">
-                    <label class="form-label" t="artCoverLabel">封面图</label>
-                    {{yield mediaField(field="featuredImage", value=form.FeaturedImage,
-                        pickLabel=t("uiPickMedia", "媒体库"),
-                        clearLabel=t("uiClearMedia", "清除"))}}
-                </div>
-            </div>
-            <div class="article-meta-excerpt">
-                <textarea x-field t:label="artExcerptLabel|摘要" class="form-textarea" id="article-excerpt" name="excerpt" rows="2" t:placeholder="artExcerptHint|列表卡片上显示的一句话">{{form.Excerpt}}</textarea>
-            </div>
-        </section>
-
-        {{bodyMode := form.BodyMode ?? "rich"}}
-        {{yield articleMetadataFields(form=form)}}
-        <details class="card card-body article-seo-fold">
-            <summary class="article-seo-summary">
-                <span t="artSeoLabel">SEO 设置</span>
-                <span class="form-hint" t="artSeoAutoHint">留空自动沿用标题、摘要与关键词</span>
-            </summary>
-            <div class="article-seo-body">
-                <input x-field t:label="artSeoTitle|SEO 标题" class="form-input" id="article-seo-title" type="text" name="seoTitle" maxlength="200"
-                           :value="form.SEOTitle" t:placeholder="artSeoTitleHint|留空沿用文章标题">
-                <textarea x-field t:label="artSeoDesc|Meta 描述" class="form-textarea" id="article-seo-desc" name="seoDescription" rows="2" maxlength="500"
-                              t:placeholder="artSeoDescHint|留空沿用摘要">{{form.SEODescription}}</textarea>
-                <input x-field t:label="artSeoKeyword|核心关键词" class="form-input" id="article-seo-keyword" type="text" name="focusKeyword" maxlength="100"
-                           :value="form.FocusKeyword" t:placeholder="artSeoKwHint|留空按标题与正文自动推导">
-            </div>
-        </details>
-        {{bodyBlockID := form.BodyBlockID ?? ""}}
-        {{canBodyMode := .VisualBodyAvailable && canAccess("/api/content/update", "POST")}}
-        {{canVisualBody := canBodyMode && bodyMode != "visual" && canAccess("/api/block/create", "POST")}}
-        <section class="card card-body">
-            <div class="article-body-head">
-                <h2 t="artContentLabel">内容</h2>
-                <button x-if="canVisualBody" type="submit" form="article-visual-body-form" class="btn btn-sm" t="artVisualBtn">用可视化编辑正文</button>
-            </div>
-            <div id="article-visual-body-feedback" data-write-result></div>
-            {{if bodyMode == "visual" && bodyBlockID != ""}}
-            <input type="hidden" name="body" :value="form.Body">
-            <div class="article-visual-card">
-                <p class="text-mute" t="artVisualHint">当前文章正文已启用可视化区块排版，保留原富文本用于 SEO 与检索。</p>
-                <div class="action-row">
-                    <a x-can class="btn btn-primary" :href='queryURL("/workbench", "block", bodyBlockID, "entityType", "article", "entityId", form.ID, "projectId", form.ProjectID, "returnUrl", route("admin.content.edit", "projectId", form.ProjectID, "id", form.ID))' t="artVisualEdit">打开可视化编辑器</a>
-                    <button x-if="canBodyMode" type="submit" form="article-body-mode-rich-form" class="btn btn-ghost" t="artBackRichBtn">切回普通富文本</button>
-                </div>
-            </div>
-            {{else}}
-            <label class="sr-only" for="rich-body-article" t="artContentLabel">内容</label>
-            {{yield richEditor(field="body", key="article", value=form.Body)}}
-            {{end}}
-        </section>
-
-        {{if len(.Sites) > 0}}
-        <input type="hidden" name="targetSitesPresent" value="1">
-        {{include "../partials/publish_targets.html" .}}
-        {{end}}
-
-        {{if .EditUnavailable}}</fieldset>{{end}}
-    </form>
-
-    <form x-if="canScore" id="article-score-form" data-write method="post" action="/admin/articles/score"
-          data-write-include="article-form" data-write-target="#article-seo-score" data-write-swap="innerHTML" hidden>
-        {{csrfField()}}
-    </form>
-
-    <form x-if="canVisualBody" id="article-visual-body-form" data-write
-          method="post" action="/admin/articles/visual-body"
-          data-write-target="#article-visual-body-feedback" data-write-swap="innerHTML"
-          data-write-nav="[data-article-visual-body-link]" hidden>
-        {{csrfField()}}
-        <input type="hidden" name="projectId" :value="form.ProjectID">
-        <input type="hidden" name="id" :value="form.ID">
-        <div data-write-status role="status" hidden></div>
-        <div data-write-result></div>
-    </form>
-    <form x-if='canBodyMode && bodyMode == "visual" && bodyBlockID != ""' id="article-body-mode-rich-form" data-write
-          method="post" action="/admin/articles/body-mode"
-          data-write-reload hidden>
-        {{csrfField()}}
-        <input type="hidden" name="projectId" :value="form.ProjectID">
-        <input type="hidden" name="id" :value="form.ID">
-        <input type="hidden" name="bodyMode" value="rich">
-        <div data-write-status role="status" hidden></div>
-        <div data-write-result></div>
-    </form>
-</div>
-
-<template x-if="!.IsNew" id="tpl-article-visual">
-    <div class="stack">
-        {{if .["ImportAvailable"]}}
-        <div x-if="!.ImportHasPublished" x-alert tone="warning" live="assertive">{{t("artImpEmptyBody", "正文还是空的 —— 导入会得到零个组件，先去编辑页写点内容。")}}</div>
-        <form x-action method="post" action="/admin/articles/import-preview" target="#article-import-result">
-            <input type="hidden" name="projectId" :value="form.ProjectID">
-            <input type="hidden" name="id" :value="form.ID">
-            <button type="submit" class="btn" t="artImportPrev">预览转换结果</button>
-        </form>
-        <form x-can method="post" action="/admin/articles/import-page" id="article-import-form" data-write data-write-nav="[data-article-imported-link]">
-            {{csrfField()}}
-            <input type="hidden" name="id" :value="form.ID">
-            <input type="hidden" name="projectId" :value="form.ProjectID">
-            <label class="form-label" for="article-import-site" t="siteFilterLabel">站点</label>
-            <select class="form-select" id="article-import-site" name="siteId" required>
-                <option x-for="site in .Sites" :value="site.ID" :selected="site.IsDefault">{{site.Name}}</option>
-            </select>
-            <label class="form-label" for="article-import-path" t="artImpPathLabel">新页面路径</label>
-            <input class="form-input" id="article-import-path" type="text" name="draftPath" :value=".ImportDefaultPath" required>
-            <div class="action-row">
-                <button type="submit" class="btn btn-primary" t="artVisualCreate">创建页面并进入可视化编辑</button>
-            </div>
-            <div data-write-result></div><div data-write-status role="status" hidden></div>
-        </form>
-        <div id="article-import-result">
-            <p class="text-mute text-sm" t="artImpNoPreview">还没有预览。点「预览转换结果」看看正文会变成多少个组件、有没有损失。</p>
-        </div>
-        {{else if !.EditUnavailable}}
-        <div x-alert tone="warning" live="assertive">{{if form.ID == ""}}{{t("artImpSaveFirst", "先保存这篇文章，再回来把它导入画布。")}}{{else if len(.Sites) == 0}}{{t("sitesEmpty", "还没有站点")}}{{else}}{{t("ErrDepsMissing", "页面能力未装配（装配缺陷），本页只显示文章内容。")}}{{end}}</div>
-        {{end}}
-        {{if .["Visible"]}}
-        <p class="form-label" data-article-copies t="artCopies">由本文创建的独立页面</p>
-        {{if .QueryFailed}}
-        <div x-alert tone="warning" live="assertive">{{t("artCopiesFailed", "独立页面列表读取失败，请刷新重试。")}}</div>
-        {{else if len(.Rows) == 0}}
-        <p class="text-mute text-sm" t="artCopiesEmpty">还没有由本文创建的独立页面。复制一次后，这里会列出它的草稿与公开地址。</p>
         {{else}}
-        <ul class="article-copy-list">
-            <li x-for="row in .Rows" class="article-copy-row" :data-article-copy="row.PageID">
-                <p>
-                    {{if row.ProjectName}}<span class="text-sm text-mute">{{row.ProjectName}}</span> · {{end}}
-                    <a x-can :href='queryURL("/workbench", "id", row.PageID)' data-article-copy-open t="artVisualOpen">打开可视化编辑器</a>
-                </p>
-                <p class="page-sub">{{t("pgListColPath", "路径")}}：<span class="text-mono">{{row.DraftPath}}</span></p>
-                {{if row.Published}}
-                <p x-for="pub in row.Publications" class="page-sub">{{t("artPubPathLabel", "线上路径：")}} {{pub.Lang}} <a :href="pub.Path" target="_blank" rel="noopener" class="text-mono">{{pub.Path}}</a></p>
-                {{else}}
-                <p><span class="badge badge-warn" t="artStateUnpub">未发布</span></p>
-                {{end}}
-            </li>
-        </ul>
-        {{end}}
-        {{end}}
-        <div class="form-actions">
-            <button type="button" class="btn btn-ghost" data-drawer-close t="uiActCancel">取消</button>
+        <div class="action-row" role="group" t:aria-label="l10nEditingLang|编辑语种">
+            <span class="form-hint" t="l10nEditingLang">编辑语种</span>
+            <span class="badge badge-mute">{{curLang}}</span>
         </div>
+        {{end}}
+        {{end}}
+        {{if .L10n.Localized}}
+        <p class="form-hint" role="status" t="l10nEditLocked">当前在非主语言下编辑：主表单已锁定，只编辑下方译文槽位。</p>
+        <div id="l10n-slots">{{include "../l10n/components/slot_list.html" .L10n}}</div>
+        {{end}}
+        <form class="article-edit-main stack" id="article-form"
+              {{if canSave}}data-dirty-guard data-work-main data-work-save='button[type="submit"][form="article-form"]'{{else}}inert{{end}}
+              method="post" :action='.IsNew ? "/admin/articles/create" : "/admin/articles/update"'
+              data-write
+              {{if .IsNew}}data-write-nav="[data-article-created-link]"{{end}}>
+            <div class="form-hint" data-write-status role="status" hidden></div>
+            <div data-write-result></div>
+            {{csrfField()}}
+            <input type="hidden" name="projectId" :value="form.ProjectID">
+            <input x-if="!.IsNew" type="hidden" name="id" :value="form.ID">
+            {{yield articleBasics(form=form, isNew=.IsNew)}}
+            <section class="card card-body" id="article-body">
+                <div class="article-body-head">
+                    <h2 t="artContentLabel">内容</h2>
+                    {{if bodyBlockID}}
+                    <button x-if="canVisualBody" type="submit" form="article-visual-body-form" class="btn btn-sm" t="artResumeBlock">继续原正文画布</button>
+                    {{else}}
+                    <button x-if="canVisualBody" type="submit" form="article-visual-body-form" class="btn btn-sm" t="artVisualBtn">用可视化编辑正文</button>
+                    {{end}}
+                </div>
+                {{if bodyMode == "visual" && bodyBlockID != ""}}
+                <input type="hidden" name="body" :value="form.Body">
+                <div class="article-visual-card">
+                    <p class="text-mute" t="artVisualHint">当前文章正文已启用可视化区块排版，保留原富文本用于 SEO 与检索。</p>
+                    <div class="action-row">
+                        <a x-if="canOpenBlock && canSave" class="btn btn-primary" data-save-before="article-form"
+                           :href='queryURL("/workbench", "block", bodyBlockID, "entityType", "article", "entityId", form.ID, "projectId", form.ProjectID, "returnUrl", route("admin.content.edit", "projectId", form.ProjectID, "id", form.ID, "siteId", siteID) + "#article-body")' t="artBodyCanvas">打开正文画布</a>
+                        <button x-if="canBodyMode" type="submit" form="article-body-mode-rich-form" class="btn btn-ghost" t="artBackRichBtn">切回普通富文本</button>
+                    </div>
+                </div>
+                {{else}}
+                <p x-if="bodyBlockID" class="hint" t="artKeepBody">原正文画布已保留。继续原画布会恢复上次排版，之后编辑的富文本不会同步到画布。</p>
+                <label class="sr-only" for="rich-body-article" t="artContentLabel">内容</label>
+                {{yield richEditor(field="body", key="article", value=form.Body)}}
+                {{end}}
+            </section>
+            {{yield articleMetadataFields(form=form)}}
+            {{yield articleSEO(form=form)}}
+            <div x-if="len(.TargetSites) > 0" id="article-targets">
+                <input type="hidden" name="targetSitesPresent" value="1">
+                {{include "../partials/publish_targets.html" .}}
+            </div>
+        </form>
+        <div id="article-visual-body-feedback"></div>
+        <form x-if="canScore" id="article-score-form" data-write method="post" action="/admin/articles/score"
+              data-write-include="article-form" data-write-target="#article-seo-score" data-write-swap="innerHTML" hidden>
+            {{csrfField()}}
+        </form>
+
+        <form x-if="canVisualBody" id="article-visual-body-form" data-write data-save-before="article-form"
+              method="post" action="/admin/articles/visual-body"
+              data-write-target="#article-visual-body-feedback" data-write-swap="innerHTML"
+              data-write-nav="[data-article-visual-body-link]" hidden>
+            {{csrfField()}}
+            <input type="hidden" name="projectId" :value="form.ProjectID">
+            <input type="hidden" name="id" :value="form.ID">
+            <input x-if="siteID" type="hidden" name="siteId" :value="siteID">
+            <div data-write-status role="status" hidden></div>
+            <div data-write-result></div>
+        </form>
+        <form x-if='canBodyMode && bodyMode == "visual" && bodyBlockID != ""' id="article-body-mode-rich-form" data-write data-save-before="article-form"
+              method="post" action="/admin/articles/body-mode"
+              data-write-reload hidden>
+            {{csrfField()}}
+            <input type="hidden" name="projectId" :value="form.ProjectID">
+            <input type="hidden" name="id" :value="form.ID">
+            <input type="hidden" name="bodyMode" value="rich">
+            <div data-write-status role="status" hidden></div>
+            <div data-write-result></div>
+        </form>
+        <details x-if="hasCopies" id="article-copies" class="card card-body">
+            <summary class="card-title" t="artCopyPage">复制为独立页面</summary>
+            <p class="hint" t="artCopyMode">将已保存的标题、封面（含替代文字）和正文复制为页面草稿。请在工作台单独发布；以后修改任一方都不会同步到另一方。</p>
+            {{if .["ImportAvailable"]}}
+            <div x-if="!.ImportHasPublished" x-alert tone="warning" live="assertive">{{t("artImpEmptyBody", "正文还是空的 —— 导入会得到零个组件，先去编辑页写点内容。")}}</div>
+            <form x-if='canAccess("/admin/articles/import-preview", "POST")' method="post" action="/admin/articles/import-preview" data-write data-write-target="#article-import-result" data-write-swap="innerHTML" {{if canSave}}data-save-before="article-form"{{end}}>
+                {{csrfField()}}
+                <input type="hidden" name="projectId" :value="form.ProjectID">
+                <input type="hidden" name="id" :value="form.ID">
+                <button type="submit" class="btn" t="artImportPrev">预览转换结果</button>
+                <div data-write-result></div><div data-write-status role="status" hidden></div>
+            </form>
+            <form x-if='canAccess("/admin/articles/import-page", "POST")' method="post" action="/admin/articles/import-page" id="article-import-form" {{if canSave}}data-save-before="article-form"{{end}} data-write data-write-nav="[data-article-imported-link]">
+                {{csrfField()}}
+                <input type="hidden" name="id" :value="form.ID">
+                <input type="hidden" name="projectId" :value="form.ProjectID">
+                <label class="form-label" for="article-import-site" t="siteFilterLabel">站点</label>
+                <select class="form-select" id="article-import-site" name="siteId" required>
+                    <option x-for="site in .Sites" :value="site.ID" :selected="siteID ? site.ID == siteID : site.IsDefault">{{site.Name}}</option>
+                </select>
+                <label class="form-label" for="article-import-path" t="artImpPathLabel">新页面路径</label>
+                <input class="form-input" id="article-import-path" type="text" name="draftPath" :value=".ImportDefaultPath" required>
+                <div class="action-row">
+                    <button type="submit" class="btn btn-primary" t="artVisualCreate">创建页面并进入可视化编辑</button>
+                </div>
+                <div data-write-result></div><div data-write-status role="status" hidden></div>
+            </form>
+            <div id="article-import-result">
+                <p class="text-mute text-sm" t="artImpNoPreview">还没有预览。点「预览转换结果」看看正文会变成多少个组件、有没有损失。</p>
+            </div>
+            {{else if !.EditUnavailable}}
+            <div x-alert tone="warning" live="assertive">{{if form.ID == ""}}{{t("artImpSaveFirst", "先保存这篇文章，再回来把它导入画布。")}}{{else if len(.Sites) == 0}}{{t("sitesEmpty", "还没有站点")}}{{else}}{{t("ErrDepsMissing", "页面能力未装配（装配缺陷），本页只显示文章内容。")}}{{end}}</div>
+            {{end}}
+            {{if .["Visible"]}}
+            <p class="form-label" data-article-copies t="artCopies">由本文创建的独立页面</p>
+            {{if .QueryFailed}}
+            <div x-alert tone="warning" live="assertive">{{t("artCopiesFailed", "独立页面列表读取失败，请刷新重试。")}}</div>
+            {{else if len(.Rows) == 0}}
+            <p class="text-mute text-sm" t="artCopiesEmpty">还没有由本文创建的独立页面。复制一次后，这里会列出它的草稿与公开地址。</p>
+            {{else}}
+            <ul class="article-copy-list">
+                <li x-for="row in .Rows" class="article-copy-row" :data-article-copy="row.PageID">
+                    <p>
+                        {{if row.ProjectName}}<span class="text-sm text-mute">{{row.ProjectName}}</span> · {{end}}
+                        <a x-if='canAccess("/workbench", "GET")' :href='queryURL("/workbench", "id", row.PageID)' data-article-copy-open {{if canSave}}data-save-before="article-form"{{end}} t="artVisualOpen">打开可视化编辑器</a>
+                    </p>
+                    <p class="page-sub">{{t("pgListColPath", "路径")}}：<span class="text-mono">{{row.DraftPath}}</span></p>
+                    {{if row.Published}}
+                    <p x-for="pub in row.Publications" class="page-sub">{{t("artPubPathLabel", "线上路径：")}} {{pub.Lang}} <a :href="pub.Path" target="_blank" rel="noopener" class="text-mono">{{pub.Path}}</a></p>
+                    {{else}}
+                    <p><span class="badge badge-warn" t="artStateUnpub">未发布</span></p>
+                    {{end}}
+                </li>
+            </ul>
+            {{end}}
+            {{end}}
+        </details>
     </div>
-</template>
+    <aside class="work-side stack">
+        <section class="work-actions card card-body" id="article-actions">
+            <h2 class="card-title" t="commonActions">操作</h2>
+            <p x-if="saved" class="hint">{{t("artUpdatedVer", "版本 v{version}，最近更新 {time}", map("version", form.Revision, "time", form.UpdatedAt))}}</p>
+            {{yield workPending()}}
+            <div x-form-actions form="article-form" :allowed="canSave" :cancel-href="listURL" t:save-label="artSave|保存"></div>
+            <div x-if="saved" class="action-row">
+                <a class="btn" {{if canSave}}data-save-before="article-form"{{end}} :href='route("admin.content.detail", "projectId", form.ProjectID, "id", form.ID, "siteId", siteID)' t="pRowDetail">详情</a>
+                <a x-if='!.IsNew && !.EditUnavailable && canAccess("/admin/translations", "GET")' class="btn btn-ghost" data-translate-entity="article" target="_blank" rel="noopener noreferrer"
+                   :href='route("admin.l10n.translationsEdit", "projectId", form.ProjectID, "type", "article", "entityId", form.ID)' t="trEditSaved">翻译已保存内容</a>
+                <a x-can class="btn btn-ghost" :href='queryURL("/admin/comments", "project", form.ProjectID, "entityType", "article", "entityId", form.ID)' t="artsComments">评论</a>
+                <button x-if="canScore" x-drawer-trigger class="btn"
+                        :src='queryURL("/admin/articles/seo/drawer", "id", form.ID, "projectId", form.ProjectID)'
+                        t:title="artSeoScoreHead|SEO 评测">{{t("artSeoScoreHead", "SEO 评测")}}{{if .Score.OK}} <span class="badge badge-mute">{{.Score.Total}} {{.Score.Grade}}</span>{{end}}</button>
+            </div>
+        </section>
+        {{if saved}}{{yield articleLayout(editing=true, save=canSave, lang=.L10n.Lang)}}{{end}}
+    </aside>
+</div>
 {{end}}

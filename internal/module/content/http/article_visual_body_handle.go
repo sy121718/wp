@@ -14,14 +14,19 @@ func (h *Handle) ArticleVisualBodyOpen(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	blockID, err := contentservice.OpenArticleVisualBody(c.Context(), h.editor, h.blocks, req.ProjectID, req.ID)
+	if req.SiteID != "" {
+		if _, err := contentservice.ArticleSiteID(c.Context(), h.sites, req.ProjectID, req.SiteID); err != nil {
+			return nil, err
+		}
+	}
+	blockID, err := contentservice.OpenArticleVisualBody(c.Context(), h.editor, req.ProjectID, req.ID)
 	if err != nil {
 		return nil, err
 	}
-	return contentdto.ArticleCreatedView{ID: req.ID, ProjectID: req.ProjectID, BlockID: blockID}, nil
+	return contentdto.ArticleCreatedView{ID: req.ID, ProjectID: req.ProjectID, BlockID: blockID, SiteID: req.SiteID}, nil
 }
 
-// ArticleBodyModeSwitch 在富文本（rich）与可视化正文（visual）之间切换，保留两端已有内容互不丢弃。
+// ArticleBodyModeSwitch 切回富文本（rich），保留已绑定的画布。
 func (h *Handle) ArticleBodyModeSwitch(c *web.Ctx) error {
 	req, err := binding.Form[contentdto.ArticleBodyModeReq](c)
 	if err != nil {

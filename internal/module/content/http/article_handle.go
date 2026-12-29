@@ -102,7 +102,7 @@ func (h *Handle) ArticleNewPage(c *web.Ctx) (any, error) {
 	return &contentdto.ArticleNewPageResp{
 		Form:                &contentdto.ArticleFormResp{ProjectID: projectID},
 		CategoryOptions:     cats,
-		VisualBodyAvailable: h.blocks != nil,
+		VisualBodyAvailable: h.service.VisualBodyAvailable(),
 	}, nil
 }
 
@@ -128,7 +128,19 @@ func (h *Handle) ArticleEditPage(c *web.Ctx) (any, error) {
 		}
 	}
 
-	return h.articleEditData(ctx, item, projectID, projects, q.Lang, response.RequestLanguage(c))
+	data, err := h.articleEditData(ctx, item, projectID, projects, q.Lang, response.RequestLanguage(c))
+	if err != nil || item == nil {
+		return data, err
+	}
+	data.SelectedSiteID, err = contentservice.ArticleSiteID(ctx, h.sites, projectID, q.SiteID)
+	if err != nil {
+		return nil, err
+	}
+	data.ArticlePublishBlockResp, err = contentservice.ArticleLayout(ctx, h.publishInstances, h.tpl, projectID, data.SelectedSiteID, item.ID)
+	if err != nil {
+		return nil, err
+	}
+	return data, nil
 }
 
 func (h *Handle) articleEditData(ctx context.Context, item *contentdto.ContentResp, projectID string, projects []contentdto.OptionResp, lang, scoreLang string) (*contentdto.ArticleEditPageResp, error) {
@@ -138,7 +150,7 @@ func (h *Handle) articleEditData(ctx context.Context, item *contentdto.ContentRe
 	}
 	form := contentservice.ArticleForm(item, projectID, cats)
 	data := &contentdto.ArticleEditPageResp{
-		IsNew: item == nil, Form: form, CategoryOptions: cats, VisualBodyAvailable: h.blocks != nil && item != nil,
+		IsNew: item == nil, Form: form, CategoryOptions: cats, VisualBodyAvailable: h.service.VisualBodyAvailable() && item != nil,
 	}
 	if h.l10n != nil && item != nil {
 		data.L10n, err = h.l10n.EditFacts(ctx, projectID, l10n.EntityArticle, item.ID, lang)
@@ -185,6 +197,10 @@ func (h *Handle) ArticleDetailPage(c *web.Ctx) (any, error) {
 	}
 
 	data := &contentdto.ArticleDetailPageResp{Form: contentservice.ArticleForm(item, projectID, nil), SelectedSiteID: siteID}
+	data.Sites, err = contentservice.ArticleSites(ctx, h.sites, projectID)
+	if err != nil {
+		return nil, err
+	}
 	if h.publishInstances == nil || siteID == "" {
 		data.ArticlePublishBlockResp = articlePublishUnavailable(facing.Msg{Key: contentenums.PublishErrDepsMissing, Fallback: "发布能力未装配（装配缺陷），本页只显示文章内容。"})
 	} else {
@@ -193,18 +209,6 @@ func (h *Handle) ArticleDetailPage(c *web.Ctx) (any, error) {
 			return nil, err
 		}
 	}
-	if h.tpl != nil && data.ProjectID != "" {
-		resolved, err := h.tpl.ResolveTemplateScoped(ctx, data.ProjectID, articleEntityType)
-		if err != nil {
-			if status, _ := facing.StatusOf(err); status != http.StatusNotFound {
-				return nil, err
-			}
-		}
-		if resolved != nil {
-			data.TemplateID = resolved.TemplateID
-		}
-	}
-
 	return data, nil
 }
 
@@ -219,7 +223,7 @@ func (h *Handle) ArticleCreate(c *web.Ctx) (any, error) {
 			return nil, err
 		}
 	}
-	return contentservice.CreateArticle(c.Context(), h.editor, h.projects, h.blocks, form)
+	return contentservice.CreateArticle(c.Context(), h.editor, h.projects, form)
 }
 
 func (h *Handle) ArticleUpdate(c *web.Ctx) error {

@@ -6,7 +6,6 @@ import (
 	contentdto "go_wp/internal/module/content/dto"
 	contentenums "go_wp/internal/module/content/enums"
 	contentservice "go_wp/internal/module/content/service"
-	presentationdto "go_wp/internal/module/presentation/dto"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/response"
@@ -75,9 +74,11 @@ func (h *Handle) ArticlePreviewFrame(c *web.Ctx) (web.Result, error) {
 	if h == nil || h.publishInstances == nil {
 		return c.BareView(ContentPreviewNoticeTemplate, contentdto.PreviewNoticeResp{Key: contentenums.PreviewUnavailable, Lang: response.RequestLanguage(c)}), nil
 	}
-	res, err := h.publishInstances.PreviewInstance(c.Context(), &presentationdto.PreviewInstanceReq{
-		EntityType: articleEntityType, EntityID: id, ProjectID: q.ProjectID,
-	})
+	req, err := contentservice.ArticlePreviewRequest(c.Context(), h.sites, h.publishInstances, q)
+	if err != nil {
+		return nil, err
+	}
+	res, err := h.publishInstances.PreviewInstance(c.Context(), req)
 	if err != nil {
 		logger.Scene("content").With("article_id", id).Error(err, "文章详情页预览渲染失败")
 		return c.BareView(ContentPreviewNoticeTemplate, contentdto.PreviewNoticeResp{Key: contentenums.PreviewFailed, Lang: response.RequestLanguage(c)}), nil

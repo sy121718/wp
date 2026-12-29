@@ -1,0 +1,42 @@
+{* 站点与实例由服务端按工程和文章核对。正文区块、单篇布局和共享模板有不同的影响范围。 *}
+{{block articleLayout(editing=false, save=false, lang="")}}
+{{form := .Form}}
+{{siteID := .SelectedSiteID}}
+{{path := editing ? route("admin.content.edit") : route("admin.content.detail")}}
+{{back := queryURL(path, "projectId", form.ProjectID, "id", form.ID, "siteId", siteID, "lang", lang) + "#article-layout"}}
+{{canWorkbench := canAccess("/workbench", "GET")}}
+<section id="article-layout" class="card card-body">
+    <h2 class="card-title" t="artSiteLayout">本站整页布局</h2>
+    <div x-if="len(.Sites) > 0" class="action-row" role="group" t:aria-label="siteFilterLabel|站点">
+        {{range _, site := .Sites}}
+        {{if site.ID == siteID}}
+        <span class="badge badge-info">{{site.Name}}</span>
+        {{else}}
+        <a class="btn btn-sm" {{if save}}data-save-before="article-form"{{end}}
+           :href='queryURL(path, "projectId", form.ProjectID, "id", form.ID, "siteId", site.ID, "lang", lang) + "#article-layout"'>{{site.Name}}</a>
+        {{end}}
+        {{end}}
+    </div>
+    {{if .Published && .InstanceID && siteID}}
+    <p class="page-sub">{{if .RenderMode == "document"}}<span class="badge badge-info" t="artDocMode">独立文档</span>{{else}}<span class="badge badge-mute" t="artTplMode">跟随模板</span>{{end}}</p>
+    <p class="hint" t="artPageImpact">在画布中保存会立即发布，仅改变本站这篇文章的布局。之后不再跟随共享模板。</p>
+    <a x-if='canWorkbench && canAccess("/api/presentation/rebuild", "POST")' class="btn btn-primary" {{if save}}data-save-before="article-form"{{end}}
+       :href='queryURL("/workbench", "instance", .InstanceID, "entityType", "article", "entityId", form.ID, "projectId", form.ProjectID, "siteId", siteID, "returnUrl", back)' t="artEditPage">编辑本篇整页</a>
+    {{else if siteID && .PublishConfigured}}
+    <p class="hint" t="artPublishFirst">请先在本站发布文章，再编辑本篇整页布局。</p>
+    {{if editing}}
+    <a class="btn" {{if save}}data-save-before="article-form"{{end}}
+       :href='route("admin.content.detail", "projectId", form.ProjectID, "id", form.ID, "siteId", siteID) + "#article-publication"' t="artGoPublish">查看发布设置</a>
+    {{else}}
+    <a href="#article-publication" t="artGoPublish">查看发布设置</a>
+    {{end}}
+    {{else}}
+    <p class="hint" t="artNoLayout">当前站点的整页编辑暂不可用。</p>
+    {{end}}
+    {{if .TemplateID && canWorkbench && canAccess("/api/contenttemplate/update", "POST")}}
+    <p class="hint" t="artSharedScope">发布共享模板会影响所有跟随该模板的文章。</p>
+    <a class="btn btn-ghost" {{if save}}data-save-before="article-form"{{end}}
+       :href='queryURL("/workbench", "template", .TemplateID, "entityType", "article", "entityId", form.ID, "projectId", form.ProjectID, "returnUrl", back)' t="artSharedEdit">编辑共享模板</a>
+    {{end}}
+</section>
+{{end}}

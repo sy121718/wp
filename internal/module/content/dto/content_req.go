@@ -57,6 +57,8 @@ func (q *ArticleIDQuery) Normalize() {
 }
 
 type CreateReq struct {
+	// 只有文章后台通过区块创建权限校验后才能设置。
+	VisualBody         bool           `json:"-" form:"-"`
 	ProjectID          string         `json:"projectId" form:"projectId" binding:"required,uuid"`
 	EntityType         string         `json:"entityType" form:"entityType" binding:"required"`
 	Slug               string         `json:"slug" form:"slug" binding:"required"`
@@ -66,9 +68,11 @@ type CreateReq struct {
 }
 
 type UpdateReq struct {
-	PatchArticle bool   `json:"-" form:"-"`
-	ProjectID    string `json:"projectId" form:"projectId" binding:"required,uuid"`
-	ID           string `json:"id" form:"id" binding:"required"`
+	// 只在正文切换操作中使用，模式和区块关联不能由普通内容字段覆盖。
+	ArticleBodyMode string `json:"-" form:"-"`
+	PatchArticle    bool   `json:"-" form:"-"`
+	ProjectID       string `json:"projectId" form:"projectId" binding:"required,uuid"`
+	ID              string `json:"id" form:"id" binding:"required"`
 	// Data 只由服务端按表单事实重建，JSON 出口才需要它，表单入口不绑定。
 	Data map[string]any `json:"data" form:"-"`
 	// Slug 非空且与旧值不同时改路径；空串表示「只改 data」，既有调用方不受影响。

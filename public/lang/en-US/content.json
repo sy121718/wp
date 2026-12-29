@@ -407,6 +407,22 @@
       "remark": "admin/article_edit.html"
     },
     {
+      "key": "artBasics",
+      "value": "Basic information",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "internal/templates/admin/content/article_detail.html"
+    },
+    {
+      "key": "artBodyCanvas",
+      "value": "Open body canvas",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "internal/templates/admin/content/article_edit.html"
+    },
+    {
       "key": "artBulkCatAsk",
       "value": "Move selected articles to the chosen category?",
       "scope": "admin_ui",
@@ -719,6 +735,14 @@
       "remark": "复制为独立页面语义"
     },
     {
+      "key": "artCopyPage",
+      "value": "Copy to a standalone page",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "internal/templates/admin/content/article_edit.html"
+    },
+    {
       "key": "artCoverAlt",
       "value": "Cover alternative text",
       "scope": "admin_ui",
@@ -775,12 +799,28 @@
       "remark": "admin/content/article_detail.html"
     },
     {
+      "key": "artDraftLayout",
+      "value": "Save this article and publish it on a site before editing its full-page layout there.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "internal/templates/admin/content/article_new.html"
+    },
+    {
       "key": "artDraftOk",
       "value": "Unpublished and saved as draft.",
       "scope": "response",
       "httpCode": 200,
       "category": "admin",
       "remark": "admin.article.publish.ok.unpublished"
+    },
+    {
+      "key": "artEditPage",
+      "value": "Edit this article’s full layout",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "internal/templates/admin/content/components/article_layout.html"
     },
     {
       "key": "artEditTemplate",
@@ -821,6 +861,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/content/article_detail.html"
+    },
+    {
+      "key": "artGoPublish",
+      "value": "View publishing settings",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "internal/templates/admin/content/components/article_layout.html"
     },
     {
       "key": "artImpActDrop",
@@ -959,6 +1007,14 @@
       "remark": "admin/article_edit.html"
     },
     {
+      "key": "artKeepBody",
+      "value": "Your previous body layout is saved. Resuming it restores that layout without syncing any later rich text changes.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "internal/templates/admin/content/article_edit.html"
+    },
+    {
       "key": "artKeepRedirect",
       "value": "Keep a 301 redirect from the old link (unchecked: the old link stops working immediately)",
       "scope": "admin_ui",
@@ -1021,6 +1077,14 @@
       "httpCode": 200,
       "category": "content",
       "remark": "缺文章详情模板提示"
+    },
+    {
+      "key": "artNoLayout",
+      "value": "Full-page editing is unavailable on this site.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "internal/templates/admin/content/components/article_layout.html"
     },
     {
       "key": "artNodeDivider",
@@ -1117,6 +1181,14 @@
       "httpCode": 200,
       "category": "content",
       "remark": "文章封面媒体库入口"
+    },
+    {
+      "key": "artPageImpact",
+      "value": "Saving in the canvas publishes immediately. Only this article on this site changes, and its layout will no longer follow the shared template.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "internal/templates/admin/content/components/article_layout.html"
     },
     {
       "key": "artPathLabel",
@@ -1263,6 +1335,14 @@
       "remark": "admin.article.publish.ok.urlUpdated"
     },
     {
+      "key": "artPublishFirst",
+      "value": "Publish this article on this site before editing its full-page layout.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "internal/templates/admin/content/components/article_layout.html"
+    },
+    {
       "key": "artPublishHead",
       "value": "Publishing",
       "scope": "admin_ui",
@@ -1301,6 +1381,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artResumeBlock",
+      "value": "Resume previous body layout",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "internal/templates/admin/content/article_edit.html"
     },
     {
       "key": "artRetryDetail",
@@ -1477,12 +1565,36 @@
       "remark": "admin.article.score.serpTitleEmpty"
     },
     {
+      "key": "artSharedEdit",
+      "value": "Edit shared template",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "internal/templates/admin/content/components/article_layout.html"
+    },
+    {
+      "key": "artSharedScope",
+      "value": "Publishing the shared template affects every article that follows it.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "internal/templates/admin/content/components/article_layout.html"
+    },
+    {
       "key": "artShowSite",
       "value": "View this project’s publishing status",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "content",
       "remark": "切换工程查看发布状态"
+    },
+    {
+      "key": "artSiteLayout",
+      "value": "Page layout on this site",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "internal/templates/admin/content/article_edit.html"
     },
     {
       "key": "artSlugAutoHint",

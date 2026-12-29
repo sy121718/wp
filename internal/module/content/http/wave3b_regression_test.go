@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	contentdto "go_wp/internal/module/content/dto"
+	contentservice "go_wp/internal/module/content/service"
 	presentationdto "go_wp/internal/module/presentation/dto"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/internal/templates"
@@ -51,7 +52,7 @@ func (s *wave3bPublishPortStub) CreateInstance(_ context.Context, req *presentat
 }
 func (s *wave3bPublishPortStub) GetByEntity(_ context.Context, req *presentationdto.GetByEntityReq) (*presentationdto.InstanceResp, error) {
 	s.queried = req
-	return &presentationdto.InstanceResp{ID: "inst-1", ProjectID: req.ProjectID}, nil
+	return &presentationdto.InstanceResp{ID: "inst-1", ProjectID: req.ProjectID, SiteID: req.SiteID, EntityType: req.EntityType, EntityID: req.EntityID}, nil
 }
 func (s *wave3bPublishPortStub) ReapplyPreset(_ context.Context, _ *presentationdto.ReapplyPresetReq) (*presentationdto.InstanceResp, error) {
 	return &presentationdto.InstanceResp{ID: "inst-1"}, nil
@@ -139,6 +140,10 @@ func (s *articleDetailSites) GetDefaultSite(context.Context, string) (*projectco
 	return s.site, nil
 }
 
+func (s *articleDetailSites) ListSites(context.Context, string) ([]projectcontract.SiteResp, error) {
+	return []projectcontract.SiteResp{*s.site, {ID: importSiteID, ProjectID: importProjectID, Name: "分站"}}, nil
+}
+
 func TestArticleDetailReadsOnlySelectedSite(t *testing.T) {
 	const defaultID = "00000000-0000-4000-8000-000000000005"
 	for _, tc := range []struct {
@@ -206,5 +211,34 @@ func TestArticleBulkPublishRequiresOneDefaultSite(t *testing.T) {
 				t.Fatalf("发布批次应使用同一默认站点：%+v", pub.batches)
 			}
 		})
+	}
+}
+
+type mismatchedArticlePort struct{ wave3bPublishPortStub }
+
+func (p *mismatchedArticlePort) GetByEntity(ctx context.Context, req *presentationdto.GetByEntityReq) (*presentationdto.InstanceResp, error) {
+	item, err := p.wave3bPublishPortStub.GetByEntity(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	item.SiteID = "other-site"
+	return item, nil
+}
+
+func TestArticleSelectedSitePreview(t *testing.T) {
+	sites := &articleDetailSites{}
+	port := &wave3bPublishPortStub{}
+	q := &contentdto.ArticleIDQuery{ProjectID: importProjectID, ID: importArticleID, SiteID: importSiteID, Lang: "en-US"}
+	req, err := contentservice.ArticlePreviewRequest(t.Context(), sites, port, q)
+	if err != nil || req.InstanceID != "inst-1" || req.Lang != q.Lang || port.queried.SiteID != q.SiteID || port.queried.EntityID != q.ID || port.queried.ProjectID != q.ProjectID {
+		t.Fatalf("预览未命中本站文章实例 %+v %v", req, err)
+	}
+	if _, err := contentservice.ArticlePreviewRequest(t.Context(), sites, &mismatchedArticlePort{}, q); err == nil {
+		t.Fatal("不应预览同工程其他站点实例")
+	}
+	q.SiteID = importOtherID
+	port.queried = nil
+	if _, err := contentservice.ArticlePreviewRequest(t.Context(), sites, port, q); err == nil || port.queried != nil {
+		t.Fatal("跨工程站点不得查询实例")
 	}
 }

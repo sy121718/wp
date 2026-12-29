@@ -1,5 +1,46 @@
+{{import "../../partials/media_field.html"}}
+{{import "article_category_select.html"}}
+
+{{block articleBasics(form, isNew)}}
+{{curCatID := form.CategoryID ?? ""}}
+<section id="article-basics" class="card card-body">
+    <h2 class="card-title" t="artBasics">基本信息</h2>
+    <div class="article-meta-grid" data-media-with-alt>
+        <div class="article-meta-fields">
+            <input x-field t:label="artTitleLabel|标题" class="form-input" id="article-title" type="text" name="title"
+                       :value="form.Title" t:placeholder="artTitleHint|文章标题" required>
+            <input x-field t:label="artSlugLabel|路径（slug）" class="form-input" id="article-slug" type="text" name="slug" :value="form.Slug" :placeholder='isNew ? t("artSlugAutoHint", "留空默认按标题生成") : t("artSlugEditHint", "改动后线上地址随之变化")'>
+            <div class="form-field">
+                <div class="article-field-head">
+                    <label class="form-label" for="article-category" t="medColCategory">分类</label>
+                    <div class="article-field-actions">
+                        <button x-drawer-trigger class="article-field-action-btn text-sm"
+                                :src='queryURL("/admin/article-categories/new", "projectId", form.ProjectID, "mode", "inline")'
+                                t:title="artCatNewBtn|新建分类">＋ <span t="artCatNewBtn">新建分类</span></button>
+                        <a x-can class="article-field-action-link text-sm" :href='queryURL(route("admin.content.categories"), "projectId", form.ProjectID)' t="artCatManage">管理分类</a>
+                    </div>
+                </div>
+                <div id="article-category-select-wrap">
+                    {{yield articleCategorySelect(selectedID=curCatID, selectedIDs=(form.CategoryIDs ?? nil))}}
+                </div>
+            </div>
+            <input x-field t:label="artCoverAlt|封面替代文字" class="form-input" id="article-cover-alt" name="featuredImageAlt" type="text" maxlength="500" :value="form.FeaturedImageAlt" data-media-alt>
+        </div>
+        <div class="article-meta-cover">
+            <label class="form-label" t="artCoverLabel">封面图</label>
+            {{yield mediaField(field="featuredImage", value=form.FeaturedImage,
+                pickLabel=t("uiPickMedia", "媒体库"),
+                clearLabel=t("uiClearMedia", "清除"))}}
+        </div>
+    </div>
+    <div class="article-meta-excerpt">
+        <textarea x-field t:label="artExcerptLabel|摘要" class="form-textarea" id="article-excerpt" name="excerpt" rows="2" t:placeholder="artExcerptHint|列表卡片上显示的一句话">{{form.Excerpt}}</textarea>
+    </div>
+</section>
+{{end}}
+
 {{block articleMetadataFields(form)}}
-<details class="card card-body article-seo-fold">
+<details id="article-byline" class="card card-body article-seo-fold">
     <summary class="article-seo-summary">
         <span t="artPubInfo">公开署名与日期</span>
         <span class="form-hint" t="artPubInfoHint">选填，不影响发布排期</span>
@@ -15,4 +56,28 @@
         <p id="article-date-help" class="form-hint" t="artDateHelp">填写日期（如 2025-05-20）或带时区的时间（如 2025-05-20T09:00:00+08:00）。修改日期不能早于首次发布日期。</p>
     </div>
 </details>
+{{end}}
+
+{{block articleSEO(form)}}
+<details id="article-seo" class="card card-body article-seo-fold">
+    <summary class="article-seo-summary">
+        <span t="artSeoLabel">SEO 设置</span>
+        <span class="form-hint" t="artSeoAutoHint">留空自动沿用标题、摘要与关键词</span>
+    </summary>
+    <div class="article-seo-body">
+        <input x-field t:label="artSeoTitle|SEO 标题" class="form-input" id="article-seo-title" type="text" name="seoTitle" maxlength="200"
+                   :value="form.SEOTitle" t:placeholder="artSeoTitleHint|留空沿用文章标题">
+        <textarea x-field t:label="artSeoDesc|Meta 描述" class="form-textarea" id="article-seo-desc" name="seoDescription" rows="2" maxlength="500"
+                      t:placeholder="artSeoDescHint|留空沿用摘要">{{form.SEODescription}}</textarea>
+        <input x-field t:label="artSeoKeyword|核心关键词" class="form-input" id="article-seo-keyword" type="text" name="focusKeyword" maxlength="100"
+                   :value="form.FocusKeyword" t:placeholder="artSeoKwHint|留空按标题与正文自动推导">
+    </div>
+</details>
+{{end}}
+
+{{block articleFieldLinks()}}
+<a href="#article-basics" t="artBasics">基本信息</a>
+<a href="#article-body" t="artContentLabel">内容</a>
+<a href="#article-byline" t="artPubInfo">公开署名与日期</a>
+<a href="#article-seo" t="artSeoLabel">SEO 设置</a>
 {{end}}

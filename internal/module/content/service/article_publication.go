@@ -70,26 +70,35 @@ type articleInstanceReader interface {
 	GetByEntity(context.Context, *presentationdto.GetByEntityReq) (*presentationdto.InstanceResp, error)
 }
 
-func ArticlePublication(ctx context.Context, port articleInstanceReader, projects projectcontract.ProjectReader, tpl contenttemplatecontract.ContentTemplateService, item *contentdto.ContentResp, projectID, siteID string, options []contentdto.OptionResp) (contentdto.ArticlePublishBlockResp, error) {
-	out := contentdto.ArticlePublishBlockResp{PublishConfigured: true, Projects: options, ProjectID: projectID}
-	if projectID == "" || siteID == "" {
-		out.PublishConfigured = false
+// articleInstance 预览与编辑入口使用同一站点、同一篇文章的实例。
+func articleInstance(ctx context.Context, port articleInstanceReader, projectID, siteID, articleID string) (*presentationdto.InstanceResp, error) {
+	inst, err := port.GetByEntity(ctx, &presentationdto.GetByEntityReq{EntityType: "article", EntityID: articleID, ProjectID: projectID, SiteID: siteID})
+	if err != nil {
+		if status, _ := facing.StatusOf(err); status == http.StatusNotFound {
+			return nil, nil
+		}
+		return nil, err
+	}
+	if inst == nil || inst.ID == "" || inst.SiteID != siteID || inst.ProjectID != projectID || inst.EntityType != "article" || inst.EntityID != articleID {
+		return nil, contentenums.Err(contentenums.ErrNotFound)
+	}
+	return inst, nil
+}
+
+// ArticleLayout 只读取当前布局和可访问路径，编辑页不加载发布选项。
+func ArticleLayout(ctx context.Context, port articleInstanceReader, tpl contenttemplatecontract.ContentTemplateService, projectID, siteID, articleID string) (contentdto.ArticlePublishBlockResp, error) {
+	out := contentdto.ArticlePublishBlockResp{ProjectID: projectID}
+	if projectID == "" || siteID == "" || port == nil {
 		return out, nil
 	}
-	for _, option := range options {
-		if option.ID == projectID {
-			out.ProjectName = option.Name
-			break
-		}
-	}
-	inst, err := port.GetByEntity(ctx, &presentationdto.GetByEntityReq{EntityType: "article", EntityID: item.ID, ProjectID: projectID, SiteID: siteID})
+	out.PublishConfigured = true
+	inst, err := articleInstance(ctx, port, projectID, siteID, articleID)
 	if err != nil {
-		if status, _ := facing.StatusOf(err); status != http.StatusNotFound {
-			return out, err
-		}
+		return out, err
 	}
 	if inst != nil {
 		out.InstanceExists = true
+		out.InstanceID = inst.ID
 		out.URLPath, out.Stale, out.Status = inst.URLPath, inst.Stale, inst.Status
 		out.RenderMode = inst.RenderMode
 		out.CurrentTemplateID = inst.TemplateID
@@ -100,7 +109,34 @@ func ArticlePublication(ctx context.Context, port articleInstanceReader, project
 			}
 		}
 		out.Published = len(out.Publications) != 0
-	} else {
+	}
+	out.TemplateID = out.CurrentTemplateID
+	if out.TemplateID == "" && tpl != nil {
+		resolved, err := tpl.ResolveTemplateScoped(ctx, projectID, "article")
+		if err != nil {
+			if status, _ := facing.StatusOf(err); status != http.StatusNotFound {
+				return out, err
+			}
+		} else if resolved != nil {
+			out.TemplateID = resolved.TemplateID
+		}
+	}
+	return out, nil
+}
+
+func ArticlePublication(ctx context.Context, port articleInstanceReader, projects projectcontract.ProjectReader, tpl contenttemplatecontract.ContentTemplateService, item *contentdto.ContentResp, projectID, siteID string, options []contentdto.OptionResp) (contentdto.ArticlePublishBlockResp, error) {
+	out, err := ArticleLayout(ctx, port, tpl, projectID, siteID, item.ID)
+	if err != nil || !out.PublishConfigured {
+		return out, err
+	}
+	out.Projects = options
+	for _, option := range options {
+		if option.ID == projectID {
+			out.ProjectName = option.Name
+			break
+		}
+	}
+	if !out.InstanceExists {
 		patterns, err := articlePatterns(ctx, projects, projectID)
 		if err != nil {
 			return out, err
@@ -188,4 +224,23 @@ func SwitchArticleTemplate(ctx context.Context, sites projectcontract.SiteReader
 		InstanceID: inst.ID, ProjectID: form.ProjectID, TemplateID: strings.TrimSpace(form.TemplateID),
 	})
 	return err
+}
+
+// ArticlePreviewRequest 不接受客户端自报实例 ID。本站尚无实例时仍可预览文章的共享模板。
+func ArticlePreviewRequest(ctx context.Context, sites projectcontract.SiteReader, port articleInstanceReader, q *contentdto.ArticleIDQuery) (*presentationdto.PreviewInstanceReq, error) {
+	siteID, err := ArticleSiteID(ctx, sites, q.ProjectID, q.SiteID)
+	if err != nil {
+		return nil, err
+	}
+	req := &presentationdto.PreviewInstanceReq{ProjectID: q.ProjectID, EntityType: "article", EntityID: q.ID, Lang: q.Lang}
+	if siteID != "" {
+		inst, err := articleInstance(ctx, port, q.ProjectID, siteID, q.ID)
+		if err != nil {
+			return nil, err
+		}
+		if inst != nil {
+			req.InstanceID = inst.ID
+		}
+	}
+	return req, nil
 }

@@ -267,28 +267,37 @@ func ArticleForm(item *contentdto.ContentResp, projectID string, catOptions []co
 
 }
 
-// ArticleSitesAndTargets 读取本工程可投放站点；只对尚未创建的文章预选默认站点。
-func ArticleSitesAndTargets(ctx context.Context, sitesReader projectcontract.SiteReader, targets presentationcontract.PublishTargetReader, projectID, id string) ([]projectcontract.SiteResp, map[string]bool, error) {
+// ArticleSites 只展示当前工程内可选的站点。
+func ArticleSites(ctx context.Context, sitesReader projectcontract.SiteReader, projectID string) ([]projectcontract.SiteResp, error) {
 	if sitesReader == nil || projectID == "" {
-		return nil, nil, nil
+		return nil, nil
 	}
 	sites, err := sitesReader.ListSites(ctx, projectID)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
-	if len(sites) == 0 {
-		return sites, nil, nil
+	for _, site := range sites {
+		if site.ID == "" || site.ProjectID != projectID {
+			return nil, contentenums.Err(contentenums.PublishErrUnavailable)
+		}
+	}
+	return sites, nil
+}
+
+// ArticleSitesAndTargets 读取本工程可投放站点；只对尚未创建的文章预选默认站点。
+func ArticleSitesAndTargets(ctx context.Context, sitesReader projectcontract.SiteReader, targets presentationcontract.PublishTargetReader, projectID, id string) ([]projectcontract.SiteResp, map[string]bool, error) {
+	sites, err := ArticleSites(ctx, sitesReader, projectID)
+	if err != nil || len(sites) == 0 {
+		return sites, nil, err
 	}
 	selected := make(map[string]bool, len(sites))
 	for _, site := range sites {
-		if site.ID == "" || (site.ProjectID != "" && site.ProjectID != projectID) {
-			return nil, nil, contentenums.Err(contentenums.PublishErrUnavailable)
-		}
 		selected[site.ID] = id == "" && site.IsDefault
 	}
 	if id != "" {
 		if targets == nil {
-			return nil, nil, nil
+			// 站点选择和投放编辑相互独立。缺投放读口时仍可选择布局站点。
+			return sites, nil, nil
 		}
 		ids, err := targets.ListTargetSiteIDsByEntity(ctx, projectID, contentcontract.EntityTypeArticle, id)
 		if err != nil {

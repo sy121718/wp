@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	blockcontract "go_wp/internal/module/block/contract"
 	blockservice "go_wp/internal/module/block/service"
 	contentdto "go_wp/internal/module/content/dto"
 	contenthttp "go_wp/internal/module/content/http"
@@ -104,7 +105,16 @@ func TestArticleVisualBodyNeedsBlockAndUpdateGrants(t *testing.T) {
 	if blockID == "" || visual.Data["bodyMode"] != "visual" || !strings.Contains(body, "/workbench?block="+blockID) {
 		t.Fatalf("双授权未创建并关联正文区块：%+v %.300s", visual.Data, body)
 	}
+	checkRef := func() {
+		t.Helper()
+		refs, err := mod.Service.ListBlockSourceRefs(ctx, blockID)
+		if err != nil || len(refs) != 1 || refs[0].Kind != blockcontract.UsageKindArticleBody || refs[0].EntityID != article.ID || refs[0].ProjectID != project.ID || refs[0].Label != "授权测试" {
+			t.Fatalf("文章正文区块反查错误 %+v %v", refs, err)
+		}
+	}
+	checkRef()
 	post("body-mode", http.StatusOK)
+	checkRef()
 	if rich := read(); rich.Data["bodyMode"] != "rich" || rich.Data["bodyBlockId"] != blockID || rich.Data["body"] != article.Data["body"] {
 		t.Fatalf("切换模式后丢失正文或区块：%+v", rich.Data)
 	}

@@ -7,9 +7,9 @@ import (
 	"time"
 
 	"go_wp/pkg/database"
-	"go_wp/pkg/utils"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/rls"
+	"go_wp/pkg/utils"
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
@@ -595,4 +595,20 @@ func (m *Model) FindNeighbors(ctx context.Context, projectID, entityType, id str
 
 func isNotFoundErr(err error) bool {
 	return err == gorm.ErrRecordNotFound
+}
+
+// ArticleBodyRef 仅保留反查所需的实体标识和标题。
+type ArticleBodyRef struct {
+	ID    string
+	Title string
+}
+
+// ListArticleBodyRefs 切回富文本会保留区块关联，反查不按当前正文模式过滤。
+func (m *Model) ListArticleBodyRefs(ctx context.Context, projectID, blockID string) (rows []ArticleBodyRef, err error) {
+	err = m.scoped(ctx, projectID, func(tx *gorm.DB) error {
+		return tx.Model(&Entity{}).Select("id", "title").
+			Where("project_id = ? AND entity_type = ? AND btrim(data->>'bodyBlockId') = ?", projectID, "article", blockID).
+			Order("id").Scan(&rows).Error
+	})
+	return rows, err
 }
