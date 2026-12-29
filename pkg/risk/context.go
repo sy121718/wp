@@ -1,7 +1,10 @@
 // Package risk 提供请求内业务动作检查与短期行为检测。
 package risk
 
-import "context"
+import (
+	"context"
+	"sync/atomic"
+)
 
 type Action string
 
@@ -25,7 +28,13 @@ func WithCheck(ctx context.Context, check func(Action, Subject) error) context.C
 // Check 由业务服务在副作用前调用。非 HTTP 任务没有请求信号，仍执行原业务校验。
 func Check(ctx context.Context, action Action, subject Subject) error {
 	if check, ok := ctx.Value(checkKey{}).(func(Action, Subject) error); ok && check != nil {
-		return check(action, subject)
+		err := check(action, subject)
+		if action == AdminLogin && err == nil {
+			if state, ok := ctx.Value(challengeKey{}).(*challengeState); ok {
+				state.checked.Store(true)
+			}
+		}
+		return err
 	}
 	return nil
 }
@@ -42,4 +51,25 @@ const (
 
 func (m Mode) Enforces(action Action) bool {
 	return m == Enforce || m == LoginOnly && (action == AdminLogin || action == SiteLogin)
+}
+
+// 仅在当前请求传递登录检查结果。未装配、未检查及检查失败均不免除挑战。
+type challengeKey struct{}
+type challengeState struct {
+	checked, required atomic.Bool
+}
+
+func WithChallenge(ctx context.Context) context.Context {
+	return context.WithValue(ctx, challengeKey{}, &challengeState{})
+}
+
+func RequireChallenge(ctx context.Context) {
+	if state, ok := ctx.Value(challengeKey{}).(*challengeState); ok {
+		state.required.Store(true)
+	}
+}
+
+func ChallengeRequired(ctx context.Context) bool {
+	state, ok := ctx.Value(challengeKey{}).(*challengeState)
+	return !ok || !state.checked.Load() || state.required.Load()
 }
