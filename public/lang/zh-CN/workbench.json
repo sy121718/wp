@@ -891,6 +891,204 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbAuditBlock",
+      "value": "资源阻塞渲染。精简首屏样式，延后执行非必要脚本。",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditBusy",
+      "value": "正在用 Lighthouse 模拟手机加载，请稍候…",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditBytes",
+      "value": "传输量较大。压缩媒体文件并删除冗余资源。",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditCache",
+      "value": "检查静态资源的缓存有效期，优先复用带版本的资源。",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditCheck",
+      "value": "打开检查面板",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditClsName",
+      "value": "累积布局偏移",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditCss",
+      "value": "移除未使用的样式，按页面拆分样式表。",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditFail",
+      "value": "未取得完整的手机性能报告，暂不能发布。请重试。",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditFcp",
+      "value": "首屏内容出现较晚。优先加载正文和首屏样式。",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditFcpName",
+      "value": "首次内容绘制",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditFont",
+      "value": "减少字体和字重，设置 font-display: swap。",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditHint",
+      "value": "手动检测不保存草稿。发布时会重新检测。",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditImage",
+      "value": "按显示尺寸裁剪图片，压缩或改用 WebP。",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditJs",
+      "value": "精简脚本，移除未使用的代码并按需加载组件。",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditLayout",
+      "value": "页面元素发生位移。为图片、视频和动态内容预留空间。",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditLcp",
+      "value": "主要内容显示较晚。若是首屏主图，请检查图片大小和是否启用了懒加载。",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditLcpName",
+      "value": "最大内容绘制",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditMain",
+      "value": "主线程繁忙。减少复杂布局、脚本执行和重复渲染。",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditMissing",
+      "value": "部分资源未能加载，{score} 分仅供参考，暂不能发布。请检查资源地址，或将外部资源转存到本站媒体库后重新验证。",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditNet",
+      "value": "资源加载失败。检查文件地址和访问权限。",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditOther",
+      "value": "请在检查面板核对组件和资源，调整后重新验证。",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditPass",
+      "value": "手机性能 {score} 分，达到 {threshold} 分的发布要求。",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditRetry",
+      "value": "重新验证",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditRun",
+      "value": "测性能",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditSavings",
+      "value": "预计可节省 {amount}",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditSi",
+      "value": "首屏显示较慢。简化首屏动效并延后加载屏外资源。",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditSiName",
+      "value": "速度指数",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditStale",
+      "value": "草稿已修改，检测结果已过期。请重新验证。",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditStop",
+      "value": "手机性能 {score} 分，未通过发布检查。至少需要 {threshold} 分。",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditTbt",
+      "value": "脚本长时间阻塞交互。拆分任务，延后加载非必要脚本。",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditTbtName",
+      "value": "总阻塞时间",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditTitle",
+      "value": "Lighthouse 手机性能",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditWeight",
+      "value": "总传输量 {size}",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
       "key": "wbAunschedule",
       "value": "停止计划",
       "scope": "admin_ui",
@@ -2911,20 +3109,8 @@
       "category": "ui"
     },
     {
-      "key": "wbPerfBack",
-      "value": "返回检查",
-      "scope": "admin_ui",
-      "category": "workbench"
-    },
-    {
       "key": "wbPerfCount",
       "value": "本次静态检查有 {count} 条提醒。",
-      "scope": "admin_ui",
-      "category": "workbench"
-    },
-    {
-      "key": "wbPerfGo",
-      "value": "继续发布",
       "scope": "admin_ui",
       "category": "workbench"
     },
@@ -2966,7 +3152,7 @@
     },
     {
       "key": "wbPerfScope",
-      "value": "仅检查当前画布中的图片和外部脚本、样式，不含发布时额外注入的资源。实际体验请以访客数据为准。",
+      "value": "以下是当前画布的静态提醒，不计入手机性能评分。实际体验请以访客数据为准。",
       "scope": "admin_ui",
       "category": "workbench"
     },
@@ -3124,7 +3310,7 @@
     },
     {
       "key": "wbPublishAsk",
-      "value": "将保存当前草稿并构建发布，确认？",
+      "value": "将保存草稿并检测手机性能，达到 80 分才会发布。确认继续？",
       "scope": "admin_ui",
       "category": "ui"
     },

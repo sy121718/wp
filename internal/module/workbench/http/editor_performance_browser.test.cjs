@@ -8,12 +8,16 @@ const {launch} = require('../fixtures/puppeteer.cjs');
 const root = path.resolve(__dirname, '../../../..');
 const image = fs.readFileSync(path.join(root, 'internal/templates/static/brand/placeholder.png'));
 const heroImage = Buffer.concat([image, Buffer.alloc(550 * 1024)]);
+const layout = fs.readFileSync(path.join(root, 'internal/templates/workbench/layout.html'), 'utf8');
+const auditPanel = layout.match(/<section id="wb-audit-panel"[\s\S]*?<\/section>/)[0];
 const parent = `<!doctype html><meta charset="utf-8">
 <script src="/_util.js"></script><script src="/confirm.js"></script>
-<button id="wb-publish">发布</button>
+<style>${fs.readFileSync(path.join(root,'pkg/builder/editor/assets/css/editor.css'),'utf8')}</style>
+<body class="wb-body"><div><button id="wb-audit">测性能</button><button id="wb-publish">发布</button></div>
+${auditPanel}
 <form id="wb-diagnostics-form"></form>
 <p id="wb-perf-status"></p><ul id="wb-perf-list"></ul>
-<template id="wb-perf-item"><li><span class="wb-diag-msg"></span><button type="button"></button></li></template>
+${layout.match(/<template id="wb-perf-item"[\s\S]*?<\/template>/)[0]}
 <iframe id="wb-canvas" width="800" height="640" sandbox="allow-scripts"></iframe>`;
 const preview = `<!doctype html><meta charset="utf-8">
 <link rel="stylesheet" href="/screen.css">
@@ -76,17 +80,30 @@ async function start(t) {
         const bridge = await import('/editor/bridge-channel.js');
         const nodes = ['hero','ratio','box','dims','hidden','bottom'].map(id => ({id, type:'core.image', name:id, hidden:id==='hidden', props:{}}));
         window.calls = [];
-        const host = createEditorHost({meta: {saveBase:'page', pageId:'p1'}, request: async url => { calls.push(url); return {}; }});
+        window.payloads = [];
+        window.report = {score:79,threshold:80,passed:false,incomplete:false,metrics:{fcp:1800,lcp:27750,tbt:250,cls:0.1200192,si:3200},
+            issues:[{kind:'image',value:5334016,nodeId:'hero',resource:'<i>hero.png</i>'},{kind:'blocking',resource:'cart.js',value:123},
+                {kind:'lcp',resource:'hero.png',nodeId:'hero',value:27750},{kind:'payload',value:92160}]};
+        const meta = {target:{type:'page'},pageId:'p1',lang:'en-US'};
+        const request = async (url,body) => {
+            calls.push(url);
+            payloads.push(structuredClone(body));
+            if (url !== '/api/page/build') return {};
+            if (window.pause) await new Promise(resolve => { window.resume=resolve; });
+            if (window.rejectBuild) throw new Error('private details');
+            return {performance:window.report};
+        };
+        const host = createEditorHost({meta,request});
         configureHost(host);
         const form = document.getElementById('wb-diagnostics-form');
         form.addEventListener('submit', e => e.preventDefault());
         const wb = window.editor = {
             ...apiMethods, doc: {root:nodes,settings:{}}, device:'desktop', _patchSeq:0, _bridgeDocRev:1,
-            renderUI(){}, setNotice(s){this.notice=s;}, findNode(id){return this.doc.root.find(n=>n.id===id);},
-            async saveDraft(){calls.push('save'); return true;},
+            draftVersion:2, renderUI(){this.syncDiagnostics?.();}, setNotice(s){this.notice=s;}, findNode(id){return this.doc.root.find(n=>n.id===id);},
+            async saveDraft(){calls.push('save');this.saveState='saved';this.draftVersion++;return true;},
             showPanel(name){this.view=name; form.requestSubmit();}, select(id){this.selectedId=id;}
         };
-        bindPerformancePanel(wb);
+        bindPerformancePanel(wb,meta,request);
         document.getElementById('wb-publish').onclick=()=>wb.buildAndPublish();
         const frame = document.getElementById('wb-canvas');
         window.loadCanvas = url => {wb._canvasBridgeAlive=false; frame.src=url;};
@@ -104,7 +121,7 @@ async function start(t) {
     return {page, requests, errors};
 }
 
-test('发布检查只读当前隔离画布，逐项定位，过期不放行，继续只发布一次', async t => {
+test('辅助检查只读当前隔离画布，逐项定位，设备变化后旧结果失效', async t => {
     const {page, requests, errors} = await start(t);
     const canvas = page.frames().find(f => f.url().endsWith('/preview'));
     await canvas.waitForFunction(()=>document.querySelector('img').naturalWidth > 0);
@@ -124,13 +141,7 @@ test('发布检查只读当前隔离画布，逐项定位，过期不放行，�
     assert.deepEqual(report.risks.filter(r=>r.id).map(r=>r.id), ['hero','hero','hero']);
     assert(!JSON.stringify(report).includes('private'));
     assert.deepEqual(requests,previous);
-    const publish = async () => {
-        await page.evaluate(()=>{ editor.buildAndPublish(); editor.buildAndPublish(); });
-        await page.waitForSelector('dialog.wb-confirm[open]');
-        return page.$eval('.wb-confirm-msg', e=>e.textContent);
-    };
-    assert.match(await publish(), /静态检查/);
-    await page.click('.wb-confirm-cancel');
+    await page.evaluate(()=>editor.showPanel('diagnostics'));
     await page.waitForSelector('#wb-perf-list button');
     assert.equal(await page.evaluate(()=>editor.view), 'diagnostics');
     assert.match(await page.$eval('#wb-perf-list', e=>e.textContent),/blocking.js/);
@@ -140,29 +151,13 @@ test('发布检查只读当前隔离画布，逐项定位，过期不放行，�
     await page.evaluate(()=>{editor.device='mobile'; editor.syncDiagnostics();});
     assert.match(await page.$eval('#wb-perf-status', e=>e.textContent), /已变化/);
     assert.equal(await page.$$eval('#wb-perf-list li', rows=>rows.length),0);
-    await publish();
-    await page.evaluate(()=>{editor.doc.root[0].name='新草稿';});
-    await page.click('.wb-confirm-ok');
-    await page.waitForFunction(()=>editor.notice?.includes('已变化'));
-    assert.deepEqual(await page.evaluate(()=>calls), []);
-    await page.evaluate(()=>{editor._activePatchCount=1;});
-    assert.match(await publish(), /未完成性能检查/);
-    await page.click('.wb-confirm-cancel');
-    await page.evaluate(()=>{editor._activePatchCount=0;});
-    await publish();
-    await page.click('.wb-confirm-ok');
-    await page.waitForFunction(()=>calls.length===3);
-    assert.deepEqual(await page.evaluate(()=>calls), ['save','/api/page/build','/api/page/publish']);
     await page.evaluate(()=>loadCanvas('/clean'));
     await page.waitForFunction(()=>editor._canvasBridgeAlive);
-    assert.equal(await publish(), '将保存当前草稿并构建发布，确认？');
-    await page.click('.wb-confirm-ok');
-    await page.waitForFunction(()=>calls.length===6);
-    assert.deepEqual(await page.evaluate(()=>calls.slice(3)), ['save','/api/page/build','/api/page/publish']);
+    assert.deepEqual((await page.evaluate(()=>inspectCanvas())).risks,[]);
     assert.deepEqual(errors, []);
 });
 
-test('未知字节数不算通过，真实像素超限与容器预留分开判断，等待查询期间改稿不弹出旧确认', async t => {
+test('未知字节数不算通过，真实像素超限与容器预留分开判断，等待确认时改稿不发布', async t => {
     const {page, errors} = await start(t);
     const canvas = page.frames().find(f => f.url().endsWith('/preview'));
     await canvas.evaluate(async () => {
@@ -187,6 +182,7 @@ test('未知字节数不算通过，真实像素超限与容器预留分开判�
         editor.buildAndPublish();
         editor.doc.root[0].name='已编辑';
     });
+    await page.click('.wb-confirm-ok');
     await page.waitForFunction(()=>editor.notice?.includes('已变化'));
     assert.equal(await page.$('dialog.wb-confirm[open]'),null);
     await page.evaluate(()=>{
@@ -196,4 +192,141 @@ test('未知字节数不算通过，真实像素超限与容器预留分开判�
     await page.waitForFunction(()=>document.getElementById('wb-perf-status').textContent.includes('未完成性能检查'));
     assert.deepEqual(await page.evaluate(()=>calls), []);
     assert.deepEqual(errors, []);
+});
+
+async function publish(page) {
+    await page.evaluate(()=>{ editor.buildAndPublish(); editor.buildAndPublish(); });
+    await page.waitForSelector('dialog.wb-confirm[open]');
+    assert.match(await page.$eval('.wb-confirm-msg', e=>e.textContent),/80/);
+    await page.click('.wb-confirm-ok');
+}
+
+const status = page => page.$eval('#wb-audit-status', e=>e.textContent);
+
+test('手动只提交当前文档，浮层可重开、定位、回退到检查、改后验证，发布独立复测', async t => {
+    const {page,errors} = await start(t);
+    await page.setViewport({width:360,height:740});
+    await page.click('#wb-audit');
+    await page.waitForSelector('#wb-audit-issues button');
+    assert.match(await status(page),/79.*80/);
+    assert.deepEqual(await page.evaluate(()=>payloads), [{
+        id:'p1',lang:'en-US',expectedVersion:2,performance:true,auditDocument:await page.evaluate(()=>editor.doc),
+    }]);
+    assert.equal(await page.$eval('#wb-audit-panel',e=>e.scrollWidth<=e.clientWidth && e.getBoundingClientRect().left>=0),true);
+    assert.deepEqual(await page.$$eval('#wb-audit-metrics dd',rows=>rows.map(r=>r.textContent)),['1.8 s','27.75 s','250 ms','0.12','3.2 s']);
+    assert.deepEqual(await page.$$eval('#wb-audit-issues strong', rows=>rows.map(e=>e.textContent)),[
+        '<i>hero.png</i> · 预计可节省 5.09 MiB','cart.js · 预计可节省 123 ms','hero.png · LCP · 27.75 s','总传输量 90 KiB',
+    ]);
+    assert.match(await page.$eval('#wb-audit-issues li:nth-child(3)',e=>e.textContent),/是否启用了懒加载/);
+    assert.equal(await page.$('#wb-audit-issues i'),null);
+    await page.click('#wb-audit-issues button');
+    assert.equal(await page.evaluate(()=>editor.selectedId),'hero');
+    await page.click('#wb-audit');
+    await page.click('#wb-audit-issues li:nth-child(2) button');
+    assert.equal(await page.evaluate(()=>editor.view),'diagnostics');
+    await page.evaluate(()=>{editor.doc.root[0].name='压缩后的主图'; editor.renderUI();});
+    await page.click('#wb-audit');
+    assert.match(await status(page), /过期/);
+    assert.equal(await page.$('#wb-audit-issues li'),null);
+    assert.deepEqual(await page.evaluate(()=>calls),['/api/page/build']);
+    await page.evaluate(()=>Object.assign(report,{score:80,passed:true,issues:[]}));
+    await page.click('#wb-audit-retry');
+    assert.match(await status(page),/达到 80/);
+    assert.equal(await page.evaluate(()=>payloads[1].lang),'en-US');
+    assert.equal(await page.evaluate(()=>payloads[1].auditDocument.root[0].name),'压缩后的主图');
+    await page.keyboard.press('Escape');
+    assert.equal(await page.$eval('#wb-audit-panel',p=>p.hidden),true);
+    await page.evaluate(()=>Object.assign(report,{score:79,passed:false}));
+    await publish(page);
+    await page.waitForFunction(()=>document.getElementById('wb-audit-status').textContent.includes('79'));
+    assert.deepEqual(await page.evaluate(()=>calls),['/api/page/build','/api/page/build','save','/api/page/build']);
+    assert.deepEqual(await page.evaluate(()=>payloads[2]),{id:'p1',lang:'en-US',expectedVersion:3,performance:true,documentDigest:''});
+    await page.click('#wb-audit-close');
+    await page.evaluate(()=>Object.assign(report,{score:80,passed:true}));
+    await publish(page);
+    await page.waitForFunction(()=>calls.includes('/api/page/publish'));
+    assert.deepEqual(await page.evaluate(()=>calls.slice(4)),['save','/api/page/build','/api/page/publish']);
+    assert.deepEqual(await page.evaluate(()=>payloads.slice(3).map(body=>body.lang)),['en-US','en-US']);
+    assert.deepEqual(errors,[]);
+});
+
+test('资源缺失、接口失败或报告缺失均阻断，失败可重试，检查中改稿或退出时丢弃迟到结果', async t => {
+    const {page,errors} = await start(t);
+    await page.evaluate(()=>{
+        report.score=98;
+        report.passed=true;
+        report.incomplete=true;
+        report.issues.push({kind:'network',resource:'offline.png',value:404});
+    });
+    await publish(page);
+    await page.waitForSelector('#wb-audit-issues li');
+    assert.match(await status(page),/98.*暂不能发布.*媒体库/);
+    assert.match(await page.$eval('#wb-audit-issues li', e=>e.textContent), /offline.png.*404/);
+    await page.evaluate(()=>{window.rejectBuild=true;});
+    await page.click('#wb-audit-retry');
+    assert.match(await status(page),/请重试/);
+    assert.doesNotMatch(await status(page),/private/);
+    assert.equal(await page.$('#wb-audit-issues li'),null);
+    await page.evaluate(()=>{window.rejectBuild=false;window.good={...report,incomplete:false};window.report=null;});
+    await publish(page);
+    await page.waitForFunction(()=>editor.saveState==='error');
+    assert.match(await status(page),/暂不能发布/);
+    await page.evaluate(()=>{window.report=good; window.pause=true;});
+    await publish(page);
+    await page.waitForFunction(()=>!!window.resume);
+    await page.evaluate(()=>{
+        document.getElementById('wb-audit-retry').click();
+        editor.buildAndPublish();
+        editor.doc.root[0].props.src='new.webp';
+        editor.saveState='dirty';
+        resume();
+        window.resume=null;
+    });
+    await page.waitForFunction(()=>!editor.busy);
+    assert.match(await status(page),/过期/);
+    assert.equal(await page.evaluate(()=>editor.saveState),'dirty');
+    await page.click('#wb-audit-retry');
+    await page.waitForFunction(()=>!!window.resume);
+    await page.click('#wb-audit-close');
+    await page.evaluate(()=>{editor._exitPending=true;resume();});
+    await page.waitForFunction(()=>!document.getElementById('wb-audit-retry').disabled);
+    assert.equal(await page.$eval('#wb-audit-panel',e=>e.hidden),true);
+    assert.deepEqual(await page.evaluate(()=>calls),['save','/api/page/build','/api/page/build','save','/api/page/build','save','/api/page/build','/api/page/build']);
+    assert.deepEqual(errors,[]);
+});
+
+test('英文报告读取实际词库，在途手动检测可关闭重开，自动保存不重复发起测量', async t => {
+    const {page,errors} = await start(t);
+    const entries = JSON.parse(fs.readFileSync(path.join(root,'public/lang/en-US/workbench.json'),'utf8')).entries;
+    const keys = fs.readFileSync(path.join(root,'internal/templates/workbench/editor_texts.html'),'utf8');
+    await page.evaluate(async rows => {
+        const template=document.createElement('template');
+        template.id='wb-editor-texts';
+        for (const {key,value} of rows) {
+            const span=document.createElement('span');
+            span.dataset.wbText=key;
+            span.textContent=value;
+            template.content.append(span);
+        }
+        document.body.append(template);
+        (await import('/editor/i18n.js')).resetWbI18n();
+        window.pause=true;
+    },entries.filter(e=>e.key.startsWith('wbAudit')&&keys.includes('"'+e.key+'"')));
+    await page.click('#wb-audit');
+    await page.waitForFunction(()=>!!window.resume);
+    await page.click('#wb-audit-close');
+    await page.click('#wb-audit');
+    assert.match(await status(page),/Lighthouse is testing/);
+    await page.evaluate(()=>{
+        editor.buildAndPublish();
+        editor.draftVersion++;
+        editor.renderUI();
+        resume();
+    });
+    await page.waitForFunction(()=>!document.getElementById('wb-audit-retry').disabled);
+    assert.match(await status(page),/Mobile score: 79.*blocked.*80/);
+    assert.match(await page.$eval('#wb-audit-issues strong',e=>e.textContent),/Estimated savings: 5.09 MiB/);
+    assert.match(await page.$eval('#wb-audit-issues',e=>e.textContent),/Resize.*WebP/);
+    assert.deepEqual(await page.evaluate(()=>calls),['/api/page/build']);
+    assert.deepEqual(errors,[]);
 });

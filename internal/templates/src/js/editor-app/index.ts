@@ -152,7 +152,7 @@ function renderNavExtra(ctx: InspectorContext) {
 // 应用扩展方法：媒体库、修订历史、业务面板。
 window.WBUI.morphHTML = morphHTML;
 const editor = mount(Object.assign({}, mediaMethods, historyMethods, appPanelMethods));
-bindPerformancePanel(editor);
+bindPerformancePanel(editor, meta, request);
 initEditorExit(editor);
 const askBlock = document.querySelector<HTMLButtonElement>('#wb-block-ask');
 const blockDialog = document.querySelector<HTMLDialogElement>('#wb-ai-block');

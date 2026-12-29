@@ -74,6 +74,7 @@ function loadHost(meta, options = {}) {
     ? require("node:module").stripTypeScriptTypes(raw, { mode: "strip" })
         .replace(/import\s*\{[^}]*\}\s*from ['"]\.\.\/editor\/i18n\.js['"];?/, "")
         .replace(/import\s*\{[^}]*\}\s*from ['"]\.\/performance\.js['"];?/, "")
+        .replace(/import\s*\{[^}]*\}\s*from ['"]\.\/audit\.js['"];?/, "")
         .replace(/export\s+function createEditorHost/, "function createEditorHost")
     : stripModuleSyntax(raw);
   const sandbox = {
@@ -95,11 +96,18 @@ function loadHost(meta, options = {}) {
     "fetch",
     "location",
     "localStorage",
-    "wbText", "wbFormat",
+    "wbText", "wbFormat", "auditPage",
     mod +
       "\nmodule.exports.createEditorHost = createEditorHost;\nreturn module.exports;",
   );
   const {wbText, wbFormat} = require('../../../../../pkg/builder/editor/assets/js/editor/i18n.js');
+  const audit = {};
+  const rawAudit = require('node:fs').readFileSync(__dirname +
+    (sourceMode ? '/../../../src/js/editor-app/audit.ts' : '/audit.js'), 'utf8');
+  const auditCode = sourceMode
+    ? require('node:module').stripTypeScriptTypes(rawAudit, {mode:'strip'}).replace(/export (async )?function/g, '$1function') + '\nglobalThis.auditPage = auditPage;'
+    : rawAudit;
+  new Function('globalThis','wbText','wbFormat',stripModuleSyntax(auditCode))(audit, wbText, wbFormat);
   const context = fn(
     sandbox.module,
     sandbox.exports,
@@ -115,7 +123,7 @@ function loadHost(meta, options = {}) {
       }),
     window.location,
     { setItem: (k, v) => backups.set(k, v), removeItem: k => backups.delete(k) },
-    wbText, wbFormat,
+    wbText, wbFormat, audit.auditPage,
   );
   return {
     host: context.createEditorHost({
@@ -464,6 +472,57 @@ test("发布按保存→构建→发布顺序，失败保留错误并恢复忙�
   assert.equal(await host.publish(dirtyWb), false);
   assert.equal(dirtyWb.busy, false);
   assert.equal(dirtyWb.saveState, "dirty");
+});
+
+test("手机评分达标且报告完整才发布保存后的版本，禁止缺失和矛盾的读数放行", async () => {
+  const report = {score:80, threshold:80, passed:true, incomplete:false, issues:[],
+    metrics:{fcp:1000,lcp:2000,tbt:0,cls:0,si:1500}};
+  for (const [performance, pass] of [
+    [undefined,false], [null,false], [{...report,score:79},false],
+    [{...report,score:90,passed:false},false], [{...report,incomplete:true},false],
+    [{...report,threshold:20},false], [{...report,metrics:{}},false],
+    [{...report,score:'80'},false], [{...report,issues:null},false], [report,true],
+  ]) {
+    const {host, requests} = loadHost(pageMeta(), {respond: () => ({performance})});
+    const wb = {
+      draftVersion:1, doc:{root:[]}, busy:false, saveState:'dirty',
+      renderUI(){}, setNotice(t){this.notice=t;},
+      async saveDraft() {
+        this.draftVersion = 2;
+        this.saveState = 'saved';
+        host.onSaved(this,{documentDigest:'saved-2'});
+        return true;
+      }
+    };
+    assert.equal(await host.publish(wb),pass,JSON.stringify(performance));
+    assert.equal(wb.busy,false);
+    assert.deepEqual(requests[0], {url:'/api/page/build',body:{
+      id:'p1',expectedVersion:2,documentDigest:'saved-2',performance:true,
+    }});
+    assert.deepEqual(requests.slice(1),pass ? [
+      {url:'/api/page/publish',body:{id:'p1',documentDigest:'saved-2'}},
+    ] : []);
+  }
+});
+
+test("页面构建与发布使用同一画布语种，无语种时不发送空字段", async () => {
+  for (const lang of ['en-US','zh-CN','','  ',undefined]) {
+    const {host, requests} = loadHost({...pageMeta(), lang}, {respond: () => ({
+      performance: {score:81, threshold:80, passed:true, incomplete:false, issues:[],
+        metrics:{fcp:900,lcp:1700,tbt:0,cls:0,si:1350}},
+    })});
+    const wb = {
+      draftVersion:7, doc:{root:[]}, renderUI(){}, setNotice(){},
+      async saveDraft(){host.onSaved(this,{documentDigest:'digest'});return true;},
+    };
+    assert.equal(await host.publish(wb),true);
+    const expected = {id:'p1',documentDigest:'digest'};
+    if (lang?.trim()) expected.lang=lang;
+    assert.deepEqual(requests, [
+      {url:'/api/page/build',body:{...expected, expectedVersion:7,performance:true}},
+      {url:'/api/page/publish',body:expected},
+    ]);
+  }
 });
 
 test("模板/块发布退化为保存草稿", () => {

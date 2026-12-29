@@ -142,6 +142,7 @@
             <a class="wb-btn wb-btn-ghost" id="wb-preview-link" :href='withQuery("/workbench/template/preview", .previewQS)' target="_blank">{{t("wbActionPreview", "预览")}}</a>
             {{else if not .isBlock}}
             <a class="wb-btn wb-btn-ghost" id="wb-preview-link" :href='.previewQS ? withQuery("/workbench/preview", .previewQS) : queryURL("/workbench/preview", "id", .pageId)' target="_blank">{{t("wbActionPreview", "预览")}}</a>
+            <button type="button" class="wb-btn wb-btn-secondary" id="wb-audit" aria-controls="wb-audit-panel" aria-expanded="false" t="wbAuditRun">测性能</button>
             <button type="button" class="wb-btn wb-btn-primary" id="wb-publish">{{t("wbActionPublish", "发布")}}</button>
             {{end}}
 
@@ -176,6 +177,27 @@
         </div>
     </header>
 
+    {{if !isTemplate && !.isBlock}}
+    <section id="wb-audit-panel" role="dialog" aria-labelledby="wb-audit-title" hidden>
+        <div class="wb-audit-head">
+            <strong id="wb-audit-title" t="wbAuditTitle">Lighthouse 手机性能</strong>
+            <button type="button" class="wb-btn wb-btn-ghost wb-btn-sm" id="wb-audit-close" t:aria-label="wbCloseReport|关闭报告">×</button>
+        </div>
+        <p id="wb-audit-status" role="status"></p>
+        <dl id="wb-audit-metrics" hidden>
+            <div><dt t:title="wbAuditFcpName|首次内容绘制">FCP</dt><dd data-metric="fcp"></dd></div>
+            <div><dt t:title="wbAuditLcpName|最大内容绘制">LCP</dt><dd data-metric="lcp"></dd></div>
+            <div><dt t:title="wbAuditTbtName|总阻塞时间">TBT</dt><dd data-metric="tbt"></dd></div>
+            <div><dt t:title="wbAuditClsName|累积布局偏移">CLS</dt><dd data-metric="cls"></dd></div>
+            <div><dt t:title="wbAuditSiName|速度指数">SI</dt><dd data-metric="si"></dd></div>
+        </dl>
+        <div class="wb-audit-actions">
+            <p class="form-hint" t="wbAuditHint">手动检测不保存草稿。发布时会重新检测。</p>
+            <button type="button" class="wb-btn wb-btn-secondary wb-btn-sm" id="wb-audit-retry" t="wbAuditRetry">重新验证</button>
+        </div>
+        <ul id="wb-audit-issues" class="wb-seo-issues"></ul>
+    </section>
+    {{end}}
     <dialog id="wb-exit-dialog" aria-labelledby="wb-exit-title" aria-describedby="wb-exit-detail">
         <h2 id="wb-exit-title" t="wbExitAsk">返回前保存修改？</h2>
         <p id="wb-exit-detail" t="wbExitHint">当前画布有未保存的修改。不保存返回会放弃这些修改。</p>
@@ -270,11 +292,12 @@
                           data-write-target="#wb-diagnostics-body" data-write-swap="morph" data-write-sync="replace"
                           data-write-builder="workbench-diagnostics"></form>
                     <strong t="wbPerfTitle">画布性能提醒</strong>
-                    <p class="form-hint" t="wbPerfScope">仅检查当前画布中的图片和外部脚本、样式，不含发布时额外注入的资源。实际体验请以访客数据为准。</p>
+                    <p class="form-hint" t="wbPerfScope">以下是当前画布的静态提醒，不计入手机性能评分。实际体验请以访客数据为准。</p>
                     <p class="form-hint" id="wb-perf-status" role="status"></p>
                     <ul class="wb-seo-issues" id="wb-perf-list"></ul>
                     <template id="wb-perf-item">
                         <li class="wb-diag-item">
+                            <strong class="wb-audit-detail" hidden></strong>
                             <span class="wb-diag-msg"></span>
                             <button type="button" class="wb-btn wb-btn-secondary wb-btn-sm"></button>
                         </li>

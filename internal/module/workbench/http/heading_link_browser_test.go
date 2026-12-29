@@ -160,7 +160,10 @@ func TestEditorHeadingLinkBrowser(t *testing.T) {
 					c.String(500, "%s", e)
 					return
 				}
-				ok(c, nil)
+				ok(c, map[string]any{"performance": map[string]any{
+					"score": 90, "passed": true, "incomplete": false, "threshold": 80, "issues": []any{},
+					"metrics": map[string]any{"fcp": 1000, "lcp": 1800, "tbt": 100, "cls": 0, "si": 2000},
+				}})
 			})
 			router.POST("/api/page/publish", func(c *web.Ctx) {
 				mu.Lock()

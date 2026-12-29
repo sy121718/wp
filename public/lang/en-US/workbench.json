@@ -891,6 +891,204 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbAuditBlock",
+      "value": "A resource delays rendering. Reduce critical CSS and defer nonessential scripts.",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditBusy",
+      "value": "Lighthouse is testing the page on a simulated mobile device…",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditBytes",
+      "value": "The page transfers a lot of data. Compress media and remove redundant resources.",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditCache",
+      "value": "Review cache lifetimes and reuse versioned static assets.",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditCheck",
+      "value": "Open checks",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditClsName",
+      "value": "Cumulative Layout Shift",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditCss",
+      "value": "Remove unused styles and split stylesheets by page.",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditFail",
+      "value": "The mobile report is missing or invalid. Publishing is blocked. Please retry.",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditFcp",
+      "value": "The first content appears late. Prioritize text and above-the-fold styles.",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditFcpName",
+      "value": "First Contentful Paint",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditFont",
+      "value": "Use fewer font families and weights. Set font-display: swap.",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditHint",
+      "value": "Manual tests do not save the draft. Publishing runs a fresh test.",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditImage",
+      "value": "Resize the image for its display size, compress it or use WebP.",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditJs",
+      "value": "Remove unused JavaScript and load components on demand.",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditLayout",
+      "value": "Content shifted during loading. Reserve space for images, videos and dynamic content.",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditLcp",
+      "value": "The main content appears late. For a hero image, check its size and whether lazy loading is enabled.",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditLcpName",
+      "value": "Largest Contentful Paint",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditMain",
+      "value": "The main thread is busy. Simplify layouts and reduce script execution and repeated rendering.",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditMissing",
+      "value": "Some resources failed to load. The score of {score} is provisional and publishing is blocked. Check the URLs or move external resources to this site’s media library, then retest.",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditNet",
+      "value": "A resource failed to load. Check the file URL and access permissions.",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditOther",
+      "value": "Review components and resources in Checks, then retest after making changes.",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditPass",
+      "value": "Mobile score: {score}. Meets the publishing requirement of {threshold}.",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditRetry",
+      "value": "Retest",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditRun",
+      "value": "Test speed",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditSavings",
+      "value": "Estimated savings: {amount}",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditSi",
+      "value": "The initial view renders slowly. Simplify animations and defer offscreen content.",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditSiName",
+      "value": "Speed Index",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditStale",
+      "value": "The draft changed. Retest to get an up-to-date report.",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditStop",
+      "value": "Mobile score: {score}. Publishing is blocked. A score of at least {threshold} is required.",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditTbt",
+      "value": "Long scripts delay interaction. Split long tasks and defer nonessential scripts.",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditTbtName",
+      "value": "Total Blocking Time",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditTitle",
+      "value": "Lighthouse mobile performance",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditWeight",
+      "value": "Total transfer size: {size}",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
       "key": "wbAunschedule",
       "value": "Stop schedule",
       "scope": "admin_ui",
@@ -2911,20 +3109,8 @@
       "category": "ui"
     },
     {
-      "key": "wbPerfBack",
-      "value": "Review findings",
-      "scope": "admin_ui",
-      "category": "workbench"
-    },
-    {
       "key": "wbPerfCount",
       "value": "Static check found {count} performance concerns.",
-      "scope": "admin_ui",
-      "category": "workbench"
-    },
-    {
-      "key": "wbPerfGo",
-      "value": "Publish anyway",
       "scope": "admin_ui",
       "category": "workbench"
     },
@@ -2966,7 +3152,7 @@
     },
     {
       "key": "wbPerfScope",
-      "value": "Checks images, external scripts and stylesheets in this canvas only. Resources injected at publish time are excluded. Use visitor data to assess real performance.",
+      "value": "These static checks apply to the current canvas and do not affect the mobile score. Use visitor data to assess real performance.",
       "scope": "admin_ui",
       "category": "workbench"
     },
@@ -3124,7 +3310,7 @@
     },
     {
       "key": "wbPublishAsk",
-      "value": "Save the draft, build the page and publish it?",
+      "value": "Save the draft and run a mobile test? Publishing requires a score of at least 80.",
       "scope": "admin_ui",
       "category": "ui"
     },

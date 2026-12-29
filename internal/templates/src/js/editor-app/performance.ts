@@ -3,6 +3,9 @@ import { paletteItems } from '../editor/core.js';
 import { canvasFrame, requestCanvas } from '../editor/bridge-channel.js';
 import type { EditorInstance } from '../editor/instance.ts';
 import type { CanvasPerformance, CanvasRisk } from '../editor/canvas-performance.ts';
+import { auditRunning, bindMobileAudit } from './audit.js';
+import type { EditorHostDeps } from './host.ts';
+import type { EditorMeta } from '../editor/contracts.ts';
 
 const publishing = new WeakSet<EditorInstance>();
 const unavailable = () => wbText('wbPerfNoCheck', '画布尚未就绪，未完成性能检查。可稍后重新检查。');
@@ -53,7 +56,7 @@ async function inspect(wb: CanvasEditor): Promise<CanvasPerformance | null> {
         const result = await requestCanvas('performance', {}, 800);
         return ready(wb) && rev === wb._bridgeDocRev && validReport(result, rev) ? result : null;
     } catch {
-        // 桥超时或画布切页时明确告知用户本次未完成，仍可选择继续发布。
+        // 桥超时或画布切页时明确告知用户本次静态检查未完成。
         return null;
     }
 }
@@ -71,30 +74,18 @@ function summary(data: CanvasPerformance): string {
 }
 
 export async function confirmPagePublish(wb: EditorInstance, run: () => Promise<boolean>): Promise<void> {
-    if (publishing.has(wb) || wb.busy) return;
+    if (publishing.has(wb) || auditRunning(wb) || wb.busy) return;
     publishing.add(wb);
     try {
         const current = snapshot(wb);
-        const data = await inspect(wb);
-        if (wb._exitPending) return;
-        if (!current()) { wb.setNotice(outdated()); return; }
-        const review = !data || data.risks.length > 0;
-        const ask = wbText('wbPublishAsk', '将保存当前草稿并构建发布，确认？');
-        const lines = !data ? [unavailable()] : review || data.partial ? [summary(data)] : [];
-        if (data) for (const risk of data.risks.slice(0, 2)) lines.push(message(risk));
         const accepted = await new Promise<boolean>(resolve => {
-            window.WBUI.confirm([...lines, ask].join('\n'), () => resolve(true), {
+            window.WBUI.confirm(wbText('wbPublishAsk', '将保存草稿并检测手机性能，达到 80 分才会发布。确认继续？'), () => resolve(true), {
                 title: wbText('wbPublishPage', '发布页面'),
-                ok: review ? wbText('wbPerfGo', '继续发布') : wbText('wbSavePublish', '保存并发布'),
-                cancel: review ? wbText('wbPerfBack', '返回检查') : undefined,
+                ok: wbText('wbSavePublish', '保存并发布'),
                 onCancel: () => resolve(false),
             });
         });
-        if (wb._exitPending) return;
-        if (!accepted) {
-            if (review) wb.showPanel('diagnostics');
-            return;
-        }
+        if (!accepted || wb._exitPending || auditRunning(wb)) return;
         if (!current()) { wb.setNotice(outdated()); return; }
         await run();
     } finally {
@@ -103,7 +94,10 @@ export async function confirmPagePublish(wb: EditorInstance, run: () => Promise<
 }
 
 // 与原结构诊断共享检查及重查入口，结果独立于服务端片段替换。
-export function bindPerformancePanel(wb: EditorInstance): void {
+export function bindPerformancePanel(wb: EditorInstance, meta: EditorMeta, requestBuild: EditorHostDeps['request']): void {
+    const syncAudit = bindMobileAudit(wb, meta, requestBuild);
+    let syncCanvas: (() => void) | undefined;
+    wb.syncDiagnostics = () => { syncAudit?.(); syncCanvas?.(); };
     const form = document.getElementById('wb-diagnostics-form');
     const status = document.getElementById('wb-perf-status');
     const list = document.getElementById('wb-perf-list');
@@ -114,15 +108,15 @@ export function bindPerformancePanel(wb: EditorInstance): void {
     // 已显示的结果也会过期。只在检查面板可见且存在结果时对照快照。
     function expire() {
         ++revision;
-        wb.syncDiagnostics = undefined;
+        syncCanvas = undefined;
         list?.replaceChildren();
         if (status) status.textContent = outdated();
     }
-    canvasFrame()?.addEventListener('load', () => { if (wb.syncDiagnostics) expire(); });
+    canvasFrame()?.addEventListener('load', () => { if (syncCanvas) expire(); });
     form.addEventListener('submit', async () => {
         const request = ++revision, current = snapshot(wb);
-        wb.syncDiagnostics = () => {
-            if (panel?.hidden) wb.syncDiagnostics = undefined;
+        syncCanvas = () => {
+            if (panel?.hidden) syncCanvas = undefined;
             else if (!current()) expire();
         };
         status.textContent = wbText('wbCommonLoading', '加载中…');

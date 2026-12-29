@@ -1,4 +1,5 @@
 import { wbText, wbFormat } from '../editor/i18n.js';
+import { auditPage } from './audit.js';
 import { confirmPagePublish } from './performance.js';
 import type {
   BlockSummary,
@@ -17,7 +18,6 @@ import type {
   ProductSearchQuery,
 } from "../../../../../pkg/builder/editor/src/js/editor/core.ts";
 import type {
-  BuildReq,
   PublishReq,
 } from "../ui/application-json.generated.d.ts";
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -1028,63 +1028,56 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
       }
     },
     publish: function (wb: EditorInstance): Promise<boolean> {
-      var run = function (): Promise<boolean> {
-        var savedDocument = JSON.stringify(wb.doc);
+      const run = async (): Promise<boolean> => {
+        if (wb._exitPending || (meta.target?.type || meta.saveBase) !== "page") return false;
+        const savedDocument = JSON.stringify(wb.doc);
+        const lang = meta.lang?.trim();
         wb.busy = true;
         wb.notice = "";
         wb.renderUI();
-        var savePromise: Promise<boolean>;
-        if (typeof (wb as unknown as { saveDraft?: () => Promise<boolean> }).saveDraft === "function") {
-          savePromise = wb.saveDraft();
-        } else {
-          savePromise = wb.persistDraft(savedDocument).then(function (data) {
-            wb.afterSave(data, savedDocument);
-            return true;
-          });
+        try {
+          if (typeof wb.saveDraft === "function") {
+            if (!await wb.saveDraft()) return false;
+          } else {
+            wb.afterSave(await wb.persistDraft(savedDocument), savedDocument);
+          }
+          if (wb._exitPending) return false;
+          if (lang !== meta.lang?.trim() || savedDocument !== JSON.stringify(wb.doc)) {
+            wb.setNotice(wbText('wbPerfStale', '画布已变化，请重新检查或再次点击发布。'));
+            return false;
+          }
+          // saveDraft 完成时释放忙碌态，构建期间继续保护本次发布。
+          wb.busy = true;
+          wb.renderUI();
+          wb.feedback?.clear('publish');
+          const digest = savedDocumentDigest;
+          if (!await auditPage(wb, meta, request, digest)) return false;
+          await request("/api/page/publish", {
+            id: meta.pageId,
+            documentDigest: digest,
+            ...(lang ? {lang} : {}),
+          } satisfies Pick<PublishReq, "id"> & Partial<Pick<PublishReq, "documentDigest" | "lang">>);
+          wb.setNotice(
+            wb.saveState === "dirty"
+              ? wbText('wbVersionLive', '已发布保存时的版本；后续修改尚未保存。')
+              : wbText('wbPublished', '页面已发布'),
+          );
+          return true;
+        } catch (error) {
+          if (wb.saveState !== "dirty") wb.saveState = "error";
+          wb.feedback?.fail('publish', wb.feedback.requestReason(error, wbText('wbPublishFail', '发布失败，请重试。')));
+          return false;
+        } finally {
+          wb.busy = false;
+          wb.renderUI();
         }
-        return savePromise
-          .then(function (saved) {
-            if (!saved) return false;
-            return request("/api/page/build", {
-              id: meta.pageId,
-              expectedVersion: wb.draftVersion,
-              documentDigest: savedDocumentDigest,
-            } satisfies Pick<BuildReq, "id"> &
-              Partial<Pick<BuildReq, "expectedVersion" | "documentDigest">>)
-              .then(function () {
-                return request("/api/page/publish", {
-                  id: meta.pageId,
-                  documentDigest: savedDocumentDigest,
-                } satisfies Pick<PublishReq, "id"> &
-                  Partial<Pick<PublishReq, "documentDigest">>);
-              })
-              .then(function () {
-                wb.feedback?.clear('publish');
-                wb.setNotice(
-                  wb.saveState === "dirty"
-                    ? wbText('wbVersionLive', '已发布保存时的版本；后续修改尚未保存。')
-                    : wbText('wbPublished', '页面已发布'),
-                );
-                return true;
-              })
-              .catch(function (error) {
-                if (wb.saveState !== "dirty") wb.saveState = "error";
-                wb.feedback?.fail('publish', wb.feedback.requestReason(error, wbText('wbPublishFail', '发布失败，请重试。')));
-                return false;
-              })
-              .finally(function () {
-                wb.busy = false;
-                wb.renderUI();
-              });
-          });
       };
       var next = publishQueue.then(run, run);
       publishQueue = next.catch(function () {});
       return next;
     },
     confirmPublish: function (wb: EditorInstance, run: () => Promise<boolean>) {
-      if (meta.saveBase === "block" || meta.saveBase === "template")
-        return wb.saveDraft();
+      if ((meta.target?.type || meta.saveBase) !== "page") return wb.saveDraft();
       void confirmPagePublish(wb, run).catch(function (error) {
         wb.feedback?.fail('publish', wb.feedback.requestReason(error, wbText('wbPublishFail', '发布失败，请重试。')));
       });
