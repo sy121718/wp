@@ -34,6 +34,9 @@ func withV1(opts ...jsonv2.Options) []jsonv2.Options {
 	return out
 }
 
+// ReorderRawObjects 用于比较 JSON 对象，配合 RawMessage.Format 保留原始数字精度。
+func ReorderRawObjects(v bool) Options { return jsontext.ReorderRawObjects(v) }
+
 func RejectUnknownMembers(v bool) jsonv2.Options { return jsonv2.RejectUnknownMembers(v) }
 
 // MarshalCompat 按 encoding/json v1 语义编码。
