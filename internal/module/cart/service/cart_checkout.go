@@ -3,7 +3,9 @@ package cartservice
 import (
 	"context"
 	giftcardcontract "go_wp/internal/module/giftcard/contract"
+	"go_wp/pkg/risk"
 	"net/url"
+	"strconv"
 	"strings"
 	"time"
 
@@ -104,6 +106,17 @@ func (s *Service) Checkout(ctx context.Context, req *cartdto.CartCheckoutReq) (r
 	projectID, email := createReq.ProjectID, createReq.CustomerEmail
 	name, phone, shipping := createReq.CustomerName, createReq.CustomerPhone, createReq.Shipping
 	siteScope := SiteScopeFromContext(ctx)
+	subject := risk.Subject{Site: siteScope.SiteID, Session: req.AcquisitionActorKey}
+	if siteScope.SiteID != "" {
+		// 站点请求的工程已经过 Host 归属核验，不用无站点请求的自报工程分桶。
+		subject.Project = projectID
+	}
+	if req.UserID != nil && *req.UserID != 0 {
+		subject.Account = strconv.FormatUint(*req.UserID, 10)
+	}
+	if err := risk.Check(ctx, risk.Checkout, subject); err != nil {
+		return nil, err
+	}
 	expected, err := s.orders.QuoteCheckout(ctx, createReq)
 	if err != nil {
 		return nil, err
