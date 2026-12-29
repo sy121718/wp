@@ -49,7 +49,7 @@ func (h *Handle) Collect(c *web.Ctx) {
 			return
 		}
 		switch key {
-		case "kind", "viewId", "seq", "lcp", "inp", "cls":
+		case "kind", "viewId", "version", "seq", "lcp", "inp", "cls":
 			if field[0] == "" {
 				return
 			}
@@ -69,6 +69,7 @@ func (h *Handle) Collect(c *web.Ctx) {
 		Path:      values.Get("path"),
 		Kind:      values.Get("kind"),
 		ViewID:    values.Get("viewId"),
+		Version:   values.Get("version"),
 		Seq:       values.Get("seq"),
 		LCP:       values.Get("lcp"),
 		INP:       values.Get("inp"),

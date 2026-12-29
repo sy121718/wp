@@ -13,6 +13,7 @@ const puppeteer = require(process.env.GOWP_PUPPETEER_MODULE || require.resolve('
 test('正式发布脚本合并匿名体验指标并隔离每次访问', {timeout: 60000}, async t => {
   const script = fs.readFileSync(path.join(__dirname, 'track.js'));
   const posts = [];
+  const version = 'f'.repeat(64) + '.' + 'X'.repeat(22);
   let scriptLoads = 0;
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, 'http://localhost');
@@ -26,6 +27,8 @@ test('正式发布脚本合并匿名体验指标并隔离每次访问', {timeout
       scriptLoads++;
       return res.writeHead(200, {'Content-Type': 'text/javascript', 'Cache-Control': 'public,max-age=31536000,immutable'}).end(script);
     }
+    if (url.pathname === '/real') res.setHeader('Server-Timing', 'edge;dur=2, gwpub;desc="' + version + '"');
+    if (url.pathname === '/direct') res.setHeader('Server-Timing', 'gwpub;desc="secret"');
     res.writeHead(200, {'Content-Type': 'text/html; charset=utf-8'});
     if (url.pathname === '/other' || url.pathname === '/away') return res.end('另一页');
     if (url.pathname === '/direct') return res.end(`<!doctype html><html><body>
@@ -199,8 +202,9 @@ test('正式发布脚本合并匿名体验指标并隔离每次访问', {timeout
     assert.equal(method, 'POST');
     assert.match(type, /^application\/x-www-form-urlencoded/i);
     assert.ok(['/direct', '/clicked', '/real', '/fallback', '/legacy', '/unsupported', '/embedded'].includes(data.path), JSON.stringify(data));
+    assert.equal(data.version, data.kind === 'vitals' && data.path === '/real' ? version : undefined);
     if (data.kind !== 'vitals') continue;
-    assert.ok(Object.keys(data).every(k => ['kind', 'path', 'viewId', 'seq', 'lcp', 'inp', 'cls'].includes(k)));
+    assert.ok(Object.keys(data).every(k => ['kind', 'path', 'viewId', 'seq', 'lcp', 'inp', 'cls', 'version'].includes(k)));
     assert.ok(!JSON.stringify(data).includes('secret'));
   }
 });

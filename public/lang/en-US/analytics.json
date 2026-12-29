@@ -51,6 +51,22 @@
       "remark": "admin/traffic/components/vitals.html"
     },
     {
+      "key": "cwvCompare",
+      "value": "Compare published versions",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "analytics",
+      "remark": "admin/traffic/components/vitals.html"
+    },
+    {
+      "key": "cwvCompareHint",
+      "value": "Each group shows up to three versions, newest first by first sample time. Changes are relative to the next row in the same group. Positive values mean a longer delay or a larger layout shift.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "analytics",
+      "remark": "admin/traffic/components/vitals.html"
+    },
+    {
       "key": "cwvDesktop",
       "value": "Desktop",
       "scope": "admin_ui",
@@ -139,8 +155,24 @@
       "remark": "admin/traffic/components/vitals.html"
     },
     {
+      "key": "cwvNoVersion",
+      "value": "No published versions identified yet. Republish the page and check that your CDN preserves the Server-Timing header.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "analytics",
+      "remark": "admin/traffic/components/vitals.html"
+    },
+    {
       "key": "cwvNote",
       "value": "Results between the two thresholds need improvement. Coverage of these first-party measurements may differ from the Chrome UX Report.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "analytics",
+      "remark": "admin/traffic/components/vitals.html"
+    },
+    {
+      "key": "cwvObserved",
+      "value": "First and last samples (UTC)",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "analytics",
@@ -165,6 +197,14 @@
     {
       "key": "cwvPaths",
       "value": "Page performance",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "analytics",
+      "remark": "admin/traffic/components/vitals.html"
+    },
+    {
+      "key": "cwvPickSite",
+      "value": "Select one site to compare versions for the same path and device.",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "analytics",
@@ -217,6 +257,22 @@
       "httpCode": 200,
       "category": "analytics",
       "remark": "admin/traffic/overview.html"
+    },
+    {
+      "key": "cwvVersion",
+      "value": "Artifact version",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "analytics",
+      "remark": "admin/traffic/components/vitals.html"
+    },
+    {
+      "key": "cwvVersionNote",
+      "value": "Versions identify the published artifact received by the visitor. Caches may serve overlapping versions. Sample times do not indicate publication times. Visits with unknown versions only count in the tables above.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "analytics",
+      "remark": "admin/traffic/components/vitals.html"
     },
     {
       "key": "dfsAuth",

@@ -73,3 +73,45 @@ func TestVitalsRejectMixedBatch(t *testing.T) {
 		t.Fatal("应在进入数据库前拒收混合工程批次")
 	}
 }
+
+func TestVitalVersionScope(t *testing.T) {
+	s := &Service{pepper: strings.Repeat("a", 32), now: time.Now}
+	req := analyticsdto.CollectReq{
+		ProjectID: "11111111-1111-4111-8111-111111111111", SiteID: "22222222-2222-4222-8222-222222222222",
+		ViewID: strings.Repeat("a", 32), Seq: "1", Path: "/%e9%a1%b5?key=secret#fragment",
+		UserAgent: "Mozilla/5.0 AppleWebKit/605.1.15", LCP: "100",
+	}
+	hash := strings.Repeat("c", 64)
+	req.Version = s.SignVitalVersion(req.ProjectID, req.SiteID, "/页/", hash)
+	other := &Service{pepper: s.pepper, now: time.Now}
+	if v := other.buildVital(&req); v == nil || v.Version != hash || v.Path != "/%E9%A1%B5" {
+		t.Fatalf("同密钥实例应能读取编码不同的同一版本 %+v", v)
+	}
+	for _, token := range []string{
+		"", hash, req.Version + "x", "b" + req.Version[1:],
+		s.SignVitalVersion(req.SiteID, req.SiteID, req.Path, hash),
+		s.SignVitalVersion(req.ProjectID, req.ProjectID, req.Path, hash),
+		s.SignVitalVersion(req.ProjectID, req.SiteID, "/other", hash),
+		(&Service{pepper: strings.Repeat("b", 32)}).SignVitalVersion(req.ProjectID, req.SiteID, req.Path, hash),
+	} {
+		r := req
+		r.Version = token
+		if v := s.buildVital(&r); v == nil || v.Version != "" {
+			t.Fatalf("无效标记只能计入总体 %+v", v)
+		}
+	}
+	if (&Service{}).SignVitalVersion(req.ProjectID, req.SiteID, "/", hash) != "" ||
+		s.SignVitalVersion(req.ProjectID, req.SiteID, "/", "fake") != "" {
+		t.Fatal("无密钥或无效摘要不应签发")
+	}
+}
+
+// 公开 HTML 的签发处于静态访问热路径，独立记录其 CPU 与分配成本。
+func BenchmarkSignVitalVersion(b *testing.B) {
+	s := &Service{pepper: strings.Repeat("x", 32)}
+	hash := strings.Repeat("a", 64)
+	b.ReportAllocs()
+	for b.Loop() {
+		s.SignVitalVersion("11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222", "/en/products/desk/", hash)
+	}
+}

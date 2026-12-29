@@ -308,6 +308,9 @@ import { onCLS, onINP, onLCP, type Metric } from '../vendor/web-vitals/web-vital
     const projectId = window.__skyTrack?.projectId;
     if (window.top !== window || typeof projectId !== 'string' || !projectId.trim()) return;
     if (!window.PerformanceObserver || !window.crypto?.getRandomValues || !window.URLSearchParams) return;
+    // 只读取本次导航的发布标记。往返缓存恢复仍对应同一文档，不另发请求。
+    const navigation = performance.getEntriesByType?.('navigation')[0] as PerformanceNavigationTiming | undefined;
+    const version = navigation?.serverTiming?.find(entry => entry.name === 'gwpub')?.description;
     let viewId = '';
     let path = '';
     let startTime = 0;
@@ -338,6 +341,7 @@ import { onCLS, onINP, onLCP, type Metric } from '../vendor/web-vitals/web-vital
     function flush() {
       if (!changed || seq >= 2147483647) return;
       const body = new URLSearchParams({kind: 'vitals', viewId, seq: String(++seq), path});
+      if (version && /^[0-9a-f]{64}\.[A-Za-z0-9_-]{22}$/.test(version)) body.set('version', version);
       for (const key of ['LCP', 'INP', 'CLS'] as const) {
         const value = values[key];
         if (value !== undefined) body.set(key.toLowerCase(), value);

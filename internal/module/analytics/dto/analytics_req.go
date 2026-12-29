@@ -6,12 +6,13 @@ type SEOPageQuery struct {
 }
 
 type CollectReq struct {
-	Kind   string
-	ViewID string
-	Seq    string
-	LCP    string
-	INP    string
-	CLS    string
+	Kind    string
+	ViewID  string
+	Version string
+	Seq     string
+	LCP     string
+	INP     string
+	CLS     string
 
 	ProjectID string
 	SiteID    string

@@ -36,6 +36,7 @@ type assembly struct {
 	runtimeOpts           RuntimeOptions
 	hostRegistry          *projectservice.HostRegistry
 	siteSvc               *projectservice.SiteService
+	signVitalVersion      func(project, site, path, hash string) string
 	reloadFeatures        func(context.Context) error
 	cdnEdgeMaxAge         atomic.Int64
 	cdnPurger             *publish.CloudflarePurger

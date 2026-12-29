@@ -28,7 +28,7 @@ func (s *Service) Collect(ctx context.Context, req *analyticsdto.CollectReq) (er
 	var event collectEvent
 	switch req.Kind {
 	case "":
-		if req.ViewID != "" || req.Seq != "" || req.LCP != "" || req.INP != "" || req.CLS != "" {
+		if req.ViewID != "" || req.Version != "" || req.Seq != "" || req.LCP != "" || req.INP != "" || req.CLS != "" {
 			return nil
 		}
 		view, ok := s.buildEntity(req)

@@ -13,6 +13,7 @@ CREATE TABLE public.page_vitals (
     cls numeric(9,6) CHECK (cls BETWEEN 0 AND 100),
     create_time timestamp with time zone DEFAULT now() NOT NULL,
     update_time timestamp with time zone DEFAULT now() NOT NULL,
+    version varchar(64) DEFAULT '' NOT NULL CHECK (version = '' OR version ~ '^[0-9a-f]{64}$'),
     CONSTRAINT page_vitals_sample_check CHECK (lcp IS NOT NULL OR inp IS NOT NULL OR cls IS NOT NULL)
 );
 

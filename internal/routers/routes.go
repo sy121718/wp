@@ -119,6 +119,7 @@ func (a *assembly) installModules() error {
 	if err != nil {
 		return err
 	}
+	a.signVitalVersion = w.analytics.Service.SignVitalVersion
 	registerCaptchaRoute(w.platform)
 	if err := w.builds.RegisterExecutors(w.pageSvc, w.presentations.Service); err != nil {
 		return fmt.Errorf("注册 build 模块执行器: %w", err)
@@ -180,6 +181,11 @@ func (a *assembly) siteFaceChain(prefix string) []web.Middleware {
 		builtin.AccessGuardMiddleware(prefix),
 		builtin.SiteRedirectMiddleware(prefix),
 		siteCanonicalRedirectMiddleware(prefix),
+		// 静态路由先于模块挂载，启动完成后读取已装配的签发器。
+		func(c *web.Ctx) {
+			builtin.SetSiteVitalVersion(c, a.signVitalVersion)
+			c.Next()
+		},
 		builtin.SiteCacheMiddlewareWithProvider(func() int { return int(a.cdnEdgeMaxAge.Load()) }),
 		builtin.PrecompressedAssetMiddleware(prefix),
 		mw.StaticGzipMiddleware(),

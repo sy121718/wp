@@ -51,6 +51,22 @@
       "remark": "admin/traffic/components/vitals.html"
     },
     {
+      "key": "cwvCompare",
+      "value": "发布版本对照",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "analytics",
+      "remark": "admin/traffic/components/vitals.html"
+    },
+    {
+      "key": "cwvCompareHint",
+      "value": "每组按首次采样时间倒序列出最近 3 个已识别版本。差值与下一行的同组版本相比，正值表示耗时增加或布局偏移增大。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "analytics",
+      "remark": "admin/traffic/components/vitals.html"
+    },
+    {
       "key": "cwvDesktop",
       "value": "桌面",
       "scope": "admin_ui",
@@ -139,8 +155,24 @@
       "remark": "admin/traffic/components/vitals.html"
     },
     {
+      "key": "cwvNoVersion",
+      "value": "尚未识别到发布版本。请重新发布页面，并确认 CDN 保留 Server-Timing 响应头。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "analytics",
+      "remark": "admin/traffic/components/vitals.html"
+    },
+    {
       "key": "cwvNote",
       "value": "介于两档之间的结果需改进。这里的数据来自本站采样，覆盖范围可能与 Chrome 用户体验报告不同。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "analytics",
+      "remark": "admin/traffic/components/vitals.html"
+    },
+    {
+      "key": "cwvObserved",
+      "value": "首末采样时间（UTC）",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "analytics",
@@ -165,6 +197,14 @@
     {
       "key": "cwvPaths",
       "value": "页面性能",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "analytics",
+      "remark": "admin/traffic/components/vitals.html"
+    },
+    {
+      "key": "cwvPickSite",
+      "value": "请选择一个站点，对照同一路径和设备的不同发布版本。",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "analytics",
@@ -217,6 +257,22 @@
       "httpCode": 200,
       "category": "analytics",
       "remark": "admin/traffic/overview.html"
+    },
+    {
+      "key": "cwvVersion",
+      "value": "产物版本",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "analytics",
+      "remark": "admin/traffic/components/vitals.html"
+    },
+    {
+      "key": "cwvVersionNote",
+      "value": "版本取自访客收到的发布产物摘要。缓存可能使版本交叠，采样时间不代表发布时间。未识别版本的访问只计入上方统计。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "analytics",
+      "remark": "admin/traffic/components/vitals.html"
     },
     {
       "key": "dfsAuth",

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 	"net/url"
 	"regexp"
 	"strconv"
@@ -37,7 +38,7 @@ func vitalMillis(raw string) (*int, bool) {
 	return &v, true
 }
 
-// 只保留相对站点的 pathname；对解码后的值做检查，保留浏览器原来的 URL 编码供检索。
+// 签发和上报共用同一口径。去查询串和片段，统一百分号编码，合并目录末尾的斜杠。
 func vitalPath(raw string) string {
 	if i := strings.IndexAny(raw, "?#"); i >= 0 {
 		raw = raw[:i]
@@ -49,6 +50,13 @@ func vitalPath(raw string) string {
 	if err != nil || !utf8.ValidString(path) || strings.HasPrefix(path, "//") ||
 		strings.ContainsAny(path, "\\?#@") || strings.IndexFunc(path, unicode.IsControl) >= 0 {
 		return ""
+	}
+	raw = (&url.URL{Path: path}).EscapedPath()
+	if len(raw) > maxPathLen {
+		return ""
+	}
+	if raw != "/" {
+		raw = strings.TrimRight(raw, "/")
 	}
 	return raw
 }
@@ -101,9 +109,11 @@ func (s *Service) buildVital(req *analyticsdto.CollectReq) *analyticsmodel.PageV
 		cls = &n
 	}
 	now := s.now().UTC()
+	projectID, siteID := project.String(), site.String()
 	return &analyticsmodel.PageVitalEntity{
-		ProjectID: project.String(), SiteID: site.String(), ViewID: req.ViewID, Seq: int(seq),
-		Device: device, Path: path, LCP: lcp, INP: inp, CLS: cls, CreateTime: now, UpdateTime: now,
+		ProjectID: projectID, SiteID: siteID, ViewID: req.ViewID, Seq: int(seq),
+		Version: s.vitalVersion(projectID, siteID, path, req.Version),
+		Device:  device, Path: path, LCP: lcp, INP: inp, CLS: cls, CreateTime: now, UpdateTime: now,
 	}
 }
 
@@ -125,12 +135,29 @@ func vitalRows(stats []analyticsmodel.VitalStats) []analyticsdto.VitalsRow {
 	for _, row := range stats {
 		rows = append(rows, analyticsdto.VitalsRow{
 			Device: row.Device, Path: row.Path, Samples: row.Samples,
+			Version: row.Version, FirstSeen: row.FirstSeen.UTC(), LastSeen: row.LastSeen.UTC(),
 			LCP: vitalMetric(row.LCPCount, row.LCPP75, 2500, 4000),
 			INP: vitalMetric(row.INPCount, row.INPP75, 200, 500),
 			CLS: vitalMetric(row.CLSCount, row.CLSP75, 0.1, 0.25),
 		})
+		// 版本行按同站同路径同设备的首次采样时间倒序；不以最后上报时间推断发布先后。
+		if row.Version != "" && len(rows) > 1 {
+			current, prior := &rows[len(rows)-2], &rows[len(rows)-1]
+			if current.Path == prior.Path && current.Device == prior.Device && current.FirstSeen.After(prior.FirstSeen) {
+				vitalChange(&current.LCP, prior.LCP)
+				vitalChange(&current.INP, prior.INP)
+				vitalChange(&current.CLS, prior.CLS)
+			}
+		}
 	}
 	return rows
+}
+
+func vitalChange(current *analyticsdto.VitalsMetric, prior analyticsdto.VitalsMetric) {
+	if current.Samples > 0 && prior.Samples > 0 {
+		current.Comparable = true
+		current.Change = math.Round((current.P75-prior.P75)*1e6) / 1e6
+	}
 }
 
 func (s *Service) vitalsSummary(ctx context.Context, req *analyticsdto.SummaryReq, projectID, siteID string) (*analyticsdto.SummaryResp, error) {
@@ -145,7 +172,7 @@ func (s *Service) vitalsSummary(ctx context.Context, req *analyticsdto.SummaryRe
 	}
 	today := dayStart(s.now())
 	from := today.AddDate(0, 0, 1-vitalsWindowDays)
-	devices, paths, err := s.m.VitalSummary(ctx, projectID, siteID, from, today.AddDate(0, 0, 1), device, path, defaultPathLimit)
+	devices, paths, versions, err := s.m.VitalSummary(ctx, projectID, siteID, from, today.AddDate(0, 0, 1), device, path, defaultPathLimit)
 	if err != nil {
 		return nil, err
 	}
@@ -153,7 +180,7 @@ func (s *Service) vitalsSummary(ctx context.Context, req *analyticsdto.SummaryRe
 		ProjectID: projectID, SiteID: siteID,
 		Vitals: analyticsdto.VitalsSummary{
 			From: from.Format(dateLayout), To: today.Format(dateLayout), Days: vitalsWindowDays,
-			Device: device, Path: path, Devices: vitalRows(devices), Paths: vitalRows(paths),
+			Device: device, Path: path, Devices: vitalRows(devices), Paths: vitalRows(paths), Versions: vitalRows(versions),
 		},
 	}, nil
 }

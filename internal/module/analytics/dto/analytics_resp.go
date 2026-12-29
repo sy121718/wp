@@ -86,18 +86,19 @@ type PathViewsResp struct {
 	VisitorsMetric string `json:"visitorsMetric,omitempty"`
 }
 
-// VitalsSummary 按 UTC 自然日统计，设备筛选与路径检索仅影响路径排行。
+// VitalsSummary 按 UTC 自然日统计，设备筛选与路径检索只影响路径排行与单站版本对照。
 type VitalsSummary struct {
-	From, To       string
-	Days           int
-	Path, Device   string
-	Devices, Paths []VitalsRow
+	From, To                 string
+	Days                     int
+	Path, Device             string
+	Devices, Paths, Versions []VitalsRow
 }
 
 type VitalsRow struct {
-	Device, Path  string
-	Samples       int64
-	LCP, INP, CLS VitalsMetric
+	Device, Path, Version string
+	FirstSeen, LastSeen   time.Time
+	Samples               int64
+	LCP, INP, CLS         VitalsMetric
 }
 
 // VitalsMetric 的 Samples 为零时 P75 无意义，不评级。LCP、INP 以毫秒计，CLS 为原始分数。
@@ -105,4 +106,7 @@ type VitalsMetric struct {
 	Samples int64
 	P75     float64
 	Rating  string
+	// 仅同路径、同设备的相邻版本都有样本且首次观测有先后时计算变化。
+	Comparable bool
+	Change     float64
 }

@@ -21,6 +21,7 @@ type PageVitalEntity struct {
 	Seq        int       `gorm:"column:seq"`
 	Device     string    `gorm:"column:device"`
 	Path       string    `gorm:"column:path"`
+	Version    string    `gorm:"column:version"`
 	LCP        *int      `gorm:"column:lcp"`
 	INP        *int      `gorm:"column:inp"`
 	CLS        *float64  `gorm:"column:cls"`
@@ -31,7 +32,7 @@ type PageVitalEntity struct {
 func (PageVitalEntity) TableName() string { return "page_vitals" }
 
 // UpsertVitals 在同一工程内按主键顺序写入。PG 单次 UPSERT 不允许重复更新同一行，
-// 所以先折叠批内重复键，跨批则由条件更新防止乱序回退。首次采样日、路径和设备不变。
+// 所以先折叠批内重复键，跨批则由条件更新防止乱序回退。首次采样日、路径、设备和版本不变。
 func (m *Model) UpsertVitals(ctx context.Context, rows []PageVitalEntity) error {
 	if len(rows) == 0 {
 		return nil
@@ -53,7 +54,7 @@ func (m *Model) UpsertVitals(ctx context.Context, rows []PageVitalEntity) error 
 			"cls":         gorm.Expr("COALESCE(excluded.cls, page_vitals.cls)"),
 		}),
 		Where: clause.Where{Exprs: []clause.Expression{clause.Expr{
-			SQL: "excluded.seq > page_vitals.seq AND excluded.path = page_vitals.path AND excluded.device = page_vitals.device",
+			SQL: "excluded.seq > page_vitals.seq AND excluded.path = page_vitals.path AND excluded.device = page_vitals.device AND excluded.version = page_vitals.version",
 		}}},
 	}
 	return rls.InProjectScope(ctx, m.db, rows[0].ProjectID, func(tx *gorm.DB) error {
@@ -84,7 +85,7 @@ func vitalBatches(rows []PageVitalEntity) [3][]*PageVitalEntity {
 			i := end
 			row := rows[i]
 			end++
-			if row.Seq <= seq || row.Path != first.Path || row.Device != first.Device {
+			if row.Seq <= seq || row.Path != first.Path || row.Device != first.Device || row.Version != first.Version {
 				continue
 			}
 			seq = row.Seq
@@ -113,14 +114,15 @@ func vitalBatches(rows []PageVitalEntity) [3][]*PageVitalEntity {
 }
 
 type VitalStats struct {
-	Device, Path string
-	Samples      int64
-	LCPCount     int64   `gorm:"column:lcp_count"`
-	INPCount     int64   `gorm:"column:inp_count"`
-	CLSCount     int64   `gorm:"column:cls_count"`
-	LCPP75       float64 `gorm:"column:lcp_p75"`
-	INPP75       float64 `gorm:"column:inp_p75"`
-	CLSP75       float64 `gorm:"column:cls_p75"`
+	Device, Path, Version string
+	FirstSeen, LastSeen   time.Time
+	Samples               int64
+	LCPCount              int64   `gorm:"column:lcp_count"`
+	INPCount              int64   `gorm:"column:inp_count"`
+	CLSCount              int64   `gorm:"column:cls_count"`
+	LCPP75                float64 `gorm:"column:lcp_p75"`
+	INPP75                float64 `gorm:"column:inp_p75"`
+	CLSP75                float64 `gorm:"column:cls_p75"`
 }
 
 // 每项独立忽略 NULL。percentile_disc 取第 ceil(0.75*n) 个观测值，不在样本间插值。
@@ -129,7 +131,7 @@ const vitalColumns = `COUNT(*) AS samples,
 	COUNT(inp) AS inp_count, COALESCE(percentile_disc(0.75) WITHIN GROUP (ORDER BY inp), 0) AS inp_p75,
 	COUNT(cls) AS cls_count, COALESCE(percentile_disc(0.75) WITHIN GROUP (ORDER BY cls), 0) AS cls_p75`
 
-func (m *Model) VitalSummary(ctx context.Context, projectID, siteID string, from, to time.Time, device, path string, limit int) (devices, paths []VitalStats, err error) {
+func (m *Model) VitalSummary(ctx context.Context, projectID, siteID string, from, to time.Time, device, path string, limit int) (devices, paths, versions []VitalStats, err error) {
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
 		q := tx.Model(&PageVitalEntity{}).Where("project_id = ? AND create_time >= ? AND create_time < ?", projectID, from, to)
 		if siteID != "" {
@@ -145,10 +147,26 @@ func (m *Model) VitalSummary(ctx context.Context, projectID, siteID string, from
 		if path != "" {
 			q = q.Where("strpos(path, ?) > 0", path)
 		}
-		return q.Select("path, device, " + vitalColumns).Group("path, device").
-			Order("samples DESC, path ASC, device ASC").Limit(limit).Scan(&paths).Error
+		if err := q.Session(&gorm.Session{}).Select("path, device, " + vitalColumns).Group("path, device").
+			Order("samples DESC, path ASC, device ASC").Limit(limit).Scan(&paths).Error; err != nil {
+			return err
+		}
+		// 只对已选站点的排行做一次批量查询。相同路径跨站合并时没有可比的版本顺序。
+		if siteID == "" || len(paths) == 0 {
+			return nil
+		}
+		keys := make([][]any, 0, len(paths))
+		for _, row := range paths {
+			keys = append(keys, []any{row.Path, row.Device})
+		}
+		ranked := q.Where("version <> '' AND (path, device) IN ?", keys).
+			Select(`path, device, version, MIN(create_time) AS first_seen, MAX(create_time) AS last_seen,
+				ROW_NUMBER() OVER (PARTITION BY path, device ORDER BY MIN(create_time) DESC, version) AS position, ` + vitalColumns).
+			Group("path, device, version")
+		return tx.Table("(?) AS ranked", ranked).Where("position <= ?", 3).
+			Order("path, device, position").Scan(&versions).Error
 	})
-	return devices, paths, err
+	return devices, paths, versions, err
 }
 
 func (m *Model) DeleteVitalsBefore(ctx context.Context, projectID string, cutoff time.Time) error {

@@ -9,16 +9,21 @@
         </template>
     </span>
     <small class="form-hint">{{t("cwvSamples", "{n} 个样本", map("n", metric.Samples))}}</small>
+    {{if metric.Comparable}}
+        <span :class='metric.Change > 0 ? "badge badge-danger" : (metric.Change < 0 ? "badge badge-success" : "badge badge-mute")'>{{if metric.Change > 0}}+{{end}}{{if duration}}{{fixed(metric.Change, 0)}} ms{{else}}{{metric.Change}}{{end}}</span>
+    {{end}}
     {{else}}
     <span class="form-hint" t="cwvMissing">暂无样本</span>
     {{end}}
 {{end}}
 
-{{block vitalsTable(rows, byPath, label)}}
+{{block vitalsTable(rows, byPath, byVersion, label)}}
 <table x-table class="data-table is-stacked with-labels" :aria-label="label">
     <template x-slot="head">
         <th x-if="byPath" t="trfColPath">页面路径</th>
         <th t="trfTabUA">设备分类</th>
+        <th x-if="byVersion" t="cwvVersion">产物版本</th>
+        <th x-if="byVersion" t="cwvObserved">首末采样时间（UTC）</th>
         <th>LCP</th>
         <th>INP</th>
         <th>CLS</th>
@@ -31,6 +36,11 @@
                 <span x-case="desktop" t="cwvDesktop">桌面</span>
                 <span x-case="tablet" t="cwvTablet">平板</span>
             </template>
+        </td>
+        <td x-if="byVersion" t:data-label="cwvVersion|产物版本"><code :title="row.Version">{{truncateWidth(row.Version, 13)}}</code></td>
+        <td x-if="byVersion" t:data-label="cwvObserved|首末采样时间（UTC）">
+            <time>{{row.FirstSeen.Format("01-02 15:04:05")}}</time><br>
+            <time>{{row.LastSeen.Format("01-02 15:04:05")}}</time>
         </td>
         <td data-label="LCP">{{yield vitalsMetric(metric=row.LCP, duration=true)}}</td>
         <td data-label="INP">{{yield vitalsMetric(metric=row.INP, duration=true)}}</td>
@@ -47,7 +57,7 @@
     </header>
     <p class="form-hint" t="cwvScope">本站近 28 天的真实访问，按设备统计第 75 百分位（P75）。每项单独计数，未发生交互的访问不计入 INP。样本少时结果可能波动。</p>
     {{if len(report.Devices) > 0}}
-        {{yield vitalsTable(rows=report.Devices, byPath=false, label=t("cwvByDevice", "各设备的访客性能"))}}
+        {{yield vitalsTable(rows=report.Devices, byPath=false, byVersion=false, label=t("cwvByDevice", "各设备的访客性能"))}}
     {{else}}
         <div class="empty-state" role="status">
             <p class="empty-title" t="cwvEmpty">暂无访客性能样本</p>
@@ -84,7 +94,17 @@
     </form>
     {{if len(report.Paths) > 0}}
         <p class="form-hint" t="cwvPathScope">按页面路径和设备分组，显示采样访问次数最多的 20 组。选择全部站点时，同一路径合并统计。</p>
-        {{yield vitalsTable(rows=report.Paths, byPath=true, label=t("cwvPaths", "页面性能"))}}
+        {{yield vitalsTable(rows=report.Paths, byPath=true, byVersion=false, label=t("cwvPaths", "页面性能"))}}
+        <h3 class="card-title" t="cwvCompare">发布版本对照</h3>
+        {{if site == ""}}
+            <p class="form-hint" t="cwvPickSite">请选择一个站点，对照同一路径和设备的不同发布版本。</p>
+        {{else if len(report.Versions) > 0}}
+            <p class="form-hint" t="cwvCompareHint">每组按首次采样时间倒序列出最近 3 个已识别版本。差值与下一行的同组版本相比，正值表示耗时增加或布局偏移增大。</p>
+            <p class="form-hint" t="cwvVersionNote">版本取自访客收到的发布产物摘要。缓存可能使版本交叠，采样时间不代表发布时间。未识别版本的访问只计入上方统计。</p>
+            {{yield vitalsTable(rows=report.Versions, byPath=true, byVersion=true, label=t("cwvCompare", "发布版本对照"))}}
+        {{else}}
+            <p class="form-hint" t="cwvNoVersion">尚未识别到发布版本。请重新发布页面，并确认 CDN 保留 Server-Timing 响应头。</p>
+        {{end}}
     {{else}}
         <div class="empty-state" role="status"><p class="empty-title" t="cwvNoPaths">没有符合筛选条件的页面</p></div>
     {{end}}
