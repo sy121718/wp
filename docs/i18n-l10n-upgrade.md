@@ -71,18 +71,8 @@
 ## 3. 种子 manifest 摘要协议
 
 - `public/lang` 包按「路径 + 内容」计算 `Digest()`（与 `public/schema` 同构）。
-- `sys_i18n_seed_state`（单行）记录**部署接受的摘要**与首次分类完成时刻：
-
-```sql
-CREATE TABLE public.sys_i18n_seed_state (
-    id               smallint  NOT NULL DEFAULT 1,
-    manifest_sha256  text      NOT NULL,
-    classified_at    timestamptz,
-    update_time      timestamptz NOT NULL DEFAULT now(),
-    CONSTRAINT sys_i18n_seed_state_pkey PRIMARY KEY (id),
-    CONSTRAINT sys_i18n_seed_state_single CHECK (id = 1)
-);
-```
+- [词库状态](../public/schema/tables/sys_i18n_revision.sql)只允许写入 `id = 1`。运营修改递增 `revision` 并写 `update_time`，种子同步使用 `manifest_sha256`、首次分类完成时间 `classified_at` 和独立的 `seed_update_time`。摘要为 SQL NULL 表示尚未接受种子，不能用修订号推断分类已经完成。
+- 从双表结构升级时，先备份并停写，在副本上按结构定义增加上述三个可空列。把原种子状态行的摘要、分类时间及更新时间逐列迁入，保留修订号和原修订时间。确认摘要与内嵌版本的关系、运营译文及额外语言均未改变，再移除原种子状态表，按[结构接入流程](../scripts/README.md)核验并刷新水位。仅归并表结构时无需执行 `--accept`。
 
 - 实例启动时只同步摘要匹配的内嵌种子。摘要不匹配 → **停止同步并阻止写服务就绪**，日志给出两侧摘要与切换命令；禁止新旧种子轮流覆盖或清理。
 - 用目标版本的 `go run ./cmd/lang-seed --verify` 只读对账。确认连接的库名及差异后，`go run ./cmd/lang-seed --accept --write` 先接受内嵌摘要，再立即同步默认词条。单独使用 `--accept` 会报错。两步分别执行，同步失败时需核查摘要与数据后再重试。
@@ -93,7 +83,7 @@ CREATE TABLE public.sys_i18n_seed_state (
 
 已完成首次分类的库按以下步骤核验，无需为本次路径变更重放建表脚本或再次分类。
 
-1. 从目标版本运行 `go run ./cmd/lang-seed --check` 校验内嵌词库，再运行 `go run ./cmd/lang-digest` 取得完整摘要。在目标库只读查询 `SELECT current_database(), manifest_sha256, classified_at FROM public.sys_i18n_seed_state WHERE id = 1`。核对库名、首次分类时间和两侧摘要。
+1. 从目标版本运行 `go run ./cmd/lang-seed --check` 校验内嵌词库，再运行 `go run ./cmd/lang-digest` 取得完整摘要。在目标库只读查询 `SELECT current_database(), manifest_sha256, classified_at FROM public.sys_i18n_revision WHERE id = 1`。核对库名、首次分类时间和两侧摘要。
 2. 用目标版本运行 `go run ./cmd/lang-seed --config "$GOWP_CONFIG" --verify`，其中 `GOWP_CONFIG` 指向已核实的目标配置。命令只读比较词条，**有差异也可能返回成功状态**，需查看输出的类别、数量和样例。若从上一个版本直接升级且只有本次目录变化，预期仅出现 `remark` 差异。其他差异需单独检查，不能仅凭数量接受整套种子。
 3. 若摘要不同，在隔离副本演练，备份并停止旧版本写入。核实目标库和全部差异后，按上文的切换流程执行 `go run ./cmd/lang-seed --config "$GOWP_CONFIG" --accept --write`。该操作会同步整套种子。再次只读查询水位、运行 `--verify`，对照备份核对运营译文、额外语言和自建词条。
 
@@ -101,9 +91,13 @@ CREATE TABLE public.sys_i18n_seed_state (
 
 ### 4.1 空库
 
-`schema.Apply` 一次事务建表并装载非词条系统数据 → `i18n.SyncDefaults` 全量插入种子（`customized=false`、`seeded=true`）→ 写 `sys_i18n_seed_state`（摘要 + `classified_at = now()`）。首次分类对空库是空操作。
+`schema.Apply` 一次事务建表并装载非词条系统数据 → `i18n.SyncDefaults` 全量插入种子（`customized=false`、`seeded=true`）→ 在 `sys_i18n_revision` 登记摘要和首次分类时间。首次分类对空库是空操作。
 
 ### 4.2 已有库（维护窗口）
+
+已有独立种子状态的实例，先备份并停写，在同一事务内为 [sys_i18n_revision](../public/schema/tables/sys_i18n_revision.sql) 补齐下面列出的三个可空字段。按 `id = 1` 迁入原摘要、首次分类时间和种子更新时间，保留资源版本及其更新时间。没有种子状态时保持空值。逐项核对后移除旧表，按[结构接入流程](../scripts/README.md)校验基线，再运行 `lang-seed --verify`。已分类实例无需重做首次分类。
+
+#### 旧版首次引入分类
 
 前提：旧库的 `sys_baseline.manifest_sha256` = `a200a3d9cfbbcaa1ecab624fe223cd0b7316e433271ed069f5ba0c7e979726bc`（`schema-a200a3d9`，改动前的结构摘要）。
 
@@ -121,6 +115,10 @@ CREATE TABLE public.sys_i18n_seed_state (
 2. **停写**：停止旧译文写入与 AI 回调；确认没有进行中的词条写入事务。
 3. **结构升级**（`ALTER`，不重放 DDL）：
    ```sql
+   ALTER TABLE public.sys_i18n_revision
+       ADD COLUMN manifest_sha256 text,
+       ADD COLUMN classified_at timestamp with time zone,
+       ADD COLUMN seed_update_time timestamp with time zone;
    ALTER TABLE public.sys_i18n ADD COLUMN IF NOT EXISTS scope varchar(20);
    ALTER TABLE public.sys_i18n ADD COLUMN IF NOT EXISTS customized boolean NOT NULL DEFAULT false;
    ALTER TABLE public.sys_i18n ADD COLUMN IF NOT EXISTS seeded boolean NOT NULL DEFAULT false;
@@ -145,7 +143,7 @@ CREATE TABLE public.sys_i18n_seed_state (
 | 故障点 | 恢复动作 |
 |---|---|
 | 结构升级后、首次分类前失败 | `pg_restore` 备份；库结构与水位一起回到 `schema-a200a3d9` |
-| 首次分类结果错误 | 恢复第 1 步备份后重跑；`classified_at` 必须先清零（整表恢复即可） |
+| 首次分类结果错误 | 恢复第 1 步的完整备份，核对资源版本与分类状态后重跑 |
 | 摘要写错导致不同步 | 核实目标版本与数据库，先用 `--verify` 审查差异，再按上述流程接受摘要并同步。该操作可能改变默认词条。 |
 | 同步误删运营词条 | 从 `sys_i18n-before.csv` 按 `(item_key, lang)` 回灌；`seeded=false` 的行本来不会被删，回灌只针对 `customized=true` 的行 |
 | 全量回退 | `pg_restore --clean --if-exists -d "$PGDATABASE" backup-before-l10n.dump`，并把二进制回退到旧版本 |
@@ -160,7 +158,7 @@ CREATE TABLE public.sys_i18n_seed_state (
 | 结构摘要（本批落地后） | `go run ./cmd/schema-digest` | `234d4d06d203f8a486a5d0d6b61755b894be5df25f14654a574b2b8e26611701` / `schema-234d4d06` |
 | 词条规模 | `go run ./cmd/lang-seed --stats` | 以本次目标版本输出的模块、语言、词条数与摘要为准 |
 
-种子摘要随词库内容变化（每次增删改 key 都会变），上表值只用于对照本次落地；**部署判定以实例内嵌二进制的 `--stats` 输出与 `sys_i18n_seed_state.manifest_sha256` 为准**，文档不复刻动态值。
+种子摘要随词库内容变化（每次增删改 key 都会变），上表值只用于对照本次落地；**部署判定以实例内嵌二进制的 `--stats` 输出与 `sys_i18n_revision.manifest_sha256` 为准**，文档不复刻动态值。
 
 **key 形态基线**：当前全部 key 满足 `^[A-Za-z][A-Za-z0-9]{0,14}$`，无点分、无超 15 字符。[种子加载](../pkg/i18n/seed.go)检查 key 形态和顺序，[词条扫描](../scripts/check-i18n-keys-seeded.sh)核对引用与基础语言覆盖。[门禁回归](../public/test/architecture/i18n_keys_seeded_gate_test.go)用夹具检查扫描器识别能力。
 

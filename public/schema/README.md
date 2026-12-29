@@ -40,7 +40,9 @@
 只放启动与界面必需的系统数据：`sys_resource` /
 `sys_casbin_rule` / `sys_dict` / `sys_area` / `sys_config` / `sys_admin` / `sys_i18n_revision`、
 字典 `inventory_change_reasons`、系统邮件模板 `mail_templates`、showcase `blueprints` / `blueprint_versions`。
-业务数据（订单、商品、会员、邮件联系人、访问流水等）不在这里；对应表只保留 DDL。
+业务数据（订单、商品、会员、邮件联系人、访问流水等）不在这里，对应表只保留 DDL。
+
+`sys_i18n_revision` 的系统数据只初始化修订号。种子摘要和首次分类时间由[词库同步流程](../../docs/i18n-l10n-upgrade.md)登记，结构核验不会接受或替换词库摘要。
 
 ## 重新生成
 

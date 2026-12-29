@@ -72,7 +72,6 @@
 | `site_domains` · project | `domain`、`project_id`、`site_id`、`is_primary`、`claim_revision`、创建及更新时间；转移后重新验证 | 规范化后的 `domain` 全实例主键，主域与别名共用；`(site_id, project_id)` 引用站点；每站 `WHERE is_primary` 至多一条；启用时必须恰好一条 |
 | `site_publish_targets` · presentation | `project_id`、`site_id`、`entity_type`、`entity_id`、`enabled`、`revision`、`seo_override`、创建及更新时间 | 主键 `(site_id, entity_type, entity_id)`；组合外键保证工程与站点一致；实体由登记的业务契约批量确认归属。登记商品和文章，不在基础层硬编码业务类型 |
 | `site_template_bindings` · contenttemplate | `project_id`、`site_id`、`entity_type`、`template_role`、`template_id`、创建及更新时间 | 主键 `(site_id, entity_type, template_role)`；校验站点、模板同工程且类型和角色匹配；引用中的模板禁止直接删除 |
-| `site_page_views_daily` · analytics | `project_id`、`site_id`、`day`、`scope`、`path`、`views`、`visitors`、`rolled_at` | 主键 `(project_id, site_id, day, scope, path)`；站点与工程一致；`all` 对应空路径，`path` 对应具体路径 |
 
 另设平台级域名占用表 `domain_claims`，以规范化域名为全局主键，记录用途（管理或访客）、归属代次和验证状态。管理域名仅记在平台侧；`site_domains` 以域名和访客用途引用占用记录，仍受工程 RLS 保护。全局占用只负责域名排他，不向普通工程暴露其他工程信息。归属验证以占用记录为准，站点域名只保存对应占用代次，不重复存储验证结果。登记、解绑、转移及其待应用记录由同一事务维护；唯一冲突只返回“已占用”。协调者按代次持久记录应用结果、待重试时间及脱敏错误，已撤销代次不得重新生效。
 
@@ -92,14 +91,14 @@
 | [orders](../public/schema/tables/orders.sql)、[site_form_submissions](../public/schema/tables/site_form_submissions.sql) | 记录 `source_site_id` 与规范化的实际 `source_domain` 快照。访客写入必须有来源，手工订单和无法确认的历史数据允许无来源；非空来源与工程一致，不因改域名或停用而清空 |
 | [cart_snapshots](../public/schema/tables/cart_snapshots.sql) | 站点归属非空，唯一键改为 `(project_id, site_id, visitor_key)`；恢复、合并、弃购营销和状态索引跟随站点 |
 | [page_views](../public/schema/tables/page_views.sql)、[page_views_default](../public/schema/tables/page_views_default.sql) | 明细携带可信 `site_id`，同步维护独立声明的默认分区、附属索引和分区创建流程；保留工程时间索引，增加站点时间与路径查询支持 |
-| [page_views_daily](../public/schema/tables/page_views_daily.sql) | 保留工程级 `all / path` 日汇总，与 `site_page_views_daily` 分别从明细重算，不用默认站代替全工程 |
+| [page_views_daily](../public/schema/tables/page_views_daily.sql) | `site_id IS NULL` 是工程日报，非空是站点日报。按 `(project_id, site_id, day, scope, path)` 唯一，空站点也参与判重。总计和各路径都从访问明细分别去重，不能加总站点访客数推算工程访客数。 |
 | [seo_sitemap_syncs](../public/schema/tables/seo_sitemap_syncs.sql)、[seo_sitemap_urls](../public/schema/tables/seo_sitemap_urls.sql) | 同步批次、最近结果、覆盖删除和索引按站点限定；URL 唯一范围为 `(site_id, url)` |
 | [seo_project_bindings](../public/schema/tables/seo_project_bindings.sql) | 外部服务连接可由工程复用；站点资源绑定改为 `(project_id, site_id, provider)` 唯一。采集任务、指标、抓取和收录结果沿绑定或任务保留站点归属，不能仍按工程覆盖 |
 
 ### 3.3 保留原归属，但必须改造读写链路
 
 - [project_locales](../public/schema/tables/project_locales.sql) 保留 `(project_id, lang)` 和工程翻译默认值，修正将其解释为站点 `x-default` 的注释。本站 `default_lang` 必须属于本站启用集合，后者必须是工程已启用语言的子集。草稿未配置时可为空，激活前必须补齐。
-- [page_publications](../public/schema/tables/page_publications.sql)、[presentation_publications](../public/schema/tables/presentation_publications.sql)、[定时发布](../public/schema/tables/page_publication_plans.sql)、[暂存](../public/schema/tables/page_stagings.sql)、[发布尝试](../public/schema/tables/presentation_publish_attempts.sql)及版本、依赖和产物记录由父实体继承站点。保留现有父键与语言键，不为方便查询随意冗余站点。任务执行、回执、恢复、回滚都必须重新确认父实体和目标空间。
+- [page_publications](../public/schema/tables/page_publications.sql)、[presentation_publications](../public/schema/tables/presentation_publications.sql)、[定时发布](../public/schema/tables/page_publication_plans.sql)、[发布尝试](../public/schema/tables/presentation_publish_attempts.sql)及版本、依赖和产物记录由父实体继承站点。页面按 `(page_id, lang, slot)` 区分暂存和线上状态。线上读取限定 `live`，依赖追踪和产物保护同时覆盖 `live` 与 `staged`。任务执行、回执、恢复、回滚都必须重新确认父实体和目标空间。
 - 商品、文章及库存不新增单值 `site_id`。分类与归档页面由本站实例决定是否存在，集合成员只取本站有资格展示的实体，不因共享分类而自动投放全部商品。
 - 原[站点设置](../internal/module/project/dto/site_settings_resp.go#L7-L37)中的名称、描述、联系邮箱、GA4、验证信息、头尾脚本、IndexNow、404、Sitemap 模式、URL 规则、语言 URL 模式移到站点；域名进入 `site_domains`。目录展示或允许交易由站点选择，不能突破工程业务开关。页面编辑器、站点文件、邮件链接、预览和公开链接生成都读取相同作用域。
 

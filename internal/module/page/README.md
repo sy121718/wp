@@ -4,6 +4,12 @@
 
 [HTTP 路由](http/page_router.go) · [模块契约](contract/) · [后台任务](tasks/) · [后台模板](../../templates/admin/page/) · [相关测试](../../../public/test/page/feature/)
 
+## 线上与暂存产物
+
+[发布表](../../../public/schema/tables/page_publications.sql)用 `(page_id, lang, slot)` 唯一定位产物。同一页面和语言可同时保留线上记录 `live` 与暂存记录 `staged`。只有线上记录携带激活路径和发布时间，暂存记录按草稿版本匹配。更新或清除暂存不影响线上内容。
+
+[发布读写](model/page_publication_model.go)按用途指定状态。依赖追踪和产物清理保护两类引用，语言撤回只清理已核验的目标。见[两类产物的独立性与约束测试](model/page_publication_slots_test.go)。
+
 ## 编译与静态访问
 
 [站点编译选项](../../builder/publish/compile_site.go)在工程和站点归属核验通过后注入进程内节点缓存。仅正式发布且使用内嵌模板的纯静态根可复用，最多 256 条，每条估算上限 64 KiB。缓存键包含站点、路径、语言、样式上下文和有序子树。任一后代有绑定、动作、媒体背景或其他动态依赖时重新渲染整棵根子树。预览、外部模板和内容译文快照走实时渲染。详见[缓存判据](../../../pkg/builder/nodecache.go)。

@@ -4,6 +4,12 @@
 
 [HTTP 路由](http/analytics_router.go) · [模块契约](contract/) · [后台任务](tasks/) · [SEO 控制台](../../templates/admin/analytics/seo.html) · [流量报告归属](../seo/README.md) · [相关测试](../../../public/test/analytics/feature/)
 
+## 工程与站点日报
+
+[每日汇总](model/analytics_rollup_model.go)用 PostgreSQL `GROUPING SETS` 同时计算工程总计、工程路径、站点总计和站点路径。日期按 UTC 划分，同工程同日的重算在事务内串行替换。工程访客数在整个工程内去重，同一个访客访问两个站点时，工程只计一次。
+
+[日报表](../../../public/schema/tables/page_views_daily.sql)用空的 `site_id` 标识工程，`UNIQUE NULLS NOT DISTINCT` 也约束这一组。空日只写工程总计。若站点缺日报且当天还有该站明细，查询回读明细。明细已过期时，按日累计的访客人次和区间去重访客数须区分。见[隔离与汇总测试](../../../public/test/analytics/feature/analytics_daily_scope_test.go)。
+
 ## 真实访客性能
 
 在「流量总览 → 访客性能」打开 `/admin/traffic?view=vitals`。沿用流量读取权限，可选工程、站点。设备概览显示最近 28 个 UTC 自然日（含当天）的全部设备。下方明细可按设备和 URL 编码的部分路径筛选，按访问样本数显示前 20 组。选择全部站点时同一路径、同一设备合并。
