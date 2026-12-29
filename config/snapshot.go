@@ -22,6 +22,7 @@ import (
 	"go_wp/pkg/logger"
 	"go_wp/pkg/publish"
 	"go_wp/pkg/queue"
+	"go_wp/pkg/risk"
 	"go_wp/pkg/storage/upload"
 	"net/netip"
 )
@@ -133,6 +134,9 @@ type rawConfigFile struct {
 		CORSAllowedOrigins []string `yaml:"cors_allowed_origins"`
 		MaxConnections     int      `yaml:"max_connections"`
 		SiteHTTPS          *bool    `yaml:"site_https"`
+		RiskMode           string   `yaml:"risk_mode"`
+		CloudflarePeers    []string `yaml:"cloudflare_peers"`
+		EdgeOnePeers       []string `yaml:"edgeone_peers"`
 		TrustedProxies     []string `yaml:"trusted_proxies"`
 		CSPReportOnly      bool     `yaml:"csp_report_only"`
 		Caddy              struct {
@@ -756,6 +760,16 @@ func parseServerFromRaw(raw *rawConfigFile, problems *[]error) ServerConfig {
 		out.RateLimitLimit = def.RateLimitLimit
 	}
 
+	out.RiskMode = risk.Mode(strings.TrimSpace(s.RiskMode))
+	switch out.RiskMode {
+	case "":
+		out.RiskMode = risk.Observe
+	case risk.Off, risk.Observe, risk.LoginOnly, risk.Enforce:
+	default:
+		*problems = append(*problems, fmt.Errorf("server.risk_mode 仅允许 off、observe、login、enforce"))
+	}
+	out.CloudflarePeers = append([]string(nil), s.CloudflarePeers...)
+	out.EdgeOnePeers = append([]string(nil), s.EdgeOnePeers...)
 	for _, raw := range s.TrustedProxies {
 		cidr := strings.TrimSpace(raw)
 		if cidr == "" {

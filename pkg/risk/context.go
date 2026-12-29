@@ -10,7 +10,6 @@ const (
 	SiteLogin   Action = "site_login"
 	Register    Action = "register"
 	Checkout    Action = "checkout"
-	ClaimCoupon Action = "claim_coupon"
 	CreateOrder Action = "create_order"
 )
 
@@ -29,4 +28,18 @@ func Check(ctx context.Context, action Action, subject Subject) error {
 		return check(action, subject)
 	}
 	return nil
+}
+
+// Mode 在实例启动时固定。灰度模式只对登录执行，其余动作继续观察。
+type Mode string
+
+const (
+	Off       Mode = "off"
+	Observe   Mode = "observe"
+	LoginOnly Mode = "login"
+	Enforce   Mode = "enforce"
+)
+
+func (m Mode) Enforces(action Action) bool {
+	return m == Enforce || m == LoginOnly && (action == AdminLogin || action == SiteLogin)
 }

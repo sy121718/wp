@@ -39,6 +39,11 @@ server:
   # 可信反向代理 CIDR 列表（如 ["127.0.0.1/32", "10.0.0.0/8"]）。
   # 只有直连 RemoteAddr 命中这里才采信 X-Forwarded-For；为空时一律使用直连地址。
   trusted_proxies: []
+  # 业务风控独立于 CRS 观察与原有限流。off 关闭、observe 观察、login 仅执行登录限流、enforce 全部已接入动作。
+  risk_mode: observe
+  # 仅配置已认证并覆盖安全头的专用回源对端 CIDR，禁止直接信任公共代理。见 docs/security-waf.md。
+  cloudflare_peers: []
+  edgeone_peers: []
   # 内嵌 Caddy Web 入口配置（标准构建省略 enabled 时默认为 true；nocaddy 精简构建省略时默认为 false，显式 true 拒绝启动）。
   # 可用环境变量覆盖：GOWP_SERVER_CADDY_ENABLED / GOWP_SERVER_CADDY_HTTP_PORT /
   # GOWP_SERVER_CADDY_HTTPS_PORT / GOWP_SERVER_CADDY_DATA_DIR。

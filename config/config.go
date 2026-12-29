@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"go_wp/pkg/logger"
+	"go_wp/pkg/risk"
 	"go_wp/pkg/web/sitehttps"
 )
 
@@ -37,6 +38,9 @@ type ServerConfig struct {
 	MaxConnections     int
 	SiteHTTPS          *bool
 	DebugAllowPublic   bool
+	RiskMode           risk.Mode
+	CloudflarePeers    []string
+	EdgeOnePeers       []string
 	TrustedProxies     []string
 	// CSPReportOnly 为 true 时，控制面下发既有宽松策略，收紧策略只走 Report-Only 响应头。
 	CSPReportOnly bool `yaml:"csp_report_only"`
