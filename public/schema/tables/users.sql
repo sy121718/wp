@@ -37,7 +37,8 @@ CREATE TABLE public.users (
     update_time timestamp with time zone,
     deleted_at timestamp with time zone,
     search_text text GENERATED ALWAYS AS (lower((((((((COALESCE(username, ''::character varying))::text || ' '::text) || (COALESCE(email, ''::character varying))::text) || ' '::text) || (COALESCE(nickname, ''::character varying))::text) || ' '::text) || (COALESCE(display_name, ''::character varying))::text))) STORED,
-    meta jsonb DEFAULT '{}'::jsonb NOT NULL
+    meta jsonb DEFAULT '{}'::jsonb NOT NULL,
+    item jsonb DEFAULT '{}'::jsonb NOT NULL
 );
 
 ALTER SEQUENCE public.users_id_seq OWNED BY public.users.id;
@@ -63,6 +64,8 @@ CREATE INDEX idx_users_status ON public.users USING btree (status);
 
 -- @phase comment
 COMMENT ON COLUMN public.users.meta IS '账号私有数据，preferences 保存本人偏好，与业务 metadata 隔离';
+
+COMMENT ON COLUMN public.users.item IS '账号私有详情，profile 保存本人资料';
 
 COMMENT ON COLUMN public.users.email_verified_at IS '审计 DB-018：由 timestamp 统一为 timestamptz；历史值按会话时区解释';
 

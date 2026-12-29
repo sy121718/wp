@@ -231,11 +231,12 @@ func TestSiteUserFormDataAndTrustedIdentity(t *testing.T) {
 	// 资料保存走标准表单；userId 是客户端伪造的可信字段，服务端必须忽略。
 	save := siteForm(t, env, "/api/site/user/account/profile", map[string]string{
 		"userId": strconv.FormatUint(other.ID, 10), "nickname": "自己的昵称", "firstName": "Sky",
+		"item":   `{"profile":{"first_name":"forged"},"internal":"forged"}`,
 		"locale": "en-US", "timezone": "Asia/Shanghai", "gender": "2",
 	}, csrf, cookies)
 	siteData(t, save, http.StatusOK)
 	account := siteData(t, env.get(t, "/api/site/user/account", cookies), http.StatusOK)["data"].(map[string]any)
-	if account["username"] != "profilejson" || account["nickname"] != "自己的昵称" || account["gender"] != float64(2) || account["profileLocale"] != "en-US" {
+	if account["username"] != "profilejson" || account["firstName"] != "Sky" || account["item"] != nil || account["nickname"] != "自己的昵称" || account["gender"] != float64(2) || account["profileLocale"] != "en-US" {
 		t.Fatalf("表单资料写读链不一致: %+v", account)
 	}
 
@@ -251,7 +252,7 @@ func TestSiteUserFormDataAndTrustedIdentity(t *testing.T) {
 	}
 	otherCookies := loginAs(t, env, "otherjson", "password123")
 	otherData := siteData(t, env.get(t, "/api/site/user/account", otherCookies), http.StatusOK)["data"].(map[string]any)
-	if otherData["nickname"] == "自己的昵称" || otherData["pageSize"] != float64(20) || otherData["emailNotify"] != true || otherData["smsNotify"] != false || otherData["showOnline"] != true || otherData["profileVisibility"] != "public" {
+	if otherData["nickname"] == "自己的昵称" || otherData["firstName"] != "" || otherData["pageSize"] != float64(20) || otherData["emailNotify"] != true || otherData["smsNotify"] != false || otherData["showOnline"] != true || otherData["profileVisibility"] != "public" {
 		t.Fatalf("不能改写其他用户的资料和默认偏好：%+v", otherData)
 	}
 }
@@ -443,10 +444,11 @@ func TestSitePreferenceRejectsJSONAndKeepsStoredValues(t *testing.T) {
 		t.Fatalf("JSON 偏好保存应被拒为 400，实际 %d：%s", rec.Code, head(rec.Body.String()))
 	}
 
-	_, pref, err := usermodel.NewUserModel(env.db).GetAccount(t.Context(), u.ID, usermodel.UserPreferences{})
+	account, err := usermodel.NewUserModel(env.db).GetAccount(t.Context(), u.ID, usermodel.UserPreferences{})
 	if err != nil {
 		t.Fatalf("读取偏好失败: %v", err)
 	}
+	pref := account.Preferences
 	if pref.PageSize != 50 || pref.ProfileVisibility != "members" || pref.Timezone == nil || *pref.Timezone != "Asia/Shanghai" || !pref.EmailNotify {
 		t.Fatalf("JSON 请求不得改写已存偏好（默认值覆盖是数据事故）：%+v", pref)
 	}

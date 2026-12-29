@@ -18,7 +18,6 @@ type Service struct {
 	features  projectcontract.FeatureReader
 	m         *usermodel.UserModel
 
-	pm   *usermodel.UserProfileModel
 	mail usercontract.MailSender
 
 	siteName string
@@ -62,7 +61,6 @@ func NewService(
 	}
 	svc := &Service{
 		m:        usermodel.NewUserModel(db),
-		pm:       usermodel.NewUserProfileModel(db),
 		mail:     mail,
 		siteName: siteName,
 		features: features,

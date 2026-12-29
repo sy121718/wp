@@ -49,7 +49,6 @@ type userFixture struct {
 	db   *gorm.DB
 	svc  *userservice.Service
 	m    *usermodel.UserModel
-	pm   *usermodel.UserProfileModel
 	mail *fakeMail
 }
 
@@ -60,13 +59,11 @@ func newUserFixture(t *testing.T) *userFixture {
 		return nil
 	}
 	m := usermodel.NewUserModel(db)
-	pm := usermodel.NewUserProfileModel(db)
 	fm := &fakeMail{}
 	return &userFixture{
 		db:   db,
 		svc:  userservice.NewService(db, fm, "测试站", nil),
 		m:    m,
-		pm:   pm,
 		mail: fm,
 	}
 }

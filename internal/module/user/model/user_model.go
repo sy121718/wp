@@ -84,9 +84,9 @@ func (m *UserModel) DB(ctx context.Context) *gorm.DB {
 	return userRows(ctx, m.db)
 }
 
-// 通用账号查询只读 UserEntity 声明的列，私有 meta 单独按用途投影。
+// 通用账号查询只读 UserEntity 声明的列，私有 meta 和 item 单独按用途投影。
 func userRows(ctx context.Context, db *gorm.DB) *gorm.DB {
-	return db.WithContext(ctx).Model(&UserEntity{}).Omit("meta")
+	return db.WithContext(ctx).Model(&UserEntity{}).Omit("meta", "item")
 }
 
 func (m *UserModel) Transaction(ctx context.Context, fn func(tx *gorm.DB) error) error {

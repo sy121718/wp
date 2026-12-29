@@ -25,11 +25,11 @@ func (m *UserModel) CreateBatchTx(ctx context.Context, tx *gorm.DB, rows []*User
 	return tx.WithContext(ctx).Model(&UserEntity{}).CreateInBatches(rows, 100).Error
 }
 
-// 账号资料、凭据与状态只开放各自主流程实际修改的列，私有 meta 由偏好写入口维护。
+// 账号凭据和状态只开放各自主流程实际修改的列，资料和偏好由各自写入口维护。
 func validateUserUpdates(updates map[string]any) error {
 	for column := range updates {
 		switch column {
-		case "nickname", "password", "status", "email_verified_at", "activation_key", "activation_expires_at",
+		case "password", "status", "email_verified_at", "activation_key", "activation_expires_at",
 			"login_failure_count", "locked_until_time", "last_failure_time", "update_time":
 		default:
 			return gorm.ErrInvalidField

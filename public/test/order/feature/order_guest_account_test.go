@@ -153,27 +153,15 @@ func TestOrderCreateProvisionsGuestProfileFromBilling(t *testing.T) {
 		t.Fatalf("读订单或关联账号失败: err=%v userID=%v", err, detail)
 	}
 
-	var prof struct {
-		FirstName string
-		LastName  string
-		Phone     string
-		Country   string
-		Province  string
-		City      string
-		Address   string
-		Postcode  string
-	}
-	if err := f.db.Raw(
-		"SELECT COALESCE(first_name,'') AS first_name, COALESCE(last_name,'') AS last_name, COALESCE(phone,'') AS phone, COALESCE(country,'') AS country, COALESCE(province,'') AS province, COALESCE(city,'') AS city, COALESCE(address,'') AS address, COALESCE(postcode,'') AS postcode FROM user_profiles WHERE user_id = ?",
-		*detail.Head.UserID,
-	).Scan(&prof).Error; err != nil {
-		t.Fatalf("查询 user_profiles 失败: %v", err)
+	prof, err := f.users.GetAccount(ctx, *detail.Head.UserID)
+	if err != nil {
+		t.Fatalf("查询访客账户资料失败: %v", err)
 	}
 	if prof.FirstName != "Jane" || prof.LastName != "Doe" ||
 		prof.Phone != "13600003333" || prof.Country != "US" ||
 		prof.Province != "NY" || prof.City != "New York" ||
 		prof.Address != "Apt 4B 500 Fifth Ave" || prof.Postcode != "10110" {
-		t.Fatalf("访客 user_profiles 未按账单地址落库: %+v", prof)
+		t.Fatalf("访客资料未按账单地址落库: %+v", prof)
 	}
 
 	mail := f.mail.findTemplate("guest_account")

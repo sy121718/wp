@@ -36,8 +36,8 @@ func TestUserPreferencesPersistUncheckedFlags(t *testing.T) {
 	m := usermodel.NewUserModel(db)
 	user := mkUser(t, m, "preferences", "preferences@example.invalid")
 	initial := usermodel.UserPreferences{PageSize: 20, ProfileVisibility: "public", EmailNotify: true, ShowOnline: true}
-	if _, pref, err := m.GetAccount(t.Context(), user.ID, initial); err != nil || pref != initial {
-		t.Fatalf("首次保存前应使用默认偏好：%v, %v", pref, err)
+	if account, err := m.GetAccount(t.Context(), user.ID, initial); err != nil || account.Preferences != initial {
+		t.Fatalf("首次保存前应使用默认偏好：%v, %v", account, err)
 	}
 	for _, tc := range []struct {
 		name string
@@ -55,10 +55,11 @@ func TestUserPreferencesPersistUncheckedFlags(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			_, pref, err := m.GetAccount(t.Context(), user.ID, initial)
+			account, err := m.GetAccount(t.Context(), user.ID, initial)
 			if err != nil {
 				t.Fatalf("回读偏好失败：%v", err)
 			}
+			pref := account.Preferences
 			if got := [3]bool{pref.EmailNotify, pref.SmsNotify, pref.ShowOnline}; got != tc.want {
 				t.Errorf("偏好回读 %v，不等于本次保存 %v", got, tc.want)
 			}

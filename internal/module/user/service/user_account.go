@@ -50,7 +50,7 @@ func (s *Service) GetAccount(ctx context.Context, userID uint64) (res *userdto.A
 	if userID == 0 {
 		return nil, userenums.Err(userenums.ErrInvalidParam)
 	}
-	u, pref, gerr := s.m.GetAccount(ctx, userID, usermodel.UserPreferences{
+	u, gerr := s.m.GetAccount(ctx, userID, usermodel.UserPreferences{
 		PageSize: 20, EmailNotify: true, ShowOnline: true, ProfileVisibility: "public",
 	})
 	if gerr != nil {
@@ -60,6 +60,7 @@ func (s *Service) GetAccount(ctx context.Context, userID uint64) (res *userdto.A
 		return nil, gerr
 	}
 
+	pref, p := u.Preferences, u.Profile
 	res = &userdto.AccountResp{
 		UserID:            u.ID,
 		Username:          u.Username,
@@ -72,6 +73,22 @@ func (s *Service) GetAccount(ctx context.Context, userID uint64) (res *userdto.A
 		LastLoginTime:     utils.NewJSONTimePtr(u.LastLoginTime),
 		LastLoginIP:       deref(u.LastLoginIP),
 		LastLoginLocation: deref(u.LastLoginLocation),
+		Nickname:          deref(u.Nickname),
+		ProfileLocale:     deref(p.Locale),
+		ProfileTimezone:   deref(p.Timezone),
+		FirstName:         deref(p.FirstName),
+		LastName:          deref(p.LastName),
+		Gender:            p.Gender,
+		Birthday:          deref(p.Birthday),
+		Bio:               deref(p.Bio),
+		Website:           deref(p.Website),
+		Country:           deref(p.Country),
+		Province:          deref(p.Province),
+		City:              deref(p.City),
+		Address:           deref(p.Address),
+		Postcode:          deref(p.Postcode),
+		Phone:             deref(p.Phone),
+		Company:           deref(p.Company),
 		Theme:             deref(pref.Theme),
 		Locale:            deref(pref.Locale),
 		Timezone:          deref(pref.Timezone),
@@ -80,35 +97,6 @@ func (s *Service) GetAccount(ctx context.Context, userID uint64) (res *userdto.A
 		SmsNotify:         pref.SmsNotify,
 		ProfileVisibility: pref.ProfileVisibility,
 		ShowOnline:        pref.ShowOnline,
-	}
-	if u.Nickname != nil {
-		res.Nickname = *u.Nickname
-	}
-
-	if s.pm != nil {
-		p, perr := s.pm.GetByUserID(ctx, userID)
-		if perr != nil {
-			return nil, perr
-		}
-		if p != nil {
-			res.ProfileLocale = deref(p.Locale)
-			res.ProfileTimezone = deref(p.Timezone)
-			res.FirstName = deref(p.FirstName)
-			res.LastName = deref(p.LastName)
-			res.Gender = p.Gender
-			if p.Birthday != nil {
-				res.Birthday = p.Birthday.Format(birthdayLayout)
-			}
-			res.Bio = deref(p.Bio)
-			res.Website = deref(p.Website)
-			res.Country = deref(p.Country)
-			res.Province = deref(p.Province)
-			res.City = deref(p.City)
-			res.Address = deref(p.Address)
-			res.Postcode = deref(p.Postcode)
-			res.Phone = deref(p.Phone)
-			res.Company = deref(p.Company)
-		}
 	}
 	return res, nil
 }
@@ -167,50 +155,34 @@ func (s *Service) UpdateProfile(ctx context.Context, req *userdto.UpdateProfileR
 		return err
 	}
 
-	var birthday *time.Time
-	if b := strings.TrimSpace(req.Birthday); b != "" {
-		t, perr := time.Parse(birthdayLayout, b)
-		if perr != nil {
+	birthday := optString(req.Birthday)
+	if birthday != nil {
+		if _, perr := time.Parse(birthdayLayout, *birthday); perr != nil {
 			return userenums.Err(userenums.ErrInvalidParam)
 		}
-		birthday = &t
 	}
 
-	now := time.Now()
-
-	profile := &usermodel.UserProfileEntity{
-		UserID:     req.UserID,
-		FirstName:  optString(req.FirstName),
-		LastName:   optString(req.LastName),
-		Gender:     req.Gender,
-		Birthday:   birthday,
-		Bio:        optString(req.Bio),
-		Website:    optString(req.Website),
-		Locale:     optString(req.Locale),
-		Timezone:   optString(req.Timezone),
-		Country:    optString(req.Country),
-		Province:   optString(req.Province),
-		City:       optString(req.City),
-		Address:    optString(req.Address),
-		Postcode:   optString(req.Postcode),
-		Phone:      optString(req.Phone),
-		Company:    optString(req.Company),
-		UpdateTime: &now,
-	}
-	fields := map[string]any{
-		"nickname":    optString(nickname),
-		"update_time": now,
-	}
-
-	return s.m.Transaction(ctx, func(tx *gorm.DB) error {
-		if uerr := s.m.PatchTx(ctx, tx, req.UserID, fields); uerr != nil {
-			return uerr
-		}
-		if s.pm == nil {
-			return nil
-		}
-		return s.pm.UpsertTx(ctx, tx, profile)
+	err = s.m.UpdateProfile(ctx, req.UserID, optString(nickname), usermodel.UserProfile{
+		FirstName: optString(req.FirstName),
+		LastName:  optString(req.LastName),
+		Gender:    req.Gender,
+		Birthday:  birthday,
+		Bio:       optString(req.Bio),
+		Website:   optString(req.Website),
+		Locale:    optString(req.Locale),
+		Timezone:  optString(req.Timezone),
+		Country:   optString(req.Country),
+		Province:  optString(req.Province),
+		City:      optString(req.City),
+		Address:   optString(req.Address),
+		Postcode:  optString(req.Postcode),
+		Phone:     optString(req.Phone),
+		Company:   optString(req.Company),
 	})
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return userenums.Err(userenums.ErrUserNotFound)
+	}
+	return err
 }
 
 func (s *Service) UpdatePreference(ctx context.Context, req *userdto.UpdatePreferenceReq) (err error) {
@@ -428,7 +400,11 @@ func (s *Service) LookupGuestAccount(ctx context.Context, email string) (userID 
 }
 
 func (s *Service) EnsureGuestAccount(ctx context.Context, in *usercontract.GuestAccountInput) (res *usercontract.GuestAccountResult, err error) {
-	res, err = s.ensureGuestAccountOn(ctx, nil, in)
+	err = s.m.Transaction(ctx, func(tx *gorm.DB) error {
+		var createErr error
+		res, createErr = s.EnsureGuestAccountTx(ctx, tx, in)
+		return createErr
+	})
 	if err != nil {
 		return nil, err
 	}
@@ -438,10 +414,6 @@ func (s *Service) EnsureGuestAccount(ctx context.Context, in *usercontract.Guest
 		res.PendingMail = nil
 	}
 	return res, nil
-}
-
-func (s *Service) EnsureGuestAccountTx(ctx context.Context, tx *gorm.DB, in *usercontract.GuestAccountInput) (res *usercontract.GuestAccountResult, err error) {
-	return s.ensureGuestAccountOn(ctx, tx, in)
 }
 
 func (s *Service) SendGuestAccountMail(ctx context.Context, mail *usercontract.GuestAccountMail) error {
@@ -454,8 +426,8 @@ func (s *Service) SendGuestAccountMail(ctx context.Context, mail *usercontract.G
 	return errors.New("初始密码邮件未受理")
 }
 
-func (s *Service) ensureGuestAccountOn(ctx context.Context, tx *gorm.DB, in *usercontract.GuestAccountInput) (res *usercontract.GuestAccountResult, err error) {
-	if in == nil {
+func (s *Service) EnsureGuestAccountTx(ctx context.Context, tx *gorm.DB, in *usercontract.GuestAccountInput) (res *usercontract.GuestAccountResult, err error) {
+	if tx == nil || in == nil {
 		return nil, userenums.Err(userenums.ErrInvalidParam)
 	}
 	email := strings.TrimSpace(in.Email)
@@ -466,7 +438,7 @@ func (s *Service) ensureGuestAccountOn(ctx context.Context, tx *gorm.DB, in *use
 		return nil, userenums.Err(userenums.ErrEmailInvalid)
 	}
 
-	existing, gerr := s.findUserByEmail(ctx, tx, email)
+	existing, gerr := s.m.GetByEmailTx(ctx, tx, email)
 	if gerr != nil && !errors.Is(gerr, gorm.ErrRecordNotFound) {
 		return nil, gerr
 	}
@@ -486,9 +458,13 @@ func (s *Service) ensureGuestAccountOn(ctx context.Context, tx *gorm.DB, in *use
 	if herr != nil {
 		return nil, herr
 	}
+	username, err := s.uniqueGuestUsernameOn(ctx, tx, email)
+	if err != nil {
+		return nil, err
+	}
 	now := time.Now()
 	e := &usermodel.UserEntity{
-		Username: s.uniqueGuestUsernameOn(ctx, tx, email),
+		Username: username,
 		Email:    email,
 		Password: string(hashed),
 
@@ -504,35 +480,25 @@ func (s *Service) ensureGuestAccountOn(ctx context.Context, tx *gorm.DB, in *use
 	if ip := strings.TrimSpace(in.RegisterIP); ip != "" {
 		e.RegisterIP = &ip
 	}
-	if tx != nil {
-		if spErr := tx.SavePoint("sp_guest_user").Error; spErr != nil {
-			return nil, spErr
-		}
+	if spErr := tx.SavePoint("sp_guest_user").Error; spErr != nil {
+		return nil, spErr
 	}
-	if err = s.createUser(ctx, tx, e); err != nil {
-		if tx != nil {
-			if rbErr := tx.RollbackTo("sp_guest_user").Error; rbErr != nil {
-				joined := errors.Join(err, rbErr)
-				logger.Scene("user").Error(joined, "回滚访客创建保存点失败")
-				return nil, joined
-			}
+	if err = s.m.CreateGuestTx(ctx, tx, e, guestProfile(in), now); err != nil {
+		if rbErr := tx.RollbackTo("sp_guest_user").Error; rbErr != nil {
+			joined := errors.Join(err, rbErr)
+			logger.Scene("user").Error(joined, "回滚访客创建保存点失败")
+			return nil, joined
 		}
-		if again, aerr := s.findUserByEmail(ctx, tx, email); aerr == nil && again != nil && again.ID != 0 {
+		again, aerr := s.m.GetByEmailTx(ctx, tx, email)
+		if aerr == nil && again != nil && again.ID != 0 {
 			return &usercontract.GuestAccountResult{
 				UserID: again.ID, Username: again.Username, Created: false,
 			}, nil
 		}
-		return nil, err
-	}
-	if perr := s.saveGuestProfile(ctx, tx, e.ID, in, now); perr != nil {
-		if tx != nil {
-			if rbErr := tx.RollbackTo("sp_guest_user").Error; rbErr != nil {
-				joined := errors.Join(perr, rbErr)
-				logger.Scene("user").Error(joined, "回滚访客资料保存点失败")
-				return nil, joined
-			}
+		if aerr != nil && !errors.Is(aerr, gorm.ErrRecordNotFound) {
+			return nil, errors.Join(err, aerr)
 		}
-		return nil, perr
+		return nil, err
 	}
 
 	return &usercontract.GuestAccountResult{
@@ -545,34 +511,20 @@ func (s *Service) ensureGuestAccountOn(ctx context.Context, tx *gorm.DB, in *use
 	}, nil
 }
 
-func (s *Service) saveGuestProfile(ctx context.Context, tx *gorm.DB, userID uint64, in *usercontract.GuestAccountInput, now time.Time) error {
-	if s.pm == nil || in == nil || userID == 0 {
-		return nil
-	}
+func guestProfile(in *usercontract.GuestAccountInput) usermodel.UserProfile {
 	firstName, lastName := splitGuestName(in.Name)
 	address := joinBillingAddress(in.District, in.Address)
-	profile := &usermodel.UserProfileEntity{
-		UserID:     userID,
-		FirstName:  optTruncatedString(firstName, 60),
-		LastName:   optTruncatedString(lastName, 60),
-		Locale:     optTruncatedString(in.Locale, 16),
-		Country:    optTruncatedString(in.Country, 64),
-		Province:   optTruncatedString(in.Province, 64),
-		City:       optTruncatedString(in.City, 64),
-		Address:    optTruncatedString(address, 255),
-		Postcode:   optTruncatedString(in.Postcode, 20),
-		Phone:      optTruncatedString(in.Phone, 20),
-		UpdateTime: &now,
+	return usermodel.UserProfile{
+		FirstName: optTruncatedString(firstName, 60),
+		LastName:  optTruncatedString(lastName, 60),
+		Locale:    optTruncatedString(in.Locale, 16),
+		Country:   optTruncatedString(in.Country, 64),
+		Province:  optTruncatedString(in.Province, 64),
+		City:      optTruncatedString(in.City, 64),
+		Address:   optTruncatedString(address, 255),
+		Postcode:  optTruncatedString(in.Postcode, 20),
+		Phone:     optTruncatedString(in.Phone, 20),
 	}
-	if profile.FirstName == nil && profile.LastName == nil && profile.Locale == nil &&
-		profile.Country == nil && profile.Province == nil && profile.City == nil &&
-		profile.Address == nil && profile.Postcode == nil && profile.Phone == nil {
-		return nil
-	}
-	if tx != nil {
-		return s.pm.UpsertTx(ctx, tx, profile)
-	}
-	return s.pm.Upsert(ctx, profile)
 }
 
 func splitGuestName(raw string) (first, last string) {
@@ -621,20 +573,6 @@ func optTruncatedString(raw string, max int) *string {
 	return &v
 }
 
-func (s *Service) findUserByEmail(ctx context.Context, tx *gorm.DB, email string) (*usermodel.UserEntity, error) {
-	if tx != nil {
-		return s.m.GetByEmailTx(ctx, tx, email)
-	}
-	return s.m.GetByEmail(ctx, email)
-}
-
-func (s *Service) createUser(ctx context.Context, tx *gorm.DB, e *usermodel.UserEntity) error {
-	if tx != nil {
-		return s.m.CreateTx(ctx, tx, e)
-	}
-	return s.m.Create(ctx, e)
-}
-
 func (s *Service) sendGuestAccountMailOf(ctx context.Context, mail *usercontract.GuestAccountMail) bool {
 	if s.mail == nil || mail == nil {
 		return false
@@ -665,7 +603,7 @@ func (s *Service) sendGuestAccountMailOf(ctx context.Context, mail *usercontract
 	return err == nil
 }
 
-func (s *Service) uniqueGuestUsernameOn(ctx context.Context, tx *gorm.DB, email string) string {
+func (s *Service) uniqueGuestUsernameOn(ctx context.Context, tx *gorm.DB, email string) (string, error) {
 	base := sanitizeUsername(strings.SplitN(email, "@", 2)[0])
 	if base == "" {
 		base = "user"
@@ -673,31 +611,25 @@ func (s *Service) uniqueGuestUsernameOn(ctx context.Context, tx *gorm.DB, email 
 	if len(base) > guestUsernameMaxLen {
 		base = base[:guestUsernameMaxLen]
 	}
-	if !s.usernameTaken(ctx, tx, base) {
-		return base
-	}
-	for i := 0; i < 6; i++ {
-		suffix, rerr := randomGuestToken(4)
-		if rerr != nil {
-			break
+	for i := 0; i <= 6; i++ {
+		candidate := base
+		if i > 0 {
+			suffix, err := randomGuestToken(4)
+			if err != nil {
+				return "", err
+			}
+			candidate += "_" + suffix
 		}
-		candidate := base + "_" + suffix
-		if !s.usernameTaken(ctx, tx, candidate) {
-			return candidate
+		_, err := s.m.GetByUsernameTx(ctx, tx, candidate)
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return candidate, nil
+		}
+		if err != nil {
+			return "", err
 		}
 	}
 
-	return fmt.Sprintf("%s_%d", base, time.Now().UnixNano()%1000000)
-}
-
-func (s *Service) usernameTaken(ctx context.Context, tx *gorm.DB, username string) bool {
-	var err error
-	if tx != nil {
-		_, err = s.m.GetByUsernameTx(ctx, tx, username)
-	} else {
-		_, err = s.m.GetByUsername(ctx, username)
-	}
-	return err == nil
+	return fmt.Sprintf("%s_%d", base, time.Now().UnixNano()%1000000), nil
 }
 
 func sanitizeUsername(s string) string {

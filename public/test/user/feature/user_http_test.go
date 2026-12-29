@@ -205,7 +205,7 @@ func csrfFromAccount(t *testing.T, env *userHTTPEnv, cookies []*http.Cookie) (st
 
 func TestUserUpdateProfileThroughHTTP(t *testing.T) {
 	env := newUserHTTPEnv(t)
-	seedActiveUser(t, env.db, "profileuser", "profile@example.com", "password123")
+	u := seedActiveUser(t, env.db, "profileuser", "profile@example.com", "password123")
 	cookies := loginAs(t, env, "profileuser", "password123")
 	token, _ := csrfFromAccount(t, env, cookies)
 
@@ -224,22 +224,18 @@ func TestUserUpdateProfileThroughHTTP(t *testing.T) {
 		t.Fatalf("保存资料期望 200，实际 %d: %s", rec.Code, head(rec.Body.String()))
 	}
 
-	var u usermodel.UserEntity
-	if err := env.db.Where("username = ?", "profileuser").First(&u).Error; err != nil {
+	account, err := usermodel.NewUserModel(env.db).GetAccount(t.Context(), u.ID, usermodel.UserPreferences{})
+	if err != nil {
 		t.Fatalf("读取账号失败: %v", err)
 	}
-	if u.Nickname == nil || *u.Nickname != "新昵称" {
-		t.Fatalf("昵称没有写回 users 表: %v", u.Nickname)
+	if !strEq(account.Nickname, "新昵称") {
+		t.Fatalf("昵称没有写回 users 表: %v", account.Nickname)
 	}
-
-	var p usermodel.UserProfileEntity
-	if err := env.db.Where("user_id = ?", u.ID).First(&p).Error; err != nil {
-		t.Fatalf("用户资料行没有建立: %v", err)
-	}
+	p := account.Profile
 	if !strEq(p.FirstName, "三") || !strEq(p.City, "杭州") || !strEq(p.Company, "示例公司") {
 		t.Fatalf("扩展资料没有正确落库: %+v", p)
 	}
-	if p.Birthday == nil {
+	if !strEq(p.Birthday, "1990-05-20") {
 		t.Fatalf("生日没有解析落库（期望 1990-05-20）")
 	}
 }
@@ -261,10 +257,11 @@ func TestUserUpdatePreferenceThroughHTTP(t *testing.T) {
 		t.Fatalf("保存偏好期望 200，实际 %d: %s", rec.Code, head(rec.Body.String()))
 	}
 
-	_, pref, err := usermodel.NewUserModel(env.db).GetAccount(t.Context(), u.ID, usermodel.UserPreferences{})
+	account, err := usermodel.NewUserModel(env.db).GetAccount(t.Context(), u.ID, usermodel.UserPreferences{})
 	if err != nil {
 		t.Fatalf("用户偏好读取失败: %v", err)
 	}
+	pref := account.Preferences
 	if pref.PageSize != 50 {
 		t.Fatalf("每页条数没有保存: %d", pref.PageSize)
 	}

@@ -20,25 +20,6 @@ type UserPreferences struct {
 	ShowOnline        bool    `json:"show_online"`
 }
 
-// GetAccount 一次读取本人账户和偏好。缺省项沿用服务提供的默认值，已有的 false 覆盖默认值。
-func (m *UserModel) GetAccount(ctx context.Context, id uint64, defaults UserPreferences) (*UserEntity, UserPreferences, error) {
-	var row struct {
-		UserEntity
-		Preferences []byte
-	}
-	err := m.DB(ctx).Select("id, username, email, email_verified_at, nickname, display_name, avatar, status, registered_at, last_login_time, last_login_ip, last_login_location, meta->'preferences' AS preferences").
-		Where("id = ?", id).Take(&row).Error
-	if err != nil {
-		return nil, UserPreferences{}, err
-	}
-	if len(row.Preferences) != 0 {
-		if err := json.Unmarshal(row.Preferences, &defaults); err != nil {
-			return nil, UserPreferences{}, err
-		}
-	}
-	return &row.UserEntity, defaults, nil
-}
-
 // UpdatePreferences 在当前行上合并偏好，保留首次设置时间、其他私有字段和业务 metadata。
 func (m *UserModel) UpdatePreferences(ctx context.Context, id uint64, pref UserPreferences) error {
 	raw, err := json.Marshal(pref)

@@ -9,7 +9,6 @@ func Manifest() modulekit.Manifest {
 		Name: "user",
 		Tables: []string{
 			"user_saved_lists",
-			"user_profiles",
 			"users",
 		},
 		I18nShards: []string{"user"},
