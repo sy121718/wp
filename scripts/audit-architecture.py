@@ -7,7 +7,7 @@
     python3 scripts/audit-architecture.py --md       # 输出人读摘要
 
 数据来源：go list（真实 import）、源码正则（接口/结构体/setter）、git ls-files。
-所有结论都能用本脚本重新跑出来；第三方处理完后重跑，数字应当下降。
+模块数包括无跨模块引用的包所属模块。导入图不包含运行时回调。
 """
 import json
 import os
@@ -396,7 +396,7 @@ def feedback_arc_analysis(layer="service"):
 def main():
     pkgs = go_list()
     edges = module_graph(pkgs)
-    mods = sorted({a for a, _ in edges} | {b for _, b in edges})
+    mods = {mod for pkg in pkgs if (mod := split_module(pkg["ImportPath"])[0])}
     allowed_layers = {"contract"}
     soft_layers = {"dto", "enums"}  # 契约旁的数据类型：不是调用，但属于隐含耦合
     all_g, contract_g = defaultdict(set), defaultdict(set)
@@ -424,8 +424,8 @@ def main():
         "edge_count": sum(len(v) for v in all_g.values()),
         "edges_via_contract": sum(len(v) for v in contract_g.values()),
         "non_contract_violations": viol,
-        "dto_enums_only_edges": [s for s in soft if (s["from"], s["to"]) not in
-                                 {(a, b) for a, bs in contract_g.items() for b in bs}],
+        "dto_enums_only_edges": [s for s in soft if s["to"] not in contract_g.get(s["from"], ())],
+        "dto_enums_mixed_edges": [s for s in soft if s["to"] in contract_g.get(s["from"], ())],
         "cycles_by_source_layer": {k: sccs(v) for k, v in module_graph.src_edges.items()},
         "edges_by_source_layer": {k: sum(len(x) for x in v.values()) for k, v in module_graph.src_edges.items()},
         "mutual_pairs": mutual_pairs(),
@@ -456,8 +456,10 @@ def main():
 
 def print_md(d):
     print(f"模块 {d['module_count']} 个；跨模块依赖边 {d['edge_count']} 条，其中经 contract {d['edges_via_contract']} 条")
-    print(f"非 contract 的跨模块 import：{len(d['non_contract_violations'])} 组")
-    print(f"仅经 dto/enums 的跨模块依赖边：{len(d['dto_enums_only_edges'])} 组")
+    for key, title in (("dto_enums_only_edges", "直接导入 dto/enums 且未引入 contract"),
+                       ("dto_enums_mixed_edges", "同时导入 contract 与 dto/enums"),
+                       ("non_contract_violations", "导入 contract、dto、enums 以外的层")):
+        print(f"{title}，模块对共 {len({(r['from'], r['to']) for r in d[key]})} 组")
     print("全量环：", d["cycles_all"])
     print("仅 contract 环：", d["cycles_contract_only"])
 
