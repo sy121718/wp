@@ -24,12 +24,14 @@ description: 新增或拆分 go_wp 业务域、设计模块契约、调整装配
 
 ## 从组合根检查实际依赖
 
-调整契约前先用 `go run ./cmd/wp deps <模块名>` 查字段来源，加 `--used-by` 反查直接使用方。按[查询说明](../../../docs/guide/modules.md#查询模块依赖)核对回接与调用链。
+用模块目录名查询。`go run ./cmd/wp deps customer` 查字段来源，`go run ./cmd/wp deps order --used-by` 查订单模块的直接使用方。输出中的 `order.Service` 标识订单模块。`wire` 标签用[生成器的来源键](../../../internal/tools/modulewire/resolve.go)，订单模块有实例字段 `orders`，指定它用 `wire:"orders.Service"`。无实例字段时用模块目录名加 `.Service`，例如 `wire:"cart.Service"`。详见[查询说明](../../../docs/guide/modules.md#查询模块依赖)。
 
 基础层（project/i18n/media/sysconfig/admin）← 站点引擎（block/contenttemplate ← page/presentation/navigation/publication）← 通用能力（comment/masterdata）← 具体业务。引擎、通用能力的 service 不引用具体业务包。数据源、引用反查、影响面与实体类型由底层定义读口或登记口，上层经组合根登记。回调也按实际调用判断方向。
 
 1. 已有模块增加端点直接改 `http/<mod>_router.go`。新模块按[脚手架](../../../cmd/make-module/main.go)实现 `Manifest`、`New<Mod>Module(d <Mod>Deps)`、`ModuleManifest` 和 `Setup`。在[主路由](../../../internal/routers/modules.go)导入模块的 `http` 包，向 `ModuleManifests()` 添加一项，例如 `noticehttp.Manifest(),`。模块的 `ModuleManifest()` 复用 `Manifest()`。核对套件归属、表、词条与权限，见[接入示例](../../../docs/guide/modules.md)。
-2. 依赖写在模块的 `Deps` 中。生成器按 Go 可赋值性匹配已声明的来源，多实现参照[词条模块](../../../internal/module/i18n/README.md)用 `wire:"page.Service"` 明确选择。访客写入链显式指定 `wire:"visitorWrites"`。仅当模块能安全处理依赖缺失时才使用 `wire:",optional"`。必要时让构造函数返回模块指针和错误。运行 `go run ./cmd/wp wire` 后核对[静态接线](../../../internal/routers/wiring_gen.go)，运行 `go run ./cmd/wp check`，将生成物与源码一起提交。禁止手改生成文件。
-3. 所有模块的构造调用都由生成器输出。普通模块无需修改 `moduleWiring`。组合根需要复用实例时才保留类型明确的字段。从[特殊适配](../../../internal/routers/providers_commerce.go)核对 `provideXxx` 返回的具名 `Deps` 字面量，保留特殊字段，其他字段由生成器匹配。只在确有构造后初始化时使用 `readyXxx() error`。真环或晚接用 [Link](../../../internal/routers/links.go)。详见[适配和初始化](../../../docs/guide/modules.md#特殊依赖与初始化)。
+2. 跨模块调用时，在消费方 `Deps` 声明窄接口，构造时传给 service。普通模块在主路由登记后无需改 `moduleWiring`、写 `provideXxx` 或维护第二份清单。检查匹配服务的业务含义、工程与站点范围。多实现参照[词条模块](../../../internal/module/i18n/README.md)明确选择来源。访客写入链用 `wire:"visitorWrites"`，只有能安全处理依赖缺失时才用 `wire:",optional"`。
+3. 构造可能失败时返回模块指针和错误。组合根需要复用实例时才保留类型明确的字段。`provideXxx` 直接返回仅含特殊参数的具名 `Deps` 字面量。构造后初始化用 `readyXxx() error`，真环或晚接用 [Link](../../../internal/routers/links.go)。详见[适配和初始化](../../../docs/guide/modules.md#特殊依赖与初始化)。
 4. service 构造接数据库及契约，内部组合 model，禁止导出接收 `*model.Model` 的 New 构造。开放 API 网关先挂载，模块 Setup 用成品服务挂路由，最后收集发现信息。需要独立任务时在模块根建与 `http/` 同级的 `tasks/`，由模块提供 `Tasks()` 或 `RegisterTaskHandlers()`，组合根统一登记与启停。无对应职责时省去空的任务方法和 Link。
 5. `pkg/platform` 只放平台句柄。禁止查找业务服务、反射容器、全局工厂、包级自动注册、进程单例和统一服务参数袋。切片转 `[]any` 用 `utils.AnySlice[T]`。其余平台能力查[包索引](../../../pkg/CLAUDE.md)。
+
+装配变更后运行 `go run ./cmd/wp wire`，核对 `git diff -- internal/routers/wiring_gen.go`，再运行 `go run ./cmd/wp check`。新增或调整接口实现时，检查其他模块是否也匹配了这个实现。多个候选会报错，唯一候选换成另一服务仍可能通过检查。
