@@ -99,6 +99,10 @@ func JoinURL(baseURL, path string) string {
 }
 
 func BuildSitemap(entries []SitemapEntry) (string, error) {
+	return buildSitemap(entries, nil)
+}
+
+func buildSitemap(entries []SitemapEntry, images *robotsImages) (string, error) {
 	sorted := normalizeEntries(entries)
 	set := urlSet{Xmlns: sitemapNamespace}
 	for _, e := range sorted {
@@ -114,6 +118,7 @@ func BuildSitemap(entries []SitemapEntry) (string, error) {
 		}
 		for _, image := range normalizeSitemapImages(e.Images) {
 			node.Images = append(node.Images, imageNode{Loc: image})
+			images.add(image)
 		}
 		if len(node.Images) > 0 {
 			set.XmlnsImage = imageNamespace
@@ -152,6 +157,10 @@ func normalizeSitemapImages(images []string) []string {
 }
 
 func BuildRobots(baseURL, sitemapPath string) string {
+	return buildRobots(baseURL, sitemapPath, "")
+}
+
+func buildRobots(baseURL, sitemapPath, imageRules string) string {
 	if sitemapPath == "" {
 		sitemapPath = "/sitemap.xml"
 	}
@@ -161,6 +170,7 @@ func BuildRobots(baseURL, sitemapPath string) string {
 	sb.WriteString("Disallow: /admin\n")
 	sb.WriteString("Disallow: /api/\n")
 	sb.WriteString("Disallow: /storage/\n")
+	sb.WriteString(imageRules)
 	if baseURL != "" {
 		sb.WriteString("\nSitemap: ")
 		sb.WriteString(JoinURL(baseURL, sitemapPath))
@@ -193,8 +203,9 @@ func writeSiteFiles(dir, baseURL string, groups []SitemapGroup, grouped bool) er
 		return err
 	}
 	written := map[string]bool{}
+	images := newRobotsImages(baseURL)
 	if grouped {
-		if err := writeGroupedSitemaps(dir, baseURL, groups, written); err != nil {
+		if err := writeGroupedSitemaps(dir, baseURL, groups, written, images); err != nil {
 			return err
 		}
 	} else {
@@ -202,21 +213,24 @@ func writeSiteFiles(dir, baseURL string, groups []SitemapGroup, grouped bool) er
 		if len(groups) > 0 {
 			entries = groups[0].Entries
 		}
-		if err := writeDefaultSitemap(dir, baseURL, entries, written); err != nil {
+		if err := writeDefaultSitemap(dir, baseURL, entries, written, images); err != nil {
 			return err
 		}
 	}
 	if err := pruneSitemapFiles(dir, written); err != nil {
 		return err
 	}
-	rb := BuildRobots(baseURL, "/"+SitemapFileName)
+	rb := buildRobots(baseURL, "/"+SitemapFileName, images.rules())
+	if len(rb) > robotsMaxBytes {
+		return fmt.Errorf("robots.txt 基础规则超过 500 KiB")
+	}
 	return writeFileAtomic(filepath.Join(dir, "robots.txt"), []byte(rb))
 }
 
-func writeDefaultSitemap(dir, baseURL string, entries []SitemapEntry, written map[string]bool) error {
+func writeDefaultSitemap(dir, baseURL string, entries []SitemapEntry, written map[string]bool, images *robotsImages) error {
 	shards := ShardEntries(entries)
 	if len(shards) <= 1 {
-		sm, err := BuildSitemap(entries)
+		sm, err := buildSitemap(entries, images)
 		if err != nil {
 			return err
 		}
@@ -224,7 +238,7 @@ func writeDefaultSitemap(dir, baseURL string, entries []SitemapEntry, written ma
 	}
 	locs := make([]string, 0, len(shards))
 	for i, shard := range shards {
-		content, err := BuildSitemap(shard)
+		content, err := buildSitemap(shard, images)
 		if err != nil {
 			return err
 		}
@@ -242,7 +256,7 @@ func writeDefaultSitemap(dir, baseURL string, entries []SitemapEntry, written ma
 	return writeFileAtomic(filepath.Join(dir, SitemapFileName), []byte(index))
 }
 
-func writeGroupedSitemaps(dir, baseURL string, groups []SitemapGroup, written map[string]bool) error {
+func writeGroupedSitemaps(dir, baseURL string, groups []SitemapGroup, written map[string]bool, images *robotsImages) error {
 	seen := map[string]bool{}
 	locs := make([]string, 0, len(groups))
 	for _, group := range groups {
@@ -256,7 +270,7 @@ func writeGroupedSitemaps(dir, baseURL string, groups []SitemapGroup, written ma
 			continue
 		}
 		for i, shard := range shards {
-			content, err := BuildSitemap(shard)
+			content, err := buildSitemap(shard, images)
 			if err != nil {
 				return err
 			}
