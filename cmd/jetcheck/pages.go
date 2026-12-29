@@ -306,17 +306,17 @@ func checkPageFields(opt pageCheckOptions) (*pageFieldReport, error) {
 			walkTemplateNode(root, dotState{typ: src.Named, keys: projectedKeys(src.Named, map[*types.Named]bool{})}, &refs)
 			for _, ref := range refs {
 				typ, missing := ref.resolve()
-				path := strings.Join(ref.Ident, ".")
+				path := ref.base + "." + strings.Join(ref.Ident, ".")
 				if typ == nil && missing == "" {
 					report.SkippedFields++
-					report.Degraded = append(report.Degraded, fmt.Sprintf("%s:%d .%s（字段链类型不确定）", rel, ref.Line, path))
+					report.Degraded = append(report.Degraded, fmt.Sprintf("%s:%d %s（字段链类型不确定）", rel, ref.Line, path))
 					continue
 				}
 				report.CheckedFields++
 				if missing == "" {
 					continue
 				}
-				line := fmt.Sprintf("%s:%d: 页面模板引用了 %s 上不存在的字段 .%s", rel, ref.Line, typeDisplay(ref.Dot), path)
+				line := fmt.Sprintf("%s:%d: 页面模板引用了 %s 上不存在的字段 %s", rel, ref.Line, typeDisplay(ref.Dot), path)
 				if len(ref.Ident) == 1 {
 					names := slices.Sorted(maps.Keys(ref.keys))
 					if ref.keys == nil {
@@ -491,6 +491,7 @@ func projectedKeys(t *types.Named, active map[*types.Named]bool) map[string]type
 }
 
 type fieldRef struct {
+	base  string
 	Ident []string
 	Line  int
 	Dot   types.Type
@@ -536,6 +537,16 @@ type dotState struct {
 func (s dotState) exprType(expr jet.Expression) types.Type {
 	var ref fieldRef
 	switch e := expr.(type) {
+	case *jet.IndexExprNode:
+		_, v := collectionTypes(s.exprType(e.Base))
+		return v
+	case *jet.CoalesceNode:
+		if len(e.Operands) == 2 {
+			if _, ok := e.Operands[1].(*jet.NilNode); ok {
+				return s.exprType(e.Operands[0])
+			}
+		}
+		return nil
 	case *jet.IdentifierNode:
 		return s.vars[e.Ident]
 	case *jet.FieldNode:
@@ -549,111 +560,58 @@ func (s dotState) exprType(expr jet.Expression) types.Type {
 	return t
 }
 
-// rangeElemType 由集合类型推断 range 的元素类型：切片/数组/通道取元素，映射取值。
-//
-// 接口（含 any）、泛型参数、标量与类型链断点一律返回 false，调用方保持原有降级语义。
-func rangeElemType(t types.Type) (types.Type, bool) {
-	if t == nil {
-		return nil, false
-	}
-	for {
-		ptr, ok := t.(*types.Pointer)
-		if !ok {
-			break
-		}
-		t = ptr.Elem()
-	}
-	switch u := t.Underlying().(type) {
-	case *types.Slice:
-		return u.Elem(), true
-	case *types.Array:
-		return u.Elem(), true
-	case *types.Chan:
-		return u.Elem(), true
-	case *types.Map:
-		// 映射取值：块体 dot 是 value；key 只能通过两个循环变量的第一个拿到。
-		return u.Elem(), true
-	}
-	return nil, false
-}
-
-// rangeVars 计算 `{{range i, v := …}}` 声明的循环变量类型。
-//
-// 与引擎执行期一致：两个变量时第一个是键/索引（切片/数组/通道是 int，映射是键类型），
-// 第二个是元素；只有一个变量时它绑定元素。键不是 DTO，键链上的引用自然降级。
-func rangeVars(set *jet.SetNode, collType, elem types.Type) map[string]types.Type {
-	if set == nil || len(set.Left) == 0 {
-		return nil
-	}
-	out := make(map[string]types.Type, len(set.Left))
-	if len(set.Left) == 1 {
-		if name := varName(set.Left[0]); name != "" {
-			out[name] = elem
-		}
-		return out
-	}
-	if key := rangeKeyType(collType); key != nil {
-		if name := varName(set.Left[0]); name != "" {
-			out[name] = key
+// 对应引擎 Ranger.ProvidesIndex，通道没有索引。
+func collectionTypes(t types.Type) (types.Type, types.Type) {
+	for t != nil {
+		switch u := t.Underlying().(type) {
+		case *types.Pointer:
+			t = u.Elem()
+		case *types.Slice:
+			return types.Typ[types.Int], u.Elem()
+		case *types.Array:
+			return types.Typ[types.Int], u.Elem()
+		case *types.Map:
+			return u.Key(), u.Elem()
+		case *types.Chan:
+			return nil, u.Elem()
+		default:
+			return nil, nil
 		}
 	}
-	if name := varName(set.Left[1]); name != "" {
-		out[name] = elem
-	}
-	return out
+	return nil, nil
 }
 
-// varName 取赋值左侧的变量名；不是普通标识符时返回空串（该槽位放弃推断）。
-func varName(e jet.Expression) string {
-	if id, ok := e.(*jet.IdentifierNode); ok && id != nil {
-		return id.Ident
+func (s dotState) local() dotState {
+	s.vars = maps.Clone(s.vars)
+	if s.vars == nil {
+		s.vars = map[string]types.Type{}
 	}
-	return ""
+	return s
 }
 
-// rangeKeyType 给切片/数组/通道的索引类型（int）与映射的键类型；不认识返回 nil。
-func rangeKeyType(t types.Type) types.Type {
-	for {
-		ptr, ok := t.(*types.Pointer)
-		if !ok {
-			break
+// 只追踪声明时能确定的类型，重赋值或多返回值使原推断失效。
+func (s dotState) assign(set *jet.SetNode, refs *[]fieldRef) dotState {
+	if set == nil {
+		return s
+	}
+	for _, expr := range set.Right {
+		walkTemplateNode(expr, s, refs)
+	}
+	local := s.local()
+	for i, lhs := range set.Left {
+		if id, ok := lhs.(*jet.IdentifierNode); ok {
+			var typ types.Type
+			if set.Let && len(set.Left) == len(set.Right) {
+				typ = s.exprType(set.Right[i])
+			}
+			local.vars[id.Ident] = typ
 		}
-		t = ptr.Elem()
 	}
-	if t == nil {
-		return nil
-	}
-	switch u := t.Underlying().(type) {
-	case *types.Slice:
-		return types.Typ[types.Int]
-	case *types.Array:
-		return types.Typ[types.Int]
-	case *types.Chan:
-		return types.Typ[types.Int]
-	case *types.Map:
-		return u.Key()
-	}
-	return nil
-}
-
-// mergeVars 把本次 range 声明的变量叠到外层作用域上。
-//
-// 块体是新的词法层：变量只对块体有效，不向外层泄漏。
-func mergeVars(base, extra map[string]types.Type) map[string]types.Type {
-	if len(extra) == 0 {
-		return base
-	}
-	out := make(map[string]types.Type, len(base)+len(extra))
-	for name, t := range base {
-		out[name] = t
-	}
-	for name, t := range extra {
-		out[name] = t
-	}
-	return out
+	return local
 }
 
 func walkTemplateNode(node jet.Node, scope dotState, refs *[]fieldRef) {
+	walk := func(child jet.Node) { walkTemplateNode(child, scope, refs) }
 	switch n := node.(type) {
 	case nil:
 		return
@@ -664,17 +622,11 @@ func walkTemplateNode(node jet.Node, scope dotState, refs *[]fieldRef) {
 			return
 		}
 		for _, child := range n.Nodes {
-			walkTemplateNode(child, scope, refs)
-		}
-	case *jet.ActionNode:
-		if n == nil {
-			return
-		}
-		walkTemplateNode(n.Pipe, scope, refs)
-		// `{{ x := .Field }}` 的右值挂在 Set 上，不是 Pipe；漏掉它会少校验一大片。
-		if n.Set != nil {
-			for _, expr := range n.Set.Right {
-				walkTemplateNode(expr, scope, refs)
+			if action, ok := child.(*jet.ActionNode); ok {
+				scope = scope.assign(action.Set, refs)
+				walk(action.Pipe)
+			} else {
+				walk(child)
 			}
 		}
 	case *jet.PipeNode:
@@ -682,75 +634,75 @@ func walkTemplateNode(node jet.Node, scope dotState, refs *[]fieldRef) {
 			return
 		}
 		for _, cmd := range n.Cmds {
-			walkTemplateNode(cmd, scope, refs)
+			walk(cmd)
 		}
 	case *jet.CommandNode:
 		if n == nil {
 			return
 		}
-		walkTemplateNode(n.BaseExpr, scope, refs)
+		walk(n.BaseExpr)
 		for _, expr := range n.Exprs {
-			walkTemplateNode(expr, scope, refs)
+			walk(expr)
 		}
 	case *jet.CallExprNode:
 		if n == nil {
 			return
 		}
-		walkTemplateNode(n.BaseExpr, scope, refs)
+		walk(n.BaseExpr)
 		for _, expr := range n.Exprs {
-			walkTemplateNode(expr, scope, refs)
+			walk(expr)
 		}
 	case *jet.TernaryExprNode:
 		if n != nil {
-			walkTemplateNode(n.Boolean, scope, refs)
-			walkTemplateNode(n.Left, scope, refs)
-			walkTemplateNode(n.Right, scope, refs)
+			walk(n.Boolean)
+			walk(n.Left)
+			walk(n.Right)
 		}
 	case *jet.ComparativeExprNode:
 		if n != nil {
-			walkTemplateNode(n.Left, scope, refs)
-			walkTemplateNode(n.Right, scope, refs)
+			walk(n.Left)
+			walk(n.Right)
 		}
 	case *jet.AdditiveExprNode:
 		if n != nil {
-			walkTemplateNode(n.Left, scope, refs)
-			walkTemplateNode(n.Right, scope, refs)
+			walk(n.Left)
+			walk(n.Right)
 		}
 	case *jet.MultiplicativeExprNode:
 		if n != nil {
-			walkTemplateNode(n.Left, scope, refs)
-			walkTemplateNode(n.Right, scope, refs)
+			walk(n.Left)
+			walk(n.Right)
 		}
 	case *jet.LogicalExprNode:
 		if n != nil {
-			walkTemplateNode(n.Left, scope, refs)
-			walkTemplateNode(n.Right, scope, refs)
+			walk(n.Left)
+			walk(n.Right)
 		}
 	case *jet.NumericComparativeExprNode:
 		if n != nil {
-			walkTemplateNode(n.Left, scope, refs)
-			walkTemplateNode(n.Right, scope, refs)
+			walk(n.Left)
+			walk(n.Right)
 		}
 	case *jet.NotExprNode:
 		if n != nil {
-			walkTemplateNode(n.Expr, scope, refs)
+			walk(n.Expr)
 		}
 	case *jet.CoalesceNode:
 		if n != nil {
 			for _, expr := range n.Operands {
-				walkTemplateNode(expr, scope, refs)
+				walk(expr)
 			}
 		}
 	case *jet.IndexExprNode:
 		if n != nil {
-			walkTemplateNode(n.Base, scope, refs)
-			walkTemplateNode(n.Index, scope, refs)
+			walk(n.Base)
+			walk(n.Index)
 		}
 	case *jet.SliceExprNode:
 		if n != nil {
-			walkTemplateNode(n.Base, scope, refs)
-			walkTemplateNode(n.Index, scope, refs)
-			walkTemplateNode(n.EndIndex, scope, refs)
+			walk(n.Base)
+			walk(n.Index)
+			walk(n.EndIndex)
 		}
 	case *jet.FieldNode:
 		if n == nil || len(n.Ident) == 0 || n.Ident[0] == "" {
@@ -761,67 +713,83 @@ func walkTemplateNode(node jet.Node, scope dotState, refs *[]fieldRef) {
 		if n == nil {
 			return
 		}
-		walkTemplateNode(n.Node, scope, refs)
+		walk(n.Node)
 		if len(n.Field) > 0 {
-			*refs = append(*refs, fieldRef{Ident: n.Field, Line: n.Line, Dot: scope.exprType(n.Node)})
+			*refs = append(*refs, fieldRef{base: n.Node.String(), Ident: n.Field, Line: n.Line, Dot: scope.exprType(n.Node)})
 		}
 	case *jet.IfNode:
 		if n == nil {
 			return
 		}
-		// if 的表达式与两个分支都在原 dot 下求值。
-		walkTemplateNode(n.Expression, scope, refs)
-		if n.Set != nil {
-			for _, expr := range n.Set.Right {
-				walkTemplateNode(expr, scope, refs)
-			}
-		}
-		walkTemplateNode(n.List, scope, refs)
-		walkTemplateNode(n.ElseList, scope, refs)
+		scope = scope.assign(n.Set, refs)
+		walk(n.Expression)
+		walk(n.List)
+		walk(n.ElseList)
 	case *jet.RangeNode:
 		if n == nil {
 			return
 		}
-		// 被遍历的表达式本身仍在当前 dot 下求值。
-		walkTemplateNode(n.Expression, scope, refs)
 		collection := n.Expression
-		if n.Set != nil {
-			for _, expr := range n.Set.Right {
-				walkTemplateNode(expr, scope, refs)
-			}
-			// `{{range i, v := .Items}}` 的被遍历值挂在 Set.Right 上。
-			collection = nil
-			if len(n.Set.Right) == 1 {
-				collection = n.Set.Right[0]
-			}
+		if n.Set != nil && len(n.Set.Right) > 0 {
+			collection = n.Set.Right[0]
 		}
-		collType := scope.exprType(collection)
-		elem, _ := rangeElemType(collType)
-		// 引擎只在没有循环变量时切换 dot。
+		walk(collection)
+		key, elem := collectionTypes(scope.exprType(collection))
 		body := dotState{typ: elem, vars: scope.vars}
 		if n.Set != nil && len(n.Set.Left) > 0 {
-			body = scope
-			body.vars = mergeVars(scope.vars, rangeVars(n.Set, collType, elem))
+			// 单变量接收索引，dot 指向元素。双变量或无索引通道保留外层 dot。
+			if len(n.Set.Left) > 1 || (key == nil && elem != nil) {
+				body = scope
+			}
+			body = body.local()
+			for i, lhs := range n.Set.Left {
+				if id, ok := lhs.(*jet.IdentifierNode); ok {
+					value := elem
+					if i == 0 && key != nil {
+						value = key
+					}
+					body.vars[id.Ident] = value
+				}
+			}
 		}
 		walkTemplateNode(n.List, body, refs)
-		// {{else}} 分支的 dot 保持不变。
-		walkTemplateNode(n.ElseList, scope, refs)
+		walk(n.ElseList)
 	case *jet.BlockNode:
-		if n == nil {
-			return
+		body := scope.local()
+		if n.Parameters != nil {
+			for _, p := range n.Parameters.List {
+				walkTemplateNode(p.Expression, body, refs)
+				body.vars[p.Identifier] = body.exprType(p.Expression)
+			}
 		}
-		// go_wp 的页面都是 `{{extends "layout"}}{{block body()}}…{{end}}`：
-		// 页面体不在 Root 上，而在 BlockNode.List 里，不下探等于整页没查。
-		// 块参数仅创建局部变量，只有显式上下文表达式才会切换 dot。
-		sameDot := scope
 		if n.Expression != nil {
-			sameDot = dotState{vars: scope.vars}
+			walkTemplateNode(n.Expression, body, refs)
+			body.typ, body.keys = body.exprType(n.Expression), nil
 		}
-		walkTemplateNode(n.List, sameDot, refs)
-		// Content 是 {{yield}} 传进来的片段，用调用方（当前）的 dot 渲染。
-		walkTemplateNode(n.Content, scope, refs)
-	default:
-		// 其余节点（try/catch、内建表达式等）本轮不下探：少报好过误报。
+		walkTemplateNode(n.List, body, refs)
+		walk(n.Content)
+	case *jet.YieldNode:
+		if n.Parameters != nil {
+			for _, p := range n.Parameters.List {
+				walk(p.Expression)
+			}
+		}
+		walk(n.Expression)
+		walk(n.Content)
+	case *jet.IncludeNode:
+		walk(n.Name)
+		walk(n.Context)
+	case *jet.TryNode:
+		walk(n.List)
+		if n.Catch != nil {
+			if n.Catch.Err != nil {
+				scope = scope.local()
+				delete(scope.vars, n.Catch.Err.Ident)
+			}
+			walk(n.Catch.List)
+		}
+	case *jet.ReturnNode:
+		walk(n.Value)
 	}
 }
 

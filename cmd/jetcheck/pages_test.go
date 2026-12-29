@@ -397,3 +397,38 @@ func TestPageFieldProjectionAndUnknownChains(t *testing.T) {
 		t.Fatalf("根按投影、嵌套按原字段、未知链单独统计：%+v", r)
 	}
 }
+
+func TestJetAliasAndRangeScopes(t *testing.T) {
+	dir, roots := writeFixtureModule(t, map[string]string{"orders.html": "", "lines.html": `
+ {{range i := .Lines}}{{.Name}}{{.Map}}{{end}}
+ {{row := .Lines[0]}}{{row.Name}}{{row.BadAlias}}
+ {{range _, row := .Any}}{{row.Unknown}}{{end}}
+ {{row.BadAfterRange}}{{.MissingBase[0].Unknown}}
+ {{if g := .Groups[0]; g.Title}}{{g.BadIf}}{{end}}`})
+	addLinesFixture(t, dir)
+	r, err := checkPageFields(fixtureOptions(dir, roots))
+	if err != nil {
+		t.Fatal(err)
+	}
+	w := strings.Join(r.Warnings, "\n")
+	for _, key := range []string{".Map", ".BadAlias", ".BadAfterRange", ".MissingBase", ".BadIf"} {
+		if !strings.Contains(w, key) {
+			t.Fatalf("缺少 %s: %+v", key, r)
+		}
+	}
+	if len(r.Warnings) != 5 || r.SkippedFields != 2 {
+		t.Fatalf("变量遮蔽或下标类型不符：%+v", r)
+	}
+}
+
+func TestJetStatementExpressions(t *testing.T) {
+	dir, roots := writeFixtureModule(t, map[string]string{"orders.html": `
+ {{block item(x=.BadDefault)}}{{end}}
+ {{yield item(x=.BadArg)}}
+ {{include "part.html" .BadInclude}}
+ {{try}}{{.BadTry}}{{catch err}}{{.BadCatch}}{{end}}`, "part.html": "ok"})
+	r, err := checkPageFields(fixtureOptions(dir, roots))
+	if err != nil || len(r.Warnings) != 5 || r.ParseSkipped != 0 {
+		t.Fatalf("语句表达式漏检：%+v %v", r, err)
+	}
+}
