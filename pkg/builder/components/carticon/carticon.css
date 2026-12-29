@@ -20,10 +20,13 @@
 
 & .sky-cart-icon-trigger {
   display: inline-flex;
+  box-sizing: border-box;
   align-items: center;
-  gap: var(--sky-space-4, 8px);
+  justify-content: center;
+  gap: var(--sky-space-2, 8px);
+  min-width: 44px;
   min-height: 44px;
-  padding: var(--sky-space-4, 8px) var(--sky-space-6, 12px);
+  padding: var(--sky-space-2, 8px);
   border: 0;
   border-radius: 10px;
   background: transparent;

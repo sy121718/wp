@@ -239,6 +239,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	vars := map[string]string{
 		"showThemeToggle":   core.BoolVar(p.ShowThemeToggle),
 		"vertical":          core.BoolVar(p.Orientation == "vertical"),
+		"horizontal":        core.BoolVar(p.Orientation != "vertical"),
 		"gap":               p.Gap.Desktop,
 		"justify":           justify,
 		"color":             p.Color,

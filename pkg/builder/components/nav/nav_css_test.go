@@ -268,3 +268,35 @@ func TestNavCSSDrawerLeftAndResponsiveProps(t *testing.T) {
 		t.Fatalf("存量单值字符串 JSON 应兼容校验通过: %v", err)
 	}
 }
+
+func TestNavBurgerTouchArea(t *testing.T) {
+	css := navCSSFor(&Props{MobileCollapse: true})
+	_, rest, ok := strings.Cut(css, ".sky-c-t .sky-nav-burger {")
+	if !ok {
+		t.Fatal("未输出折叠菜单触控按钮")
+	}
+	rule, _, _ := strings.Cut(rest, "}")
+	for _, want := range []string{"box-sizing: border-box;", "min-width: 44px;", "min-height: 44px;", "padding: var(--sky-space-2, 8px);", "justify-content: center;"} {
+		if !strings.Contains(rule, want) {
+			t.Errorf("22px 菜单图标的触控区缺少 %q，实际规则 %s", want, rule)
+		}
+	}
+}
+
+func TestNavSubmenuTailAlignment(t *testing.T) {
+	// 只有前一项也是导航项才允许向左展开。抽屉标题不是导航项，
+	// 所以单项菜单不反向，双项菜单只反向最后一项。
+	const tail = ".sky-c-t > .sky-nav-list > .sky-nav-item + .sky-nav-item:nth-last-child(-n+2) > .sky-nav-sub {"
+	for _, props := range []*Props{{}, {MobileCollapse: true}, {MobileCollapse: true, CollapseAt: "tablet", MobileMode: "drawer"}} {
+		css := navCSSFor(props)
+		if !strings.Contains(css, tail+"\n  left: auto;\n  right: 0;") {
+			t.Errorf("水平菜单尾部未贴父项右缘，%+v", props)
+		}
+		if props.MobileCollapse && !strings.Contains(css, ".sky-c-t .sky-nav-sub {\n  position: static;") {
+			t.Error("移动折叠时子菜单应保留在正常文档流中")
+		}
+	}
+	if css := navCSSFor(&Props{Orientation: "vertical"}); strings.Contains(css, tail) {
+		t.Error("竖排导航不应改变子菜单展开方向")
+	}
+}
