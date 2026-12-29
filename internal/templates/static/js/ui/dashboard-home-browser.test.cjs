@@ -31,7 +31,12 @@ test('首页概览不下载 AI，键盘切换、历史回退和重复打开共�
         return req.respond({contentType:'application/json',body:'{"code":200,"message":"","data":{}}'});
     });
     const count = key => requests.filter(name => name === key).length;
-    await page.goto('http://app.test/admin?tab=overview',{waitUntil:'networkidle2'});
+    // 等首页真正激活概览，网络静默与控件是否已完成绑定无关。
+    await page.evaluateOnNewDocument(() => {
+        document.addEventListener('dashboard:activate', () => { window.overviewReady = true; }, {capture:true, once:true});
+    });
+    await page.goto('http://app.test/admin?tab=overview',{waitUntil:'load'});
+    await page.waitForFunction(() => window.overviewReady);
     assert.equal(count('home-workbench.bundle.js'),0);
     assert.equal(count('bootstrap'),0);
     assert.equal(count('ai-workbench.css'),0);

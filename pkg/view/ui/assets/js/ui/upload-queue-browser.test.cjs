@@ -233,7 +233,12 @@ test('B 组：默认传输严格校验响应协议（拒 HTML/空体/畸形 JSON
                 dt.items.add(new File([new Uint8Array(size)], caseName + '.txt', { type: 'text/plain' }));
                 input.files = dt.files;
                 input.dispatchEvent(new Event('change', { bubbles: true }));
-                await new Promise(r => setTimeout(r, 80));
+                // 真实 Chromium 的请求拦截由另一个进程响应，等待队列进入终态。
+                const deadline = performance.now() + 5000;
+                while (!['success', 'error'].includes(list.lastElementChild?.getAttribute('data-uq-status'))) {
+                    if (performance.now() > deadline) throw new Error(caseName + ' 未进入上传终态');
+                    await new Promise(requestAnimationFrame);
+                }
                 const row = list.lastElementChild;
                 return {
                     status: row.getAttribute('data-uq-status'),
