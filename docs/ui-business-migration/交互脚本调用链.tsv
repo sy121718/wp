@@ -1,0 +1,336 @@
+路径	入口与调用链	处置及保留原因	验证范围
+internal/builder/extensions/addtocart/enhance.ts	data-purchase-refresh → initPurchaseOptions	删除旧步进器和专用 JSON 请求，立即购买使用原生提交和 data-write-next，保留规格联动	三视口 Chrome 模拟访客接口，含 CSRF、跨域拦截、取消、失败、加购与成功导航
+internal/builder/extensions/catalogexplorer/enhance.ts	data-catalog-explorer → initCatalogExplorers	保留断点和草稿状态，面板切换不得清空用户输入	注册与产物对账
+internal/builder/extensions/productgallery/enhance.ts	data-product-gallery → initProductGalleries	保留按商品和最近区块定向联动	注册与产物对账
+internal/builder/extensions/productlist/enhance.ts	data-quick-view → initProductQuickView	补快览增强声明，复用共享 dialog 开关、焦点与遮罩，保留动态卡片取值	三视口 Chrome 发布页
+internal/builder/extensions/producttabs/enhance.ts	data-product-tabs-showcase → initProductTabs	保留左右键移动焦点及组件内页签配对	注册与产物对账
+internal/builder/extensions/searchresults/enhance.ts	data-search-modal → initSearchModals	迁移到原生dialog和skyBindDialog，Jet复用同一份搜索表单	站点原生控件 Chrome
+internal/module/workbench/http/scripts/editor_bridge.ts	工作台预览 iframe → editor_bridge	编辑器与预览框架之间校验消息并传递选区、尺寸、拖放	四种画布宿主浏览器回归
+internal/templates/src/js/admin-ui-bundle.ts	ui_scripts.html → 后台与画布的公共资产依赖	保留装配，不在页面重复加载选配控件	源文件与装配复核
+internal/templates/src/js/admin.ts	ui_scripts.html → admin-ui-bundle.ts → 侧栏、移动导航、批量选择与自动提交	跨组使用链接，账户复用浮层，删除无宿主计数器，批量按钮由 Jet 输出	源文件与装配复核
+internal/templates/src/js/automation/graph.ts	mail_automation_canvas.html → index.ts、state.ts → 自动化编辑器 · 图模型与节点说明	保留未保存图和交互历史，变更不逐次提交	源文件与装配复核
+internal/templates/src/js/automation/index.ts	mail_automation_canvas.html → 自动化编辑器 · 连线、拖动和画布更新	保留未保存图和交互历史，变更不逐次提交	源文件与装配复核
+internal/templates/src/js/automation/layout.ts	mail_automation_canvas.html → index.ts、render.ts → 自动化编辑器 · 节点定位	保留未保存图和交互历史，变更不逐次提交	源文件与装配复核
+internal/templates/src/js/automation/menu.ts	mail_automation_canvas.html → index.ts → 自动化编辑器 · 插入浮层和出口菜单	保留未保存图和交互历史，变更不逐次提交	源文件与装配复核
+internal/templates/src/js/automation/render.ts	mail_automation_canvas.html → index.ts → 自动化编辑器 · 连线与节点渲染	保留未保存图和交互历史，变更不逐次提交	源文件与装配复核
+internal/templates/src/js/automation/state.ts	mail_automation_canvas.html → index.ts → 自动化编辑器 · 命令栈与图状态	保留未保存图和交互历史，变更不逐次提交	源文件与装配复核
+internal/templates/src/js/editor-app/audit.ts	workbench/layout.html → editor-app/bundle.min.js → performance.ts、host.ts → 编辑器体检进度与门槛反馈	保留异步进度及编辑版本关联	源文件与装配复核
+internal/templates/src/js/editor-app/block-assistant.ts	workbench/layout.html → editor-app/bundle.min.js → index.ts → AI 区块草稿	保留生成取消、预览和确认后写入编辑器	源文件与装配复核
+internal/templates/src/js/editor-app/business-presets.ts	workbench/layout.html → editor-app/bundle.min.js → index.ts → 全局块预设	授权、表单、取词和字段归 Jet。保留当前引用、插入点、创建回执和焦点	源文件与装配复核
+internal/templates/src/js/editor-app/editor-host.d.ts	workbench/layout.html → editor-app/bundle.min.js → 声明或自动生成的数据	无业务事件。保留声明和生成源，不在模板重复维护	源文件与装配复核
+internal/templates/src/js/editor-app/entity-switcher.ts	workbench/layout.html → editor-app/bundle.min.js → index.ts → 切换预览实体	保留搜索序号、选中实体及预览联动	源文件与装配复核
+internal/templates/src/js/editor-app/exit.ts	workbench/layout.html → editor-app/bundle.min.js → index.ts → 离开编辑器	保留未保存检测、保存冲突和浏览器离开保护	源文件与装配复核
+internal/templates/src/js/editor-app/generated-contracts.d.ts	workbench/layout.html → editor-app/bundle.min.js → index.ts → 声明或自动生成的数据	无业务事件。保留声明和生成源，不在模板重复维护	源文件与装配复核
+internal/templates/src/js/editor-app/host.ts	workbench/layout.html → editor-app/bundle.min.js → index.ts、performance.ts → 画布宿主	预览改为同一 Jet 表单。保留草稿、实体、预览状态和版本条件	源文件与装配复核
+internal/templates/src/js/editor-app/index.ts	workbench/layout.html → editor-app/bundle.min.js → 检查器扩展、保存和资产接线	新建导航入口及权限归 Jet，运行时只在有扩展槽时实例化	源文件与装配复核
+internal/templates/src/js/editor-app/instance-actions.ts	workbench/layout.html → editor-app/bundle.min.js → index.ts → 实例固化与切换	保留草稿确认、版本和保存反馈	源文件与装配复核
+internal/templates/src/js/editor-app/methods/app-panels.ts	workbench/layout.html → editor-app/bundle.min.js → index.ts → 页面设置、主题及历史	保留编辑器状态与共用 HTML 面板的同步	源文件与装配复核
+internal/templates/src/js/editor-app/methods/controls/addtocart.ts	workbench/layout.html → editor-app/bundle.min.js → index.ts → 加购检查器	原生按钮与提示归 Jet，只保留文档接线转换和一次撤销	源文件与装配复核
+internal/templates/src/js/editor-app/methods/controls/product.ts	workbench/layout.html → editor-app/bundle.min.js → index.ts → 画布选品	原生输入、选项区和按钮归 Jet，保留检索并发、当前商品环境与切换历史	源文件与装配复核
+internal/templates/src/js/editor-app/methods/history.ts	workbench/layout.html → editor-app/bundle.min.js → index.ts → 修订列表和还原	保留草稿保护、重载文档及历史重置	源文件与装配复核
+internal/templates/src/js/editor-app/methods/media.ts	workbench/layout.html → editor-app/bundle.min.js → index.ts → 媒体选择	保留上传、选中目标和焦点状态	源文件与装配复核
+internal/templates/src/js/editor-app/page-writer.ts	workbench/layout.html → editor-app/bundle.min.js → index.ts → AI 页面草稿	保留组件结构校验、预览和确认应用	源文件与装配复核
+internal/templates/src/js/editor-app/panel-requests.ts	workbench/layout.html → editor-app/bundle.min.js → index.ts → 检查器片段请求	复用原生表单并管理并发、替换和重新初始化	源文件与装配复核
+internal/templates/src/js/editor-app/performance.ts	workbench/layout.html → editor-app/bundle.min.js → index.ts、host.ts → 编译预览与体检	保留异步采样、结果定位与当前草稿对应关系	源文件与装配复核
+internal/templates/src/js/editor-app/promote-template.ts	workbench/layout.html → editor-app/bundle.min.js → index.ts → 当前草稿另存为模板	保留编辑器文档序列化和保存后的反馈	源文件与装配复核
+internal/templates/src/js/enhance.ts	WithEnhanceSource → runSiteEnhancements → 视口观察及交互	保留可见区延迟初始化和组件事件绑定	发布页 Chrome
+internal/templates/src/js/globals.d.ts	全局宿主类型 → 声明或自动生成的数据	无业务事件。保留声明和生成源，不在模板重复维护	源文件与装配复核
+internal/templates/src/js/home-workbench/browser.ts	dashboard-home.ts → home-workbench.bundle.js → index.ts、replica.ts → 工作台浏览器授权、接入状态轮询和快照接收	保留跨窗口消息与范围校验	源文件与装配复核
+internal/templates/src/js/home-workbench/index.ts	dashboard-home.ts → home-workbench.bundle.js → AI 任务、会话流、图文输入、引用与工作流切换	保留在途任务与独立控件协同，外层标签归公共 tabs	源文件与装配复核
+internal/templates/src/js/home-workbench/manage.ts	dashboard-home.ts → home-workbench.bundle.js → index.ts → 从当前范围准备任务管理抽屉和描述	保留真实选区与目标同步，问题正文不进 URL	源文件与装配复核
+internal/templates/src/js/home-workbench/markdown.ts	dashboard-home.ts → home-workbench.bundle.js → index.ts、reports.ts → 将模型 Markdown 转成安全 DOM	保留链接检查与文本节点渲染	源文件与装配复核
+internal/templates/src/js/home-workbench/operations.ts	dashboard-home.ts → home-workbench.bundle.js → index.ts → 任务动作草稿及确认参数	保留字段核对及未知参数回显	源文件与装配复核
+internal/templates/src/js/home-workbench/protocol.ts	dashboard-home.ts → home-workbench.bundle.js → index.ts、resources.ts、seo-transfer.ts → HTTP 与 SSE 实际使用字段校验	保留运行时契约核对	源文件与装配复核
+internal/templates/src/js/home-workbench/replica.ts	dashboard-home.ts → home-workbench.bundle.js → index.ts → 快照采集、桌面与手机对照、任务状态	保留异步控制和并行视图	源文件与装配复核
+internal/templates/src/js/home-workbench/reports.ts	dashboard-home.ts → home-workbench.bundle.js → index.ts、workflow.ts → 流程和团队报告回放、Markdown 复制及下载	保留原始 Markdown 和分卡内联反馈，通用 data-copy 取 DOM 文本会丢格式	源文件与装配复核
+internal/templates/src/js/home-workbench/resources.ts	dashboard-home.ts → home-workbench.bundle.js → index.ts、reports.ts → 引用搜索对话框、文件导入导出、数据表图形绘制	保留关闭后取消迟到响应和展开时按列绘制	源文件与装配复核
+internal/templates/src/js/home-workbench/seo-transfer.ts	dashboard-home.ts → home-workbench.bundle.js → operations.ts → SEO 结构化字段带入	保留来源与范围约束，不使用回答文本作为指令	源文件与装配复核
+internal/templates/src/js/home-workbench/session-rail.ts	dashboard-home.ts → home-workbench.bundle.js → index.ts → 会话侧栏折叠偏好与异步历史	保留筛选、并发取消及选中行同步	源文件与装配复核
+internal/templates/src/js/home-workbench/skills.ts	dashboard-home.ts → home-workbench.bundle.js → index.ts → 当前工程与站点下可用技能、仓库建议和输入校验	保留选择状态及动态结果	源文件与装配复核
+internal/templates/src/js/home-workbench/snapshot.ts	dashboard-home.ts → home-workbench.bundle.js → browser.ts、replica.ts → 采集前固定作用域，提交前重验本地快照	保留来源与范围约束	源文件与装配复核
+internal/templates/src/js/home-workbench/workflow.ts	dashboard-home.ts → home-workbench.bundle.js → index.ts → 工作流选择、范围提示、图文校验	保留与任务输入及目标身份的联动	源文件与装配复核
+internal/templates/src/js/icons.ts	icons-loader.ts → 图标库	保留图标索引、过滤与选择回填	源文件与装配复核
+internal/templates/src/js/icons/generated-icons.ts	icons-loader.ts → icons.js → icons.ts → 声明或自动生成的数据	无业务事件。保留声明和生成源，不在模板重复维护	源文件与装配复核
+internal/templates/src/js/icons/generated-meta.ts	icons-loader.ts → icons.js → icons.ts → 声明或自动生成的数据	无业务事件。保留声明和生成源，不在模板重复维护	源文件与装配复核
+internal/templates/src/js/media-admin.ts	media.html → 媒体管理	保留批量上传、目录切换、选择与预览状态	源文件与装配复核
+internal/templates/src/js/media-lib.ts	media.html、media_upload.html、layout.html → 选取和上传资源	保留跨控件回填及会话清理	源文件与装配复核
+internal/templates/src/js/rich-editor/accordion.ts	rich-editor-boot.ts、workbench/layout.html → 富文本 · accordion · contentFor、attachmentFor	保留编辑选区、键盘、撤销或动态工具栏，弹窗 method=dialog 不发业务请求	源文件与装配复核
+internal/templates/src/js/rich-editor/attachment.ts	rich-editor-boot.ts、workbench/layout.html → 富文本 · attachment · escapeAttr、escapeText	保留编辑选区、键盘、撤销或动态工具栏，弹窗 method=dialog 不发业务请求	源文件与装配复核
+internal/templates/src/js/rich-editor/block-level.ts	rich-editor-boot.ts、workbench/layout.html → 富文本 · block-level · allowAlignClass、parseAlign	保留编辑选区、键盘、撤销或动态工具栏，弹窗 method=dialog 不发业务请求	源文件与装配复核
+internal/templates/src/js/rich-editor/dialog.ts	rich-editor-boot.ts、workbench/layout.html → 富文本 · dialog · buildField、open	保留编辑选区、键盘、撤销或动态工具栏，弹窗 method=dialog 不发业务请求	源文件与装配复核
+internal/templates/src/js/rich-editor/horizontal-rule.ts	rich-editor-boot.ts、workbench/layout.html → 富文本 · horizontal-rule · contentFor、attachmentFor	保留编辑选区、键盘、撤销或动态工具栏，弹窗 method=dialog 不发业务请求	源文件与装配复核
+internal/templates/src/js/rich-editor/image.ts	rich-editor-boot.ts、workbench/layout.html → 富文本 · image · buildImageEl、imageHTML	保留编辑选区、键盘、撤销或动态工具栏，弹窗 method=dialog 不发业务请求	源文件与装配复核
+internal/templates/src/js/rich-editor/index.ts	rich-editor-boot.ts、workbench/layout.html → 富文本 · index · loadOne、loadAll	保留编辑选区、键盘、撤销或动态工具栏，弹窗 method=dialog 不发业务请求	源文件与装配复核
+internal/templates/src/js/rich-editor/table.ts	rich-editor-boot.ts、workbench/layout.html → 富文本 · table · tableOf、contentFor	保留编辑选区、键盘、撤销或动态工具栏，弹窗 method=dialog 不发业务请求	源文件与装配复核
+internal/templates/src/js/rich-editor/toolbar.ts	rich-editor-boot.ts、workbench/layout.html → 富文本 · toolbar · attrButton、actionButton	保留编辑选区、键盘、撤销或动态工具栏，弹窗 method=dialog 不发业务请求	源文件与装配复核
+internal/templates/src/js/rich-editor/util.ts	rich-editor-boot.ts、workbench/layout.html → 富文本 · util · hasRichMarkup、escapeHTML	保留编辑选区、键盘、撤销或动态工具栏，弹窗 method=dialog 不发业务请求	源文件与装配复核
+internal/templates/src/js/template/attrs.ts	mail_template_editor.html → index.ts → 邮件编辑器 · 属性与占位插入	保留文档树、选区与草稿同步	源文件与装配复核
+internal/templates/src/js/template/index.ts	mail_template_editor.html → 邮件编辑器 · 选区和拖放	保留文档树、选区与草稿同步	源文件与装配复核
+internal/templates/src/js/template/state.ts	mail_template_editor.html → index.ts、attrs.ts、tree.ts → 邮件编辑器 · 邮件树与动态字段	保留文档树、选区与草稿同步	源文件与装配复核
+internal/templates/src/js/template/tree.ts	mail_template_editor.html → index.ts → 邮件编辑器 · 大纲和移动	保留文档树、选区与草稿同步	源文件与装配复核
+internal/templates/src/js/track.ts	compile_assets.go → track.js → /analytics/collect	保留浏览器可见性、性能事件及上报	访问采集源复核
+internal/templates/src/js/ui/admin-command-palette.ts	layout.html → admin-lazy.ts → #admin-command-palette → 后台 layout Ctrl+K 触发原生 dialog 与授权菜单检索	保留排序、键盘焦点及命令导航	源文件与装配复核
+internal/templates/src/js/ui/admin-lazy.ts	ui_scripts.html → admin-ui-bundle.ts → admin-lazy.ts → 后台按选择器加载	删除退役入口，其余按宿主首次出现加载	源文件与装配复核
+internal/templates/src/js/ui/ai-fab-guide.ts	AI 悬浮助手、首页工作台 → ai-fab.ts、index.ts → 从当前用户授权菜单筛选可用路径并绑定导览	保留菜单数据校验、分步交互与路由上下文	源文件与装配复核
+internal/templates/src/js/ui/ai-fab-launch.ts	ai-fab-guide.ts → 记录商品引导的工程、商品和同源目标	保留一次性跨页接续及目标重验	源文件与装配复核
+internal/templates/src/js/ui/ai-fab.ts	layout.html → admin-lazy.ts → [data-ai-fab-toggle] → 后台悬浮助手的选区、图像附件、历史、生成与回填	保留流消费、字段版本冲突检测和目标一致性	源文件与装配复核
+internal/templates/src/js/ui/ai-model-choice.ts	ai-fab.ts、block-assistant.ts → 读取工作台当前 providerKey 和 model 偏好	保留私有存储容错与成对读取	源文件与装配复核
+internal/templates/src/js/ui/ai-models.ts	provider_models.html → admin-lazy.ts → [data-ai-models-host], [data-write-builder="ai-provider-models"] → 供应商模型草稿行克隆、重编号、目录补齐和结构化 JSON	保留 data-write-builder 复杂草稿模式	源文件与装配复核
+internal/templates/src/js/ui/ai-role.ts	工作台会话 → ai-fab.ts、protocol.ts → 校验 Go 生成的 RoleMatch 网络数据	保留结构与枚举收窄	源文件与装配复核
+internal/templates/src/js/ui/ai-skill.ts	skills.html → admin-lazy.ts → [data-skill-run], [data-repo-import] → protocol.ts、skills.ts → 技能输入分组、示例回填、增删草稿与请求编码	保留动态校验、结果聚焦和选择变化清空草稿	源文件与装配复核
+internal/templates/src/js/ui/ai-stream.ts	AI 会话 → ai-fab.ts、block-assistant.ts、index.ts → 两处 AI 对话 SSE 分帧和取消	保留增量解码与中断清理	源文件与装配复核
+internal/templates/src/js/ui/ai-target.ts	AI 悬浮助手、首页工作台 → ai-fab.ts、index.ts → 用户首行触发目标识别并校验工程和站点	保留对服务端结果和输入来源的核对	源文件与装配复核
+internal/templates/src/js/ui/application-json.generated.d.ts	Go 生成类型 → media-admin.ts、index.ts → 声明或自动生成的数据	无业务事件。保留声明和生成源，不在模板重复维护	源文件与装配复核
+internal/templates/src/js/ui/browser-contracts.generated.d.ts	Go 生成类型 → globals.d.ts → 声明或自动生成的数据	无业务事件。保留声明和生成源，不在模板重复维护	源文件与装配复核
+internal/templates/src/js/ui/customer_pick.ts	admin-lazy.ts → [data-customer-pick] 无宿主。会员分配页已改为客户列表；优惠券与订阅页仅沿用 CSS 类，由 data-variant-picker 处理	退役，移除客户搜索监听与筛选事件，保留变体搜索样式及客户 API	TestPublishedPurchaseAdminBrowser 验证优惠券真实选品；仓库反查宿主
+internal/templates/src/js/ui/dashboard-counters.ts	dashboard-home.ts → data-dash-count → 仪表盘数字缓动并恢复原始服务端文本	保留仅显示的动画和减弱动效支持	源文件与装配复核
+internal/templates/src/js/ui/dashboard-home.ts	dashboard.html → admin-lazy.ts → [data-home-tabs] → 首页公共 tabs 切换后加载图表或 AI 工作台，处理滚动、后退和偏好	保留异步依赖及历史状态，不重做键盘和面板显隐	源文件与装配复核
+internal/templates/src/js/ui/datarule-editor.ts	datarule_config_editor.html → admin-lazy.ts → [data-datarule-editor] → 规则编辑器字段与可选操作符、条件分组和嵌套索引	保留结构编辑与异步 schema 校验	源文件与装配复核
+internal/templates/src/js/ui/discount-rows.ts	discount_rule_form.html → admin-lazy.ts → [data-dr-editor] → discount_rule_form 条件与动作行	精简。Jet 复用现有行和原型，disabled fieldset 原生排除原型提交，直接 registerControl 管理生命周期，保留行内选项提示与买赠联动。	源文件与装配复核
+internal/templates/src/js/ui/inventory_batch_adjust.ts	inventory_batch_adjust.html → admin-lazy.ts → [data-batch-adjust-form], [data-write-builder="inventory-batch-adjust"] → inventory_batch_adjust 批量填值与 JSON	保留。方向联动原因、原生 min/max 和附件及明细嵌套编码。	源文件与装配复核
+internal/templates/src/js/ui/inventory_outbound_ship.ts	inventory_outbound_ship.html → admin-lazy.ts → [data-outbound-ship-form] → inventory_outbound_ship 仓库与批次、草稿	保留。批次查询、凭证与逐行选择、限时草稿恢复和成功清理依赖交互状态。	源文件与装配复核
+internal/templates/src/js/ui/inventory_stock_import.ts	inventory_stock_import_preview.html → admin-lazy.ts → [data-import-summary], [data-write-builder="inventory-stock-import"] → inventory_stock_import_preview 导入 JSON 与未匹配行跳转	保留。已匹配与新建行字段不同，逐行绑定防错位，焦点和滚动由客户端维护。	源文件与装配复核
+internal/templates/src/js/ui/inventory_transfer.ts	inventory_transfer_new.html → admin-lazy.ts → [data-write-builder="inventory-transfer"] → inventory_transfer_new 调拨请求编码	保留。动态行按 stockId 与 quantity 配对提交 JSON，发送已复用 writeBase。	源文件与装配复核
+internal/templates/src/js/ui/livechat_inbox.ts	conversations.html → 会话 SSE 触发写基座刷新消息区	保留草稿保护、会话一致性及并发中止	源文件与装配复核
+internal/templates/src/js/ui/login-dither.ts	login.html → 登录与系统设置共用 Canvas 图案及主题同步	保留几何计算和动画渲染	源文件与装配复核
+internal/templates/src/js/ui/login.ts	login.html → 独立登录页 JSON 信封、图形验证码、OTP、428 挑战与令牌处理	成功去向迁入模板 data-write-next，限同源站内路径，保留认证专属逻辑	源文件与装配复核
+internal/templates/src/js/ui/mail-canvas.ts	mail_template_editor.html、mail_automation_canvas.html → index.ts、attrs.ts、state.ts → 邮件画布编辑器缩放、面板与保存	保留。画布视窗、滚轮、面板和结构化编辑内容是浏览器交互。	源文件与装配复核
+internal/templates/src/js/ui/navigation-preview.ts	navigation_edit.html → x-can → /workbench/block/preview 原生链接，悬停脚本无宿主	退役，移除浮层逻辑与闲置样式	TestNavigationEditPageRendersLanguageBar 双权限渲染
+internal/templates/src/js/ui/order_import.ts	order_import_preview.html → admin-lazy.ts → [data-write-builder="order-import"] → order_import_preview 明细 JSON 与选品后自动价格	保留。自动价格跟随选中项，手改值优先，行字段嵌套。	源文件与装配复核
+internal/templates/src/js/ui/order_items_adjust.ts	order_items_adjust_form.html → admin-lazy.ts → [data-write-builder="order-items-adjust"] → order_items_adjust_form 商品行与 SKU 修改	Jet 输出新行、授权组件和字段原型，保留 wb:variant-picked 回填与订单两种 JSON 契约。	TestPublishedPurchaseAdminBrowser（Chrome、PG、Redis，真实提交及回读）
+internal/templates/src/js/ui/order_lines.ts	order_new.html → admin-lazy.ts → [data-order-lines], [data-order-line-add] → order_new 行重排、克隆、重置	保留。移动保留焦点，重新关联 id、for 与读屏说明，提交保持数组对齐。	源文件与装配复核
+internal/templates/src/js/ui/order_list_prefs.ts	orders.html → admin-lazy.ts → [data-order-list-prefs] → orders 按工程与路径保存本地筛选	保留。清除、回跳及不覆盖外部特定商品/订单筛选属于浏览器本地状态。	源文件与装配复核
+internal/templates/src/js/ui/order_variant_picker.ts	index.html、aftersale_form.html → admin-lazy.ts → [data-variant-picker] → aftersale_form、order_replace_form、order_items_adjust_form 共用搜索与手工构成	保留。搜索取消、键盘焦点、选项回填、独立提交端点与必填状态切换需要联动。	TestPublishedPurchaseAdminBrowser（Chrome、PG、Redis，真实提交及回读）
+internal/templates/src/js/ui/perm-picker.ts	scope_picker.html → admin-lazy.ts → [data-perm-picker] → AI 令牌范围分组、搜索、全选、清空和计数	组开合交原生控件，保留筛选与批量选区同步。	Chrome 搜索恢复、重挂、勾选与禁用字段
+internal/templates/src/js/ui/perm-tree.ts	grant_menu_tree.html → admin-lazy.ts → [data-perm-tree], [data-perm-node] → 角色授权树 DFS 行及祖先可见性、组计数与组勾选	保留非表格权限树的搜索和折叠联动，共用 selectionCounter	源文件与装配复核
+internal/templates/src/js/ui/product-attribute-values.ts	product_attribute_form.html、product_attribute_rows.html → admin-lazy.ts → [data-attribute-value-list], [data-write-builder="product-attribute-values"], [data-write-builder="product-attribute-group"] → product_attribute_rows 与属性抽屉按行收集 JSON、克隆与聚焦	保留。远程抽屉禁止运行时 template，JSON 行的勾选、排序与动态增删需按行编码。	源文件与装配复核
+internal/templates/src/js/ui/product-category-tree.ts	product_category_form.html → admin-lazy.ts → [data-category-parent-picker] → product_category_form 搜父分类并同步选择	保留。现有 JSON 端点支持异步候选、去重、取消与回填，data-read 只交换 HTML。	源文件与装配复核
+internal/templates/src/js/ui/product-display.ts	product_edit.html、product_detail.html → admin-lazy.ts → #product-display-data, [data-product-spec], [data-variant-opts], [data-write-builder="product-variant-rows"] → product_detail、product_edit、products 的规格与富文本、评分	精简。评分用 fixed 服务端输出两位，删除浏览器二次改写。只下发必要属性与编辑字段，规格直接读行内选项，去掉完整商品及变体副本。	源文件与装配复核
+internal/templates/src/js/ui/product-edit.ts	product_edit.html、product_tag_form.html → admin-lazy.ts → [data-write-builder="product-edit"], [data-write-builder="product-category"], [data-write-builder="product-tag"], [data-write-builder="product-bulk-pricing"] → product_edit 复杂 JSON、规格行、SKU 表格选择、阶梯价行	保留。嵌套列表区分清空和不修改，表格整行选中与唯一控件 ID 需要浏览器状态。	源文件与装配复核
+internal/templates/src/js/ui/product-tag-hits.ts	product_tags.html、product_tag_hits.html → admin-lazy.ts → [data-product-tag-hits], [data-tag-page] → product_tags 面板读标签命中 JSON、计数与翻页	保留。现有接口为 JSON，须同时刷新当前面板和行内计数，分页使用服务端结果。	源文件与装配复核
+internal/templates/src/js/ui/product_variant_write.ts	product_edit.html → admin-lazy.ts → [data-write-builder="product-variant-rows"] → product_edit 组合生成预览、按计划增补及提交	保留。保存前临时行、选项、用户已修改价格与 SKU 合并依赖当前 DOM。	源文件与装配复核
+internal/templates/src/js/ui/purchase_lines.ts	purchase_new.html → admin-lazy.ts → [data-purchase-lines] → purchase_new 重复行	保留。按钮克隆目录共享行与仅余一行时重置，原生表单不能管理动态结构。	TestSharedOptionsBrowser（Jet、Chrome、库存接口夹具）
+internal/templates/src/js/ui/security-waf.ts	security.html → admin-lazy.ts → [data-waf-trend], [data-waf-world], [data-waf-screen] → WAF 表格事实投影成 SVG 折线、地图与全屏	保留几何绘制、地图白名单和全屏事件	源文件与装配复核
+internal/templates/src/js/ui/segment_builder.ts	mail_segment_form.html → admin-lazy.ts → [data-seg-builder] → mail_segment_form 树形条件构建器	保留。可视化嵌套组与原始 JSON 双向编辑，不能用条件字段替代。	源文件与装配复核
+internal/templates/src/js/ui/site-business.ts	ui_script.go → data-user-business-nav → 个人中心按当前会话启用业务卡片读取	保留多实例目标重定位和注销时丢弃旧回填	站点脚本回归（模块组）
+internal/templates/src/js/ui/site-chat-widget.ts	compile_analytics.go → site-chat-widget.js → init → SSE	迁移到原生details，增量追加文本替代全量重绘，保留SSE、输入法和异步草稿处理	Chrome 模拟客服流
+internal/templates/src/js/ui/site-commerce.ts	ui_script.go → data-site-cart → 购物车片段、结算报价和支付渠道	保留令牌、报价失效、支付SDK和未提交数量保护，金额取服务端结果	站点脚本回归（模块组）
+internal/templates/src/js/ui/site-gift-payment.ts	ui_script.go → data-gift-pay → 结账组件按实例勾选giftCard查询	保留动态渠道名展示，不能把当前实例配置扩散到整页	站点脚本回归（模块组）
+internal/templates/src/js/ui/site-order-tools.ts	ui_script.go → data-order-tools → 已核实归属的订单加载工具片段	保留订单切换时替换交换宿主，禁止预览写入和迟到响应	站点脚本回归（模块组）
+internal/templates/src/js/ui/site-orders.ts	ui_script.go → data-site-orders → 个人订单分页、详情、退货与会话切换	保留接口授予的canRequest、会话和预览联动，不依赖前端决定资格	站点脚本回归（模块组）
+internal/templates/src/js/ui/site-recent.ts	ui_script.go → data-recent-form → 浏览记录写回执与同页同步	保留sessionStorage过期、同工程记录同步及清理	站点脚本回归（模块组）
+internal/templates/src/js/ui/site-saved.ts	ui_script.go → data-saved-panel → 清单展开按需读取和规格变化同步	保留原生details的toggle回调、切换身份后废弃旧宿主	站点脚本回归（模块组）
+internal/templates/src/js/ui/site-user.ts	ui_script.go → data-user-form → 用户会话、人机验证、账号私有面板	模板声明验证字段，提示放在表单之后，保留按认证状态清理私有读写和校验流程	真实发布页 Chrome、PG、Redis，断网重试与账号切换，模拟挑战脚本
+internal/templates/src/js/ui/system-appearance.ts	settings.html → admin-lazy.ts → [data-appearance-panel] → 系统色板切换、色值联动与登录预览	单选交原生 radio，样式和显隐交 CSS，取色交 data-color-field，仅保留预览	源文件与装配复核
+internal/templates/src/js/ui/theme-boot.ts	layout.html、login.html、layout.html → 首屏 CSS 前读取主题偏好与自定义色	保留防闪烁同步引导	源文件与装配复核
+internal/templates/src/js/ui/theme-settings.ts	theme_settings.html → 主题编辑表单 JSON 回显、重置、作用域预览及槽位联动	保留未设置状态、结构模板和局部 CSS 变量	源文件与装配复核
+internal/templates/src/js/ui/transfer_lines.ts	inventory_transfer_new.html → admin-lazy.ts → [data-transfer-lines], [data-transfer-line-add] → inventory_transfer_new 联动源仓与候选批选	details 原生开合、Jet 输出分组与候选原型，按展开状态渲染。保留 stock-options 异步仓库切换与行索引。	TestSharedOptionsBrowser（Jet、Chrome、库存接口夹具）
+internal/templates/src/js/ui/translation-slots.ts	rich_editor.html、slot_list.html → admin-lazy.ts → [data-l10n-target], [data-l10n-copy-all] → 翻译工作台原文复制、记忆填入、Trix 更新和待保存提示	保留多控件与富文本编辑器联动	源文件与装配复核
+internal/templates/src/vendor/web-vitals/web-vitals.d.ts	web-vitals 类型导入 → web-vitals.d	浏览器性能采集库的声明文件，无独立脚本	类型检查
+pkg/builder/components/acrylicorbit/enhance.ts	data-acrylicorbit → initAcrylicOrbit	保留焦点卡片与动态槽位联动	注册与产物对账
+pkg/builder/components/arcgallery/enhance.ts	data-arcgallery → initArcGalleries	保留动态几何和可达顺序	注册与产物对账
+pkg/builder/components/articlecontent/enhance.ts	data-article-progress → initArticleReadingBars	保留正文位置相对窗口的滚动测量	注册与产物对账
+pkg/builder/components/articlelist/enhance.ts	data-sky-al-pager / data-sky-al-filter → initArticleListPager	保留列表切片、翻页状态和焦点同步	注册与产物对账
+pkg/builder/components/articletags/enhance.ts	data-article-tags → initArticleTags	失败改选中原生只读框，保留点击时包含锚点的实际URL	站点原生控件 Chrome
+pkg/builder/components/articletoc/enhance.ts	data-article-toc → initArticleTocs	保留滚动高亮和当前段落追踪	注册与产物对账
+pkg/builder/components/audio/enhance.ts	data-audio-player → initAudioPlayers	保留媒体事件与拖动选时	注册与产物对账
+pkg/builder/components/balancepoll/enhance.ts	data-balancepoll → initBalancePoll	保留弹簧动画和选项联动	注册与产物对账
+pkg/builder/components/bottomsheet/enhance.ts	data-bottom-sheet → initBottomSheets	保留手势速度、边界与展开高度控制	注册与产物对账
+pkg/builder/components/button/enhance.ts	data-magnetic → initMagneticButtons	保留共享指针轨迹与元素实测坐标	注册与产物对账
+pkg/builder/components/card/enhance.ts	data-card-tilt → initCardTilt	保留共享指针轨迹驱动的动态CSS变量	注册与产物对账
+pkg/builder/components/cardstack/enhance-deck.ts	data-cardstack-deck → initCardDecks	保留轴向、循环、拖动阈值处理	注册与产物对账
+pkg/builder/components/cardstack/enhance-drag.ts	data-cardstack-drag → initCardStacks	保留指针移动与滚动位置同步	注册与产物对账
+pkg/builder/components/cardstack/enhance-hover.ts	data-cardstack-hover → initCardStackHover	保留触屏切换和视口观察，几何由CSS承担	注册与产物对账
+pkg/builder/components/cardstack/enhance-slide.ts	data-cardstack-slide → initSlideStacks	保留轨道尺寸测量和位移同步	注册与产物对账
+pkg/builder/components/carticon/enhance.ts	data-cart-icon → initCartIconPanels	保留视口定位、回执和多实例互斥	注册与产物对账
+pkg/builder/components/compareimage/enhance.ts	data-compare-image → initCompareImages	保留原生range驱动裁切变量	注册与产物对账
+pkg/builder/components/container/enhance-bg.ts	data-bg-layers → initBgLayers	保留不可见暂停、资源加载和定时清理	注册与产物对账
+pkg/builder/components/container/enhance-cursor.ts	data-cursor-text → initCursorHints	保留指针跟随和移出恢复	注册与产物对账
+pkg/builder/components/container/enhance-spotlight.ts	data-spotlight → initSpotlightGrids	保留按子项坐标响应指针	注册与产物对账
+pkg/builder/components/cookiebanner/enhance.ts	data-cookie-banner → initCookieBanners	保留本地记忆和画布禁写	注册与产物对账
+pkg/builder/components/countdown/enhance.ts	data-countdown → initCountdowns	保留客户端时钟更新	注册与产物对账
+pkg/builder/components/counter/enhance.ts	data-counter → initCounters	保留视口触发和动画帧	注册与产物对账
+pkg/builder/components/deckstage/enhance.ts	data-deckstage → initDeckStages	保留可见卡片集合和面板切换	注册与产物对账
+pkg/builder/components/dialog/enhance.ts	data-dialog → initDialogs	保留弹窗频控、存储和触发时机	注册与产物对账
+pkg/builder/components/ditherbg/enhance.ts	data-ditherbg → initDitherbg	保留Canvas动态渲染	注册与产物对账
+pkg/builder/components/entitycomments/enhance.ts	data-entity-comments → initEntityComments	保留异步读写、分页和评分输入	注册与产物对账
+pkg/builder/components/fabmenu/enhance.ts	data-fab-menu → initFabMenus	二维码迁移原生dialog与共享开关，保留details和滚动进度	站点原生控件 Chrome
+pkg/builder/components/filterchips/enhance.ts	data-filter-chips → initFilterChips	Jet 输出对应隐藏域，禁用未选项，保留筛选与联动事件	三视口 Chrome 发布页
+pkg/builder/components/form/enhance.ts	data-form-stepper / data-form-tags / data-form-range → initFormControls	保留复合控件的输入事件与隐藏字段同步	注册与产物对账
+pkg/builder/components/gallery/enhance-carousel.ts	data-carousel → initCarousels	保留尺寸计算与自动轮播	注册与产物对账
+pkg/builder/components/gallery/enhance-filter.ts	data-gallery-filter → initGalleryFilters	保留项目匹配及按压状态同步	注册与产物对账
+pkg/builder/components/gallery/enhance-lightbox.ts	data-lightbox → initLightboxes	Jet 逐图集提供惰性模板，CSS 负责样式，保留点选图片与焦点恢复	三视口 Chrome 发布页
+pkg/builder/components/genevapager/enhance.ts	data-genevapager → initGenevaPager	保留定时翻页和导航点同步	注册与产物对账
+pkg/builder/components/glassmetrics/enhance.ts	data-glassmetrics → initGlassMetrics	保留共享指针跟踪	注册与产物对账
+pkg/builder/components/image/enhance.ts	data-sky-lightbox-open → initImageLightboxes	保留地址变化定位和控制器切换	注册与产物对账
+pkg/builder/components/imagecarousel/enhance.ts	data-imgcarousel → initImageCarousels	保留每屏列数重算与分页同步	注册与产物对账
+pkg/builder/components/interactivepad/enhance.ts	data-interactivepad → initInteractivePad	保留指针轨迹和按键反馈	注册与产物对账
+pkg/builder/components/layoutslot/enhance.ts	data-sky-header → initHeaderShells	保留方向滚动及画布状态，删除旧搜索遮罩层级规则	注册与产物对账
+pkg/builder/components/matrixdigits/enhance.ts	data-matrixdigits → initMatrixDigits	保留分位动画和定时切换	注册与产物对账
+pkg/builder/components/minicart/enhance.ts	data-mini-cart → initMiniCarts	保留加购后动作和跨组件关闭	注册与产物对账
+pkg/builder/components/nav/enhance.ts	data-nav-collapse / data-sky-theme-toggle / data-nav-scrollspy → initNavMenus / skyInitThemeToggle	补独立主题开关脚本声明，保留浮层边界、滚动锁和当前项	三视口 Chrome 发布页
+pkg/builder/components/pricingtoggle/enhance.ts	data-pricing-toggle → initPricingToggles	保留联动卡片同周期显示，取已有价格	注册与产物对账
+pkg/builder/components/producthotspot/enhance.ts	data-product-hotspot → initProductHotspots	保留悬停点击、边界定位和互斥关闭	注册与产物对账
+pkg/builder/components/reaction/enhance.ts	data-reaction → initReaction	保留连击状态与动画轨迹	注册与产物对账
+pkg/builder/components/scramble/enhance.ts	data-scramble → initScramble	保留逐帧变换与计时	注册与产物对账
+pkg/builder/components/slider/enhance.ts	data-slider → initSliders	保留宽度边界和分页指示	注册与产物对账
+pkg/builder/components/statusbadgefx/enhance.ts	data-statusbadgefx → initStatusBadgeFx	保留按压计数和状态事件	注册与产物对账
+pkg/builder/components/timeline/enhance.ts	data-timeline → initTimelines	保留位置测量与活动面板切换	注册与产物对账
+pkg/builder/components/video/enhance.ts	data-video-embed / data-video-lightbox / data-video-ambient-toggle → initVideoFacades / initVideoLightboxes / initVideoAmbientToggles	灯箱结构移到Jet惰性模板与原生dialog，保留按需实例化、播放和关闭销毁	站点原生控件 Chrome
+pkg/builder/components/voicepulse/enhance.ts	data-voicepulse → initVoicePulse	保留按压语义、状态文案和组件事件	注册与产物对账
+pkg/builder/editor/src/js/editor/actions.ts	宿主入口 → actions	动作目标按当前流程与已发布目标异步装载，保留失效提示与重试	Chrome 主包命中（含初始化）、Node 函数命中
+pkg/builder/editor/src/js/editor/bridge-channel.ts	宿主入口 → bridge-channel	跨窗口令牌和事件源校验、请求代次及消息分派	Chrome 主包命中（含初始化）、Node 函数命中
+pkg/builder/editor/src/js/editor/bridge-geometry.ts	editor_bridge → bridge-geometry	隔离帧文档适配、选区及版本同步	类型检查
+pkg/builder/editor/src/js/editor/canvas-field.ts	宿主入口 → index → canvas → canvas-field	画布直接输入有草稿字段和长度约束	Node 函数命中
+pkg/builder/editor/src/js/editor/canvas-frame.ts	editor_bridge → bridge-geometry → canvas-frame	定位当前活动 iframe，供画布测量	Chrome 主包命中（含初始化）、Node 函数命中
+pkg/builder/editor/src/js/editor/canvas-performance.ts	editor_bridge → canvas-performance	按真实节点与资源采集性能提醒	类型检查
+pkg/builder/editor/src/js/editor/catalog.ts	宿主入口 → core → catalog	根据注册表实例化节点、维护子项与内容对齐	Chrome 主包命中（含初始化）、Node 函数命中
+pkg/builder/editor/src/js/editor/contracts.generated.d.ts	宿主入口 → contracts → contracts.generated.d	Go 生成的文档与控件类型，无运行代码	类型检查
+pkg/builder/editor/src/js/editor/contracts.ts	宿主入口 → contracts	本地草稿节点和初始预设类型，无运行代码	类型检查
+pkg/builder/editor/src/js/editor/core.ts	宿主入口 → core	宿主元数据与公共控件消费上下文	Chrome 主包命中（含初始化）、Node 函数命中
+pkg/builder/editor/src/js/editor/experience.ts	宿主入口 → experience	宿主注入分类、属性面板与初始标签策略	Chrome 主包命中（含初始化）、Node 函数命中
+pkg/builder/editor/src/js/editor/feedback.ts	宿主入口 → index → feedback	维护反馈来源与清除时机	Chrome 主包命中（含初始化）
+pkg/builder/editor/src/js/editor/geometry-batch.ts	宿主入口 → index → canvas → geometry-batch	批量对齐依赖多节点实时矩形	Node 函数命中
+pkg/builder/editor/src/js/editor/geometry-canvas.ts	editor_bridge → bridge-geometry → geometry-canvas	画布拖动、缩放与指针坐标系变换	Chrome 主包命中（含初始化）、Node 函数命中
+pkg/builder/editor/src/js/editor/geometry-chrome.ts	editor_bridge → bridge-geometry → geometry-canvas → geometry-chrome	几何工具栏边缘避让依赖实际可见区域	Node 函数命中
+pkg/builder/editor/src/js/editor/geometry-columns.ts	editor_bridge → geometry-columns	拖动分栏与栅格预览需即时反馈	类型检查
+pkg/builder/editor/src/js/editor/geometry-epoch.ts	宿主入口 → index → state → geometry-epoch	修改后失效旧测量结果	Chrome 主包命中（含初始化）、Node 函数命中
+pkg/builder/editor/src/js/editor/geometry-flow.ts	宿主入口 → index → canvas → geometry-inspector → geometry-flow	根据可见流和绝对定位组件确定高度	Node 函数命中
+pkg/builder/editor/src/js/editor/geometry-handles.ts	editor_bridge → bridge-geometry → geometry-canvas → geometry-handles	按选区实际几何构造拖动手柄	类型检查
+pkg/builder/editor/src/js/editor/geometry-inspector.ts	宿主入口 → index → canvas → geometry-inspector	检查器样式变动即时同步画布	Chrome 主包命中（含初始化）、Node 函数命中
+pkg/builder/editor/src/js/editor/geometry-journal.ts	宿主入口 → index → state → geometry-journal	跨撤销、文档替换及重新加载恢复几何编辑	Chrome 主包命中（含初始化）、Node 函数命中
+pkg/builder/editor/src/js/editor/geometry-marquee.ts	editor_bridge → bridge-geometry → geometry-canvas → geometry-marquee	拖框命中依赖鼠标轨迹	类型检查
+pkg/builder/editor/src/js/editor/geometry-present.ts	editor_bridge → bridge-geometry → geometry-present	隔离帧局部预览同步与样式替换	Node 函数命中
+pkg/builder/editor/src/js/editor/geometry-resize.ts	editor_bridge → bridge-geometry → geometry-canvas → geometry-resize	缩放手柄和长宽比计算	Node 函数命中
+pkg/builder/editor/src/js/editor/geometry-snap.ts	editor_bridge → bridge-geometry → geometry-canvas → geometry-snap	吸附参考线取决于当前边界	Node 函数命中
+pkg/builder/editor/src/js/editor/geometry-spacing.ts	editor_bridge → bridge-geometry → geometry-canvas → geometry-spacing	边距浮层跟随当前控件和视口，实时读写布局	类型检查
+pkg/builder/editor/src/js/editor/geometry-transaction.ts	宿主入口 → index → canvas → geometry-transaction	编辑快照提交及回滚	Chrome 主包命中（含初始化）、Node 函数命中
+pkg/builder/editor/src/js/editor/geometry-viewport.ts	宿主入口 → index → shortcuts → geometry-viewport	标尺、视口缩放和设备宽度随拖动变化	Chrome 主包命中（含初始化）、Node 函数命中
+pkg/builder/editor/src/js/editor/geometry-visibility.ts	editor_bridge → bridge-geometry → geometry-canvas → geometry-visibility	计算裁剪、溢出和可见区域	Node 函数命中
+pkg/builder/editor/src/js/editor/geometry.ts	宿主入口 → index → canvas → geometry	编辑器共用矩形坐标与几何变换	Chrome 主包命中（含初始化）、Node 函数命中
+pkg/builder/editor/src/js/editor/globals.d.ts	tsconfig → 全局声明	浏览器全局对象类型，无运行代码	类型检查
+pkg/builder/editor/src/js/editor/grid-layout.ts	editor_bridge → grid-layout	按当前布局提供网格选择与即时反馈	Chrome 主包命中（含初始化）、Node 函数命中
+pkg/builder/editor/src/js/editor/history-patch.ts	宿主入口 → index → state → history-patch	增量撤销、重做与连续编辑合并	Chrome 主包命中（含初始化）、Node 函数命中
+pkg/builder/editor/src/js/editor/i18n.ts	宿主入口 → i18n	读取 Jet 词典，供交互期间动态文案插值	Chrome 主包命中（含初始化）、Node 函数命中
+pkg/builder/editor/src/js/editor/index.ts	宿主入口 → index	挂载实例并装配宿主方法与交互状态	Chrome 四宿主三视口
+pkg/builder/editor/src/js/editor/instance.ts	宿主入口 → instance	实例状态及方法契约，无运行代码	类型检查
+pkg/builder/editor/src/js/editor/layout-edit.ts	宿主入口 → index → canvas → layout-edit	按当前树结构调整布局与容器	Node 函数命中
+pkg/builder/editor/src/js/editor/media-url.ts	宿主入口 → media-url	编辑媒体路径校验与资源地址规范化	Chrome 主包命中（含初始化）
+pkg/builder/editor/src/js/editor/methods/api.ts	宿主入口 → index → api	编辑器保存与发布依赖宿主回执、冲突和版本	Chrome 主包命中（含初始化）、Node 函数命中
+pkg/builder/editor/src/js/editor/methods/canvas.ts	宿主入口 → index → canvas	画布选区、复制与实时插入，清理废弃落点取值声明	Chrome 四宿主三视口、Node 函数命中
+pkg/builder/editor/src/js/editor/methods/controls/base.ts	宿主入口 → index → canvas → base	动态字段描述、草稿绑定及输入反馈	Chrome 主包命中（含初始化）、Node 函数命中
+pkg/builder/editor/src/js/editor/methods/controls/card-template.ts	宿主入口 → index → canvas → card-template	卡片模板依赖当前父级列表	Chrome 主包命中（含初始化）、Node 函数命中
+pkg/builder/editor/src/js/editor/methods/controls/catalog-controls.ts	宿主入口 → index → inspector → catalog-controls	商品目录选择依赖运行时属性	Chrome 主包命中（含初始化）、Node 函数命中
+pkg/builder/editor/src/js/editor/methods/controls/color.ts	宿主入口 → index → inspector → misc → color	实时取色和颜色值映射	Node 函数命中
+pkg/builder/editor/src/js/editor/methods/controls/columns.ts	宿主入口 → index → inspector → columns	多列布局切换需保留既有节点	Chrome 主包命中（含初始化）
+pkg/builder/editor/src/js/editor/methods/controls/condition.ts	宿主入口 → index → inspector → selects → condition	根据当前属性重新评估展示条件	Chrome 主包命中（含初始化）
+pkg/builder/editor/src/js/editor/methods/controls/corners.ts	宿主入口 → index → inspector → misc → corners	圆角联动及单角编辑	Chrome 主包命中（含初始化）
+pkg/builder/editor/src/js/editor/methods/controls/datetime.ts	宿主入口 → index → inspector → datetime	原生日期输入和文档时间格式互转	Chrome 主包命中（含初始化）
+pkg/builder/editor/src/js/editor/methods/controls/dynamic-binding.ts	宿主入口 → index → inspector → dynamic-binding	字段来源与循环上下文动态变化	Chrome 主包命中（含初始化）
+pkg/builder/editor/src/js/editor/methods/controls/field-source.ts	宿主入口 → index → inspector → field-source	按当前实体与字段选择更新绑定	Chrome 主包命中（含初始化）、Node 函数命中
+pkg/builder/editor/src/js/editor/methods/controls/gradient.ts	宿主入口 → index → inspector → misc → gradient	渐变字符串解析与色标拖动	Chrome 主包命中（含初始化）
+pkg/builder/editor/src/js/editor/methods/controls/imagecarousel.ts	宿主入口 → index → inspector → misc → imagecarousel	轮播项媒体、排序与草稿更新	类型检查
+pkg/builder/editor/src/js/editor/methods/controls/infoboxcarousel.ts	宿主入口 → index → inspector → misc → infoboxcarousel	信息轮播项新增与字段编辑	Chrome 主包命中（含初始化）
+pkg/builder/editor/src/js/editor/methods/controls/listpicker.ts	宿主入口 → index → inspector → misc → listpicker	异步检索、选中顺序与分页	Chrome 主包命中（含初始化）
+pkg/builder/editor/src/js/editor/methods/controls/media-field.ts	宿主入口 → index → canvas → base → media-field	媒体选择及临时预览	类型检查
+pkg/builder/editor/src/js/editor/methods/controls/media.ts	宿主入口 → index → inspector → misc → media	媒体库选择与多项编辑	类型检查
+pkg/builder/editor/src/js/editor/methods/controls/misc.ts	宿主入口 → index → inspector → misc	来源列表、集合与复合控件动态装载	Chrome 主包命中（含初始化）、Node 函数命中
+pkg/builder/editor/src/js/editor/methods/controls/properties.ts	宿主入口 → index → inspector → properties	当前字段的属性工具及交互更新	Chrome 主包命中（含初始化）、Node 函数命中
+pkg/builder/editor/src/js/editor/methods/controls/repeater.ts	宿主入口 → index → inspector → misc → repeater	重复字段排序、增删与引用保持	Chrome 主包命中（含初始化）、Node 函数命中
+pkg/builder/editor/src/js/editor/methods/controls/responsive.ts	宿主入口 → index → inspector → misc → responsive	按当前设备读写覆盖值并回退	Chrome 主包命中（含初始化）、Node 函数命中
+pkg/builder/editor/src/js/editor/methods/controls/selects.ts	宿主入口 → index → inspector → selects	增强动态加入的原生下拉并刷新提示	Chrome 主包命中（含初始化）
+pkg/builder/editor/src/js/editor/methods/controls/spacing.ts	宿主入口 → index → inspector → misc → spacing	单位切换和侧边联动	Node 函数命中
+pkg/builder/editor/src/js/editor/methods/controls/sticky-guard.ts	宿主入口 → index → canvas → sticky-guard	嵌套容器和响应式定位联动	Chrome 主包命中（含初始化）、Node 函数命中
+pkg/builder/editor/src/js/editor/methods/controls/structured.ts	宿主入口 → index → inspector → misc → structured	结构化字段、分组与动作草稿修改	Chrome 主包命中（含初始化）
+pkg/builder/editor/src/js/editor/methods/controls/style-library.ts	宿主入口 → index → inspector → properties → style-library	本地外观样式复用	Chrome 主包命中（含初始化）、Node 函数命中
+pkg/builder/editor/src/js/editor/methods/controls/table-modal.ts	宿主入口 → index → inspector → misc → structured → table-modal	表格草稿、单元格与列结构编辑	Chrome 主包命中（含初始化）
+pkg/builder/editor/src/js/editor/methods/controls/text.ts	宿主入口 → index → inspector → misc → text	富文本编辑、选区及分页	Chrome 主包命中（含初始化）
+pkg/builder/editor/src/js/editor/methods/controls/workflow-dialog.ts	宿主入口 → index → inspector → misc → workflow → workflow-dialog	交互对话框按当前步骤初始化并管理焦点	类型检查
+pkg/builder/editor/src/js/editor/methods/controls/workflow.ts	宿主入口 → index → inspector → misc → workflow	流程选项与条件引用联动，防止迟到输入	Chrome 主包命中（含初始化）
+pkg/builder/editor/src/js/editor/methods/inspector.ts	宿主入口 → index → inspector	异步 Jet 面板响应替换和焦点恢复	Chrome 主包命中（含初始化）、Node 函数命中
+pkg/builder/editor/src/js/editor/methods/nodes.ts	宿主入口 → index → nodes	节点定位、选区与上下文菜单动作	Chrome 主包命中（含初始化）、Node 函数命中
+pkg/builder/editor/src/js/editor/methods/panels.ts	宿主入口 → index → panels	槽位卡片移入 Jet，动态引用只写文本与同源链接	Chrome 四宿主三视口、Node 函数命中
+pkg/builder/editor/src/js/editor/methods/shortcuts.ts	宿主入口 → index → shortcuts	入口只绑定一次修复与落点监听，保留键盘与帧消息	Chrome 四宿主三视口、Node 函数命中
+pkg/builder/editor/src/js/editor/methods/state.ts	宿主入口 → index → state	落点、游离诊断和备份横幅移入 Jet，保留选区、修复与恢复逻辑	Chrome 四宿主三视口、Node 函数命中
+pkg/builder/editor/src/js/editor/methods/tree.ts	宿主入口 → index → tree	结构树拖放、就地重命名及选区滚动	Chrome 主包命中（含初始化）、Node 函数命中
+pkg/builder/editor/src/js/editor/methods/workspace.ts	宿主入口 → index → workspace	工作区侧栏与预览状态	Chrome 主包命中（含初始化）
+pkg/builder/editor/src/js/editor/preview.ts	宿主入口 → index → preview	当前预览状态与查询参数、画布消息同步	Chrome 主包命中（含初始化）、Node 函数命中
+pkg/builder/editor/src/js/editor/selection-edit.ts	宿主入口 → index → canvas → selection-edit	选区编辑依赖锁定状态和当前节点	Node 函数命中
+pkg/builder/editor/src/js/editor/slide-list.ts	宿主入口 → index → inspector → misc → slide-list	轮播子项与选区同步	类型检查
+pkg/builder/editor/src/js/editor/starter-presets.ts	宿主入口 → index → canvas → 按需加载 starter-presets	按用户选择创建本地起始草稿	类型检查
+pkg/builder/editor/src/js/editor/style-clipboard.ts	宿主入口 → index → canvas → style-clipboard	跨节点样式复制与局部粘贴	Chrome 主包命中（含初始化）、Node 函数命中
+pkg/builder/sync/enhance.ts	data-sync-group → sky:sync-change → sky:sync-set → enhance	同组组件联动并阻止事件回环	源码与装配复核
+pkg/builder/workflow/enhance.ts	data-wb-wf → 触发器 → 白名单动作 → enhance	解释作者配置的浏览器事件，画布预览跳过执行	源码与装配复核
+pkg/view/ui/src/js/ui/_util.ts	ui_scripts → admin-ui-bundle → _util	公共控件注册、DOM 遍历与销毁	源码与装配复核
+pkg/view/ui/src/js/ui/action.generated.d.ts	操作回执类型 → action.generated.d	由服务契约生成，无独立脚本	类型检查
+pkg/view/ui/src/js/ui/ai-trend.ts	lazy-controls → [data-trend-svg] → ai-trend	趋势图的浏览器绘制与交互	源码与装配复核
+pkg/view/ui/src/js/ui/aspect_lock.ts	lazy-controls → [data-wb-aspect-lock] / 发布装配 ui_script → data-wb-aspect-lock → aspect_lock	编辑时约束宽高联动和预设切换	源码与装配复核
+pkg/view/ui/src/js/ui/attachment_pick.ts	lazy-controls → [data-attach-pick] → attachment_pick	关联媒体选择窗口与当前字段	源码与装配复核
+pkg/view/ui/src/js/ui/auto_filter.ts	ui_scripts → admin-ui-bundle → auto_filter	去掉已退役的客户选择监听，保留防抖和输入法处理	源码与装配复核
+pkg/view/ui/src/js/ui/busy.ts	ui_scripts → admin-ui-bundle → busy	跟随请求生命周期恢复控件状态	源码与装配复核
+pkg/view/ui/src/js/ui/check_count.ts	ui_scripts → admin-ui-bundle → check_count	同步用户当前勾选状态	源码与装配复核
+pkg/view/ui/src/js/ui/colorfield.ts	lazy-controls → input[data-color-field] / 发布装配 ui_script → data-color-field → colorfield	颜色字段输入同步与预览	源码与装配复核
+pkg/view/ui/src/js/ui/compare-chart.ts	lazy-controls → [data-compare-chart] → compare-chart	对照图的客户端交互	源码与装配复核
+pkg/view/ui/src/js/ui/confirm.ts	ui_scripts → admin-ui-bundle → confirm	操作前确认及取消	源码与装配复核
+pkg/view/ui/src/js/ui/context-menu.ts	automation/index + template/index → mountContextMenu → context-menu	邮件和自动化画布的指针位置与菜单焦点	源码与装配复核
+pkg/view/ui/src/js/ui/copy.ts	ui_scripts → admin-ui-bundle → copy	用户手势触发剪贴板操作	源码与装配复核
+pkg/view/ui/src/js/ui/count_ring.ts	lazy-controls → [data-wb-count-ring] / 发布装配 ui_script → data-wb-count-ring → count_ring	圆环展示与动画	源码与装配复核
+pkg/view/ui/src/js/ui/daterange.ts	ui_scripts → admin-ui-bundle → daterange	复用两个日期输入，管理快捷区间、重挂与提交	源码与装配复核
+pkg/view/ui/src/js/ui/dirty_guard.ts	ui_scripts → admin-ui-bundle → dirty_guard	离页时保护未提交的输入	源码与装配复核
+pkg/view/ui/src/js/ui/drawer.ts	ui_scripts → admin-ui-bundle → drawer	远程片段装载、焦点恢复和过期请求清理	源码与装配复核
+pkg/view/ui/src/js/ui/dropdown.ts	ui_scripts → admin-ui-bundle → dropdown	弹层开关、键盘与外部点击	源码与装配复核
+pkg/view/ui/src/js/ui/form-a11y.ts	ui_scripts → admin-ui-bundle → form-a11y	运行时错误提示关联和焦点	源码与装配复核
+pkg/view/ui/src/js/ui/globals.d.ts	共享 UI 类型 → globals.d	共享浏览器环境类型，无独立脚本	类型检查
+pkg/view/ui/src/js/ui/guarded_switch.ts	lazy-controls → [data-wb-guarded-switch], [data-wb-opt-switch] / 发布装配 ui_script → data-wb-guarded-switch, data-wb-opt-switch → guarded_switch	确认状态变更，取消时恢复	源码与装配复核
+pkg/view/ui/src/js/ui/hovercard.ts	lazy-controls → [data-wb-hover] → hovercard	悬停内容的触发时序与位置	源码与装配复核
+pkg/view/ui/src/js/ui/iconfield.ts	lazy-controls → [data-icon-name], [data-icon-field] / 发布装配 ui_script → data-icon-field, data-icon-name → iconfield	图标检索与当前选择反馈	源码与装配复核
+pkg/view/ui/src/js/ui/icons-loader.ts	ui_scripts → admin-ui-bundle → icons-loader	动态插入后的图标装载	源码与装配复核
+pkg/view/ui/src/js/ui/index.ts	ui_scripts → admin-ui-bundle → index	首次扫描、局部替换后的挂载与清理	源码与装配复核
+pkg/view/ui/src/js/ui/inline_edit.ts	lazy-controls → [data-wb-inline-edit], [data-wb-dismiss-chip] → inline_edit	在原位编辑和阅读状态间切换	源码与装配复核
+pkg/view/ui/src/js/ui/interaction-debug.ts	ui_scripts → 调试入口 → interaction-debug	调试时观察交互事件	源码与装配复核
+pkg/view/ui/src/js/ui/lazy-controls.ts	ui_scripts → admin-ui-bundle → lazy-controls	根据宿主按需装载可选控件	源码与装配复核
+pkg/view/ui/src/js/ui/list-export.ts	lazy-controls → [data-list-export] → list-export	导出时读取当前筛选范围	源码与装配复核
+pkg/view/ui/src/js/ui/list-view.ts	lazy-controls → .list-card, .filter-card, form.filter-fields, form[data-auto-filter], form.page-context:has(+ form.page-context), table.data-table:not([data-table-labels-only] *), td.col-actions > details, [data-list-view-toggle], [data-list-refresh] → list-view	删除旧客户选择器分支，保留列偏好和筛选草稿	源码与装配复核
+pkg/view/ui/src/js/ui/media-gallery.ts	lazy-controls → [data-media-gallery], [data-gallery-grid] → media-gallery	媒体选择和多项编辑	源码与装配复核
+pkg/view/ui/src/js/ui/mediafield.ts	lazy-controls → [data-media-field] → mediafield	媒体窗口回填与预览	源码与装配复核
+pkg/view/ui/src/js/ui/micro_charts.ts	lazy-controls → [data-wb-gauge], [data-wb-donut], [data-wb-dot-bars], [data-wb-forecast], [data-wb-scan-ring], [data-wb-sparkline] / 发布装配 ui_script → data-wb-sparkline, data-wb-gauge, data-wb-donut, data-wb-dot-bars, data-wb-forecast, data-wb-scan-ring → micro_charts	图表展示与动态绘制	源码与装配复核
+pkg/view/ui/src/js/ui/modal.ts	ui_scripts → admin-ui-bundle → modal	弹窗焦点、关闭及嵌套生命周期	源码与装配复核
+pkg/view/ui/src/js/ui/native-form.ts	ui_scripts → admin-ui-bundle / 发布装配 ui_script → data-write, data-write-host → native-form	原生表单提交者、字段编码与共享请求衔接	源码与装配复核
+pkg/view/ui/src/js/ui/password-toggle.ts	lazy-controls → [data-password-toggle] → password-toggle	保持当前输入并切换密码可见性	源码与装配复核
+pkg/view/ui/src/js/ui/preview-thumb.ts	lazy-controls → [data-preview-thumb] → preview-thumb	缩略预览的打开与清理	源码与装配复核
+pkg/view/ui/src/js/ui/preview-zoom.ts	lazy-controls → [data-preview-zoom] → preview-zoom	用户缩放与还原	源码与装配复核
+pkg/view/ui/src/js/ui/primitives.ts	ui_scripts → admin-ui-bundle → primitives	共享交互基础能力	源码与装配复核
+pkg/view/ui/src/js/ui/priority_toolbar.ts	lazy-controls → [data-wb-priority-bar], [data-wb-cmd-trigger] → priority_toolbar	按容器实际宽度折叠或还原操作	源码与装配复核
+pkg/view/ui/src/js/ui/privacy_mask.ts	lazy-controls → [data-wb-private], [data-wb-dropzone] / 发布装配 ui_script → data-wb-private, data-wb-dropzone → privacy_mask	用户临时查看及遮罩恢复	源码与装配复核
+pkg/view/ui/src/js/ui/push_range.ts	lazy-controls → [data-wb-push-range] / 发布装配 ui_script → data-wb-push-range → push_range	区间滑动时同步相邻值	源码与装配复核
+pkg/view/ui/src/js/ui/read.ts	ui_scripts → admin-ui-bundle / 发布装配 ui_script → data-read-target → read	局部读取、交换、重试和晚到响应控制	源码与装配复核
+pkg/view/ui/src/js/ui/request-progress.ts	ui_scripts → admin-ui-bundle → request-progress	跟随请求进度展示和恢复	源码与装配复核
+pkg/view/ui/src/js/ui/request.ts	ui_scripts → admin-ui-bundle / 发布装配 ui_script → data-write, data-write-host, data-read-target → request	共享提交和片段交换，写入前检查跳转目标	Node 与 Chrome 加购、失败及非法跳转
+pkg/view/ui/src/js/ui/requires_js.ts	ui_scripts → admin-ui-bundle / 发布装配 ui_script → data-requires-js → requires_js	增强能力就绪后开放依赖脚本的入口	源码与装配复核
+pkg/view/ui/src/js/ui/reset_dot.ts	ui_scripts → admin-ui-bundle / 发布装配 ui_script → data-wb-reset-dot → reset_dot	字段修改与还原状态	源码与装配复核
+pkg/view/ui/src/js/ui/rich-editor-boot.ts	lazy-controls → [data-rich-editor] → rich-editor-boot	编辑器按需启动	源码与装配复核
+pkg/view/ui/src/js/ui/scrub.ts	ui_scripts → admin-ui-bundle / 发布装配 ui_script → data-wb-scrub, data-wb-scrub-for, data-wb-stepper → scrub	指针拖动调整输入	源码与装配复核
+pkg/view/ui/src/js/ui/segmented.ts	lazy-controls → .wb-seg, [data-wb-seg="1"] / 发布装配 ui_script → data-wb-seg → segmented	分段选择与输入同步	源码与装配复核
+pkg/view/ui/src/js/ui/select.ts	ui_scripts → admin-ui-bundle → select	增强原生选择，支持搜索和多选	源码与装配复核
+pkg/view/ui/src/js/ui/shortcuts.ts	ui_scripts → admin-ui-bundle → shortcuts	快捷键与输入焦点判断	源码与装配复核
+pkg/view/ui/src/js/ui/showif.ts	ui_scripts → admin-ui-bundle / 发布装配 ui_script → data-show-if-field → showif	用户编辑后同步字段可见性	源码与装配复核
+pkg/view/ui/src/js/ui/site-actions.ts	ui_scripts → admin-ui-bundle / 发布装配 ui_script → data-component-action → site-actions	派发组件动作并限定作用域	源码与装配复核
+pkg/view/ui/src/js/ui/site-catalog.ts	发布装配 ui_script → data-site-catalog, data-site-search → site-catalog	运行时多实例列表、分页、地址历史和草稿同步	目录浏览器视口回归、调用链复核
+pkg/view/ui/src/js/ui/site-data.ts	发布装配 ui_script → data-site-read → site-data	当前站点片段异步读取	源码与装配复核
+pkg/view/ui/src/js/ui/site-loop.ts	发布装配 ui_script → data-loop-page → site-loop	已发布循环组件按页加载	源码与装配复核
+pkg/view/ui/src/js/ui/site-preview.ts	发布装配 ui_script → data-site-read, data-write, data-component-instance → site-preview	预览模式拦截真实提交	源码与装配复核
+pkg/view/ui/src/js/ui/site-product.ts	发布装配 ui_script → data-site-product → site-product	当前商品交互联动	源码与装配复核
+pkg/view/ui/src/js/ui/site-variant.ts	发布装配 ui_script → data-sky-variant-field → site-variant	响应同商品规格事件，划线价直接使用服务端结果	Chromium 切换规格与恢复、Node
+pkg/view/ui/src/js/ui/split_button.ts	lazy-controls → [data-wb-split-btn] → split_button	组合操作的展开和焦点恢复	源码与装配复核
+pkg/view/ui/src/js/ui/spring.ts	ui_scripts → admin-ui-bundle → spring	交互动画	源码与装配复核
+pkg/view/ui/src/js/ui/sse_zone.ts	lazy-controls → [data-sse-zone] → sse_zone	流式事件连接和销毁	源码与装配复核
+pkg/view/ui/src/js/ui/swipe_check.ts	lazy-controls → table[data-selectable], [data-swipe-check] / 发布装配 ui_script → data-selectable, data-swipe-check → swipe_check	滑动手势选择	源码与装配复核
+pkg/view/ui/src/js/ui/table-labels.ts	lazy-controls → table.data-table, table[data-list-view-table] → table-labels	按实际表头为窄屏单元格补列名	源码与装配复核
+pkg/view/ui/src/js/ui/tabs.ts	ui_scripts → admin-ui-bundle → tabs	面板切换与键盘焦点	源码与装配复核
+pkg/view/ui/src/js/ui/themetoggle.ts	发布装配 ui_script → data-theme-toggle → themetoggle	访客主题偏好和切换	Chrome 导航主题切换
+pkg/view/ui/src/js/ui/toast.ts	ui_scripts → admin-ui-bundle → toast	动态提示队列与关闭时机	源码与装配复核
+pkg/view/ui/src/js/ui/toggle_target.ts	原 toggle_target → 权限树原生折叠	已退役，原生 details 和 summary 管理开关	权限树搜索、恢复与表单回归
+pkg/view/ui/src/js/ui/token_search.ts	lazy-controls → [data-wb-token-search], [data-wb-ghost-complete] / 发布装配 ui_script → data-wb-token-search, data-wb-ghost-complete → token_search	搜索词输入与移除	源码与装配复核
+pkg/view/ui/src/js/ui/tree-table.ts	lazy-controls → [data-tree-table] → tree-table	树表展开及后代可见性	源码与装配复核
+pkg/view/ui/src/js/ui/upload_queue.ts	lazy-controls → [data-upload-queue] → upload_queue	文件选择、上传进度与取消	源码与装配复核
+pkg/view/ui/src/js/ui/vernier.ts	ui_scripts → admin-ui-bundle / 发布装配 ui_script → data-wb-vernier → vernier	精细调节交互	源码与装配复核
