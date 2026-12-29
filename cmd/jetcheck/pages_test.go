@@ -432,3 +432,15 @@ func TestJetStatementExpressions(t *testing.T) {
 		t.Fatalf("语句表达式漏检：%+v %v", r, err)
 	}
 }
+
+func TestConditionalAliasReassignment(t *testing.T) {
+	dir, roots := writeFixtureModule(t, map[string]string{"orders.html": "", "lines.html": `
+ {{item := .Lines[0]}}
+ {{if .Any}}{{item = .Groups[0]}}{{end}}
+ {{item.Title}}`})
+	addLinesFixture(t, dir)
+	r, err := checkPageFields(fixtureOptions(dir, roots))
+	if err != nil || len(r.Warnings) != 0 || r.SkippedFields != 1 {
+		t.Fatalf("分支可能改变变量类型，应按未知处理：%+v %v", r, err)
+	}
+}

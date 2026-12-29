@@ -23,11 +23,6 @@ type handlerView struct {
 	nonViewOnly     bool
 }
 
-// 只看 web 路由末尾的真实处理器，不把同名方法、内部闭包或 web.Result 当数据返回。
-func directHandler(fn *types.Func) (action, data bool) {
-	return handlerSignature(fn.Type())
-}
-
 func webPointer(t types.Type, name string) bool {
 	ptr, ok := types.Unalias(t).(*types.Pointer)
 	if !ok {

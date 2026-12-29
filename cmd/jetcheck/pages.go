@@ -1,20 +1,6 @@
 package main
 
-// 页面模板字段校验：把「模板里引用的裸字段」与「控制器传给渲染入口的 data 的静态类型」对上。
-//
-// 为什么必须用 go/types 而不是正则：
-//  1. 模板名是包级常量、data 是局部变量，两者在源码里从不以字面量形式相邻出现。
-//     data 的静态类型由被调函数的返回类型决定（`view, verr := h.settingsData(...)` 后
-//     直接 `RenderPage(c, tpl, view)`），只有类型检查器能回答「这个表达式是什么类型」。
-//  2. 结构体字段集合包含嵌入提升、类型别名、泛型实例化与指针解引用；正则只能匹配
-//     字面文本，无法判断 `.Orders` 是字段、方法名，还是从嵌入结构提升上来的。
-//  3. 常量模板名可能由 `const dir = "admin/"` + `dir + "order.html"` 拼成，
-//     只有 constant.Value 能求值到确定字符串，正则抠引号会静默漏掉这类调用点。
-//  4. 反过来说，正则也分不清「tpl 是模板名」还是「第二个参数是别的字符串」——
-//     位置由函数签名决定，而不是由引号出现顺序决定。
-//
-// 沿路由绑定直接返回的数据和显式渲染调用追踪字段，包含可推断的 range 元素。
-
+// 用 Go 类型解析渲染入口和数据来源，再按 Jet 作用域检查模板字段。
 import (
 	"fmt"
 	"go/ast"
@@ -210,7 +196,7 @@ func checkPageFields(opt pageCheckOptions) (*pageFieldReport, error) {
 					fn := enclosingHandler(info, stack, bound.inline)
 					views := bound.byFunc[fn]
 					if len(views) > 0 {
-						if _, data := directHandler(fn); data {
+						if _, data := handlerSignature(fn.Type()); data {
 							record(pkg.Fset.Position(n.Pos()), views, origins.resolve(0, n.Results))
 						}
 					}
@@ -499,10 +485,13 @@ func (r fieldRef) resolve() (types.Type, string) {
 	return cur, ""
 }
 
+// 子作用域共享外层声明，赋值使其推断失效，重新声明则只遮蔽当前层。
+type localVar struct{ typ types.Type }
+
 type dotState struct {
 	typ  types.Type
 	keys map[string]types.Type
-	vars map[string]types.Type
+	vars map[string]*localVar
 }
 
 func (s dotState) exprType(expr jet.Expression) types.Type {
@@ -519,7 +508,10 @@ func (s dotState) exprType(expr jet.Expression) types.Type {
 		}
 		return nil
 	case *jet.IdentifierNode:
-		return s.vars[e.Ident]
+		if v := s.vars[e.Ident]; v != nil {
+			return v.typ
+		}
+		return nil
 	case *jet.FieldNode:
 		ref = fieldRef{Ident: e.Ident, Dot: s.typ, keys: s.keys}
 	case *jet.ChainNode:
@@ -555,7 +547,7 @@ func collectionTypes(t types.Type) (types.Type, types.Type) {
 func (s dotState) local() dotState {
 	s.vars = maps.Clone(s.vars)
 	if s.vars == nil {
-		s.vars = map[string]types.Type{}
+		s.vars = map[string]*localVar{}
 	}
 	return s
 }
@@ -568,14 +560,23 @@ func (s dotState) assign(set *jet.SetNode, refs *[]fieldRef) dotState {
 	for _, expr := range set.Right {
 		walkTemplateNode(expr, s, refs)
 	}
-	local := s.local()
+	local := s
+	if set.Let {
+		local = s.local()
+	}
 	for i, lhs := range set.Left {
 		if id, ok := lhs.(*jet.IdentifierNode); ok {
+			if !set.Let {
+				if v := s.vars[id.Ident]; v != nil {
+					v.typ = nil
+				}
+				continue
+			}
 			var typ types.Type
-			if set.Let && len(set.Left) == len(set.Right) {
+			if len(set.Left) == len(set.Right) {
 				typ = s.exprType(set.Right[i])
 			}
-			local.vars[id.Ident] = typ
+			local.vars[id.Ident] = &localVar{typ}
 		}
 	}
 	return local
@@ -719,7 +720,10 @@ func walkTemplateNode(node jet.Node, scope dotState, refs *[]fieldRef) {
 					if i == 0 && key != nil {
 						value = key
 					}
-					body.vars[id.Ident] = value
+					if v := scope.vars[id.Ident]; !n.Set.Let && v != nil {
+						v.typ = nil
+					}
+					body.vars[id.Ident] = &localVar{value}
 				}
 			}
 		}
@@ -730,7 +734,7 @@ func walkTemplateNode(node jet.Node, scope dotState, refs *[]fieldRef) {
 		if n.Parameters != nil {
 			for _, p := range n.Parameters.List {
 				walkTemplateNode(p.Expression, body, refs)
-				body.vars[p.Identifier] = body.exprType(p.Expression)
+				body.vars[p.Identifier] = &localVar{body.exprType(p.Expression)}
 			}
 		}
 		if n.Expression != nil {
