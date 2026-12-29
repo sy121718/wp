@@ -92,52 +92,6 @@ func PickSelected(raw string, projects []ProjectResp) string {
 
 var ParseSiteSettings = projectdto.ParseSiteSettings
 
-type ProjectService interface {
-	Create(ctx context.Context, req *projectdto.CreateReq) (res *projectdto.ProjectResp, err error)
-
-	List(ctx context.Context) (res []projectdto.ProjectResp, err error)
-	ListProjectIDs(ctx context.Context) ([]string, error)
-	Detail(ctx context.Context, req *projectdto.DetailReq) (res *projectdto.ProjectResp, err error)
-	UpdateScripts(ctx context.Context, form *projectdto.SiteScriptsForm) (bool, error)
-	Update(ctx context.Context, req *projectdto.UpdateReq) (res *projectdto.ProjectResp, err error)
-	Exists(ctx context.Context, id string) (exists bool, err error)
-	ResolveProjectID(ctx context.Context, explicit string) (string, error)
-
-	ListThemes(ctx context.Context, projectID string) (res []projectdto.ThemeResp, err error)
-
-	ListThemesByBlockID(ctx context.Context, blockID string) (res []projectdto.ThemeResp, err error)
-
-	GetTheme(ctx context.Context, id string) (res *projectdto.ThemeResp, err error)
-
-	CreateTheme(ctx context.Context, req *projectdto.ThemeCreateReq) (res *projectdto.ThemeResp, err error)
-
-	UpdateTheme(ctx context.Context, req *projectdto.ThemeUpdateReq) (res *projectdto.ThemeResp, err error)
-
-	ApplyThemePreset(ctx context.Context, themeID, presetKey string) (res *projectdto.ThemeResp, err error)
-	ExportTheme(ctx context.Context, id string) (name string, settings json.RawMessage, err error)
-	ImportTheme(ctx context.Context, id string, raw json.RawMessage) (*projectdto.ThemeResp, error)
-	CopyTheme(ctx context.Context, req *projectdto.ThemeCopyReq) (*projectdto.ThemeResp, error)
-	ListThemeCopySources(ctx context.Context, targetProjectID string) ([]projectdto.ThemeCopySourceResp, error)
-
-	DeleteTheme(ctx context.Context, id string) (err error)
-
-	EnsureDefaultThemes(ctx context.Context) (fixed int, err error)
-
-	ListLocales(ctx context.Context, projectID string) (res []projectdto.LocaleResp, err error)
-
-	EnabledLangs(ctx context.Context, projectID string) (langs []string, err error)
-
-	DefaultLocale(ctx context.Context, projectID string) (lang string, err error)
-
-	SiteLangURLMode(ctx context.Context, projectID string) (raw string, err error)
-
-	LocaleRetireImpacts(ctx context.Context, projectID string, langs []string) (affectedByLang map[string]int, err error)
-
-	SaveLocales(ctx context.Context, req *projectdto.LocalesSaveReq) (res []projectdto.LocaleResp, err error)
-
-	StructureTemplateOptions(ctx context.Context, projectID string) (opts []StructureTemplateOption, err error)
-}
-
 type StructureTemplateOption struct {
 	ID   string
 	Name string

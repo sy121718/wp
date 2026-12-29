@@ -13,12 +13,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/google/uuid"
 	"go_wp/pkg/web"
+
+	"github.com/google/uuid"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 
-	pagecontract "go_wp/internal/module/page/contract"
 	projectdto "go_wp/internal/module/project/dto"
 	projectservice "go_wp/internal/module/project/service"
 	"go_wp/internal/templates"
@@ -222,7 +222,7 @@ func newProjectHTTPTestDB(t *testing.T) *gorm.DB {
 
 // themeRefreshRecorder 记录保存后是否批量标记了该主题页面 stale。
 type themeRefreshRecorder struct {
-	pagecontract.PageService
+	PageThemePort
 	refreshed string
 }
 

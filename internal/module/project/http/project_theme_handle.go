@@ -2,6 +2,7 @@ package projecthttp
 
 import (
 	"context"
+	projectservice "go_wp/internal/module/project/service"
 	"net/http"
 	"strings"
 
@@ -21,12 +22,26 @@ type PageThemePort interface {
 }
 
 type themeAdminHandle struct {
-	projects projectcontract.ProjectService
-	pages    PageThemePort
+	projects         projectservice.ThemeFormWriter
+	list             func(ctx context.Context) (res []projectdto.ProjectResp, err error)
+	listThemes       func(ctx context.Context, projectID string) (res []projectdto.ThemeResp, err error)
+	createTheme      func(ctx context.Context, req *projectdto.ThemeCreateReq) (res *projectdto.ThemeResp, err error)
+	importTheme      func(ctx context.Context, id string, raw json.RawMessage) (*projectdto.ThemeResp, error)
+	exportTheme      func(ctx context.Context, id string) (name string, settings json.RawMessage, err error)
+	applyThemePreset func(ctx context.Context, themeID, presetKey string) (*projectdto.ThemeResp, error)
+	service          *projectservice.Service
+	pages            PageThemePort
 }
 
-func NewThemeAdminHandle(projects projectcontract.ProjectService, pages PageThemePort) *themeAdminHandle {
-	return &themeAdminHandle{projects: projects, pages: pages}
+func NewThemeAdminHandle(projects *projectservice.Service, pages PageThemePort) *themeAdminHandle {
+	return &themeAdminHandle{
+		list:             projects.List,
+		listThemes:       projects.ListThemes,
+		createTheme:      projects.CreateTheme,
+		importTheme:      projects.ImportTheme,
+		exportTheme:      projects.ExportTheme,
+		applyThemePreset: projects.ApplyThemePreset,
+		projects:         projects, service: projects, pages: pages}
 }
 
 func (h *themeAdminHandle) ThemeManage(c *web.Ctx) (any, error) {
@@ -35,7 +50,7 @@ func (h *themeAdminHandle) ThemeManage(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 	ctx := c.Context()
-	projects, err := h.projects.List(ctx)
+	projects, err := h.list(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -43,7 +58,7 @@ func (h *themeAdminHandle) ThemeManage(c *web.Ctx) (any, error) {
 	data.Projects = projects
 	data.SelectedProjectID = projectcontract.PickSelected(query.Project, projects)
 	if data.SelectedProjectID != "" {
-		themes, terr := h.projects.ListThemes(ctx, data.SelectedProjectID)
+		themes, terr := h.listThemes(ctx, data.SelectedProjectID)
 		if terr != nil {
 			return nil, terr
 		}
@@ -65,7 +80,7 @@ func (h *themeAdminHandle) CreateTheme(c *web.Ctx) error {
 	if err != nil {
 		return err
 	}
-	theme, err := h.projects.CreateTheme(c.Context(), &projectcontract.ThemeCreateReq{
+	theme, err := h.createTheme(c.Context(), &projectcontract.ThemeCreateReq{
 		ProjectID: form.ProjectID, Name: form.Name,
 	})
 	if err != nil {
@@ -86,7 +101,7 @@ func (h *themeAdminHandle) DeleteTheme(c *web.Ctx) error {
 	if form.ID == "" {
 		return facing.WithFallback(projectenums.Err(projectenums.ErrThemeIDRequired), "缺少主题 id")
 	}
-	if err := h.projects.DeleteTheme(c.Context(), form.ID); err != nil {
+	if err := h.service.DeleteTheme(c.Context(), form.ID); err != nil {
 		return projectFailure(err, projectenums.ErrThemeInternal)
 	}
 	return nil
@@ -101,7 +116,7 @@ func (h *themeAdminHandle) ExportTheme(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	name, settings, err := h.projects.ExportTheme(c.Context(), req.ID)
+	name, settings, err := h.exportTheme(c.Context(), req.ID)
 	if err != nil {
 		return nil, projectFailure(err, projectenums.ErrThemeInternal)
 	}
@@ -122,7 +137,7 @@ func (h *themeAdminHandle) ImportTheme(c *web.Ctx) error {
 	if strings.TrimSpace(form.ID) == "" || !json.Valid(raw) {
 		return projectenums.Err(projectenums.MsgThemeSettingsInvalid)
 	}
-	_, err = h.projects.ImportTheme(c.Context(), form.ID, raw)
+	_, err = h.importTheme(c.Context(), form.ID, raw)
 	return err
 }
 
@@ -131,7 +146,7 @@ func (h *themeAdminHandle) CopyTheme(c *web.Ctx) error {
 	if err != nil {
 		return err
 	}
-	if _, err := h.projects.CopyTheme(c.Context(), form); err != nil {
+	if _, err := h.service.CopyTheme(c.Context(), form); err != nil {
 		return projectFailure(err, projectenums.ErrThemeInternal)
 	}
 	return nil
@@ -142,7 +157,7 @@ func (h *themeAdminHandle) PresetTheme(c *web.Ctx) error {
 	if err != nil {
 		return err
 	}
-	_, err = h.projects.ApplyThemePreset(c.Context(), form.ID, form.Preset)
+	_, err = h.applyThemePreset(c.Context(), form.ID, form.Preset)
 	if err != nil {
 		return projectFailure(err, projectenums.ErrThemeInternal)
 	}

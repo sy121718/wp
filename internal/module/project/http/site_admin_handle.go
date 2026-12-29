@@ -4,7 +4,6 @@ import (
 	"strings"
 
 	"go_wp/config"
-	projectcontract "go_wp/internal/module/project/contract"
 	projectdto "go_wp/internal/module/project/dto"
 	projectservice "go_wp/internal/module/project/service"
 	"go_wp/pkg/binding"
@@ -12,7 +11,7 @@ import (
 )
 
 type siteAdminHandle struct {
-	projects projectcontract.ProjectService
+	projects *projectservice.Service
 	sites    *projectservice.SiteService
 }
 

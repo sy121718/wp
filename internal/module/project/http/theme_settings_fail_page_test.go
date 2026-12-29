@@ -10,7 +10,6 @@ import (
 	"strings"
 	"testing"
 
-	projectcontract "go_wp/internal/module/project/contract"
 	projectdto "go_wp/internal/module/project/dto"
 	projectservice "go_wp/internal/module/project/service"
 	"go_wp/internal/templates"
@@ -21,7 +20,7 @@ import (
 )
 
 type themeSaveFailureStore struct {
-	projectcontract.ProjectService
+	*projectservice.Service
 	reads int
 	err   error
 }

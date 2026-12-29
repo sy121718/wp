@@ -4,7 +4,6 @@ import (
 	"errors"
 	"net/http"
 
-	projectcontract "go_wp/internal/module/project/contract"
 	projectdto "go_wp/internal/module/project/dto"
 	projectenums "go_wp/internal/module/project/enums"
 	projectservice "go_wp/internal/module/project/service"
@@ -15,10 +14,10 @@ import (
 )
 
 type Handle struct {
-	svc projectcontract.ProjectService
+	svc *projectservice.Service
 }
 
-func NewHandle(svc projectcontract.ProjectService) *Handle {
+func NewHandle(svc *projectservice.Service) *Handle {
 	return &Handle{svc: svc}
 }
 

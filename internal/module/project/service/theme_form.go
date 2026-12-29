@@ -11,7 +11,8 @@ import (
 	"go_wp/pkg/utils"
 )
 
-type themeFormWriter interface {
+// ThemeFormWriter 只读写当前主题的表单设置。
+type ThemeFormWriter interface {
 	GetTheme(context.Context, string) (*projectdto.ThemeResp, error)
 	UpdateTheme(context.Context, *projectdto.ThemeUpdateReq) (*projectdto.ThemeResp, error)
 }
@@ -22,7 +23,7 @@ type InvalidThemeForm struct{ Err error }
 func (e *InvalidThemeForm) Error() string { return e.Err.Error() }
 
 // SaveThemeForm 读取当前主题、合并本次提交的绑定并保存合法设置。
-func SaveThemeForm(ctx context.Context, themes themeFormWriter, id string, form *projectdto.ThemeSettingsFormReq) (json.RawMessage, error) {
+func SaveThemeForm(ctx context.Context, themes ThemeFormWriter, id string, form *projectdto.ThemeSettingsFormReq) (json.RawMessage, error) {
 	if id == "" {
 		return nil, ErrThemeNotFound
 	}

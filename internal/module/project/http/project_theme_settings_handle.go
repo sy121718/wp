@@ -4,7 +4,7 @@ import (
 	"errors"
 	projectdto "go_wp/internal/module/project/dto"
 	projectenums "go_wp/internal/module/project/enums"
-	"go_wp/internal/module/project/service"
+	projectservice "go_wp/internal/module/project/service"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/web"
@@ -24,7 +24,7 @@ func (h *themeAdminHandle) ThemeSettings(c *web.Ctx) (any, error) {
 		return nil, facing.WithFallback(projectenums.Err(projectenums.ErrThemeIDRequired), "缺少主题 id")
 	}
 
-	return projectservice.ThemeSettings(c.Context(), h.projects, themeID)
+	return projectservice.ThemeSettings(c.Context(), h.service, themeID)
 }
 
 func (h *themeAdminHandle) SaveThemeSettings(c *web.Ctx) error {

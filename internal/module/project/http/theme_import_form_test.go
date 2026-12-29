@@ -3,13 +3,13 @@ package projecthttp
 import (
 	"context"
 	"errors"
+	projectservice "go_wp/internal/module/project/service"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"strings"
 	"testing"
 
-	projectcontract "go_wp/internal/module/project/contract"
 	projectdto "go_wp/internal/module/project/dto"
 	projectenums "go_wp/internal/module/project/enums"
 	"go_wp/pkg/facing"
@@ -17,7 +17,7 @@ import (
 )
 
 type stubImportProjectService struct {
-	projectcontract.ProjectService
+	*projectservice.Service
 	failure     error
 	gotID       string
 	gotSettings json.RawMessage
@@ -38,7 +38,7 @@ func (noopThemePages) AttachThemeToUnassigned(context.Context, string, string) e
 
 func TestImportThemeAcceptsFormJSON(t *testing.T) {
 	svc := &stubImportProjectService{}
-	h := NewThemeAdminHandle(svc, noopThemePages{})
+	h := &themeAdminHandle{createTheme: svc.CreateTheme, importTheme: svc.ImportTheme, pages: noopThemePages{}}
 
 	router := newProjectUITestEngine(t)
 	router.SuccessFragment().POST("/admin/themes/import", h.ImportTheme).OnSuccess(projectenums.ThemeSettingsOKSaved, themeSettingsSavedTextFallback)
@@ -74,7 +74,7 @@ func TestImportThemeAcceptsFormJSON(t *testing.T) {
 
 func TestThemeWriteErrorsKeepStatus(t *testing.T) {
 	svc := &stubImportProjectService{}
-	h := NewThemeAdminHandle(svc, noopThemePages{})
+	h := &themeAdminHandle{createTheme: svc.CreateTheme, importTheme: svc.ImportTheme, pages: noopThemePages{}}
 	router := newProjectUITestEngine(t)
 	router.SuccessFragment().POST("/admin/themes/import", h.ImportTheme).OnSuccess(projectenums.ThemeSettingsOKSaved, themeSettingsSavedTextFallback)
 	router.SuccessFragment().POST("/admin/themes/create", h.CreateTheme).OnSuccess(projectenums.ThemeOKCreated, "主题已创建")

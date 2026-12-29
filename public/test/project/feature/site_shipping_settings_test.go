@@ -84,7 +84,7 @@ func TestSiteSettingsShippingSaveAndReadBack(t *testing.T) {
 			fields.ShippingBaseFee, fields.ShippingFreeThreshold)
 	}
 
-	if _, ok := projectcontract.ProjectService(projects).(projectcontract.ShippingPolicyReader); !ok {
+	if _, ok := any(projects).(projectcontract.ShippingPolicyReader); !ok {
 		t.Fatal("project service 未实现 ShippingPolicyReader：结算侧读不到任何运费规则")
 	}
 	policy, err := projects.ShippingPolicyOf(ctx, projectID)

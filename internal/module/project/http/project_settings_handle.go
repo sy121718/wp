@@ -46,15 +46,24 @@ type projectI18nStalePort interface {
 	MarkStaleForI18nProject(ctx context.Context, projectID string) error
 }
 
+type siteSettingsStore interface {
+	List(ctx context.Context) (res []projectdto.ProjectResp, err error)
+	Detail(ctx context.Context, req *projectdto.DetailReq) (res *projectdto.ProjectResp, err error)
+	Update(ctx context.Context, req *projectdto.UpdateReq) (res *projectdto.ProjectResp, err error)
+	ListLocales(ctx context.Context, projectID string) (res []projectdto.LocaleResp, err error)
+	LocaleRetireImpacts(ctx context.Context, projectID string, langs []string) (map[string]int, error)
+}
+
 type siteSettingsAdminHandle struct {
-	projects projectcontract.ProjectService
+	projects siteSettingsStore
+	service  *projectservice.Service
 	pages    PageI18nStalePort
 
 	dict sysconfigcontract.DictReader
 }
 
-func NewSiteSettingsAdminHandle(projects projectcontract.ProjectService, pages PageI18nStalePort, dict sysconfigcontract.DictReader) *siteSettingsAdminHandle {
-	return &siteSettingsAdminHandle{projects: projects, pages: pages, dict: dict}
+func NewSiteSettingsAdminHandle(projects *projectservice.Service, pages PageI18nStalePort, dict sysconfigcontract.DictReader) *siteSettingsAdminHandle {
+	return &siteSettingsAdminHandle{projects: projects, service: projects, pages: pages, dict: dict}
 }
 
 func (h *siteSettingsAdminHandle) SiteSettings(c *web.Ctx) (any, error) {
@@ -166,7 +175,7 @@ func (h *siteSettingsAdminHandle) SaveSiteScripts(c *web.Ctx) error {
 		return err
 	}
 	ctx := c.Context()
-	changed, err := h.projects.UpdateScripts(ctx, form)
+	changed, err := h.service.UpdateScripts(ctx, form)
 	if err != nil {
 		return err
 	}
@@ -317,7 +326,7 @@ func (h *siteSettingsAdminHandle) SaveSiteLocales(c *web.Ctx) error {
 		beforeModeErr error
 	)
 	if modeRaw != "" {
-		beforeMode, beforeModeErr = h.projects.SiteLangURLMode(ctx, projectID)
+		beforeMode, beforeModeErr = h.service.SiteLangURLMode(ctx, projectID)
 		if beforeModeErr != nil {
 			logger.Scene("settings").With("project", projectID).Error(beforeModeErr, "读取当前语言 URL 方案失败，按已变更处理")
 		} else if strings.TrimSpace(beforeMode) == "" {
@@ -339,7 +348,7 @@ func (h *siteSettingsAdminHandle) SaveSiteLocales(c *web.Ctx) error {
 		})
 	}
 
-	after, err := h.projects.SaveLocales(ctx, req)
+	after, err := h.service.SaveLocales(ctx, req)
 	if err != nil {
 		logger.Scene("settings").With("project", projectID).Error(err, "保存语言清单失败")
 		return saveSiteLocalesErr(err)

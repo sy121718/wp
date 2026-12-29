@@ -10,7 +10,6 @@ import (
 	"strings"
 	"testing"
 
-	pagecontract "go_wp/internal/module/page/contract"
 	projectdto "go_wp/internal/module/project/dto"
 	projecthttp "go_wp/internal/module/project/http"
 	projectservice "go_wp/internal/module/project/service"
@@ -21,7 +20,7 @@ import (
 )
 
 type themePagesStub struct {
-	pagecontract.PageService
+	projecthttp.PageThemePort
 	markedTheme string
 	err         error
 }

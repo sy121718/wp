@@ -143,7 +143,7 @@ func setupProjectOpenAPI(api *web.Router, svc *projectservice.Service) {
 	tg.POST("/import", h.ImportTheme).OpenAPI(web.APIMeta{Domain: "projects", ActingAs: []web.APITarget{{Path: "/admin/themes/import", Method: "POST"}}, Summary: "导入并覆盖主题 JSON 设置（支持 ?dryRun=true 预演校验）", Req: projectdto.ThemeImportReq{}, Resp: projectdto.ThemeResp{}, SupportsDryRun: true, RequiresIdem: true})
 }
 
-func setupSitePages(adminPages *web.Router, svc projectcontract.ProjectService, sites *projectservice.SiteService) {
+func setupSitePages(adminPages *web.Router, svc *projectservice.Service, sites *projectservice.SiteService) {
 	if adminPages == nil || sites == nil {
 		return
 	}
@@ -169,7 +169,7 @@ func setupSitePages(adminPages *web.Router, svc projectcontract.ProjectService, 
 
 // setupProjectPages 挂工程相关后台页与工作台面板；它只由 Setup 调用。
 func setupProjectPages(adminPages, workbenchPages *web.Router,
-	svc projectcontract.ProjectService, sites *projectservice.SiteService, pages ProjectPagePort,
+	svc *projectservice.Service, sites *projectservice.SiteService, pages ProjectPagePort,
 	dict sysconfigcontract.DictReader) {
 	if adminPages != nil {
 		adminPages = adminPages.Scene(projectErrScene)
@@ -196,7 +196,7 @@ func setupProjectPages(adminPages, workbenchPages *web.Router,
 		adminPages.SuccessFragment().POST("/themes/preset", mw.RouteAuthz(), themes.PresetTheme).OnSuccess(projectenums.ThemeSettingsOKSaved, themeSettingsSavedTextFallback).Name("admin.project.themesPreset")
 		adminPages.Page().GET("/theme", themes.ThemeRedirect).Name("admin.project.theme")
 
-		settings := &siteSettingsAdminHandle{projects: svc, pages: pages, dict: dict}
+		settings := &siteSettingsAdminHandle{projects: svc, service: svc, pages: pages, dict: dict}
 		adminPages.GET("/settings",
 			mw.PageAuthz("/api/project/detail"),
 			settings.SiteSettings).Name("admin.project.settings")

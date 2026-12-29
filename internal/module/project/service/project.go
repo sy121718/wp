@@ -23,8 +23,6 @@ import (
 	"go_wp/pkg/utils"
 )
 
-var _ projectcontract.ProjectService = (*Service)(nil)
-
 var _ projectcontract.ModuleSettingsPort = (*Service)(nil)
 
 type Service struct {

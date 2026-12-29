@@ -50,8 +50,8 @@ func TestProjectReadFailuresReturnErrorPage(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			r := newProjectUITestEngine(t)
-			r.GET("/admin/settings", NewSiteSettingsAdminHandle(&tc.projects, nil, nil).SiteSettings)
-			r.GET("/admin/themes", NewThemeAdminHandle(&tc.projects, nil).ThemeManage)
+			r.GET("/admin/settings", (&siteSettingsAdminHandle{projects: &tc.projects}).SiteSettings)
+			r.GET("/admin/themes", (&themeAdminHandle{list: tc.projects.List, listThemes: tc.projects.ListThemes}).ThemeManage)
 			if err := r.Group("/admin").BindViews(); err != nil {
 				t.Fatal(err)
 			}
@@ -86,7 +86,8 @@ func TestThemeReadErrorStatus(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			r := newProjectUITestEngine(t)
-			h := NewThemeAdminHandle(&projectReadFailure{themeErr: tc.err}, nil)
+			projects := &projectReadFailure{themeErr: tc.err}
+			h := &themeAdminHandle{exportTheme: projects.ExportTheme, applyThemePreset: projects.ApplyThemePreset}
 			r.Stream().GET("/admin/themes/export", h.ExportTheme)
 			r.SuccessFragment().POST("/admin/themes/preset", h.PresetTheme).OnSuccess(projectenums.ThemeSettingsOKSaved, themeSettingsSavedTextFallback)
 			for _, req := range []*http.Request{

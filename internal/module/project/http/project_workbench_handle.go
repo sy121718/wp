@@ -1,16 +1,15 @@
 package projecthttp
 
 import (
-	projectcontract "go_wp/internal/module/project/contract"
 	projectdto "go_wp/internal/module/project/dto"
-	"go_wp/internal/module/project/service"
+	projectservice "go_wp/internal/module/project/service"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/response"
 	"go_wp/pkg/web"
 )
 
 type workbenchPanelHandle struct {
-	projects projectcontract.ProjectService
+	projects *projectservice.Service
 }
 
 // WorkbenchSettingsPanel 是复杂编辑器面板：输入是明确 JSON 对象（整份编辑器文档），

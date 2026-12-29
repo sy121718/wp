@@ -3,6 +3,7 @@ package projecthttp
 import (
 	"context"
 	"errors"
+	projectservice "go_wp/internal/module/project/service"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -20,7 +21,7 @@ import (
 )
 
 type fakeShippingProjects struct {
-	projectcontract.ProjectService
+	*projectservice.Service
 	settings  json.RawMessage
 	updated   json.RawMessage
 	updates   int
@@ -41,10 +42,10 @@ func (f *fakeShippingProjects) Update(_ context.Context, req *projectcontract.Up
 	return &projectcontract.ProjectResp{ID: req.ID, Name: req.Name, Settings: req.Settings}, nil
 }
 
-func postSiteSettingsSave(t *testing.T, projects projectcontract.ProjectService, form url.Values) *httptest.ResponseRecorder {
+func postSiteSettingsSave(t *testing.T, projects *fakeShippingProjects, form url.Values) *httptest.ResponseRecorder {
 	t.Helper()
 	router := newProjectUITestEngine(t)
-	h := NewSiteSettingsAdminHandle(projects, nil, nil)
+	h := &siteSettingsAdminHandle{projects: projects}
 	router.Group("").SuccessFragment().POST("/admin/settings/save", h.SaveSiteSettings).OnSuccess(projectenums.MsgSiteSettingsSaved, "站点设置已保存")
 
 	req := httptest.NewRequest(http.MethodPost, "/admin/settings/save", strings.NewReader(form.Encode()))

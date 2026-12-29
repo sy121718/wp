@@ -8,7 +8,6 @@ import (
 	"strings"
 	"testing"
 
-	projectcontract "go_wp/internal/module/project/contract"
 	projectdto "go_wp/internal/module/project/dto"
 	projectenums "go_wp/internal/module/project/enums"
 	projecthttp "go_wp/internal/module/project/http"
@@ -22,7 +21,7 @@ import (
 	"go_wp/public/test/support"
 )
 
-func postSiteScriptsSave(t *testing.T, projects projectcontract.ProjectService, form url.Values) *httptest.ResponseRecorder {
+func postSiteScriptsSave(t *testing.T, projects *projectservice.Service, form url.Values) *httptest.ResponseRecorder {
 	t.Helper()
 	router := web.New(nil)
 	router.SetRenderer(templates.NewJetHTMLRender("../../../templates", true))
