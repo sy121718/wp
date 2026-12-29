@@ -292,7 +292,7 @@
     },
     {
       "key": "secEventStale",
-      "value": "This event is unavailable on this instance or its review has changed. Refresh and try again.",
+      "value": "The event is unavailable or the review has changed. Refresh and try again.",
       "scope": "response",
       "httpCode": 409,
       "category": "security",
@@ -455,6 +455,14 @@
       "value": "The image verification service is temporarily unavailable. Try again later.",
       "scope": "response",
       "httpCode": 503,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secKeepReviews",
+      "value": "Runtime counters start at boot. Stored events and reviews are shared across instances. New records are retained for {days} days and do not affect enforcement.",
+      "scope": "admin_ui",
+      "httpCode": 200,
       "category": "security",
       "remark": ""
     },
@@ -795,6 +803,14 @@
       "remark": ""
     },
     {
+      "key": "secReviewFails",
+      "value": "Local initial write failures",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
       "key": "secReviewHint",
       "value": "Reviews cover recent events on this instance only. They expire with the event or on restart and do not affect enforcement.",
       "scope": "admin_ui",
@@ -803,9 +819,49 @@
       "remark": ""
     },
     {
+      "key": "secReviewID",
+      "value": "Event ID",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secReviewLost",
+      "value": "Local dropped records",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secReviewQueue",
+      "value": "Local pending records",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
       "key": "secReviewSaved",
-      "value": "Review updated on this instance.",
+      "value": "Review updated.",
       "scope": "response",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secReviewSource",
+      "value": "Edge provider",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secReviewTotal",
+      "value": "Shared anomalies",
+      "scope": "admin_ui",
       "httpCode": 200,
       "category": "security",
       "remark": ""
@@ -844,7 +900,7 @@
     },
     {
       "key": "secRiskEmpty",
-      "value": "No anomalies on this instance",
+      "value": "No anomalies",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "security",

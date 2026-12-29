@@ -8,6 +8,7 @@ import (
 
 	securityservice "go_wp/internal/module/security/service"
 	"go_wp/pkg/i18n"
+	"go_wp/pkg/pagination"
 	"go_wp/pkg/view"
 	"go_wp/pkg/view/jet"
 )
@@ -60,6 +61,20 @@ func TestFeedbackRequiresWriteResource(t *testing.T) {
 		}
 		if strings.Contains(markup, `name="verdict" value="false_positive"`) {
 			t.Error("重复标记按钮未隐藏")
+		}
+	}
+	state.ReviewDays = 7
+	state.ReviewPaging = pagination.NewPage(71, 4, 20)
+	data["Risk"] = state
+	markup := renderSecurity(t, tmpl, vars, data)
+	for _, text := range []string{"共享异常总数", "新增记录保留 7 天", "事件 ID", "page=3", "本机待写入", e.ID} {
+		if !strings.Contains(markup, text) {
+			t.Errorf("缺少持久化展示 %q", text)
+		}
+	}
+	for _, text := range []string{"最近 64 条", "随事件淘汰", "边缘来源与追踪 ID"} {
+		if strings.Contains(markup, text) {
+			t.Errorf("包含旧文案 %q", text)
 		}
 	}
 }

@@ -292,7 +292,7 @@
     },
     {
       "key": "secEventStale",
-      "value": "本实例找不到该事件或复核结果已更新，请刷新后重试。",
+      "value": "找不到该事件或复核结果已更新，请刷新后重试。",
       "scope": "response",
       "httpCode": 409,
       "category": "security",
@@ -455,6 +455,14 @@
       "value": "图形验证码服务暂不可用，请稍后重试",
       "scope": "response",
       "httpCode": 503,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secKeepReviews",
+      "value": "运行计数从本实例启动开始。已入库的异常及复核由各实例共享，新增记录保留 {days} 天，不改变风控决策。",
+      "scope": "admin_ui",
+      "httpCode": 200,
       "category": "security",
       "remark": ""
     },
@@ -795,6 +803,14 @@
       "remark": ""
     },
     {
+      "key": "secReviewFails",
+      "value": "本机首次写入失败",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
       "key": "secReviewHint",
       "value": "反馈只统计本实例保留的异常，随事件淘汰或重启清除，不改变风控决策。",
       "scope": "admin_ui",
@@ -803,9 +819,49 @@
       "remark": ""
     },
     {
+      "key": "secReviewID",
+      "value": "事件 ID",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secReviewLost",
+      "value": "本机丢弃记录",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secReviewQueue",
+      "value": "本机待写入",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
       "key": "secReviewSaved",
-      "value": "本实例的复核结果已更新。",
+      "value": "复核结果已更新。",
       "scope": "response",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secReviewSource",
+      "value": "边缘来源",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secReviewTotal",
+      "value": "共享异常总数",
+      "scope": "admin_ui",
       "httpCode": 200,
       "category": "security",
       "remark": ""
@@ -844,7 +900,7 @@
     },
     {
       "key": "secRiskEmpty",
-      "value": "本实例暂无异常信号",
+      "value": "暂无异常信号",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "security",

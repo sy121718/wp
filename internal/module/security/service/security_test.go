@@ -19,6 +19,7 @@ type adminStub bool
 func (a adminStub) IsSuperAdmin(context.Context, uint64) (bool, error) { return bool(a), nil }
 
 type memoryStore struct {
+	store
 	row             securitymodel.SettingsEntity
 	err             error
 	writeErr        error
@@ -67,6 +68,9 @@ func (m *memoryStore) Count(context.Context, securitymodel.EventFilter) (int64, 
 func (m *memoryStore) List(context.Context, securitymodel.EventFilter, int, int) ([]securitymodel.EventEntity, error) {
 	m.eventReads++
 	return m.saved, nil
+}
+func (m *memoryStore) DeleteExpiredReviews(context.Context, time.Time, int) (int64, error) {
+	return 0, nil
 }
 func (m *memoryStore) DeleteExpired(context.Context, time.Time, int, int) error {
 	m.cleanupCalls++
@@ -318,5 +322,48 @@ func TestSecurityLifecycleStopFlushesAndCanRestart(t *testing.T) {
 	second()
 	if s.started.Load() {
 		t.Fatal("重启停止后仍标记运行")
+	}
+}
+
+type failingReviewStore struct {
+	*memoryStore
+	attempts     int
+	retrySuccess bool
+}
+
+func (m *failingReviewStore) CreateReviews(_ context.Context, rows []securitymodel.ReviewEntity) error {
+	m.attempts++
+	if m.retrySuccess && m.attempts%2 == 0 {
+		return nil
+	}
+	return errors.New("review storage unavailable")
+}
+
+func TestBoundedReviewQueueAndRetry(t *testing.T) {
+	s, m := testService(t)
+	faulty := &failingReviewStore{memoryStore: m}
+	s.model = faulty
+	s.ConfigureRisk(true, false, true)
+	s.ConfigureReviewRetention(1)
+	for range queueCapacity + 1 {
+		s.risk.record(RiskEvent{At: time.Now().UTC(), Reasons: "edge_bot", RequestID: "client-id", TraceID: "client-trace"})
+	}
+	if state := s.risk.snapshot(); state.ReviewQueue != queueCapacity || state.ReviewDropped != 1 || faulty.attempts != 0 {
+		t.Fatal(state, faulty.attempts)
+	}
+	if err := s.Flush(t.Context()); err == nil || faulty.attempts != 2 {
+		t.Fatal(err, faulty.attempts)
+	}
+	state := s.risk.snapshot()
+	if state.ReviewDropped != batchSize+1 || state.ReviewFailures != batchSize || state.ReviewQueue != queueCapacity-batchSize {
+		t.Fatal(state)
+	}
+	faulty.retrySuccess = true
+	if err := s.Flush(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	state = s.risk.snapshot()
+	if state.ReviewDropped != batchSize+1 || state.ReviewFailures != queueCapacity || state.ReviewQueue != 0 {
+		t.Fatal(state)
 	}
 }

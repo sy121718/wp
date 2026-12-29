@@ -34,7 +34,7 @@ func NewSecurityModule(d SecurityDeps) *Module {
 	return &Module{Service: securityservice.NewService(d.Platform.DB, d.Engine, d.Admins, d.GeoIP, d.RiskMode, d.Detector), platform: d.Platform}
 }
 func Manifest() modulekit.Manifest {
-	return modulekit.Manifest{Name: "security", Tables: []string{"sys_security_settings", "sys_security_events"}, I18nShards: []string{"security"}}
+	return modulekit.Manifest{Name: "security", Tables: []string{"sys_security_settings", "sys_security_events", "sys_security_reviews"}, I18nShards: []string{"security"}}
 }
 func (m *Module) ModuleManifest() modulekit.Manifest { return Manifest() }
 func (m *Module) Tasks() []lifecycle.BackgroundTask {
@@ -53,7 +53,7 @@ func (m *Module) Setup() {
 	g.GET("/security/lists", mw.PageAuthz("/admin/security"), h.State).Page("admin/security/security.html").Name("admin.security.lists")
 	g.GET("/security/screen", mw.PageAuthz("/admin/security"), h.Overview).Page("admin/security/security.html").Name("admin.security.screen")
 	g.GET("/security/regions", mw.PageAuthz("/admin/security"), h.State).Page("admin/security/security.html").Name("admin.security.regions")
-	g.GET("/security/traffic", mw.PageAuthz("/admin/security"), h.State).Page("admin/security/security.html").Name("admin.security.traffic")
+	g.GET("/security/traffic", mw.PageAuthz("/admin/security"), h.Traffic).Page("admin/security/security.html").Name("admin.security.traffic")
 	g.GET("/security/rules", mw.PageAuthz("/admin/security"), h.State).Page("admin/security/security.html").Name("admin.security.rules")
 	g.GET("/security/exclusive", mw.PageAuthz("/admin/security"), h.State).Page("admin/security/security.html").Name("admin.security.exclusive")
 	g.GET("/security/reports", mw.PageAuthz("/admin/security"), h.Overview).Page("admin/security/security.html").Name("admin.security.reports")
@@ -87,6 +87,14 @@ func (h *Handle) Events(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 	return h.svc.Report(c.Context(), builtin.CurrentUserID(c), q)
+}
+
+func (h *Handle) Traffic(c *web.Ctx) (any, error) {
+	q, err := binding.Query[securitydto.ReviewQuery](c)
+	if err != nil {
+		return nil, err
+	}
+	return h.svc.Traffic(c.Context(), builtin.CurrentUserID(c), q)
 }
 
 func (h *Handle) State(c *web.Ctx) (any, error) {

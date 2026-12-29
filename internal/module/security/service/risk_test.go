@@ -167,7 +167,7 @@ func TestAdaptiveChallengeOnUnknownAdminLoginSource(t *testing.T) {
 		if err := risk.Check(ctx, tc.action, risk.Subject{}); err != nil {
 			t.Fatal(err)
 		}
-		if tc.action == risk.AdminLogin && risk.ChallengeRequired(ctx) != tc.required {
+		if tc.action == risk.AdminLogin && risk.ChallengeRequiredFor(ctx, tc.action) != tc.required {
 			t.Fatal(tc)
 		}
 		finish(428)
@@ -177,6 +177,38 @@ func TestAdaptiveChallengeOnUnknownAdminLoginSource(t *testing.T) {
 		}
 		if tc.required && (len(state.Recent) != 1 || state.Recent[0].Reasons != "unknown_source") {
 			t.Fatal(state)
+		}
+	}
+}
+
+func TestVisitorChallengeRequiresEligibleSiteAndEnabledAction(t *testing.T) {
+	for _, tc := range []struct {
+		action                              risk.Action
+		mode                                risk.Mode
+		login, register, eligible, required bool
+	}{
+		{risk.SiteLogin, risk.LoginOnly, true, false, true, true},
+		{risk.SiteLogin, risk.LoginOnly, true, false, false, false},
+		{risk.SiteLogin, risk.LoginOnly, false, true, true, false},
+		{risk.Register, risk.Enforce, false, true, true, true},
+		{risk.Register, risk.Enforce, false, true, false, false},
+		{risk.Register, risk.LoginOnly, false, true, true, false},
+		{risk.Register, risk.Enforce, true, false, true, false},
+		{risk.AdminLogin, risk.Enforce, true, true, true, false},
+	} {
+		svc := NewService(nil, nil, nil, nil, tc.mode, nil)
+		svc.ConfigureRisk(true, false, false)
+		svc.ConfigureVisitorChallenge(tc.login, tc.register)
+		ctx, finish := svc.Guard(t.Context(), waf.Result{}, risk.Signals{}, "")
+		if err := risk.Check(ctx, tc.action, risk.Subject{VisitorChallenge: tc.eligible}); err != nil {
+			t.Fatal(err)
+		}
+		if risk.ChallengeRequiredFor(ctx, tc.action) != tc.required {
+			t.Fatal(tc)
+		}
+		finish(428)
+		if state := svc.risk.snapshot(); (state.ChallengeRequired != 0) != tc.required || state.Denied != 0 {
+			t.Fatal(tc, state)
 		}
 	}
 }

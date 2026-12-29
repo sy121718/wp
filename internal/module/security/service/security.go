@@ -30,6 +30,11 @@ const (
 )
 
 type store interface {
+	CreateReviews(context.Context, []securitymodel.ReviewEntity) error
+	CountReviewsTx(*gorm.DB, time.Time) (securitymodel.ReviewCounts, error)
+	ListReviewsTx(*gorm.DB, time.Time, int, int) ([]securitymodel.ReviewEntity, error)
+	PatchReview(context.Context, string, uint64, uint64, string, time.Time) (bool, error)
+	DeleteExpiredReviews(context.Context, time.Time, int) (int64, error)
 	Settings(context.Context) (*securitymodel.SettingsEntity, error)
 	PatchSettings(context.Context, securitymodel.SettingsEntity, int64) (bool, error)
 	CreateBatch(context.Context, []securitymodel.EventEntity) error
@@ -224,7 +229,7 @@ func (s *Service) Flush(ctx context.Context) error {
 		}
 	drained:
 		if len(rows) == 0 {
-			return joined
+			break
 		}
 		writeCtx, cancel := context.WithTimeout(ctx, 3*time.Second)
 		err := s.model.CreateBatch(writeCtx, rows)
@@ -237,12 +242,17 @@ func (s *Service) Flush(ctx context.Context) error {
 			return errors.Join(joined, ctx.Err())
 		}
 	}
-	return joined
+	// 原有观察队列优先，复核存储故障不会消耗它的写入预算。
+	return errors.Join(joined, s.flushReviews(ctx))
 }
 
 // Cleanup 处理独立的观察记录保留策略，不影响当前冲刷批次的持久化结果。
 func (s *Service) Cleanup(ctx context.Context) error {
-	if err := s.model.DeleteExpired(ctx, time.Now().Add(-eventRetention), eventMaximum, batchSize*2); err != nil {
+	// 已写入的保留期在关闭新采集后仍生效。
+	now := time.Now().UTC()
+	err := s.model.DeleteExpired(ctx, now.Add(-eventRetention), eventMaximum, batchSize*2)
+	err = errors.Join(err, s.cleanupReviews(ctx, now))
+	if err != nil {
 		s.cleanupFailures.Add(1)
 		return err
 	}
