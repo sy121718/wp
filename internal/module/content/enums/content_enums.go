@@ -23,6 +23,7 @@ const (
 	ErrInvalidField = "ErrInvalidField"
 	ErrSlugTaken    = "ErrSlugTaken"
 	ErrDataInvalid  = "ErrDataInvalid"
+	ErrArticleDates = "ErrArtDates"
 
 	ErrCollectionUnsupported = "ErrCollUnsup"
 
@@ -38,7 +39,7 @@ func Err(key string) error {
 	switch key {
 	case ErrNotFound:
 		return facing.WithStatus(err, http.StatusNotFound)
-	case PublishErrNoProject, PublishErrNoURLPath, ErrInvalidParam, ErrMissingID, ImportErrDepsMissing, ImportErrEmptyBody, PublishErrNewPathRequired, PublishErrUnavailable, ErrCollectionUnsupported:
+	case PublishErrNoProject, PublishErrNoURLPath, ErrInvalidParam, ErrMissingID, ImportErrDepsMissing, ImportErrEmptyBody, PublishErrNewPathRequired, PublishErrUnavailable, ErrCollectionUnsupported, ErrArticleDates:
 		return facing.WithStatus(err, http.StatusBadRequest)
 	}
 	return err

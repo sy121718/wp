@@ -85,6 +85,9 @@ type ArticleFormResp struct {
 	SEOTitle         string
 	SEODescription   string
 	FocusKeyword     string
+	Author           string
+	PublishedAt      string
+	ModifiedAt       string
 	Revision         int64
 	UpdatedAt        string
 }
@@ -168,6 +171,9 @@ type ArticleEditFormResp struct {
 	SEOTitle         string
 	SEODescription   string
 	FocusKeyword     string
+	Author           string
+	PublishedAt      string
+	ModifiedAt       string
 	Revision         int64
 	UpdatedAt        string
 }

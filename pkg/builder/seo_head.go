@@ -7,9 +7,7 @@ import (
 	"html"
 	"net/url"
 	"os"
-	"regexp"
 	"strings"
-	"time"
 
 	"go_wp/pkg/builder/source"
 	"go_wp/pkg/seo"
@@ -339,25 +337,6 @@ var schemaTypeMap = map[string]string{
 	"website": "WebSite", "article": "Article", "product": "Product", "itemlist": "ItemList",
 }
 
-// 仅接受日历日或显式带时区的时间，保持来源的精度和时区。
-var articleTimestamp = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,9})?(Z|[+-]([01]\d|2[0-3]):[0-5]\d)$`)
-
-func articleDate(raw string) (string, time.Time) {
-	value := strings.TrimSpace(raw)
-	if value == "" {
-		return "", time.Time{}
-	}
-	layout := time.DateOnly
-	if articleTimestamp.MatchString(value) {
-		layout = time.RFC3339Nano
-	}
-	t, err := time.Parse(layout, value)
-	if err != nil || t.IsZero() || t.Year() == 0 {
-		return "", time.Time{}
-	}
-	return value, t
-}
-
 func addArticleMetadata(doc map[string]any, canonical string, article source.ArticleMetadata) {
 	if canonical != "" {
 		doc["mainEntityOfPage"] = map[string]string{"@type": "WebPage", "@id": canonical}
@@ -366,25 +345,13 @@ func addArticleMetadata(doc map[string]any, canonical string, article source.Art
 		// 公开署名无法区分个人和机构。
 		doc["author"] = map[string]string{"name": name}
 	}
-	published, p := articleDate(article.PublishedAt)
+	published, modified := seo.ArticleDates(article.PublishedAt, article.UpdatedAt)
 	if published != "" {
 		doc["datePublished"] = published
 	}
-	modified, m := articleDate(article.UpdatedAt)
-	if modified == "" {
-		return
+	if modified != "" {
+		doc["dateModified"] = modified
 	}
-	// 一端没有时分秒时只比较日历日，不假定午夜或服务器时区。
-	if published != "" {
-		earlier := m.Before(p)
-		if len(published) == len(time.DateOnly) || len(modified) == len(time.DateOnly) {
-			earlier = modified[:len(time.DateOnly)] < published[:len(time.DateOnly)]
-		}
-		if earlier {
-			return
-		}
-	}
-	doc["dateModified"] = modified
 }
 
 func buildJSONLD(url, title, description, image, schemaType string, offer *ProductOfferLD, breadcrumbHome string, opts SEOHeadOptions, base string) string {

@@ -3,6 +3,14 @@
   "lang": "en-US",
   "entries": [
     {
+      "key": "ErrArtDates",
+      "value": "Enter a valid date or a timestamp with a time zone. The modification date cannot precede first publication.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "admin",
+      "remark": "internal/module/content/enums/content_enums.go"
+    },
+    {
       "key": "ErrArtImpNoPg",
       "value": "Importing needs the page capability, which is not wired up. Contact an administrator.",
       "scope": "response",
@@ -439,6 +447,14 @@
       "remark": "admin/content/articles.html"
     },
     {
+      "key": "artByline",
+      "value": "Public byline",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content/components/article_metadata_fields.html"
+    },
+    {
       "key": "artCanonStrong",
       "value": "canonical and structured data are not yours to fill in",
       "scope": "admin_ui",
@@ -655,6 +671,14 @@
       "remark": "admin.articleCategory.visualReady"
     },
     {
+      "key": "artChangeDate",
+      "value": "Date modified",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content/components/article_metadata_fields.html"
+    },
+    {
       "key": "artContentLabel",
       "value": "Content",
       "scope": "admin_ui",
@@ -719,6 +743,22 @@
       "remark": "封面与替代文字去向提示"
     },
     {
+      "key": "artDateFormat",
+      "value": "YYYY-MM-DD",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content/components/article_metadata_fields.html"
+    },
+    {
+      "key": "artDateHelp",
+      "value": "Enter a date (e.g. 2025-05-20) or a timestamp with a time zone (e.g. 2025-05-20T09:00:00+08:00). The modification date cannot precede first publication.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content/components/article_metadata_fields.html"
+    },
+    {
       "key": "artDocMode",
       "value": "Independent document",
       "scope": "admin_ui",
@@ -765,6 +805,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artFirstDate",
+      "value": "Date first published",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content/components/article_metadata_fields.html"
     },
     {
       "key": "artFollowTpl",
@@ -1165,6 +1213,22 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin.article.publish.hint.noTemplate"
+    },
+    {
+      "key": "artPubInfo",
+      "value": "Public byline and dates",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content/components/article_metadata_fields.html"
+    },
+    {
+      "key": "artPubInfoHint",
+      "value": "Optional. Does not affect scheduling.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content/components/article_metadata_fields.html"
     },
     {
       "key": "artPubOkRebuilt",

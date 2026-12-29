@@ -9,6 +9,7 @@ import (
 	contentenums "go_wp/internal/module/content/enums"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/builder/richdoc"
+	"go_wp/pkg/seo"
 	"strings"
 )
 
@@ -69,6 +70,14 @@ func prepareArticleForm(ctx context.Context, reader contentcontract.ContentServi
 	return nil
 }
 
+func validateArticleDates(data map[string]any) error {
+	published, modified := articleStr(data, "publishedAt"), articleStr(data, "updatedAt")
+	if p, m := seo.ArticleDates(published, modified); p != published || m != modified {
+		return contentenums.Err(contentenums.ErrArticleDates)
+	}
+	return nil
+}
+
 func CreateArticle(ctx context.Context, svc contentcontract.ContentService, projects projectcontract.ProjectReader, blocks blockcontract.BlockService, form *contentdto.ArticleFormReq) (*contentdto.ArticleCreatedView, error) {
 	if form.OpenVisual == "1" && blocks == nil {
 		return nil, contentenums.Err(contentenums.ErrInvalidParam)
@@ -76,7 +85,11 @@ func CreateArticle(ctx context.Context, svc contentcontract.ContentService, proj
 	if err := prepareArticleForm(ctx, svc, projects, form); err != nil {
 		return nil, err
 	}
-	item, err := svc.Create(ctx, &contentdto.CreateReq{ProjectID: form.ProjectID, EntityType: contentcontract.EntityTypeArticle, Slug: form.Slug, Data: form.Data(), TargetSitesPresent: form.TargetSitesPresent, TargetSiteIDs: form.TargetSiteIDs})
+	data := form.Data()
+	if err := validateArticleDates(data); err != nil {
+		return nil, err
+	}
+	item, err := svc.Create(ctx, &contentdto.CreateReq{ProjectID: form.ProjectID, EntityType: contentcontract.EntityTypeArticle, Slug: form.Slug, Data: data, TargetSitesPresent: form.TargetSitesPresent, TargetSiteIDs: form.TargetSiteIDs})
 	if err != nil {
 		return nil, err
 	}
@@ -94,7 +107,14 @@ func UpdateArticle(ctx context.Context, svc contentcontract.ContentService, proj
 	if err := prepareArticleForm(ctx, svc, projects, form); err != nil {
 		return err
 	}
-	_, err := svc.Update(ctx, &contentdto.UpdateReq{ProjectID: form.ProjectID, ID: form.ID, Slug: form.Slug, Data: form.Data(), TargetSitesPresent: form.TargetSitesPresent, TargetSiteIDs: form.TargetSiteIDs})
+	data := form.Data()
+	if err := validateArticleDates(data); err != nil {
+		return err
+	}
+	_, err := svc.Update(ctx, &contentdto.UpdateReq{
+		PatchArticle: true, ProjectID: form.ProjectID, ID: form.ID, Slug: form.Slug, Data: data,
+		TargetSitesPresent: form.TargetSitesPresent, TargetSiteIDs: form.TargetSiteIDs,
+	})
 	return err
 }
 func visualBodyBlockName(title, slug string) string {

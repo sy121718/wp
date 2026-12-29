@@ -43,6 +43,11 @@ type ArticleFormReq struct {
 	SEODescription string `form:"seoDescription" binding:"max=500"`
 	FocusKeyword   string `form:"focusKeyword" binding:"max=100"`
 
+	// 公开署名与日期独立于记录时间和发布排期。缺省保留旧值，显式空串清除。
+	Author      *string `form:"author" binding:"omitempty,max=200"`
+	PublishedAt *string `form:"publishedAt" binding:"omitempty,max=35"`
+	ModifiedAt  *string `form:"updatedAt" binding:"omitempty,max=35"`
+
 	// URL 只被 SEO 评分端点读取（评分看的是「文章挂在哪个路径」）。
 	URL string `form:"url"`
 
@@ -138,6 +143,15 @@ func (r *ArticleFormReq) Data() map[string]any {
 	}
 	if r.BodyBlockID != "" {
 		out["bodyBlockId"] = r.BodyBlockID
+	}
+	if r.Author != nil {
+		out["author"] = strings.TrimSpace(*r.Author)
+	}
+	if r.PublishedAt != nil {
+		out["publishedAt"] = strings.TrimSpace(*r.PublishedAt)
+	}
+	if r.ModifiedAt != nil {
+		out["updatedAt"] = strings.TrimSpace(*r.ModifiedAt)
 	}
 	return out
 }

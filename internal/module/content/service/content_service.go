@@ -301,6 +301,14 @@ func (s *Service) Update(ctx context.Context, req *contentdto.UpdateReq) (res *c
 				maps.Copy(merged, data)
 				data = merged
 			}
+			// 只提交一端日期时，另一端必须取锁内最新值。其余局部更新不改旧日期。
+			_, changedPublished := req.Data["publishedAt"]
+			_, changedModified := req.Data["updatedAt"]
+			if changedPublished != changedModified {
+				if err := validateArticleDates(data); err != nil {
+					return err
+				}
+			}
 		}
 		var terr error
 		raw, terr = json.Marshal(data)

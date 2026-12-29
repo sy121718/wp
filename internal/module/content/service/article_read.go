@@ -249,6 +249,9 @@ func ArticleForm(item *contentdto.ContentResp, projectID string, catOptions []co
 		SEOTitle:         articleStr(data, "seoTitle"),
 		SEODescription:   articleStr(data, "seoDescription"),
 		FocusKeyword:     articleStr(data, "focusKeyword"),
+		Author:           articleStr(data, "author"),
+		PublishedAt:      articleStr(data, "publishedAt"),
+		ModifiedAt:       articleStr(data, "updatedAt"),
 		Revision:         item.Revision, UpdatedAt: item.UpdatedAt,
 	}
 

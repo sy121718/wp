@@ -1,0 +1,18 @@
+{{block articleMetadataFields(form)}}
+<details class="card card-body article-seo-fold">
+    <summary class="article-seo-summary">
+        <span t="artPubInfo">公开署名与日期</span>
+        <span class="form-hint" t="artPubInfoHint">选填，不影响发布排期</span>
+    </summary>
+    <div class="article-seo-body">
+        <input x-field t:label="artByline|公开署名" class="form-input" id="article-author" type="text" name="author" maxlength="200" :value="form.Author">
+        <div class="form-grid">
+            <input x-field t:label="artFirstDate|首次发布日期" class="form-input" id="article-published-at" type="text" name="publishedAt"
+                   :value="form.PublishedAt" maxlength="35" t:placeholder="artDateFormat|YYYY-MM-DD" aria-describedby="article-date-help">
+            <input x-field t:label="artChangeDate|修改日期" class="form-input" id="article-updated-at" type="text" name="updatedAt"
+                   :value="form.ModifiedAt" maxlength="35" t:placeholder="artDateFormat|YYYY-MM-DD" aria-describedby="article-date-help">
+        </div>
+        <p id="article-date-help" class="form-hint" t="artDateHelp">填写日期（如 2025-05-20）或带时区的时间（如 2025-05-20T09:00:00+08:00）。修改日期不能早于首次发布日期。</p>
+    </div>
+</details>
+{{end}}

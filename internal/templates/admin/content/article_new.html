@@ -5,6 +5,7 @@
 {{import "../partials/rich_editor.html"}}
 {{import "../partials/media_field.html"}}
 {{import "components/article_category_select.html"}}
+{{import "components/article_metadata_fields.html"}}
 {{block pageTitle()}}{{t("artNewHeading", "新建文章")}}{{end}}
 {{block body()}}
 {{include "../partials/rich_words.html"}}
@@ -66,6 +67,7 @@
             </div>
         </section>
 
+        {{yield articleMetadataFields(form=form)}}
         <details class="card card-body article-seo-fold">
             <summary class="article-seo-summary">
                 <span t="artSeoLabel">SEO 设置</span>

@@ -3,6 +3,14 @@
   "lang": "zh-CN",
   "entries": [
     {
+      "key": "ErrArtDates",
+      "value": "请填写有效日期或带时区的时间，修改日期不能早于首次发布日期。",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "admin",
+      "remark": "internal/module/content/enums/content_enums.go"
+    },
+    {
       "key": "ErrArtImpNoPg",
       "value": "导入需要页面能力（未装配），请联系管理员。",
       "scope": "response",
@@ -439,6 +447,14 @@
       "remark": "admin/content/articles.html"
     },
     {
+      "key": "artByline",
+      "value": "公开署名",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content/components/article_metadata_fields.html"
+    },
+    {
       "key": "artCanonStrong",
       "value": "canonical 与结构化数据不由你填",
       "scope": "admin_ui",
@@ -655,6 +671,14 @@
       "remark": "admin.articleCategory.visualReady"
     },
     {
+      "key": "artChangeDate",
+      "value": "修改日期",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content/components/article_metadata_fields.html"
+    },
+    {
       "key": "artContentLabel",
       "value": "内容",
       "scope": "admin_ui",
@@ -719,6 +743,22 @@
       "remark": "封面与替代文字去向提示"
     },
     {
+      "key": "artDateFormat",
+      "value": "YYYY-MM-DD",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content/components/article_metadata_fields.html"
+    },
+    {
+      "key": "artDateHelp",
+      "value": "填写日期（如 2025-05-20）或带时区的时间（如 2025-05-20T09:00:00+08:00）。修改日期不能早于首次发布日期。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content/components/article_metadata_fields.html"
+    },
+    {
       "key": "artDocMode",
       "value": "独立文档",
       "scope": "admin_ui",
@@ -765,6 +805,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/article_edit.html"
+    },
+    {
+      "key": "artFirstDate",
+      "value": "首次发布日期",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content/components/article_metadata_fields.html"
     },
     {
       "key": "artFollowTpl",
@@ -1165,6 +1213,22 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin.article.publish.hint.noTemplate"
+    },
+    {
+      "key": "artPubInfo",
+      "value": "公开署名与日期",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content/components/article_metadata_fields.html"
+    },
+    {
+      "key": "artPubInfoHint",
+      "value": "选填，不影响发布排期",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content/components/article_metadata_fields.html"
     },
     {
       "key": "artPubOkRebuilt",
