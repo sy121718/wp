@@ -155,3 +155,19 @@ func TestInspectorEffectiveSelectDefaults(t *testing.T) {
 		})
 	}
 }
+
+func TestCardSkinPickerUsesOneSelect(t *testing.T) {
+	field := editor.InspectorField{Key: "cardSkin", UI: "select", Label: "卡片皮肤", Value: "inset"}
+	for _, option := range []string{"", "bordered", "minimal", "compact", "split", "centered", "overlay", "inset", "bar", "journal", "rail", "reveal"} {
+		field.Options = append(field.Options, editor.InspectorOption{Value: option, Label: "样式" + option, Selected: option == field.Value})
+	}
+	out := renderInspectorFragment(t, "card", []editor.InspectorSection{{Key: "style", Fields: []editor.InspectorField{field}}})
+	if strings.Count(out, `data-wb-path="cardSkin"`) != 1 || !strings.Contains(out, `data-wb-native hidden`) || !strings.Contains(out, `class="wb-seg wb-card-skins"`) || strings.Count(out, `class="wb-card-sample"`) != len(field.Options) || !strings.Contains(out, `aria-checked="true" data-wb-seg-value="inset"`) {
+		t.Fatal(out)
+	}
+	for _, o := range field.Options {
+		if !strings.Contains(out, `data-wb-seg-value="`+o.Value+`"`) {
+			t.Errorf("缺少卡片样式 %q", o.Value)
+		}
+	}
+}

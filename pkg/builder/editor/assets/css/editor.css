@@ -1807,3 +1807,81 @@ button.wb-color-swatch:hover { border-color: var(--sky-c-primary, #3d444f); }
 .wb-page-token .wb-color-text { min-width: 0; }
 .wb-page-token [data-page-reset]:disabled { color: var(--sky-c-text-mute); opacity: .75; }
 .wb-page-token [data-page-reset]:enabled { color: var(--sky-c-primary); }
+
+/* 商品卡片选款与普通分段按钮共用值载体和选中态。示意图按原始选项值绘制。 */
+.wb-field .wb-card-skins {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 80px), 1fr));
+    gap: 6px;
+}
+.wb-card-skins .wb-seg-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    padding: 7px 3px;
+    font-size: 11px;
+    line-height: 1.35;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+.wb-card-sample {
+    position: relative;
+    width: min(100%, 56px);
+    height: 48px;
+    border-radius: 3px;
+    background: color-mix(in srgb, currentColor 8%, transparent);
+    pointer-events: none;
+}
+.wb-card-sample::before, .wb-card-sample::after {
+    content: "";
+    position: absolute;
+    border-radius: 2px;
+}
+.wb-card-sample::before {
+    inset: 2px 2px 16px;
+    background: linear-gradient(140deg, transparent 55%, currentColor 56%),
+                linear-gradient(45deg, currentColor 32%, transparent 33%),
+                color-mix(in srgb, currentColor 36%, transparent);
+    opacity: .44;
+}
+.wb-card-sample::after {
+    inset: auto 5px 5px;
+    height: 8px;
+    background: linear-gradient(currentColor 0 0) left top / 80% 3px no-repeat,
+                linear-gradient(currentColor 0 0) left bottom / 40% 2px no-repeat;
+}
+.wb-card-skins [data-wb-seg-value="bordered"] .wb-card-sample { box-shadow: inset 0 0 0 1px currentColor; }
+.wb-card-skins [data-wb-seg-value="minimal"] .wb-card-sample { background: transparent; }
+.wb-card-skins [data-wb-seg-value="minimal"] .wb-card-sample::before { inset: 0 0 14px; }
+.wb-card-skins [data-wb-seg-value="minimal"] .wb-card-sample::after { inset: auto 0 1px; }
+.wb-card-skins [data-wb-seg-value="compact"] .wb-card-sample::before { inset: 12px 56% 12px 2px; }
+.wb-card-skins [data-wb-seg-value="compact"] .wb-card-sample::after { inset: 20px 0 auto 49%; }
+.wb-card-skins [data-wb-seg-value="split"] .wb-card-sample::after {
+    height: 5px;
+    background-size: 55% 3px, 32% 3px;
+    background-position: left top, right top;
+}
+.wb-card-skins [data-wb-seg-value="centered"] .wb-card-sample::after { background-position: center top, center bottom; }
+.wb-card-skins [data-wb-seg-value="overlay"] .wb-card-sample::before { inset: 0; }
+.wb-card-skins [data-wb-seg-value="inset"] .wb-card-sample::before { inset: 0 0 11px; }
+.wb-card-skins [data-wb-seg-value="inset"] .wb-card-sample::after {
+    background-color: var(--sky-c-surface);
+    color: var(--sky-c-text);
+    box-shadow: 0 0 0 3px var(--sky-c-surface);
+}
+.wb-card-skins [data-wb-seg-value="bar"] .wb-card-sample::before { border-bottom: 7px solid; }
+.wb-card-skins [data-wb-seg-value="journal"] .wb-card-sample::before { bottom: 23px; }
+.wb-card-skins [data-wb-seg-value="journal"] .wb-card-sample::after {
+    height: 15px;
+    background: linear-gradient(currentColor 0 0) left top / 78% 3px no-repeat,
+                repeating-linear-gradient(transparent 0 3px, currentColor 3px 4px) left center / 100% 8px no-repeat,
+                linear-gradient(currentColor 0 0) left bottom / 36% 2px no-repeat;
+}
+.wb-card-skins [data-wb-seg-value="rail"] .wb-card-sample::after {
+    height: 24px;
+    background-size: 40% 7px, 80% 3px;
+}
+.wb-card-skins [data-wb-seg-value="reveal"] .wb-card-sample::before {
+    box-shadow: inset 0 -12px color-mix(in srgb, currentColor 75%, transparent);
+}
