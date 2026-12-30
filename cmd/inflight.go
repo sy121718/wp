@@ -18,6 +18,7 @@ type inflightTracker struct {
 
 	mu    sync.Mutex
 	hasCh chan struct{}
+	idle  *idleHeapRelease
 }
 
 func newInflightTracker() *inflightTracker {
@@ -42,6 +43,12 @@ func (t *inflightTracker) begin() {
 func (t *inflightTracker) end() {
 	t.mu.Lock()
 	n := t.active.Add(-1)
+	if h := t.idle; h != nil {
+		h.completed++
+		if h.completed == idleHeapBatch {
+			go t.awaitIdleHeap(h)
+		}
+	}
 	if n == 0 && t.hasCh != nil {
 		close(t.hasCh)
 		t.hasCh = nil

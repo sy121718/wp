@@ -264,6 +264,7 @@ func run(configPath string, migrateOnly bool) error {
 	// 模板与规则校验、启动任务的组件版本比对均已完成。只在此处归还一次
 	// 临时内存，避免空闲时长期保留启动峰值，不改变请求期间的回收策略。
 	debug.FreeOSMemory()
+	inflight.enableIdleHeapRelease(bgCtx)
 	releasePages := func() {
 		if err := releaseStartupPages(); err != nil {
 			logger.Scene("init").With("err", err).Warn("启动映射页回收未完成，继续由系统管理")
