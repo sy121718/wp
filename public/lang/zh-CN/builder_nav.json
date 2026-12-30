@@ -1,0 +1,78 @@
+{
+  "module": "builder_nav",
+  "lang": "zh-CN",
+  "entries": [
+    {
+      "key": "wbNavAdd",
+      "value": "添加下拉面板",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbNavAuto",
+      "value": "适应内容",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbNavCustom",
+      "value": "自定义像素宽度",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbNavEdit",
+      "value": "编辑面板",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbNavFull",
+      "value": "通栏",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbNavOwner",
+      "value": "关联菜单项",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbNavPx",
+      "value": "面板宽度（1 至 4096 像素）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbNavRemove",
+      "value": "移除面板",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbNavWidth",
+      "value": "面板宽度",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    }
+  ]
+}

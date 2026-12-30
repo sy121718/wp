@@ -25,7 +25,9 @@ type ItemView struct {
 
 	PanelHTML template.HTML
 
-	PanelFull bool
+	PanelFull  bool
+	PanelKey   string
+	PanelIndex int
 }
 
 type View struct {
@@ -38,6 +40,7 @@ type View struct {
 
 	ShowThemeToggle bool
 	ScrollSpy       bool
+	HasInline       bool
 }
 
 // BuildView 组织导航展示事实，开关身份由当前模板实例生成。
@@ -49,6 +52,7 @@ func BuildView(p *Props) View {
 		ToggleLabel:     p.ToggleLabel,
 		ShowThemeToggle: p.ShowThemeToggle,
 		ScrollSpy:       p.ScrollSpy,
+		HasInline:       len(p.Panels) > 0,
 	}
 	if svg, ok := core.IconSVGClass("menu", "sky-nav-burger-icon"); ok {
 		view.ToggleIcon = svg
@@ -111,7 +115,8 @@ func itemViews(items []Item) []ItemView {
 			HasChildren: len(it.Children) > 0,
 			Current:     it.Current,
 			Children:    itemViews(it.Children),
-			HasPanel:    it.PanelHTML != "",
+			HasPanel:    it.PanelHTML != "" || it.PanelKey != "",
+			PanelKey:    it.PanelKey,
 			PanelHTML:   it.PanelHTML,
 			PanelFull:   it.PanelWidth == "full",
 		})
@@ -126,6 +131,9 @@ func (v View) DeclareFeatures() (attrs, classes []string) {
 	if v.MobileCollapse {
 		attrs = append(attrs, "data-nav-collapse")
 	}
+	if v.HasInline {
+		attrs = append(attrs, "data-nav-inline")
+	}
 	if v.ScrollSpy {
 		attrs = append(attrs, "data-nav-scrollspy")
 	}
@@ -136,6 +144,10 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 	p, err := core.DecodeProps[Props](node.Props)
 	if err != nil {
 		return nil, fmt.Errorf("节点 %s props 反序列化失败: %w", node.ID, err)
+	}
+	indexes, err := panelIndexes(node, &p)
+	if err != nil {
+		return nil, err
 	}
 	if err := resolveNavMenu(node, &p, ctx); err != nil {
 		return nil, err
@@ -149,6 +161,16 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 
 	classes := core.AdvancedClasses(node, &p, ctx, CompileCSS)
 	view := BuildView(&p)
+	var children []*core.NodeView
+	if view.HasInline {
+		children, err = ctx.BuildChildren(node.Children)
+		if err != nil {
+			return nil, fmt.Errorf("节点 %s: 内嵌面板构建失败: %w", node.ID, err)
+		}
+		for i := range view.Items {
+			view.Items[i].PanelIndex = indexes[view.Items[i].PanelKey]
+		}
+	}
 	core.DeclareViewFeatures(view, ctx)
 	return &core.NodeView{
 		Type:     Type,
@@ -158,6 +180,7 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 		TopLevel: topLevel,
 		Props:    p,
 		V:        view,
+		Children: children,
 	}, nil
 }
 

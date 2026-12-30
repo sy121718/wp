@@ -1,3 +1,4 @@
+import { synchronizeNavPanels } from "../nav-panels.js";
 import { moveSelection } from '../selection-edit.js';
 import { cancelGeometry, refreshGeometry, installGeometry } from '../geometry-canvas.js';
 // editor/methods/nodes.js — 节点查找 / 右键菜单 / 选择联动（docs/09 §3 拆分）。
@@ -139,6 +140,7 @@ export const nodesMethods = {
             // 只有能安全定位（变更前数量一致）时才写 props，脏数据返回 false 保持原样。
             syncAlignFromChildren(parent: ComponentNode, action: AlignAction): boolean {
                 if (!parent) return false;
+                if (parent.type === "core.nav") return synchronizeNavPanels(parent, action);
                 var key = alignKeyOf(parent.type);
                 if (!key) return false;
                 var props = parent.props || (parent.props = {});

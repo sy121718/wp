@@ -1,3 +1,4 @@
+import { synchronizeNavPanels } from "./nav-panels.js";
 import { setGridChoice } from './grid-layout.js';
 import type { ComponentNode, EditorDocument } from "./contracts.ts";
 import type { Device, EditorInstance } from "./instance.ts";
@@ -64,6 +65,7 @@ export function synchronize(
   action: { op: "insert" | "remove" | "move"; index: number; to?: number },
 ): boolean {
   if (!parent) return true;
+  if (parent.type === "core.nav") return synchronizeNavPanels(parent, action);
   const key = alignKeyOf(parent.type);
   if (!key) return true;
   const props = parent.props || {};

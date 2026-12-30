@@ -1,0 +1,172 @@
+const assert = require('node:assert/strict');
+const puppeteer = require(process.env.GOWP_PUPPETEER_MODULE || '/home/sky/.dsh/profiles/desktop/node_modules/puppeteer-core');
+const root = '.sky-c-nav';
+const first = root + ' > .sky-nav-list > [data-panel-key="catalog"]';
+const second = root + ' > .sky-nav-list > [data-panel-key="about"]';
+const nested = '.sky-c-inside2 > .sky-nav-list > [data-panel-key="catalog"]';
+const panel = item => item + ' > .sky-nav-panel';
+const control = item => item + ' > .sky-nav-panel-chevron';
+const link = item => item + ' > a';
+const errors = [];
+
+async function check(browser, mobile, js) {
+  const page = await browser.newPage();
+  page.setDefaultTimeout(3000);
+  page.on('pageerror', error => errors.push(error.message));
+  await page.setViewport({width:mobile ? 390 : 1440, height:900, isMobile:mobile, hasTouch:mobile});
+  await page.setJavaScriptEnabled(js);
+  await page.goto(process.argv[2]);
+  const visible = selector => page.$eval(selector, el => !!el.getClientRects().length);
+  const focused = selector => page.$eval(selector, el => el === document.activeElement);
+  const box = selector => page.$eval(selector, el => {
+    const r = el.getBoundingClientRect();
+    return [r.left, r.right, r.width, getComputedStyle(el).position];
+  });
+  if(js) await page.waitForFunction(()=>document.documentElement.dataset.skyNavBound === '1');
+  assert.equal(await visible(panel(first)), false);
+  if(mobile) {
+    await page.tap(root + ' > .sky-nav-burger');
+    assert.equal(await visible(link(first)),true,'抽屉显示菜单项');
+    await page.tap(control(first));
+    assert.equal(await visible(panel(first)),true,'触摸展开面板');
+    assert.equal(await visible(link(nested)),true,'内层不折叠导航独立可见');
+    const dimensions = await box(panel(first));
+    assert.equal(dimensions[3],'static');
+    assert.ok(dimensions[2] > 100 && dimensions[2] <= 390,JSON.stringify(dimensions));
+    await page.tap(control(nested));
+    assert.equal(await visible(panel(nested)),true,'二次触摸打开嵌套面板');
+    if(js) {
+      await page.focus(link(nested));
+      await page.keyboard.press('Escape');
+      assert.equal(await visible(panel(nested)),false,'第一次只关闭最内面板');
+      assert.equal(await visible(panel(first)),true);
+      assert.equal(await focused(link(nested)),true);
+      await page.keyboard.press('Escape');
+      assert.equal(await visible(panel(first)),false,'第二次关闭外面板');
+      assert.equal(await focused(link(first)),true);
+      await page.keyboard.press('Escape');
+      assert.equal(await visible(link(first)),false,'第三次关闭抽屉');
+      assert.equal(await focused(root + ' > .sky-nav-toggle'),true);
+    } else {
+      await page.tap(control(first));
+      assert.equal(await visible(panel(first)),false);
+    }
+  } else {
+    await page.hover(link(first));
+    assert.equal(await visible(panel(first)),true);
+    assert.equal(await visible(panel(second)),false);
+    assert.equal(await visible(panel(nested)),false,'父元素悬浮不展开内部面板');
+    const dimensions = await box(panel(first));
+    assert.equal(dimensions[2],640);
+    if(js) assert.ok(dimensions[0]>=0 && dimensions[1]<=1440,JSON.stringify(dimensions));
+    await page.mouse.move(20,800);
+    await page.focus(link(first));
+    assert.equal(await visible(panel(first)),true);
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
+    assert.equal(await focused(link(nested)),true,'可用键盘进入子树');
+    if(js) {
+      await page.keyboard.press('Escape');
+      assert.equal(await focused(link(nested)),true);
+      assert.equal(await visible(panel(nested)),false);
+      await page.keyboard.press('Escape');
+      assert.equal(await focused(link(first)),true);
+      assert.equal(await visible(panel(first)),false);
+    }
+    await page.focus(link(second));
+    assert.equal(await visible(panel(second)),true);
+    assert.equal(await visible(panel(first)),false);
+    assert.equal(await page.$eval(panel(second), el=>el.textContent.trim()),'品牌介绍');
+    assert.ok((await box(panel(second)))[2]>640,'通栏按父容器展开');
+  }
+  if(js || mobile) assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'无整页横向滚动');
+  console.log(JSON.stringify({mobile,js,ok:true}));
+  await page.close();
+}
+
+// 加载与工作台相同的编辑器资产，走真实 DOM 事件、几何事务、历史补丁和复制入口。
+async function inspector(browser) {
+  const page = await browser.newPage();
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto(process.argv[2]);
+  const result = await page.evaluate(async () => {
+    const { navPanel } = await import('/js/editor/methods/controls/repeater.js');
+    const { configureCatalog } = await import('/js/editor/catalog.js');
+    const { initializeGeometry, flushGeometryEdits } = await import('/js/editor/geometry-inspector.js');
+    const { applyHistoryStep } = await import('/js/editor/history-patch.js');
+    const { nodesMethods } = await import('/js/editor/methods/nodes.js');
+    const { canvasMethods } = await import('/js/editor/methods/canvas.js');
+    const { synchronize } = await import('/js/editor/geometry-transaction.js');
+    const ok = (value,why) => {if(!value)throw new Error(why);};
+    configureCatalog({items:{'core.container':{displayName:'容器',defaultProps:{}}}});
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    let index = 0;
+    const wb = {
+      doc:{root:[{type:'core.nav',id:'nav',props:{items:[{label:'甲'},{label:'乙'},{label:'丙'}]},children:[]}],settings:{}},
+      device:'desktop',selectedId:'nav',undoStack:[],redoStack:[],
+      findNode(id){return this.doc.root.find(n=>n.id===id);},findParent(){return null;},
+      makeIdAllocator(){return ()=>'node'+ ++index;},
+      syncInspector(){
+        const panel = document.createElement('main');
+        host.replaceChildren(panel);
+        navPanel({node:this.doc.root[0],self:this,panel});
+      },
+      snapshot(){},saveState:'saved',renderTree(){},renderUI(){},backupDoc(){},flushCanvas(){},setNotice(){},patchCanvas(){},
+      refreshFieldHints(){},select(id){this.selectedId=id;},
+      async fetchCanvasHTML(){return '<!doctype html><html><body></body></html>';},
+    };
+    initializeGeometry(wb);
+    wb.syncInspector();
+    const node = () => wb.doc.root[0];
+    const btn = (name, index=0) => [...host.querySelectorAll('button')].filter(b=>b.textContent===name)[index];
+    const change = (el,value) => {el.value=value;el.dispatchEvent(new Event('change'));};
+    const flush = async () => ok(await flushGeometryEdits(wb),'事务失败');
+    const stale = btn('添加下拉面板',1);
+    btn('添加下拉面板').click();
+    await flush();
+    stale.click();
+    ok(node().children.length===1 && node().props.panels.length===1,'迟到事件覆盖');
+    const step = wb.undoStack.at(-1);
+    const previous = applyHistoryStep(wb.doc,step,-1);
+    ok(!previous.root[0].children?.length && !previous.root[0].props.items[0].panelKey,'撤销残留');
+    const again = applyHistoryStep(previous,step,1);
+    ok(again.root[0].children.length===1 && again.root[0].props.items[0].panelKey==='panel1','重做断链');
+    change(host.querySelector('[aria-label="面板宽度"]'),'custom');
+    change(host.querySelector('input[type="number"]'),'740');
+    change(host.querySelector('[aria-label="关联菜单项"]'),'2');
+    change(host.querySelectorAll('input[placeholder="菜单文字"]')[2],'已改名');
+    ok(!node().props.items[0].panelKey && node().props.items[2].panelWidth==='740px' && node().props.items[2].label==='已改名','改绑或改名失败');
+    btn('编辑面板').click();
+    ok(wb.selectedId===node().children[0].id,'编辑目标错误');
+    wb.selectedId='nav';
+    btn('添加下拉面板').click();
+    await flush();
+    const copy = structuredClone(node());
+    canvasMethods.prepareInsertedNodes.call(wb,[copy]);
+    ok(copy.id!=='nav' && copy.children[0].id!==node().children[0].id && copy.props.panels[0].key===copy.props.items[2].panelKey,'克隆改写稳定键');
+    copy.children.reverse();
+    ok(synchronize(copy,{op:'move',index:0,to:1}) && copy.props.panels[1].key===copy.props.items[2].panelKey,'移动断链');
+    copy.children.splice(1,1);
+    ok(nodesMethods.syncAlignFromChildren(copy,{op:'remove',index:1}) && !copy.props.items[2].panelKey && copy.props.panels.length===1,'树删除断链');
+    btn('移除面板').click();
+    await flush();
+    ok(node().children.length===1 && node().props.items[2].panelKey===node().props.panels[0].key,'移除篡改其它面板');
+    btn('✕',2).click();
+    await flush();
+    ok(!node().props.panels.length && !node().children.length && node().props.items.length===2,'菜单删除残留面板');
+    return true;
+  });
+  assert.equal(result,true);
+  console.log('检查器增删、改绑、宽度、编辑、克隆、重排、撤销与重做通过');
+  await page.close();
+}
+
+(async()=>{
+  const browser = await puppeteer.launch({executablePath:process.env.GOWP_CHROME||'/usr/bin/google-chrome',headless:!process.env.WB_NAV_XVFB,args:['--no-sandbox']});
+  try {
+    for(const js of [true,false]) for(const mobile of [false,true]) await check(browser,mobile,js);
+    await inspector(browser);
+    assert.deepEqual(errors,[]);
+  } finally {await browser.close();}
+})().catch(error=>{console.error(error);process.exitCode=1;});

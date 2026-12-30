@@ -57,12 +57,37 @@
             if (list) list.style.removeProperty('--sky-nav-shift');
             syncDrawerScrollLock();
             if (restoreFocus && nav) {
-                var burger = nav.querySelector<HTMLElement>('.sky-nav-burger');
-                if (burger && burger.focus) burger.focus();
+                inp.focus({ preventScroll: true });
             }
         }
 
+        function panelOf(item: Element) {
+            return item.querySelector<HTMLElement>(':scope > .sky-nav-panel');
+        }
+        function fitPanel(item: Element) {
+            var panel = panelOf(item);
+            if (!panel) return;
+            panel.style.removeProperty('--sky-panel-shift');
+            if (getComputedStyle(panel).position !== 'absolute') return;
+            var rect = panel.getBoundingClientRect();
+            if (!rect.width) return;
+            var delta = Math.max(16 - rect.left, Math.min(0, document.documentElement.clientWidth - 16 - rect.right));
+            if (Math.abs(delta) > 0.5) panel.style.setProperty('--sky-panel-shift', delta.toFixed(1) + 'px');
+        }
+        function closePanel(item: HTMLElement, restore: boolean) {
+            var toggle = item.querySelector<HTMLInputElement>(':scope > .sky-nav-panel-toggle');
+            if (toggle) toggle.checked = false;
+            item.dataset.panelClosed = '';
+            if (restore) item.querySelector<HTMLElement>(':scope > a')?.focus({ preventScroll: true });
+        }
+        function closeOtherPanels(target: Element) {
+            document.querySelectorAll<HTMLElement>('.sky-nav-item[data-panel-key] > .sky-nav-panel-toggle:checked').forEach(function (toggle) {
+                var item = toggle.parentElement;
+                if (item && !item.contains(target)) closePanel(item, false);
+            });
+        }
         function syncAllOpen() {
+            document.querySelectorAll('[data-nav-inline] > .sky-nav-list > .sky-nav-item[data-panel-key]').forEach(fitPanel);
             document.querySelectorAll<HTMLInputElement>('.sky-nav-toggle:checked').forEach(function (inp) {
                 var nav = inp.closest<HTMLElement>('.sky-nav');
                 if (nav) clampFloatingList(nav);
@@ -75,7 +100,18 @@
             document.documentElement.dataset.skyNavBound = '1';
             document.addEventListener('change', function (e: Event) {
                 var target = e.target as HTMLInputElement | null;
-                if (!target || !target.classList || !target.classList.contains('sky-nav-toggle')) return;
+                if (!target || !target.classList) return;
+                if (target.matches('.sky-nav-item[data-panel-key] > .sky-nav-panel-toggle') && target.parentElement) {
+                    var item = target.parentElement;
+                    if (!target.checked) closePanel(item, false);
+                    else {
+                        closeOtherPanels(target);
+                        delete item.dataset.panelClosed;
+                        fitPanel(item);
+                    }
+                    return;
+                }
+                if (!target.classList.contains('sky-nav-toggle')) return;
                 var nav = target.closest<HTMLElement>('.sky-nav');
                 if (!nav) return;
                 if (target.checked) clampFloatingList(nav);
@@ -85,8 +121,34 @@
                 }
                 syncDrawerScrollLock();
             });
+            // 键盘关闭时焦点仍在菜单项里，须等下次进入再恢复悬停或聚焦展开。
+            function enterPanel(e: FocusEvent | PointerEvent) {
+                var target = e.target;
+                if (!(target instanceof Element)) return;
+                var item = target.closest<HTMLElement>('.sky-nav-item[data-panel-key]');
+                if (!item || (e.relatedTarget instanceof Node && item.contains(e.relatedTarget))) return;
+                delete item.dataset.panelClosed;
+                fitPanel(item);
+            }
+            document.addEventListener('pointerover', enterPanel);
+            document.addEventListener('focusin', enterPanel);
             document.addEventListener('keydown', function (e: KeyboardEvent) {
                 if (e.key !== 'Escape') return;
+                var el = e.target instanceof Element ? e.target : null;
+                var item = el?.closest<HTMLElement>('.sky-nav-item[data-panel-key]');
+                while (item) {
+                    if (panelOf(item)?.getClientRects().length) {
+                        closePanel(item, true);
+                        return;
+                    }
+                    item = item.parentElement?.closest<HTMLElement>('.sky-nav-item[data-panel-key]');
+                }
+                var active = document.querySelector<HTMLElement>('[data-nav-inline] > .sky-nav-list > .sky-nav-item[data-panel-key]:hover, .sky-nav-item[data-panel-key] > .sky-nav-panel-toggle:checked');
+                var owner = active?.closest<HTMLElement>('.sky-nav-item[data-panel-key]');
+                if (owner && panelOf(owner)?.getClientRects().length) {
+                    closePanel(owner, true);
+                    return;
+                }
                 var open = document.querySelectorAll<HTMLInputElement>('.sky-nav-toggle:checked');
                 if (!open.length) return;
                 for (var i = 0; i < open.length; i++) closeNav(open[i], i === 0);
@@ -94,10 +156,11 @@
             document.addEventListener('click', function (e: MouseEvent) {
                 var el = e.target instanceof Element ? e.target : null;
                 if (!el) return;
+                closeOtherPanels(el);
                 var nav = el.closest<HTMLElement>('.sky-nav');
                 var link = nav ? el.closest<HTMLAnchorElement>('.sky-nav-list a[href]') : null;
                 if (nav && link) {
-                    var inp = nav.querySelector<HTMLInputElement>('.sky-nav-toggle:checked');
+                    var inp = nav.querySelector<HTMLInputElement>(':scope > .sky-nav-toggle:checked');
                     if (inp) {
                         var rawHref = link.getAttribute('href') || '';
                         if (rawHref.indexOf('#') === 0 && rawHref.length > 1) {
@@ -138,7 +201,7 @@
             if (nav.dataset.spyBound === '1') return;
             nav.dataset.spyBound = '1';
             var anchors: Array<{ id: string; item: HTMLElement; link: HTMLAnchorElement; target: HTMLElement }> = [];
-            nav.querySelectorAll<HTMLAnchorElement>('.sky-nav-item > a[href^="#"]').forEach(function (link) {
+            nav.querySelectorAll<HTMLAnchorElement>(':scope > .sky-nav-list > .sky-nav-item > a[href^="#"]').forEach(function (link) {
                 var raw = link.getAttribute('href') || '';
                 if (raw.length < 2) return;
                 var id = raw.slice(1);

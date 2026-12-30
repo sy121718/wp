@@ -20,7 +20,7 @@ func init() {
 	core.RegisterTemplate("nav", navTemplate)
 	core.RegisterEnhanceBlock(core.EnhanceBlock{
 		Fns:    []string{"initNavMenus", "skyInitThemeToggle"},
-		Feats:  []string{"data-nav-collapse", "data-sky-theme-toggle", "data-nav-scrollspy"},
+		Feats:  []string{"data-nav-collapse", "data-sky-theme-toggle", "data-nav-scrollspy", "data-nav-inline"},
 		Source: navEnhanceJS,
 	})
 }
@@ -81,6 +81,8 @@ type Item struct {
 	Target   string `json:"target,omitempty" l10n:"-"`
 	Children []Item `json:"children,omitempty"`
 
+	PanelKey string `json:"panelKey,omitempty" l10n:"-"`
+
 	PanelBlockID string `json:"panelBlockId,omitempty" l10n:"-"`
 
 	PanelWidth string `json:"panelWidth,omitempty" l10n:"-"`
@@ -95,7 +97,8 @@ type Props struct {
 
 	Navigation string `json:"navigation,omitempty" ct:"entityref,navigation,label=具体菜单项" l10n:"-"`
 
-	Items []Item `json:"items,omitempty"`
+	Items  []Item  `json:"items,omitempty"`
+	Panels []Panel `json:"panels,omitempty"`
 
 	Orientation string                `json:"orientation,omitempty" ct:"select,horizontal=水平,vertical=垂直,sec=style,label=排列方向" l10n:"-"`
 	Gap         core.ResponsiveString `json:"gap,omitempty" ct:"rsize,maxlen=20,sec=style,label=项间距" l10n:"-"`
@@ -126,12 +129,25 @@ type Props struct {
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }
 
-func (c *Component) Validate(node *core.Node, ids map[string]bool) (err error) {
+func (c *Component) Validate(node *core.Node, ids map[string]bool) error {
+	if err := c.ValidateSelf(node, ids); err != nil {
+		return err
+	}
+	return core.ValidateChildren(node, ids)
+}
+
+func (c *Component) ValidateSelf(node *core.Node, ids map[string]bool) (err error) {
+	if err = core.ValidateNodeID(node.ID, node.Name, ids); err != nil {
+		return err
+	}
 	p, derr := core.DecodeProps[Props](node.Props)
 	if derr != nil {
 		return fmt.Errorf("节点 %s props 解析失败: %w", node.ID, derr)
 	}
 	if err = validateItems(p.Items, node.ID, 0); err != nil {
+		return err
+	}
+	if _, err = panelIndexes(node, &p); err != nil {
 		return err
 	}
 	if err = validateResponsiveProps(&p, node.ID); err != nil {
@@ -185,6 +201,9 @@ func validateItems(items []Item, nodeID string, depth int) (err error) {
 		return fmt.Errorf("节点 %s: 菜单项过多（上限 50）", nodeID)
 	}
 	for i, it := range items {
+		if depth > 0 && it.PanelKey != "" {
+			return fmt.Errorf("节点 %s: 内嵌面板只能关联一级菜单项", nodeID)
+		}
 		label := strings.TrimSpace(it.Label)
 		if label == "" {
 			return fmt.Errorf("节点 %s: 第 %d 个菜单项缺少文字", nodeID, i+1)
@@ -209,6 +228,12 @@ func validateItems(items []Item, nodeID string, depth int) (err error) {
 
 //go:embed nav.css
 var navCSS string
+
+// 旧菜单有意把全局块内的导航改为简化列表。原生子树需要独立的导航断点、样式与交互。
+// :where 不增加父级规则权重，作用域在 CSS 模板解释时替换，所有实例共用一份源码。
+const ownNav = " :not(:where(& .sky-nav-panel *))"
+
+var inlineNavCSS = strings.ReplaceAll(navCSS, "& .sky-nav-", "&"+ownNav+".sky-nav-")
 
 var alignJustifyMap = map[string]string{
 	"left":   "flex-start",
@@ -236,7 +261,20 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	mobileCollapse := p.MobileCollapse && p.Orientation != "vertical"
 	isDrawerLeft := mobileCollapse && p.MobileMode == "drawer-left"
 	isDrawerRight := mobileCollapse && p.MobileMode == "drawer"
+	inline := len(p.Panels) > 0
+	source, scope := navCSS, sel+" "
+	if inline {
+		source, scope = inlineNavCSS, sel+strings.ReplaceAll(ownNav, "&", sel)
+	}
+	var widths []map[string]string
+	for _, item := range p.Items {
+		if panelKeyPattern.MatchString(item.PanelKey) && customPanelWidth(item.PanelWidth) {
+			widths = append(widths, map[string]string{"key": item.PanelKey, "width": item.PanelWidth})
+		}
+	}
 	vars := map[string]string{
+		"inlinePanels":      core.BoolVar(inline),
+		"legacyPanelScope":  core.BoolVar(!inline),
 		"showThemeToggle":   core.BoolVar(p.ShowThemeToggle),
 		"vertical":          core.BoolVar(p.Orientation == "vertical"),
 		"horizontal":        core.BoolVar(p.Orientation != "vertical"),
@@ -262,7 +300,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"scrollSpy":         core.BoolVar(p.ScrollSpy),
 		"activePill":        core.BoolVar(p.ActiveStyle == "pill"),
 	}
-	if err := core.ApplyComponentCSSTmpl(b, sel, navCSS, vars); err != nil {
+	if err := core.ApplyComponentCSSTmplLists(b, sel, source, vars, map[string][]map[string]string{"panelWidths": widths}); err != nil {
 		core.ReportCSSCompileFailure("nav", err)
 	}
 	for _, dev := range []struct {
@@ -280,7 +318,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 			listDecls = append(listDecls, "justify-content: "+v)
 		}
 		if len(listDecls) > 0 {
-			b.AddLocal(dev.bp, sel+" .sky-nav-list", listDecls)
+			b.AddLocal(dev.bp, scope+".sky-nav-list", listDecls)
 		}
 		var linkDecls []string
 		if v := dev.fn(p.FontSize); v != "" {
@@ -290,10 +328,10 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 			linkDecls = append(linkDecls, "padding: "+v)
 		}
 		if len(linkDecls) > 0 {
-			b.AddLocal(dev.bp, sel+" .sky-nav-item > a", linkDecls)
+			b.AddLocal(dev.bp, scope+".sky-nav-item > a", linkDecls)
 		}
 	}
-	if mobileCollapse {
+	if mobileCollapse && !inline {
 		bp := core.BreakpointMobile
 		if collapsePx == "1024" {
 			bp = core.BreakpointTablet

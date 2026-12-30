@@ -1,3 +1,5 @@
+import { inlinePanelControls, removeInlinePanel } from "./nav-panel.js";
+import type { NavItem } from "../../nav-panels.ts";
 import { commitGeometryEdit } from "../../geometry-inspector.js";
 // editor/methods/controls/repeater.js — 各组件 repeater 手写面板（从 methods/inspector.js 提取）。
 
@@ -27,14 +29,6 @@ interface FaqItem {
 interface SocialItem {
   platform?: string;
   url?: string;
-}
-
-/** nav 组件的条目（可嵌套一层子项）。 */
-interface NavItem {
-  label?: string;
-  url?: string;
-  target?: string;
-  children?: NavItem[];
 }
 
 // 从最新节点复制后再修改，快照才能保留修改前的值，也不会覆盖富文本刚提交的答案。
@@ -827,7 +821,7 @@ export function navPanel(ctx: ControlContext): void {
       ctx.self.syncInspector();
     });
     acts.appendChild(tgt);
-    if (!isChild) {
+    if (!isChild && !item.panelKey && !item.panelBlockId) {
       var addSub = document.createElement("button");
       addSub.type = "button";
       addSub.className = "wb-btn wb-btn-sm wb-btn-secondary";
@@ -846,6 +840,10 @@ export function navPanel(ctx: ControlContext): void {
     del.textContent = "✕";
     del.addEventListener("click", function () {
       list.splice(idx, 1);
+      if (item.panelKey) {
+        removeInlinePanel(ctx, items, item);
+        return;
+      }
       save();
       ctx.self.syncInspector();
     });
@@ -855,6 +853,7 @@ export function navPanel(ctx: ControlContext): void {
   }
   items.forEach(function (item, idx) {
     ctx.panel.appendChild(itemRow(item, items, idx, false));
+    inlinePanelControls(ctx, items, item, save);
     if (Array.isArray(item.children) && item.children.length) {
       var subWrap = document.createElement("div");
       subWrap.className = "wb-nav-sub-items";

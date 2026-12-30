@@ -280,6 +280,7 @@
     display: none;
   }
 
+  @if legacyPanelScope
   & .sky-nav-panel .sky-nav-burger, & .sky-nav-panel .sky-nav-drawer-head, & .sky-nav-panel .sky-nav-backdrop {
     display: none;
   }
@@ -312,6 +313,8 @@
     min-height: 36px;
     width: auto;
   }
+
+  @endif
 
   @if mobileFloating
   & {
@@ -535,7 +538,7 @@
 }
 
 /* ===== 超级菜单：悬浮面板（迁移 285）=====
-   面板内容来自全局块（构建期内联成静态 HTML），这里只负责"什么时候显示"。
+   面板内容来自全局块或原生子树，这里只负责"什么时候显示"。
    输入方式分三条，缺任一条都会让某类用户打不开面板：
      · 桌面鼠标：:hover 展开，进 @hover 桶（触屏不输出，避免点一下粘住）；
      · 键盘：:focus-within 展开（同上，与触屏的 checkbox 路径互斥）；
@@ -670,3 +673,45 @@
   transition: color var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), border-color var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
 }
 @endif
+
+/* 内嵌面板仅命中当前导航的直属菜单项，子树仍由自身的响应式声明控制。 */
+@if inlinePanels
+& > .sky-nav-list > [data-panel-key] {
+  --sky-panel-width: max-content;
+  --sky-panel-shift: 0px;
+}
+
+& > .sky-nav-list > [data-panel-key] > .sky-nav-panel {
+  box-sizing: border-box;
+  max-width: calc(100vw - 32px);
+  translate: var(--sky-panel-shift, 0px) 0;
+}
+
+& > .sky-nav-list > [data-panel-key] > .sky-nav-panel:not(.sky-nav-panel-full) {
+  width: var(--sky-panel-width, max-content);
+  min-width: 0;
+}
+
+& > .sky-nav-list > .sky-nav-item[data-panel-key][data-panel-closed] > .sky-nav-panel {
+  display: none;
+}
+
+& > .sky-nav-list > [data-panel-key] > .sky-nav-panel-toggle:checked ~ .sky-nav-panel {
+  display: block;
+}
+
+@media (max-width: {{collapse_px}}px) {
+  & > .sky-nav-list > [data-panel-key] > .sky-nav-panel {
+    --sky-panel-width: 100%;
+    max-width: 100%;
+    translate: none;
+    overflow-wrap: anywhere;
+  }
+}
+@endif
+
+@each panel in panelWidths
+& > .sky-nav-list > [data-panel-key="{{panel.key}}"] {
+  --sky-panel-width: {{panel.width}};
+}
+@endfor
