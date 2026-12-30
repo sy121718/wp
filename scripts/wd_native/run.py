@@ -70,7 +70,14 @@ def check_theme(work):
 def publish(work, output):
     site = work / "site"
     proof = read(work / "proof.json")
-    stages = ("validateDocuments", "isolatedImport", "readback", "publishCompile", "offlineExport", "browser")
+    stages = (
+        "validateDocuments",
+        "isolatedImport",
+        "readback",
+        "publishCompile",
+        "offlineExport",
+        "browser",
+    )
     if (
         proof.get("status") != "passed"
         or proof.get("sha256") != sha(work / "theme.json")
@@ -100,7 +107,13 @@ def publish(work, output):
     with tempfile.TemporaryDirectory(dir=dest.parent, prefix=".staging-") as scratch:
         tmp = Path(scratch) / "files"
         shutil.copytree(site, tmp)
-        for file in ["theme.json", "mapping.json", "proof.json", "home-390.jpg", "home-1440.jpg"]:
+        for file in [
+            "theme.json",
+            "mapping.json",
+            "proof.json",
+            "home-390.jpg",
+            "home-1440.jpg",
+        ]:
             shutil.copy2(work / file, tmp / file)
         shutil.copytree(work / "branding", tmp / "branding")
         with zipfile.ZipFile(tmp / "theme.zip", "w", zipfile.ZIP_DEFLATED, compresslevel=4) as z:
@@ -127,14 +140,26 @@ def execute(work, stage, attempt):
     if result.returncode:
         text = log.read_text(errors="replace")
         if stage == "catalog" and (work / "catalog-report.json").exists():
-            messages = read(work / "catalog-report.json")["errors"]
+            diagnostics = read(work / "catalog-report.json")
+            messages = [
+                *diagnostics.get("errors", []),
+                *diagnostics.get("blockers", []),
+            ]
             if messages:
-                text = str(messages[0])
+                text = "\n".join(
+                    " / ".join(str(item[k]) for k in ("origin", "id") if item.get(k))
+                    + ": "
+                    + str(item.get("message", item))
+                    for item in messages
+                )
         if stage == "verify" and (work / "proof.json").is_file():
             text = read(work / "proof.json").get("error", "未完成全部检查")
             if "browser" in text and (work / "browser.log").is_file():
                 lines = (work / "browser.log").read_text().splitlines()
-                problem = next((s for s in lines if s.startswith(("AssertionError:", "playwright."))), None)
+                problem = next(
+                    (s for s in lines if s.startswith(("AssertionError:", "playwright."))),
+                    None,
+                )
                 if problem:
                     text += " " + problem
         raise RuntimeError(f"{stage} 退出码 {result.returncode}，详见 {log.name}\n" + text.strip()[-500:])
@@ -244,7 +269,13 @@ def run(config_path, requested, retry, force, workers):
                 if resume:
                     attempted_download.update(resume)
                     downloader = subprocess.Popen(
-                        [sys.executable, str(HERE / "sources.py"), str(config_path), *resume], cwd=REPO
+                        [
+                            sys.executable,
+                            str(HERE / "sources.py"),
+                            str(config_path),
+                            *resume,
+                        ],
+                        cwd=REPO,
                     )
                     busy = True
                 else:

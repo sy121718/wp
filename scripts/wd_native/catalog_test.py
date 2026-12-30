@@ -96,7 +96,10 @@ class CatalogTest(unittest.TestCase):
         self.assertTrue(media["url"].startswith("/storage/atelier/wd-keyboards-product-"))
         self.assertTrue(media["url"].endswith(".png"))
         self.assertEqual("image/png", media["mimeType"])
-        self.assertEqual(Path(self.source["files"]["1"]).read_bytes(), base64.b64decode(media["base64"]))
+        self.assertEqual(
+            Path(self.source["files"]["1"]).read_bytes(),
+            base64.b64decode(media["base64"]),
+        )
         self.assertEqual(media["url"], out["categories"][0]["image"])
 
     def test_true_variants_options_price_and_disabled_state(self):
@@ -135,7 +138,10 @@ class CatalogTest(unittest.TestCase):
         self.assertEqual([25, 26], [v["price"] for v in product["variants"]])
         self.assertEqual([True, False], [v["enabled"] for v in product["variants"]])
         self.assertIn("wd-style", product["attributeKeys"])
-        self.assertEqual(["black", "black"], [v["optionValues"]["wd-color"] for v in product["variants"]])
+        self.assertEqual(
+            ["black", "black"],
+            [v["optionValues"]["wd-color"] for v in product["variants"]],
+        )
         attr = next(a for a in out["attributes"] if a["key"] == "wd-style")
         self.assertEqual(["COAT-A", "COAT-B"], [v["label"] for v in attr["values"]])
         self.assertEqual(2, report["coverage"]["convertedSourceVariations"])
@@ -151,16 +157,22 @@ class CatalogTest(unittest.TestCase):
                 out, report = self.convert_ok()
                 attr = next(a for a in out["attributes"] if a["key"] == "wd-style")
                 self.assertEqual(
-                    ["来源编号 base/20", "来源编号 base/21"], [v["label"] for v in attr["values"]]
+                    ["来源编号 base/20", "来源编号 base/21"],
+                    [v["label"] for v in attr["values"]],
                 )
                 self.assertEqual(
-                    2, len({v["optionValues"]["wd-style"] for v in out["products"][0]["variants"]})
+                    2,
+                    len({v["optionValues"]["wd-style"] for v in out["products"][0]["variants"]}),
                 )
                 self.assertEqual(2, report["coverage"]["convertedSourceVariations"])
 
     def test_rebrand_names_slugs_descriptions_case_insensitively(self):
         p = self.source["records"][0]
-        p.update(name="Woodmart Genesi", slug="WOODMART-genesi", desc="<p>woodMART handmade bag</p>")
+        p.update(
+            name="Woodmart Genesi",
+            slug="WOODMART-genesi",
+            desc="<p>woodMART handmade bag</p>",
+        )
         self.source["brand"] = {"name": "手迹", "latin": "ATELIER"}
         out, report = self.convert_ok()
         product = out["products"][0]
@@ -270,8 +282,43 @@ class CatalogTest(unittest.TestCase):
         _, report = convert(self.source)
         self.assertTrue(any("SVG样式" in x["message"] for x in report["errors"]))
 
+    def test_all_out_of_stock_is_explicit_blocker_with_every_sku_preserved(self):
+        self.variable()
+        for i, row in enumerate(self.source["records"][1:]):
+            row["meta"].update(_stock_status="outofstock", _sku="SOURCE-" + str(i))
+        out, report = self.convert_ok()
+        self.assertEqual(2, len(out["products"][0]["variants"]))
+        self.assertTrue(all(not v["enabled"] for v in out["products"][0]["variants"]))
+        blocker = next(b for b in report["blockers"] if b["code"] == "unsupported-display-only-product")
+        self.assertEqual("pPubNoVar", blocker["nativeError"])
+        self.assertEqual(["20", "21"], [v["id"] for v in blocker["sourceVariants"]])
+        self.assertEqual(["SOURCE-0", "SOURCE-1"], [v["sku"] for v in blocker["sourceVariants"]])
+        (self.root / "source.json").write_text(json.dumps(self.source))
+        self.assertEqual(1, main([str(self.root)]))
+        self.assertFalse((self.root / "catalog.json").exists())
+
+    def test_three_decimal_source_price_remains_exact_blocker_not_regular_price(self):
+        self.variable()
+        self.source["records"][1]["meta"].update(_price="9.999", _sale_price="9.999", _regular_price="19.99")
+        _, report = convert(self.source)
+        blocker = next(b for b in report["blockers"] if b["code"] == "unsupported-source-price")
+        self.assertEqual("20", blocker["id"])
+        self.assertEqual("9.999", blocker["sourcePrice"])
+        self.assertEqual("19.99", blocker["sourcePrices"]["_regular_price"])
+        self.assertEqual("9.999", self.source["records"][1]["meta"]["_price"])
+        self.assertTrue(report["errors"])
+
     def test_invalid_prices_do_not_become_zero(self):
-        for value in ["garbage", "", None, "-1", "NaN", "Infinity", "0.001", "10000000000"]:
+        for value in [
+            "garbage",
+            "",
+            None,
+            "-1",
+            "NaN",
+            "Infinity",
+            "0.001",
+            "10000000000",
+        ]:
             with self.subTest(value=value), self.assertRaises(CatalogError):
                 money(value)
         self.assertEqual(0, money("0"))
@@ -282,6 +329,38 @@ class CatalogTest(unittest.TestCase):
         self.assertEqual(value, php_attributes(php(value)))
         with self.assertRaises(CatalogError):
             php_attributes('O:8:"Exploit":0:{}')
+
+    def test_catalog_progress_preserves_error_and_blocker_source_messages(self):
+        from types import SimpleNamespace
+        from unittest.mock import patch
+
+        import run
+
+        for errors, blockers in (
+            ([], [{"origin": "kids_base", "id": "279", "message": "全部规格不可售"}]),
+            ([{"origin": "games_base", "id": "911", "message": "三位小数金额"}], []),
+            (
+                [{"origin": "games_base", "id": "911", "message": "三位小数金额"}],
+                [{"origin": "games_base", "id": "556", "message": "来源缺少金额"}],
+            ),
+        ):
+            with self.subTest(errors=errors, blockers=blockers):
+                (self.root / "catalog-report.json").write_text(
+                    json.dumps({"errors": errors, "blockers": blockers})
+                )
+                with (
+                    patch.object(
+                        run.subprocess,
+                        "run",
+                        return_value=SimpleNamespace(returncode=1),
+                    ),
+                    self.assertRaises(RuntimeError) as failed,
+                ):
+                    run.execute(self.root, "catalog", 1)
+                text = str(failed.exception)
+                for message in errors + blockers:
+                    self.assertIn(message["origin"] + " / " + message["id"], text)
+                    self.assertIn(message["message"], text)
 
     def test_cli_failure_removes_stale_catalog_and_writes_report(self):
         (self.root / "source.json").write_text(json.dumps(self.source))

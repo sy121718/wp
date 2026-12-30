@@ -26,7 +26,19 @@ class CatalogError(ValueError):
 class PlainText(HTMLParser):
     """只保留文本，不把来源脚本、样式、表单或外部媒体带入商品正文。"""
 
-    blocked = frozenset({"script", "style", "iframe", "object", "embed", "form", "audio", "video", "svg"})
+    blocked = frozenset(
+        {
+            "script",
+            "style",
+            "iframe",
+            "object",
+            "embed",
+            "form",
+            "audio",
+            "video",
+            "svg",
+        }
+    )
     blocks = frozenset({"p", "div", "br", "li", "h1", "h2", "h3", "h4", "tr"})
 
     def __init__(self):
@@ -149,6 +161,7 @@ class Converter:
             "slug": self.slug,
             "errors": [],
             "warnings": [],
+            "blockers": [],
             "coverage": {},
             "products": [],
             "mediaSources": [],
@@ -183,8 +196,33 @@ class Converter:
 
     def issue(self, level, code, r, message, **extra):
         self.report[level].append(
-            dict(code=code, origin=r.get("origin", ""), id=str(r.get("id", "")), message=message, **extra)
+            dict(
+                code=code,
+                origin=r.get("origin", ""),
+                id=str(r.get("id", "")),
+                message=message,
+                **extra,
+            )
         )
+
+    def source_price(self, value, r):
+        try:
+            return money(value)
+        except CatalogError:
+            self.issue(
+                "blockers",
+                "unsupported-source-price",
+                r,
+                "来源金额不能精确映射原生两位小数；保持原金额，不舍入或改用原价",
+                sourcePrice=value,
+                nativeDecimalPlaces=2,
+                sourcePrices={
+                    k: v
+                    for k, v in r.get("meta", {}).items()
+                    if k in {"_price", "_regular_price", "_sale_price"}
+                },
+            )
+            raise
 
     def rebrand(self, value, r, field):
         original = str(value or "")
@@ -226,9 +264,17 @@ class Converter:
             else:
                 origin, ident = self.ref(v)
                 value = "source-" + token((origin or "source") + "-" + ident)
-                label, raw = f"来源编号 {origin or 'source'}/{ident}", "ID:" + origin + ":" + ident
+                label, raw = (
+                    f"来源编号 {origin or 'source'}/{ident}",
+                    "ID:" + origin + ":" + ident,
+                )
             self.attribute(key, "款号", value, label, raw=raw)
-            styles[self.ref(v)] = {"sourceId": str(v["id"]), "sourceSKU": sku, "key": value, "label": label}
+            styles[self.ref(v)] = {
+                "sourceId": str(v["id"]),
+                "sourceSKU": sku,
+                "key": value,
+                "label": label,
+            }
         for row, v in zip(rows, row_sources):
             row["optionValues"][key] = styles[self.ref(v)]["key"]
         signatures = [tuple(sorted(row["optionValues"].items())) for row in rows]
@@ -279,7 +325,8 @@ class Converter:
                 }:
                     raise CatalogError(f"SVG含禁用内容：{path}")
                 if n.tag.split("}")[-1] == "style" and re.search(
-                    r"(?i)(?:@import|javascript:|url\(\s*[\'\"]?(?:https?:|//|data:))", n.text or ""
+                    r"(?i)(?:@import|javascript:|url\(\s*[\'\"]?(?:https?:|//|data:))",
+                    n.text or "",
                 ):
                     raise CatalogError(f"SVG样式含外部内容：{path}")
                 for key, value in n.attrib.items():
@@ -287,7 +334,8 @@ class Converter:
                         key.lower().startswith("on")
                         or (key.split("}")[-1] in {"href", "src"} and not value.startswith("#"))
                         or re.search(
-                            r"(?i)(?:javascript:|@import|url\(\s*[\'\"]?(?:https?:|//|data:))", value
+                            r"(?i)(?:javascript:|@import|url\(\s*[\'\"]?(?:https?:|//|data:))",
+                            value,
                         )
                     ):
                         raise CatalogError(f"SVG含外部或可执行内容：{path}")
@@ -310,11 +358,22 @@ class Converter:
         name = f"wd-{self.slug}-product-{token(ident)}-{digest[:12]}{ext}"
         url = "/storage/atelier/" + name
         self.media.append(
-            {"url": url, "fileName": name, "mimeType": mime, "base64": base64.b64encode(data).decode("ascii")}
+            {
+                "url": url,
+                "fileName": name,
+                "mimeType": mime,
+                "base64": base64.b64encode(data).decode("ascii"),
+            }
         )
         self.media_by_path[digest] = url
         self.report["mediaSources"].append(
-            {"url": url, "sourceId": ident, "origin": origin, "path": str(path), "sha256": digest}
+            {
+                "url": url,
+                "sourceId": ident,
+                "origin": origin,
+                "path": str(path),
+                "sha256": digest,
+            }
         )
         return url
 
@@ -330,7 +389,12 @@ class Converter:
             if len(attr["values"]) >= 100:
                 raise CatalogError(f"属性值超过原生100项限制：{key}")
             attr["values"].append(
-                {"key": value, "label": label, "enabled": True, "sort": (len(attr["values"]) + 1) * 10}
+                {
+                    "key": value,
+                    "label": label,
+                    "enabled": True,
+                    "sort": (len(attr["values"]) + 1) * 10,
+                }
             )
         return value
 
@@ -430,8 +494,13 @@ class Converter:
             if price_raw in (None, ""):
                 price_raw = vm.get("_sale_price") or vm.get("_regular_price")
                 if price_raw not in (None, ""):
-                    self.issue("warnings", "price-fallback", v, "来源_price缺失，读取来源sale/regular价格")
-            price = money(price_raw)
+                    self.issue(
+                        "warnings",
+                        "price-fallback",
+                        v,
+                        "来源_price缺失，读取来源sale/regular价格",
+                    )
+            price = self.source_price(price_raw, v)
             combos = []
             for dim in dimensions:
                 current = vm.get("attribute_" + dim)
@@ -501,6 +570,25 @@ class Converter:
                         images.append(image)
         if duplicate_options:
             self.distinguish_variants(r, variants or [r], rows, row_sources, attrkeys)
+        if not any(row["enabled"] for row in rows):
+            self.issue(
+                "blockers",
+                "unsupported-display-only-product",
+                r,
+                "来源商品全部规格不可售；原生上架要求至少一条启用规格，当前无仅展示发布能力",
+                nativeError="pPubNoVar",
+                sourceSKU=meta.get("_sku", ""),
+                sourceStockStatus=meta.get("_stock_status", ""),
+                sourceVariants=[
+                    {
+                        "id": str(v["id"]),
+                        "sku": v.get("meta", {}).get("_sku", ""),
+                        "stockStatus": v.get("meta", {}).get("_stock_status", meta.get("_stock_status", "")),
+                    }
+                    for v in variants or [r]
+                ],
+                nativeVariants=rows,
+            )
         if len(images) > 20:
             raise CatalogError("商品图片超过原生20张限制")
         # 原生导入无变体图片/库存/对比价字段；图片保留在图库，资格保留enabled，逐项记录未映射数据。
@@ -532,9 +620,14 @@ class Converter:
         raw_default = meta.get("_price")
         if raw_default in (None, ""):
             default_price = min(v["price"] for v in rows)
-            self.issue("warnings", "parent-price-fallback", r, "来源父商品_price为空，展示价取实际规格最低价")
+            self.issue(
+                "warnings",
+                "parent-price-fallback",
+                r,
+                "来源父商品_price为空，展示价取实际规格最低价",
+            )
         else:
-            default_price = money(raw_default)
+            default_price = self.source_price(raw_default, r)
         self.cats.setdefault(cat, {"key": cat, "name": catlabel, "image": images[0]})
         self.report["products"].append(
             {
@@ -556,6 +649,7 @@ class Converter:
                                 "_regular_price",
                                 "_sale_price",
                                 "_stock",
+                                "_sku",
                                 "_stock_status",
                                 "_thumbnail_id",
                             }
@@ -678,7 +772,10 @@ class Converter:
         }
         if not 1 <= len(products) <= 100:
             self.report["errors"].append(
-                {"code": "product-count", "message": f"原生目录要求1..100商品，当前{len(products)}"}
+                {
+                    "code": "product-count",
+                    "message": f"原生目录要求1..100商品，当前{len(products)}",
+                }
             )
         if not 1 <= len(self.attrs) <= 200:
             self.report["errors"].append({"code": "attribute-count", "message": "原生属性数量超限或为空"})
@@ -705,13 +802,14 @@ def main(argv=None):
     output, report = convert(source)
     (work / "catalog-report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
     target = work / "catalog.json"
-    if report["errors"]:
+    if report["errors"] or report["blockers"]:
         target.unlink(missing_ok=True)
         print(
             json.dumps(
                 {
                     "slug": source["slug"],
                     "errors": len(report["errors"]),
+                    "blockers": len(report["blockers"]),
                     "report": str(work / "catalog-report.json"),
                 },
                 ensure_ascii=False,
