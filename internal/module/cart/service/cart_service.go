@@ -2,7 +2,6 @@ package cartservice
 
 import (
 	"context"
-	"sync"
 
 	"gorm.io/gorm"
 
@@ -12,6 +11,7 @@ import (
 	paymentcontract "go_wp/internal/module/payment/contract"
 	productcontract "go_wp/internal/module/product/contract"
 	projectcontract "go_wp/internal/module/project/contract"
+	"go_wp/pkg/utils/keylock"
 )
 
 type Service struct {
@@ -27,7 +27,7 @@ type Service struct {
 	codec cookieCodec
 
 	snapshots *cartmodel.Model
-	couponMu  sync.Map // key: projectID + ":" + snapshotID -> *sync.Mutex
+	couponMu  keylock.Group[[2]string]
 
 	mail      mailcontract.MailService
 	userEmail func(ctx context.Context, userID uint64) (string, error)

@@ -7,7 +7,6 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/google/uuid"
@@ -316,10 +315,7 @@ func (s *Service) createRecoveryCouponFor(ctx context.Context, projectID string,
 	if strings.TrimSpace(snap.RecoveryCouponCode) != "" {
 		return snap.RecoveryCouponCode, nil
 	}
-	muVal, _ := s.couponMu.LoadOrStore(projectID+":"+snap.ID, &sync.Mutex{})
-	mu := muVal.(*sync.Mutex)
-	mu.Lock()
-	defer mu.Unlock()
+	defer s.couponMu.Lock([2]string{projectID, snap.ID})()
 
 	latest, gerr := s.snapshots.GetSnapshot(ctx, projectID, snap.ID)
 	if gerr != nil || latest == nil {
