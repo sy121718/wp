@@ -1,5 +1,6 @@
 // Copyright 2023 Juan Pablo Tosso and the OWASP Coraza contributors
 // SPDX-License-Identifier: Apache-2.0
+// go_wp 对此文件做了本地修改，详见 third_party/README.md。
 
 package collections
 
@@ -107,6 +108,10 @@ type NamedCollectionNames struct {
 }
 
 func (c *NamedCollectionNames) FindRegex(key *regexp.Regexp) []types.MatchData {
+	return c.findRegex(key, nil)
+}
+
+func (c *NamedCollectionNames) findRegex(key *regexp.Regexp, b *FieldBuffer) []types.MatchData {
 	n := 0
 	// Collect matching data slices in a single pass to avoid evaluating the regex twice per key.
 	var matched [][]keyValue
@@ -126,8 +131,7 @@ func (c *NamedCollectionNames) FindRegex(key *regexp.Regexp) []types.MatchData {
 	if n == 0 {
 		return nil
 	}
-	buf := make([]corazarules.MatchData, n)
-	res := make([]types.MatchData, n)
+	buf, res := b.alloc(n)
 	i := 0
 	for _, data := range matched {
 		for _, d := range data {
@@ -144,6 +148,10 @@ func (c *NamedCollectionNames) FindRegex(key *regexp.Regexp) []types.MatchData {
 }
 
 func (c *NamedCollectionNames) FindString(key string) []types.MatchData {
+	return c.findString(key, nil)
+}
+
+func (c *NamedCollectionNames) findString(key string, b *FieldBuffer) []types.MatchData {
 	data := c.collection.data[key]
 	if al := c.collection.aliases[key]; len(al) > 0 {
 		data = append(data[:len(data):len(data)], al...)
@@ -151,8 +159,7 @@ func (c *NamedCollectionNames) FindString(key string) []types.MatchData {
 	if len(data) == 0 {
 		return nil
 	}
-	buf := make([]corazarules.MatchData, len(data))
-	res := make([]types.MatchData, len(data))
+	buf, res := b.alloc(len(data))
 	for i, d := range data {
 		buf[i] = corazarules.MatchData{
 			Variable_: c.variable,
@@ -193,6 +200,10 @@ func (c *NamedCollectionNames) GetFirst(key string) (string, bool) {
 }
 
 func (c *NamedCollectionNames) FindAll() []types.MatchData {
+	return c.findAll(nil)
+}
+
+func (c *NamedCollectionNames) findAll(b *FieldBuffer) []types.MatchData {
 	n := 0
 	for _, data := range c.collection.data {
 		n += len(data)
@@ -203,8 +214,7 @@ func (c *NamedCollectionNames) FindAll() []types.MatchData {
 	if n == 0 {
 		return nil
 	}
-	buf := make([]corazarules.MatchData, n)
-	res := make([]types.MatchData, n)
+	buf, res := b.alloc(n)
 	i := 0
 	for _, k := range c.collection.keys {
 		for _, d := range c.collection.data[k] {

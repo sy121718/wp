@@ -288,3 +288,6 @@ replace (
 
 // WAF 的 Aho-Corasick 匹配器压缩只读 NFA。仅替换已核验版本，升级时重新对照上游。
 replace github.com/petar-dambovaliev/aho-corasick v0.0.0-20250424160509-463d218d4745 => ./third_party/aho-corasick
+
+// 保留固定版本的 Coraza 规则执行优化，升级时与上游重新核对。
+replace github.com/corazawaf/coraza/v3 v3.9.0 => ./third_party/coraza

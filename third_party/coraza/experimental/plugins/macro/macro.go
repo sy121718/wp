@@ -1,5 +1,6 @@
 // Copyright 2022 Juan Pablo Tosso and the OWASP Coraza contributors
 // SPDX-License-Identifier: Apache-2.0
+// go_wp 对此文件做了本地修改，详见 third_party/README.md。
 
 package macro
 
@@ -58,6 +59,15 @@ type macro struct {
 func (m *macro) Expand(tx plugintypes.TransactionState) string {
 	if len(m.tokens) == 1 {
 		return expandToken(tx, m.tokens[0])
+	}
+	// 常用日志宏只含少量片段。按顺序求值一次，避免重复读取变量或重复记录缺失值。
+	// Join 按实际字节数一次分配。长宏沿用逐段写入，避免保留大量临时字符串。
+	var parts [8]string
+	if len(m.tokens) <= len(parts) {
+		for i, token := range m.tokens {
+			parts[i] = expandToken(tx, token)
+		}
+		return strings.Join(parts[:len(m.tokens)], "")
 	}
 	res := strings.Builder{}
 	for _, token := range m.tokens {

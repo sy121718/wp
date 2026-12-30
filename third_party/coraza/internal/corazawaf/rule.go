@@ -1,5 +1,6 @@
 // Copyright 2022 Juan Pablo Tosso and the OWASP Coraza contributors
 // SPDX-License-Identifier: Apache-2.0
+// go_wp 对此文件做了本地修改，详见 third_party/README.md。
 
 package corazawaf
 
@@ -14,6 +15,7 @@ import (
 	"github.com/corazawaf/coraza/v3/debuglog"
 	"github.com/corazawaf/coraza/v3/experimental/plugins/macro"
 	"github.com/corazawaf/coraza/v3/experimental/plugins/plugintypes"
+	"github.com/corazawaf/coraza/v3/internal/collections"
 	"github.com/corazawaf/coraza/v3/internal/corazarules"
 	utils "github.com/corazawaf/coraza/v3/internal/strings"
 	"github.com/corazawaf/coraza/v3/types"
@@ -285,7 +287,13 @@ func (r *Rule) doEvaluate(logger debuglog.Logger, phase types.RulePhase, tx *Tra
 				}
 			}
 
-			values = tx.GetField(v)
+			// 命中时只复制字段，临时切片不会传出本轮循环。插件重入时使用独立快照。
+			var fields *collections.FieldBuffer
+			if !tx.fieldsInUse {
+				tx.fieldsInUse = true
+				fields = &tx.fields
+			}
+			values = tx.getField(v, fields)
 
 			vLog := logger
 			if logger.Debug().IsEnabled() {
@@ -391,6 +399,10 @@ func (r *Rule) doEvaluate(logger debuglog.Logger, phase types.RulePhase, tx *Tra
 						evalLog.Msg("Evaluating operator: NO MATCH")
 					}
 				}
+			}
+			if fields != nil {
+				fields.Reset()
+				tx.fieldsInUse = false
 			}
 		}
 	}

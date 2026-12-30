@@ -1,5 +1,6 @@
 // Copyright 2024 Juan Pablo Tosso and the OWASP Coraza contributors
 // SPDX-License-Identifier: Apache-2.0
+// go_wp 对此文件做了本地修改，详见 third_party/README.md。
 
 package corazawaf
 
@@ -53,6 +54,8 @@ type Transaction struct {
 
 	// Contains the list of matched rules and associated match information
 	matchedRules []types.MatchedRule
+	fields       collections.FieldBuffer
+	fieldsInUse  bool
 
 	// True if the transaction has been disrupted by any rule
 	interruption *types.Interruption
@@ -739,6 +742,10 @@ func (tx *Transaction) GetStopWatch() string {
 // In future releases we may remove the exceptions slice and
 // make it easier to use
 func (tx *Transaction) GetField(rv ruleVariableParams) []types.MatchData {
+	return tx.getField(rv, nil)
+}
+
+func (tx *Transaction) getField(rv ruleVariableParams, fields *collections.FieldBuffer) []types.MatchData {
 	col := tx.Collection(rv.Variable)
 	if col == nil {
 		return []types.MatchData{}
@@ -749,9 +756,9 @@ func (tx *Transaction) GetField(rv ruleVariableParams) []types.MatchData {
 	switch {
 	case rv.KeyRx != nil:
 		if m, ok := col.(collection.Keyed); ok {
-			matches = m.FindRegex(rv.KeyRx)
+			matches = fields.FindRegex(m, rv.KeyRx)
 			if rv.Variable == variables.RequestHeaders && !rv.Count {
-				matches = append(matches, tx.variables.requestHeadersJoined.FindRegex(rv.KeyRx)...)
+				matches = append(matches, fields.FindRegex(tx.variables.requestHeadersJoined, rv.KeyRx)...)
 			}
 		} else {
 			// This should probably never happen, selectability is checked at parsing time
@@ -759,18 +766,18 @@ func (tx *Transaction) GetField(rv ruleVariableParams) []types.MatchData {
 		}
 	case rv.KeyStr != "":
 		if m, ok := col.(collection.Keyed); ok {
-			matches = m.FindString(rv.KeyStr)
+			matches = fields.FindString(m, rv.KeyStr)
 			if rv.Variable == variables.RequestHeaders && !rv.Count {
-				matches = append(matches, tx.variables.requestHeadersJoined.FindString(rv.KeyStr)...)
+				matches = append(matches, fields.FindString(tx.variables.requestHeadersJoined, rv.KeyStr)...)
 			}
 		} else {
 			// This should probably never happen, selectability is checked at parsing time
 			tx.debugLogger.Error().Str("collection", rv.Variable.Name()).Msg("attempted to use string with non-selectable collection")
 		}
 	default:
-		matches = col.FindAll()
+		matches = fields.FindAll(col)
 		if rv.Variable == variables.RequestHeaders && !rv.Count {
-			matches = append(matches, tx.variables.requestHeadersJoined.FindAll()...)
+			matches = append(matches, fields.FindAll(tx.variables.requestHeadersJoined)...)
 		}
 	}
 
@@ -811,14 +818,7 @@ func (tx *Transaction) GetField(rv ruleVariableParams) []types.MatchData {
 	matches = matches[:filteredCount]
 
 	if rv.Count {
-		count := len(matches)
-		matches = []types.MatchData{
-			&corazarules.MatchData{
-				Variable_: rv.Variable,
-				Key_:      rv.KeyStr,
-				Value_:    strconv.Itoa(count),
-			},
-		}
+		return fields.Single(rv.Variable, rv.KeyStr, strconv.Itoa(len(matches)))
 	}
 	return matches
 }
@@ -2090,7 +2090,13 @@ func (tx *Transaction) Close() error {
 		return nil
 	}
 	defer tx.WAF.txPool.Put(tx)
-	defer func() { tx.context = nil }()
+	defer func() {
+		tx.context = nil
+		// 不清空或复用调用方已取得的匹配结果。若规则异常退出仍需解除字段引用。
+		tx.matchedRules = nil
+		tx.fields.Reset()
+		tx.fieldsInUse = false
+	}()
 
 	var errs []error
 	if environment.HasAccessToFS {

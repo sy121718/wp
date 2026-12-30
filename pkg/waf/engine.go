@@ -306,7 +306,8 @@ func dependencyVersion(path string) string {
 	if info, ok := debug.ReadBuildInfo(); ok {
 		for _, dep := range info.Deps {
 			if dep.Path == path {
-				if dep.Replace != nil {
+				// 本地替换显示为 (devel) 或空版本，沿用 go.mod 锁定的上游版本。
+				if dep.Replace != nil && dep.Replace.Version != "" && dep.Replace.Version != "(devel)" {
 					return dep.Replace.Version
 				}
 				return dep.Version

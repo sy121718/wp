@@ -45,3 +45,9 @@ func BenchmarkInspectLogin(b *testing.B) {
 		}
 	}
 }
+
+func TestEngineVersionReportsPinnedRelease(t *testing.T) {
+	if got := new(Engine).Snapshot().EngineVersion; got != "v3.9.0" {
+		t.Fatalf("本地副本应报告锁定的上游版本，实际为 %q", got)
+	}
+}
