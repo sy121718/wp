@@ -18,7 +18,7 @@ go_wp 是 CMS、可视化建站器与静态发布引擎。这里维护全仓通�
 | 接口与权限 | [绑定与写操作](.agents/skills/binding-and-write-actions/SKILL.md) · [鉴权与访问面](.agents/skills/auth-and-site-face/SKILL.md) |
 | 存储与事务 | [数据库与 RLS](.agents/skills/database-and-rls/SKILL.md) · [业务一致性](.agents/skills/business-consistency/SKILL.md) · [异步与可靠性](.agents/skills/async-and-reliability/SKILL.md) · [公共资源](public/CLAUDE.md) |
 | 界面与语言 | [后台 Jet](.agents/skills/admin-ui-jet-native/SKILL.md) · [取词与文案](.agents/skills/i18n-and-copy/SKILL.md) · [体验审查](.agents/skills/ui-ux-review/SKILL.md) · [模板目录](internal/templates/CLAUDE.md) |
-| 构建器与发布 | [构建器组件](.agents/skills/builder-components/SKILL.md) · [生产就绪](.agents/skills/production-readiness/SKILL.md) |
+| 构建器与发布 | [行业主题设计](.agents/skills/theme-design/SKILL.md) · [构建器组件](.agents/skills/builder-components/SKILL.md) · [生产就绪](.agents/skills/production-readiness/SKILL.md) |
 | 重构与审查 | [重构](.agents/skills/refactoring/SKILL.md) · [代码审查](.agents/skills/code-review/SKILL.md) · [性能审查](.agents/skills/performance-review/SKILL.md) |
 | 验证 | [测试与门禁](.agents/skills/testing-and-arch-gates/SKILL.md) · [浏览器验收](.agents/skills/browser-e2e/SKILL.md) · [测试目录](public/test/CLAUDE.md) · [脚本](scripts/README.md) |
 

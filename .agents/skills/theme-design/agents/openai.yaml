@@ -1,0 +1,4 @@
+interface:
+  display_name: "行业主题设计"
+  short_description: "按访客决策设计差异化整站主题，验证页面层次、滚动动效与移动交互"
+  default_prompt: "请用 $theme-design 按行业实际任务设计 Go WP 主题，核对可编辑组件、导入结果和访客操作。"
