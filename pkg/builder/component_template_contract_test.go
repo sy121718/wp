@@ -74,6 +74,20 @@ func (contractProductRichContent) ResolveString(field string) (string, error) {
 	return contractProductContent{}.ResolveString(field)
 }
 
+// contractNoAttributeContent 保留有效单 SKU，但不声明可选属性，覆盖规格选择器的空态文案分支。
+type contractNoAttributeContent struct{ contractContent }
+
+func (contractNoAttributeContent) ResolveString(field string) (string, error) {
+	switch field {
+	case "product.options":
+		return "[]", nil
+	case "product.variants":
+		return `[{"id":"v1","sku":"SKU-1","price":"99","enabled":true,"options":{}}]`, nil
+	default:
+		return contractContent{}.ResolveString(field)
+	}
+}
+
 // contractEmptyVariants 保留规格维度但清空变体组合，用于加购的“暂不可购买”分支。
 type contractEmptyVariants struct{ contractContent }
 
@@ -383,7 +397,8 @@ var templateFieldFixtures = []templateFieldFixture{
 	{name: "articlelist-collection-empty", typ: "core.articleList", props: `{"collectionSource":"content:article"}`, mutate: func(ctx *core.RenderContext) { ctx.Collection = contractEmptyCollections{} }, want: []string{"sky-article-list-empty"}},
 	{name: "articlelist-list-layout", typ: "core.articleList", props: `{"collectionSource":"content:article","display":"list"}`, want: []string{"--sky-al-cols: 1fr", `href="/en/news/article-1"`, "sky-article-list-excerpt"}},
 	{name: "productselector", typ: "core.productSelector", props: `{}`, mutate: func(ctx *core.RenderContext) { ctx.Content = contractProductContent{} }, want: []string{"sky-selector-group", "sky-selector-variant-price", "颜色 红", "以结算时库存为准"}},
-	{name: "productselector-single", typ: "core.productSelector", props: `{}`, want: []string{"sky-selector-empty", "该商品暂无可选规格"}},
+	{name: "productselector-single", typ: "core.productSelector", props: `{}`, want: []string{"sky-selector-group", `data-variant-row="v1"`, `name="color" value="red" checked`}, reject: []string{"sky-selector-empty", `value="blue"`}, counts: []templateFieldCount{{sub: `class="sky-selector-group"`, n: 1}}},
+	{name: "productselector-no-attributes", typ: "core.productSelector", props: `{}`, mutate: func(ctx *core.RenderContext) { ctx.Content = contractNoAttributeContent{} }, want: []string{"sky-selector-empty", "该商品暂无可选规格"}, reject: []string{"sky-selector-group", "data-variant-picker", "data-variant-row"}},
 	{name: "addtocart-single", typ: "core.addToCart", props: `{}`, want: []string{`<input type="hidden" name="variantId" value="v1">`, `action="/api/site/cart/ui/add"`}},
 	{name: "addtocart-choose", typ: "core.addToCart", props: `{"showQuantity":true}`, mutate: func(ctx *core.RenderContext) { ctx.Content = contractProductContent{} }, want: []string{`<select class="form-select form-select--lg" name="variantId"`, `<option value="v1">颜色 红</option>`, `data-purchase-options`, `/api/site/product/purchase-options?productId=product-1`, `data-read-include="#purchase-n1"`}},
 	{name: "addtocart-unavailable", typ: "core.addToCart", props: `{}`, mutate: func(ctx *core.RenderContext) { ctx.Content = contractEmptyVariants{} }, want: []string{"sky-cart-add-btn", "disabled", "暂不可购买"}, reject: []string{`data-write`, `hx-post=`, `data-site-cart`}},
