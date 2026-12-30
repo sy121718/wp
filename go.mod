@@ -285,3 +285,6 @@ replace (
 	github.com/chromedp/cdproto => ./third_party/cdproto
 	github.com/chromedp/chromedp => ./third_party/chromedp
 )
+
+// WAF 的 Aho-Corasick 匹配器压缩只读 NFA。仅替换已核验版本，升级时重新对照上游。
+replace github.com/petar-dambovaliev/aho-corasick v0.0.0-20250424160509-463d218d4745 => ./third_party/aho-corasick
