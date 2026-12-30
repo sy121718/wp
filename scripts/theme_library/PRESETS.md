@@ -7,6 +7,7 @@
 - FSE `theme.json` 和 `styles/*.json`：实际定义的 palette、fontFamilies、fontSizes、spacingSizes、shadow presets；可解析本文件的 `var:preset|…` 和 `var(--wp--preset--…)` 引用。
 - 能直接映射的正文与标题排版、文字和背景色、链接与悬停色、按钮颜色/圆角/字重/边框/悬停，以及上下、左右分别相等的按钮内边距。
 - CSS 中 `:root` 或 `html` 的明确语义变量，例如 `--primary-color`、`--body-font-family`、`--button-padding-x`。只读实际定义，可解析简单本地变量引用；不按主题名猜配色。
+- CSS 路径或文件名中明确以独立词段标识 `admin/backend/editor/editors/customizer/customize` 的后台、编辑器、定制器样式会排除，并在 `unsupported` 保留来源路径、文件 SHA256 和用途原因。不按整个插件目录排除；前台插件 CSS、`theme.css/theme-rtl.css` 及 `templates-gutenberg/theme.json` 仍可提取。
 - 已有原生 `ThemeSettings` 的本工具白名单子集。颜色、字体、尺寸、选项先做严格预检，原生 Go 校验仍是最终准入依据。
 
 没有实际命中的文件记录 `unsupported` 和原因。未实现 FSE 跨文件继承、任意 CSS 选择器层叠、复杂 `calc()/clamp()` 值、第三方组件、PHP/LESS 求值、私有主题选项 DSL 或字体文件打包。字体族缺少本地字体时按声明中的系统字体回退。The7 的专用画册和语义配色由 `the7.py` 另行处理。
@@ -58,6 +59,10 @@ systemd-run --user --unit=atelier-theme-presets --collect \
 ```
 
 消费者逐个读取 `inspections/*.json` 的 `staticDirectory`，静态目录必须位于工作根的 `static/` 内。以来源 SHA256 和工具文件 SHA256 断点记账，生成于 `native/static-<来源>-<sha12>/`，不覆盖 The7 专用目录。相同工具版本的已处理项（包括错误）不循环重跑；修复工具后版本变化会重做，单份来源也可用 `--inspection` 定向复核。
+
+工具版本在模块加载时固定。修改代码后须由主代理重启消费者；旧进程继续使用已加载版本的标记，不能把新文件的哈希写成旧逻辑的处理结果。
+
+工具更新后，不再符合前台来源规则的样式将从新一轮 `mapped` 和点击清单中排除，源文件和排除证据继续保留。旧生成文件不靠人工删除冒充重新验收，数量以当前工具版本台账为准。
 
 - 点击清单：`tmp/theme-library/native/index.html`，链接纯样式、整站包、逐字段映射和实际来源文件。
 - 总台账：`tmp/theme-library/native/state.json`。
