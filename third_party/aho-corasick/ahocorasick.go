@@ -309,7 +309,7 @@ func (a *AhoCorasickBuilder) BuildByte(patterns [][]byte) AhoCorasick {
 		return AhoCorasick{dfa, match_kind, a.matchOnlyWholeWords}
 	}
 
-	nfa.freeze()
+	nfa.freeze(a.nfaBuilder.asciiCaseInsensitive)
 	return AhoCorasick{nfa, match_kind, a.matchOnlyWholeWords}
 }
 
