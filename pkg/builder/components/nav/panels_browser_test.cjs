@@ -73,6 +73,20 @@ async function check(browser, mobile, js) {
       assert.equal(await focused(link(first)),true);
       assert.equal(await visible(panel(first)),false);
     }
+    if(js) {
+      // 模拟 WHB 导航行高大于菜单项的间隙。原先固定 44px 的悬停桥会挡住整行入口。
+      await page.addStyleTag({content:'.sky-c-nav{position:relative;padding:28px 0}'});
+      await page.hover(link(second));
+      const hit = await page.$eval(link(second),a=>{
+        const r=a.getBoundingClientRect();
+        return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===a;
+      });
+      assert.equal(hit,true,'通栏面板悬停桥不遮挡菜单项');
+      const boxSecond = await page.$eval(link(second),a=>a.getBoundingClientRect().toJSON());
+      await page.mouse.move(boxSecond.x+5,boxSecond.bottom+15);
+      assert.equal(await visible(panel(second)),true,'经过间隙时面板保持展开');
+      await page.mouse.move(20,800);
+    }
     await page.focus(link(second));
     assert.equal(await visible(panel(second)),true);
     assert.equal(await visible(panel(first)),false);

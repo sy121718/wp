@@ -679,12 +679,17 @@
 & > .sky-nav-list > [data-panel-key] {
   --sky-panel-width: max-content;
   --sky-panel-shift: 0px;
+  --sky-panel-bridge: 0px;
 }
 
 & > .sky-nav-list > [data-panel-key] > .sky-nav-panel {
   box-sizing: border-box;
   max-width: calc(100vw - 32px);
   translate: var(--sky-panel-shift, 0px) 0;
+}
+
+& > .sky-nav-list > [data-panel-key] > .sky-nav-panel::before {
+  height: var(--sky-panel-bridge, 0px);
 }
 
 & > .sky-nav-list > [data-panel-key] > .sky-nav-panel:not(.sky-nav-panel-full) {

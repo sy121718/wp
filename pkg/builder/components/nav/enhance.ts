@@ -71,6 +71,9 @@
             if (getComputedStyle(panel).position !== 'absolute') return;
             var rect = panel.getBoundingClientRect();
             if (!rect.width) return;
+            // 通栏面板相对上层定位，悬停桥只能覆盖菜单项底部到面板顶部之间的空隙。
+            var gap = Math.max(0, rect.top - item.getBoundingClientRect().bottom);
+            panel.style.setProperty('--sky-panel-bridge', gap.toFixed(2) + 'px');
             var delta = Math.max(16 - rect.left, Math.min(0, document.documentElement.clientWidth - 16 - rect.right));
             if (Math.abs(delta) > 0.5) panel.style.setProperty('--sky-panel-shift', delta.toFixed(1) + 'px');
         }
