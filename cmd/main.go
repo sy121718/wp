@@ -148,12 +148,11 @@ func run(configPath string, migrateOnly bool) error {
 
 	inflight := newInflightTracker()
 
-	fr, stopFR := startFlightRecorder()
+	fr := prepareFlightRecorder()
 	sched := buildInfraSchedulerFromRuntime()
 
 	router, assembly, err := buildHTTPRouterWithOptions(bgCtx, inflight, config.ValidateReady, fr, sched)
 	if err != nil {
-		stopFR()
 		stopBackground()
 		closeErr := config.CloseComponents()
 		return errors.Join(err, closeErr)
@@ -165,11 +164,10 @@ func run(configPath string, migrateOnly bool) error {
 			assembly.StopBackground()
 			stopInfraScheduler(sched)
 		},
-		waitAfterHTTP:      assembly.WaitAfterHTTP,
-		cancelRequests:     func() { cancelRequests(errServerShutdown) },
-		inflight:           inflight.Count,
-		waitInflight:       inflight.Wait,
-		stopFlightRecorder: stopFR,
+		waitAfterHTTP:  assembly.WaitAfterHTTP,
+		cancelRequests: func() { cancelRequests(errServerShutdown) },
+		inflight:       inflight.Count,
+		waitInflight:   inflight.Wait,
 	}
 	defer shutdown.run()
 
@@ -223,6 +221,17 @@ func run(configPath string, migrateOnly bool) error {
 		}
 	}
 
+	// 先完成规则和模板编译，再记录诊断窗口，避免保留装配期间的大量临时调用栈。
+	// 在开始监听前启用，覆盖首个请求和后台任务的首轮执行。
+	if fr != nil {
+		if err := fr.Start(); err != nil {
+			logger.Scene("init").With("err", err).Warn("FlightRecorder 启动失败，黑匣子追踪未开启")
+		} else {
+			shutdown.stopFlightRecorder = fr.Stop
+			logger.Scene("init").With("dir", fr.Status().Dir).Info("FlightRecorder 黑匣子已开启")
+		}
+	}
+
 	entry, err := startWebEntry(serverCfg, router, reqCtx, managedDomains)
 	if err != nil {
 		shutdown.run()
@@ -247,6 +256,9 @@ func run(configPath string, migrateOnly bool) error {
 		return fmt.Errorf("启动队列工作器失败: %w", err)
 	}
 	startInfraScheduler(bgCtx, sched)
+	// 模板与规则校验、启动任务的组件版本比对均已完成。只在此处归还一次
+	// 临时内存，避免空闲时长期保留启动峰值，不改变请求期间的回收策略。
+	debug.FreeOSMemory()
 	logger.Scene("init").With("entry", entry.name).With("addr", entry.addr).Info("服务启动")
 
 	serverErrCh := entry.errCh
@@ -555,10 +567,10 @@ func buildHTTPRouterWithOptions(
 	return router, assembly, nil
 }
 
-func startFlightRecorder() (*lifecycle.FlightRecorder, func()) {
+func prepareFlightRecorder() *lifecycle.FlightRecorder {
 	snap, err := config.Current()
 	if err != nil || snap == nil || !snap.Diagnostics.FlightRecorderEnabled {
-		return nil, func() {}
+		return nil
 	}
 	fr, err := lifecycle.NewFlightRecorder(lifecycle.FlightRecorderOptions{
 		Dir:      snap.Diagnostics.FlightRecorderDir,
@@ -567,14 +579,9 @@ func startFlightRecorder() (*lifecycle.FlightRecorder, func()) {
 	})
 	if err != nil {
 		logger.Scene("init").With("err", err).Warn("FlightRecorder 构造失败，黑匣子追踪未开启")
-		return nil, func() {}
+		return nil
 	}
-	if err := fr.Start(); err != nil {
-		logger.Scene("init").With("err", err).Warn("FlightRecorder 启动失败，黑匣子追踪未开启")
-		return nil, func() {}
-	}
-	logger.Scene("init").With("dir", snap.Diagnostics.FlightRecorderDir).Info("FlightRecorder 黑匣子已开启")
-	return fr, fr.Stop
+	return fr
 }
 
 func slowRequestFlightRecorderMiddleware(fr *lifecycle.FlightRecorder, threshold time.Duration) web.Middleware {

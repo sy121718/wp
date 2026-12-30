@@ -23,17 +23,20 @@ func TestSlowRequestFlightRecorderMiddlewareCapturesAndCooldowns(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := fr.Start(); err != nil {
-		t.Fatal(err)
-	}
-	defer fr.Stop()
-
 	router := web.New(nil)
 	router.Use(slowRequestFlightRecorderMiddleware(fr, 10*time.Millisecond))
 	router.GET("/slow", func(c *web.Ctx) {
 		time.Sleep(25 * time.Millisecond)
 		c.WriteHeader(http.StatusOK)
 	})
+
+	if fr.Status().Enabled {
+		t.Fatal("绑定路由时不应开始追踪")
+	}
+	if err := fr.Start(); err != nil {
+		t.Fatal(err)
+	}
+	defer fr.Stop()
 
 	rec := httptest.NewRecorder()
 	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/slow", nil))
