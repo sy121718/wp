@@ -50,6 +50,8 @@ func (r *Router) BindViews() error {
 		return r.prefix == "" || path == r.prefix || strings.HasPrefix(path, r.prefix+"/")
 	}
 	pending := make(map[*route]ViewBinding)
+	// 只在本轮装配中复用相同目标的检查结果。协议和路由冲突仍逐条核验。
+	checked := make(map[ViewBinding]bool)
 	var matched map[string]bool
 	if r.prefix == "" {
 		matched = make(map[string]bool, len(declarations))
@@ -94,8 +96,11 @@ func (r *Router) BindViews() error {
 		if v.FragmentOnly() && rt.protocol != ProtocolHTMLFragment && (rt.kind != dataHandler || rt.explicitProtocol) {
 			return fmt.Errorf("%s 仅局部响应可绑定 block 或 bare", key)
 		}
-		if err := catalog.CheckView(v); err != nil {
-			return fmt.Errorf("%s 绑定 %s 失败: %w", key, v.Template, err)
+		if !checked[v] {
+			if err := catalog.CheckView(v); err != nil {
+				return fmt.Errorf("%s 绑定 %s 失败: %w", key, v.Template, err)
+			}
+			checked[v] = true
 		}
 		pending[rt] = v
 	}

@@ -17,6 +17,7 @@ import (
 type Set struct {
 	loader          Loader
 	cache           Cache
+	loading         sync.Map               // 仅合并同一入口在首次访问时的并发编译。
 	escapee         SafeWriter             // escapee to use at runtime
 	globalsSnap     atomic.Pointer[VarMap] // 不可变全局词表快照：读路径无锁
 	gmx             sync.Mutex             // 仅保护 AddGlobal 写路径的 copy-on-write
@@ -153,17 +154,46 @@ func (s *Set) dumpAvailable() bool { return s.dumpEnabled }
 // in the set's templates cache, and if it can't find the template it will try to load the same paths via
 // the loader, and, if parsed successfully, cache the template (unless running in development mode).
 func (s *Set) GetTemplate(templatePath string) (t *Template, err error) {
-	return s.getSiblingTemplate(templatePath, "/", true)
+	name := siblingPathOf(templatePath, "/")
+	if s.developmentMode {
+		return s.getTemplateFromLoader(name, true)
+	}
+	if tpl, ok := s.getTemplateFromCache(name); ok {
+		return tpl, nil
+	}
+	// 只合并入口。递归加载 extends、import 时仍走 getSiblingTemplate，
+	// 不让互相依赖的入口等待彼此的首次加载。
+	load, _ := s.loading.LoadOrStore(name, sync.OnceValues(func() (*Template, error) {
+		defer s.loading.Delete(name)
+		return s.getTemplate(name, true)
+	}))
+	return load.(func() (*Template, error))()
+}
+
+// InspectTemplate 完整编译入口以校验路由和块。共享依赖继续复用，
+// 入口自身仅在实际访问时由 GetTemplate 加入缓存。
+func (s *Set) InspectTemplate(templatePath string) (*Template, error) {
+	name := siblingPathOf(templatePath, "/")
+	if !s.developmentMode {
+		if tpl, ok := s.getTemplateFromCache(name); ok {
+			return tpl, nil
+		}
+	}
+	return s.getTemplateFromLoader(name, true)
 }
 
 func (s *Set) getSiblingTemplate(templatePath, siblingPath string, cacheAfterParsing bool) (t *Template, err error) {
+	return s.getTemplate(siblingPathOf(templatePath, siblingPath), cacheAfterParsing)
+}
+
+func siblingPathOf(templatePath, siblingPath string) string {
 	templatePath = filepath.ToSlash(templatePath)
 	siblingPath = filepath.ToSlash(siblingPath)
 	if !path.IsAbs(templatePath) {
 		siblingDir := path.Dir(siblingPath)
 		templatePath = path.Join(siblingDir, templatePath)
 	}
-	return s.getTemplate(templatePath, cacheAfterParsing)
+	return templatePath
 }
 
 // same as GetTemplate, but doesn't cache a template when found through the loader.

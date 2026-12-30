@@ -78,7 +78,7 @@ func ReadViewHeader(f io.Reader, name string, out map[string]web.ViewBinding) er
 }
 
 func (r *HTMLRender) CheckView(v web.ViewBinding) error {
-	t, err := r.set.GetTemplate(v.Template)
+	t, err := r.set.InspectTemplate(v.Template)
 	if err != nil {
 		return err
 	}
