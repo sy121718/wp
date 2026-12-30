@@ -22,6 +22,9 @@
 }
 
 & .sky-product-list-item:has(> .sky-product-list-media) > .sky-product-list-quick {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .18s ease, background-color .18s ease;
   grid-area: 1 / 1;
   justify-self: end;
   align-self: var(--product-quick-align, end);
@@ -44,6 +47,17 @@
   width: 1px;
   height: 1px;
   overflow: hidden;
+}
+
+/* 有图的卡片保留一个快览入口，触屏直接轻触图片。 */
+@hover & .sky-product-list-item:has(> .sky-product-list-media):hover > .sky-product-list-quick {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+& .sky-product-list-item:has(> .sky-product-list-media) > .sky-product-list-quick:focus-visible {
+  opacity: 1;
+  pointer-events: auto;
 }
 
 @hover & .sky-product-list-item:has(> .sky-product-list-media) > .sky-product-list-quick:hover {
@@ -126,8 +140,3 @@
   & .sky-product-list-quick-image { height: auto; max-height: 45dvh; }
   & .sky-product-list-quick-info { padding: 24px; }
 }
-
-/* 搭配清单与快速预览各占图片的一角，列表模式保持可触达。 */
-& .sky-plan-pick {position:absolute;top:10px;right:10px;z-index:2;display:grid;place-items:center;width:40px;height:40px;border:0;border-radius:50%;font:500 21px/1 system-ui;background:var(--sky-c-bg,#fff);color:var(--sky-c-text,#111827);box-shadow:0 2px 14px #0002;cursor:pointer}
-& .sky-plan-pick[aria-pressed=true] {background:var(--sky-c-primary,#2563eb);color:var(--sky-c-on-primary,#fff)}
-@hover & .sky-plan-pick:hover {transform:translateY(-2px)}

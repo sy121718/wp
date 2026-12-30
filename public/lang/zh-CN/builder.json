@@ -2131,14 +2131,6 @@
       "remark": "internal/builder/extensions/productplan/productplan.html"
     },
     {
-      "key": "planPick",
-      "value": "选规格",
-      "scope": "site_ui",
-      "httpCode": 200,
-      "category": "site",
-      "remark": "internal/builder/extensions/productplan/productplan.html"
-    },
-    {
       "key": "planRemove",
       "value": "移除",
       "scope": "site_ui",

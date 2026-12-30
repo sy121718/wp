@@ -325,6 +325,34 @@
 & .sky-product-list-body { padding: clamp(10px, 1.2vw, 18px) 0 0; gap: 4px; }
 & .sky-product-list-body:first-child { padding: 14px; }
 @endif
+@if skinSplit
+/* 名称和价格在图片下方并列，放不下时整组价格移到下一行。 */
+& .sky-product-list-item {
+  background: transparent;
+  border-radius: 0;
+  border-bottom: 1px solid var(--sky-c-border, #e5e7eb);
+}
+& .sky-product-list-body {
+  flex-direction: row; flex-wrap: wrap;
+  align-content: flex-start;
+  align-items: baseline;
+  gap: 6px 16px;
+  padding: clamp(12px, 1.5vw, 24px) 0;
+}
+& .sky-product-list-brand, & .sky-product-list-tags { flex-basis: 100%; }
+& .sky-product-list-title { flex: 1 1 10em; min-width: 0; }
+& .sky-product-list-price-row { margin-top: 0; max-width: 100%; }
+@endif
+@if skinCentered
+& .sky-product-list-body {
+  align-items: center;
+  text-align: center;
+  padding: 16px 10px;
+}
+& .sky-product-list-title { font-size: 1rem; max-width: 100%; }
+& .sky-product-list-price-row, & .sky-product-list-tags { justify-content: center; max-width: 100%; }
+& .sky-product-list-new { align-self: center; }
+@endif
 @if skinCompact
 & .sky-product-list-item { --product-card-flow: flex; --product-quick-align: center; flex-direction: row; align-items: center; gap: 12px; }
 & .sky-product-list-media { flex: 0 0 min(36%, 84px); border-radius: var(--sky-radius-md, 6px); }

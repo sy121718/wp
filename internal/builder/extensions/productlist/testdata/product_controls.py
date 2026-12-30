@@ -7,7 +7,7 @@ from playwright.sync_api import sync_playwright
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.getenv("GOWP_CHROME", "/usr/bin/google-chrome"))
     for width in (375, 768, 1440):
-        page = browser.new_page(viewport={"width": width, "height": 864}, reduced_motion="reduce")
+        page = browser.new_page(viewport={"width": width, "height": 864}, reduced_motion="reduce", has_touch=width == 375)
         page.set_default_timeout(3500)
         errors = []
         page.on("pageerror", lambda err: errors.append(str(err)))
@@ -18,6 +18,8 @@ with sync_playwright() as pw:
             path = urlsplit(req.url).path
             if path == "/":
                 route.fulfill(path=sys.argv[1], content_type="text/html;charset=UTF-8")
+            elif path == "/plan":
+                route.fulfill(path=sys.argv[2], content_type="text/html;charset=UTF-8")
             elif path == "/api/site/user/session":
                 route.fulfill(json={"code": 200, "data": {"authenticated": False}}, headers={"X-CSRF-Token": "cart-token"})
             elif path == "/api/site/cart/ui/state":
@@ -66,13 +68,26 @@ with sync_playwright() as pw:
         page.keyboard.press('Escape')
         page.locator('[data-catalog-sort] a').first.wait_for(state='hidden')
         assert menu.evaluate("el=>el===document.activeElement")
-        trigger.click()
+        photo = page.locator(".sky-product-list-media")
+        page.mouse.move(0, 0)
+        assert trigger.count() == 1
+        assert trigger.evaluate("el => getComputedStyle(el).pointerEvents") == "none"
+        if width == 375:
+            photo.tap()
+        else:
+            photo.hover()
+            assert trigger.evaluate("el => getComputedStyle(el).pointerEvents") == "auto"
+            trigger.click()
         dialog = page.locator("dialog[data-quick-view-dialog]:modal")
         assert dialog.locator("[data-quick-view-title]").inner_text() == "亚麻手提包"
         page.keyboard.press("Escape")
         dialog.wait_for(state="detached")
         assert trigger.evaluate("el=>el===document.activeElement")
-        trigger.click()
+        page.mouse.move(0, 0)
+        page.keyboard.press("Shift+Tab")
+        page.keyboard.press("Tab")
+        assert trigger.evaluate("el => el.matches(':focus-visible') && getComputedStyle(el).pointerEvents === 'auto'")
+        page.keyboard.press("Enter")
         dialog.locator("[data-quick-view-close]").click()
         dialog.wait_for(state="detached")
         gallery = page.locator("a[data-lightbox]")
@@ -133,6 +148,22 @@ with sync_playwright() as pw:
         buy.click()
         page.wait_for_url("http://shop.test/checkout?shop=two")
         assert len(writes) == 3 and writes[2] == writes[0]
+        # 清单能提供规格时，同一按钮只打开完整选品弹窗。异步换卡后仍只留一个入口。
+        page.goto("http://shop.test/plan")
+        page.locator("[data-plan-bound]").wait_for()
+        assert page.locator("[data-quick-view-card] button").count() == 1
+        if width == 375:
+            photo.tap()
+        else:
+            photo.hover()
+            trigger.click()
+        plan = page.locator("[data-plan-modal]:modal")
+        plan.wait_for()
+        assert page.locator("dialog:modal").count() == 1
+        assert "中号" in plan.inner_text()
+        plan.locator(".sky-plan-action").click()
+        assert page.locator("[data-plan-count]").inner_text() == "1"
+        page.keyboard.press("Escape")
         assert not errors, errors
         page.close()
     browser.close()

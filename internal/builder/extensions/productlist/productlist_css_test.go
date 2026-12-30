@@ -204,7 +204,7 @@ func TestProductListCSSTmplVariableContract(t *testing.T) {
 		"isList": "", "isCarousel": "", "hasPager": "", "cols": "1fr", "carouselCols": "4",
 		"colsTablet": "", "colsMobile": "1fr", "countMobile": "1", "countTablet": "", "countDesktop": "auto", "gap": "", "imgRatio": "", "objectFit": "contain", "cropImage": "", "whiteImage": "1",
 		"titleLines": "", "cardBg": "", "cardRadius": "", "priceColor": "",
-		"skinBordered": "", "skinMinimal": "", "skinCompact": "", "hoverSecond": "", "plainCard": "",
+		"skinBordered": "", "skinMinimal": "", "skinCompact": "", "skinSplit": "", "skinCentered": "", "hoverSecond": "", "plainCard": "",
 	}
 	bad := []struct {
 		name string
@@ -217,7 +217,7 @@ func TestProductListCSSTmplVariableContract(t *testing.T) {
 			"isList": "", "isCarousel": "", "hasPager": "", "cols": "1fr", "carouselCols": "4",
 			"colsTablet": "", "colsMobile": "1fr", "countMobile": "1", "countTablet": "", "countDesktop": "auto", "gap": "", "imgRatio": "", "objectFit": "contain", "cropImage": "", "whiteImage": "1",
 			"titleLines": "", "cardBg": "", "cardRadius": "", "priceColor": "",
-			"skinBordered": "", "skinMinimal": "", "skinCompact": "", "hoverSecond": "", "plainCard": "",
+			"skinBordered": "", "skinMinimal": "", "skinCompact": "", "skinSplit": "", "skinCentered": "", "hoverSecond": "", "plainCard": "",
 			"extra": "1",
 		}},
 	}
@@ -333,4 +333,15 @@ func TestProductImageFitControl(t *testing.T) {
 		return
 	}
 	t.Fatal("缺少图片填充方式")
+}
+
+func TestProductGallerySkins(t *testing.T) {
+	for _, skin := range []string{"minimal", "split", "centered"} {
+		css := listCSSFor(&Props{CardSkin: skin, Layout: LayoutGrid, QuickView: true})
+		for mode, rule := range map[string]string{"split": "flex: 1 1 10em;", "centered": "padding: 16px 10px;"} {
+			if strings.Contains(css, rule) != (mode == skin) {
+				t.Errorf("%s 皮肤的 %s 规则不匹配", skin, mode)
+			}
+		}
+	}
 }

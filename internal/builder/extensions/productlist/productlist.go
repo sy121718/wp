@@ -240,7 +240,7 @@ type Props struct {
 
 	Gap string `json:"gap,omitempty" ct:"dimension,maxlen=20,sec=layout,label=卡片间距" l10n:"-"`
 
-	CardSkin string `json:"cardSkin,omitempty" ct:"select,=现代浅底(默认),bordered=精修描边卡,minimal=极简纯排,compact=侧栏迷你横卡,sec=style,label=卡片皮肤" l10n:"-"`
+	CardSkin string `json:"cardSkin,omitempty" ct:"select,=现代浅底(默认),bordered=精修描边卡,minimal=极简纯排,compact=侧栏迷你横卡,split=画册图下分栏,centered=品牌居中排列,sec=style,label=卡片皮肤" l10n:"-"`
 
 	ImageRatio string `json:"imageRatio,omitempty" ct:"select,=4:3(默认),1/1=1:1方形,3/4=3:4服饰竖图,16/9=16:9宽屏,sec=style,label=主图比例" l10n:"-"`
 	ObjectFit  string `json:"objectFit,omitempty" ct:"select,contain=完整,cover=铺满,default=contain,sec=style,label=填充方式" l10n:"-"`
@@ -932,6 +932,8 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"skinMinimal":  core.BoolVar(p.CardSkin == "minimal"),
 		"plainCard":    core.BoolVar(p.CardSkin == "" && p.CardBg == ""),
 		"skinCompact":  core.BoolVar(p.CardSkin == "compact"),
+		"skinSplit":    core.BoolVar(p.CardSkin == "split"),
+		"skinCentered": core.BoolVar(p.CardSkin == "centered"),
 		"hoverSecond":  core.BoolVar(p.HoverSecondImage),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, productListCSS, vars); err != nil {

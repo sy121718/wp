@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"go_wp/internal/builder/extensions/addtocart"
+	"go_wp/internal/builder/extensions/productplan"
 	"go_wp/internal/templates"
 	"go_wp/pkg/builder"
 	"go_wp/pkg/builder/core"
@@ -39,6 +40,9 @@ func compileQuickView(t *testing.T, extra ...*core.Node) *builder.CompiledPage {
 	src := &fakeCollection{items: []map[string]any{{
 		"id":        "p1",
 		"name":      "亚麻手提包",
+		"slug":      "bag",
+		"variants":  `[{"id":"v1","enabled":true,"price":"199","options":{"size":"m"}}]`,
+		"options":   `[{"key":"size","name":"尺寸","values":[{"key":"m","label":"中号"}]}]`,
 		"price":     "199.00",
 		"images":    []any{"https://example.test/bag.jpg"},
 		"url":       "/shop/bag",
@@ -132,7 +136,16 @@ func TestPublishedProductControlsBrowser(t *testing.T) {
 	if err := os.WriteFile(file, []byte(doc), 0600); err != nil {
 		t.Fatal(err)
 	}
-	cmd := exec.CommandContext(t.Context(), "python3", "testdata/product_controls.py", file)
+	withPlan := compileQuickView(t, &core.Node{ID: "plan", Type: productplan.Type, Props: json.RawMessage(`{"mode":"list","text":"我的清单","capture":true}`)})
+	planDoc, err := builder.RenderDocument(withPlan)
+	if err != nil {
+		t.Fatal(err)
+	}
+	planFile := filepath.Join(t.TempDir(), "plan.html")
+	if err := os.WriteFile(planFile, []byte(planDoc), 0600); err != nil {
+		t.Fatal(err)
+	}
+	cmd := exec.CommandContext(t.Context(), "python3", "testdata/product_controls.py", file, planFile)
 	if out, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("发布组件交互失败 %v\n%s", err, out)
 	}

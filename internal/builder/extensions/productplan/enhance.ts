@@ -29,10 +29,6 @@ function initProductplan(): void {
     }catch(err){console.warn('读取当前会话搭配清单失败',err)}
     function refresh(){
         document.querySelectorAll('[data-plan-count]').forEach(el=>el.textContent=String(selections.size))
-        document.querySelectorAll<HTMLElement>('[data-plan-slug]').forEach(el=>{
-            const p=bySlug.get(el.dataset.planSlug||'')
-            el.setAttribute('aria-pressed',String(!!p&&selections.has(p)))
-        })
     }
     function save(){
         refresh()
@@ -175,7 +171,7 @@ function initProductplan(): void {
     document.addEventListener('click',e=>{
         if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.altKey||e.shiftKey)return
         const a=e.target instanceof Element?e.target.closest<HTMLAnchorElement>('a[href]'):null
-        if(!a||a.closest("[data-quick-view-dialog]")||a.hasAttribute('data-plan-detail')||a.target||a.hasAttribute('download')||(!hasLinks&&!a.hasAttribute('data-plan-options')))return
+        if(!a||a.closest('[data-quick-view-dialog], [data-quick-view-card], .sky-product-list-title')||a.hasAttribute('data-plan-detail')||a.target||a.hasAttribute('download')||(!hasLinks&&!a.hasAttribute('data-plan-options')))return
         const url=new URL(a.href)
         const p=byURL.get(url.pathname)
         if(!p||url.origin!==location.origin||url.hash||url.search)return
@@ -183,24 +179,13 @@ function initProductplan(): void {
         const v=a.dataset.planOptions?match(p,Object.fromEntries(new URLSearchParams(a.dataset.planOptions))):selections.get(p)||p.variants[0]
         if(v)detail(p,v);else list(true)
     })
-    function cards(root:Element){
-        root.querySelectorAll<HTMLElement>('[data-quick-view-card]').forEach(card=>{
-            if(card.querySelector('.sky-plan-pick'))return
-            const url=card.dataset.quickUrl||card.querySelector<HTMLAnchorElement>('a[href]')?.href
-            if(!url)return
-            const p=byURL.get(new URL(url,document.baseURI).pathname)
-            if(!p)return
-            const pick=button(card,'＋',()=>detail(p,selections.get(p)||p.variants[0]))
-            pick.dataset.planSlug=p.slug
-            pick.className='sky-plan-pick'
-            pick.title=words.pick||''
-            pick.setAttribute('aria-label',words.pick+' '+p.name)
-            pick.setAttribute('aria-pressed',String(selections.has(p)))
-        })
-    }
-    document.querySelectorAll('.sky-product-list-items').forEach(el=>{
-        cards(el)
-        new MutationObserver(()=>cards(el)).observe(el,{childList:true})
+    document.addEventListener('sky:product-preview',event=>{
+        if(!(event instanceof CustomEvent) || typeof event.detail?.url!=='string')return
+        const url=new URL(event.detail.url,document.baseURI)
+        const p=byURL.get(url.pathname)
+        if(!p||url.origin!==location.origin)return
+        event.preventDefault()
+        detail(p,selections.get(p)||p.variants[0])
     })
     // 详情页的选择器自行处理价格与库存，只恢复与已发布变体完全匹配的选项。
     try{

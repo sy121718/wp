@@ -2131,14 +2131,6 @@
       "remark": "internal/builder/extensions/productplan/productplan.html"
     },
     {
-      "key": "planPick",
-      "value": "Choose options",
-      "scope": "site_ui",
-      "httpCode": 200,
-      "category": "site",
-      "remark": "internal/builder/extensions/productplan/productplan.html"
-    },
-    {
       "key": "planRemove",
       "value": "Remove",
       "scope": "site_ui",
