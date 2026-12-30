@@ -70,16 +70,24 @@ func (t *Template) newText(pos Pos, text string) *TextNode {
 	return &TextNode{NodeBase: NodeBase{TemplatePath: t.Name, NodeType: NodeText, Pos: pos}, Text: []byte(text)}
 }
 
-func (t *Template) newPipeline(pos Pos, line int) *PipeNode {
-	return &PipeNode{NodeBase: NodeBase{TemplatePath: t.Name, NodeType: NodePipe, Pos: pos, Line: line}}
-}
-
-func (t *Template) newAction(pos Pos, line int) *ActionNode {
-	return &ActionNode{NodeBase: NodeBase{TemplatePath: t.Name, NodeType: NodeAction, Pos: pos, Line: line}}
-}
-
-func (t *Template) newCommand(pos Pos) *CommandNode {
-	return &CommandNode{NodeBase: NodeBase{TemplatePath: t.Name, NodeType: NodeCommand, Pos: pos}}
+// 普通输出动作总带有管道和至少一条命令。将它们与首个指针槽一起分配，
+// 后续命令仍按需扩容。纯赋值只需要动作本身。
+func (t *Template) newAction(pos Pos, line int, set *SetNode, piped bool) *ActionNode {
+	base := NodeBase{TemplatePath: t.Name, NodeType: NodeAction, Pos: pos, Line: line}
+	if !piped {
+		return &ActionNode{NodeBase: base, Set: set}
+	}
+	nodes := new(struct {
+		first   [1]*CommandNode
+		action  ActionNode
+		pipe    PipeNode
+		command CommandNode
+	})
+	nodes.action = ActionNode{NodeBase: base, Set: set, Pipe: &nodes.pipe}
+	nodes.pipe.NodeBase = NodeBase{TemplatePath: t.Name, NodeType: NodePipe, Pos: t.peekNonSpace().pos, Line: t.lex.lineNumber()}
+	nodes.first[0] = &nodes.command
+	nodes.pipe.Cmds = nodes.first[:]
+	return &nodes.action
 }
 
 func (t *Template) newNil(pos Pos) *NilNode {

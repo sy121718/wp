@@ -92,7 +92,7 @@ func staticTags(source string) []htmlTag {
 		}
 		tags = append(tags, tag)
 	}
-	return tags
+	return trimParsed(tags)
 }
 
 // 独立片段的外部宿主未知，只检查已知关系。template 的内容属于独立片段。

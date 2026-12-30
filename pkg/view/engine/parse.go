@@ -18,6 +18,7 @@ import (
 	"bytes"
 	"fmt"
 	"runtime"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -40,7 +41,6 @@ type Template struct {
 	Root            *ListNode // top-level root of the tree.
 
 	tags []htmlTag
-	text string // text parsed to create the template (or its parent)
 
 	// Parsing only; cleared after parse.
 	lex       *lexer
@@ -222,21 +222,20 @@ func (s *Set) parseWithSource(name, text string, cacheAfterParsing bool) (*Templ
 		}
 	}
 
-	t, err := s.parseExpanded(name, text, expanded, cacheAfterParsing, false)
+	t, err := s.parseExpanded(name, expanded, cacheAfterParsing, false)
 	return t, expanded, err
 }
 
 // CheckExpandedHTML 供单文件工具校验已展开的源码，只解析加载器中存在的共享引用。
 func (s *Set) CheckExpandedHTML(name, expanded string) error {
-	_, err := s.parseExpanded(name, expanded, expanded, true, true)
+	_, err := s.parseExpanded(name, expanded, true, true)
 	return err
 }
 
-func (s *Set) parseExpanded(name, text, expanded string, cacheAfterParsing, standalone bool) (t *Template, err error) {
+func (s *Set) parseExpanded(name, expanded string, cacheAfterParsing, standalone bool) (t *Template, err error) {
 	t = &Template{
 		Name:         name,
 		ParseName:    name,
-		text:         text,
 		set:          s,
 		passedBlocks: make(map[string]*BlockNode),
 	}
@@ -248,6 +247,7 @@ func (s *Set) parseExpanded(name, text, expanded string, cacheAfterParsing, stan
 	lexer.run()
 	t.startParse(lexer)
 	t.parseTemplate(cacheAfterParsing, standalone)
+	t.Root.Nodes = trimParsed(t.Root.Nodes)
 	t.stopParse()
 
 	if t.extends != nil {
@@ -349,6 +349,8 @@ func (t *Template) startParse(lex *lexer) {
 // stopParse terminates parsing.
 func (t *Template) stopParse() {
 	t.lex = nil
+	t.token = [3]item{}
+	t.peekCount = 0
 }
 
 // IsEmptyTree reports whether this tree (node) is empty of everything but space.
@@ -530,6 +532,7 @@ func (t *Template) itemList(terminatedBy ...NodeType) (list *ListNode, next Node
 		n := t.textOrAction()
 		for _, terminatorType := range terminatedBy {
 			if n.Type() == terminatorType {
+				list.Nodes = trimParsed(list.Nodes)
 				return list, n
 			}
 		}
@@ -581,18 +584,20 @@ func (t *Template) action() (n Node) {
 	}
 
 	t.backup()
-	action := t.newAction(t.peek().pos, t.lex.lineNumber())
+	pos, line := t.peek().pos, t.lex.lineNumber()
+	var set *SetNode
 
 	expr := t.assignmentOrExpression("command")
 	if expr.Type() == NodeSet {
-		action.Set = expr.(*SetNode)
+		set = expr.(*SetNode)
 		expr = nil
 		if t.expectOneOf(itemSemicolon, itemRightDelim, "command", "semicolon or right delimiter").typ == itemSemicolon {
 			expr = t.expression("command", "pipeline base expression")
 		}
 	}
+	action := t.newAction(pos, line, set, expr != nil)
 	if expr != nil {
-		action.Pipe = t.pipeline("command", expr)
+		t.pipeline(action.Pipe, expr)
 	}
 	return action
 }
@@ -761,14 +766,8 @@ func (t *Template) expression(context, as string) Expression {
 	return expr
 }
 
-func (t *Template) pipeline(context string, baseExprMutate Expression) (pipe *PipeNode) {
-	pos := t.peekNonSpace().pos
-	pipe = t.newPipeline(pos, t.lex.lineNumber())
-
-	if baseExprMutate == nil {
-		pipe.errorf("parsing %s pipeline: first expression cannot be nil", context)
-	}
-	pipe.append(t.command(baseExprMutate))
+func (t *Template) pipeline(pipe *PipeNode, expr Expression) {
+	t.command(pipe.Cmds[0], expr)
 
 	for {
 		token := t.expectOneOf(itemPipe, itemRightDelim, "pipeline", "pipe or right delimiter")
@@ -779,17 +778,17 @@ func (t *Template) pipeline(context string, baseExprMutate Expression) (pipe *Pi
 		switch token.typ {
 		case itemField, itemIdentifier:
 			t.backup()
-			pipe.append(t.command(nil))
+			cmd := new(CommandNode)
+			t.command(cmd, nil)
+			pipe.append(cmd)
 		default:
 			t.unexpected(token, "pipeline", "field or identifier")
 		}
 	}
-
-	return
 }
 
-func (t *Template) command(baseExpr Expression) *CommandNode {
-	cmd := t.newCommand(t.peekNonSpace().pos)
+func (t *Template) command(cmd *CommandNode, baseExpr Expression) {
+	cmd.NodeBase = NodeBase{TemplatePath: t.Name, NodeType: NodeCommand, Pos: t.peekNonSpace().pos}
 
 	if baseExpr == nil {
 		baseExpr = t.expression("command", "name")
@@ -798,7 +797,7 @@ func (t *Template) command(baseExpr Expression) *CommandNode {
 	if baseExpr.Type() == NodeCallExpr {
 		call := baseExpr.(*CallExprNode)
 		cmd.CallExprNode = *call
-		return cmd
+		return
 	}
 
 	cmd.BaseExpr = baseExpr
@@ -814,8 +813,6 @@ func (t *Template) command(baseExpr Expression) *CommandNode {
 	if cmd.BaseExpr == nil {
 		t.errorf("empty command")
 	}
-
-	return cmd
 }
 
 // operand:
@@ -1182,4 +1179,12 @@ func (t *Template) term() Node {
 	}
 	t.backup()
 	return nil
+}
+
+// 大列表扩容后的尾部不再写入。只在闲置部分足够大时收紧，避免为少量空位复制整个列表。
+func trimParsed[T any](items []T) []T {
+	if extra := cap(items) - len(items); extra >= 4 && extra > len(items)/4 {
+		return slices.Clone(items)
+	}
+	return items
 }
