@@ -61,6 +61,7 @@ func (s *Service) EnqueueMenuStaleTx(ctx context.Context, tx *gorm.DB, projectID
 	if cerr := s.m.CreateTx(tx, e); cerr != nil {
 		return 0, cerr
 	}
+	s.wakeAfterCommit(tx.Statement.Context)
 	return version, nil
 }
 

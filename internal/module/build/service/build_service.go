@@ -22,6 +22,7 @@ import (
 
 const (
 	defaultWorkerIdle = time.Second
+	maxWorkerIdle     = 5 * time.Second
 
 	defaultLeaseTTL = 15 * time.Minute
 
@@ -34,7 +35,7 @@ type Service struct {
 	mu        sync.RWMutex
 	executors map[string]buildcontract.Executor
 
-	workerIdle time.Duration
+	wake       chan struct{}
 	leaseTTL   time.Duration
 	jobTimeout time.Duration
 	now        func() time.Time
@@ -44,7 +45,7 @@ func NewService(db *gorm.DB) *Service {
 	return &Service{
 		m:          buildmodel.NewModel(db),
 		executors:  map[string]buildcontract.Executor{},
-		workerIdle: defaultWorkerIdle,
+		wake:       make(chan struct{}, 1),
 		leaseTTL:   defaultLeaseTTL,
 		jobTimeout: defaultJobTimeout,
 		now:        func() time.Time { return time.Now().UTC() },
@@ -132,6 +133,7 @@ func (s *Service) Enqueue(ctx context.Context, req *builddto.EnqueueReq) (job *b
 	if !created {
 		return nil, false, nil
 	}
+	s.wakeAfterCommit(ctx)
 	job = toDto(e)
 	return job, true, nil
 }
@@ -201,6 +203,9 @@ func (s *Service) EnqueueBatch(ctx context.Context, reqs []*builddto.EnqueueReq)
 		})
 	}
 	n, err := s.m.EnqueueBatch(ctx, entities)
+	if err == nil && n > 0 {
+		s.wakeAfterCommit(ctx)
+	}
 	return int(n), err
 }
 
@@ -288,6 +293,7 @@ func (s *Service) Retry(ctx context.Context, projectID, id string) error {
 	if !ok {
 		return buildenums.Err(buildenums.ErrJobNotFound)
 	}
+	s.wakeAfterCommit(ctx)
 	return nil
 }
 
@@ -303,6 +309,9 @@ func (s *Service) reclaimStale(ctx context.Context) (buildmodel.ReclaimResult, e
 	res, err := s.m.ReclaimStale(ctx, s.now())
 	if err != nil {
 		return res, err
+	}
+	if res.Reclaimed > 0 {
+		s.wakeAfterCommit(ctx)
 	}
 	if res.Merged > 0 {
 		logger.Scene("build").With("merged", res.Merged).

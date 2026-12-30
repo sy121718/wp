@@ -10,6 +10,7 @@ import (
 	buildenums "go_wp/internal/module/build/enums"
 	buildmodel "go_wp/internal/module/build/model"
 	"go_wp/pkg/logger"
+	"go_wp/pkg/task"
 )
 
 const reclaimInterval = time.Minute
@@ -25,6 +26,8 @@ func (s *Service) RunOnce(ctx context.Context) (processed bool, err error) {
 	if job == nil {
 		return false, nil
 	}
+	// 领取后先唤醒下一位，批量入队和跨实例发现的任务也能并发执行。
+	s.signalWorker()
 	s.execute(ctx, job)
 	return true, nil
 }
@@ -111,24 +114,44 @@ func (s *Service) StartWorkers(ctx context.Context, n int) func() {
 	}
 }
 
+// 通知只作提示，合并突发入队信号。持久队列仍决定领取资格。
+func (s *Service) signalWorker() {
+	select {
+	case s.wake <- struct{}{}:
+	default:
+	}
+}
+
+func (s *Service) wakeAfterCommit(ctx context.Context) {
+	if !task.AfterCommit(ctx, s.signalWorker) {
+		s.signalWorker()
+	}
+}
+
 func (s *Service) workerLoop(ctx context.Context) {
-	for {
-		if ctx.Err() != nil {
-			return
-		}
+	idle := defaultWorkerIdle
+	for ctx.Err() == nil {
 		processed, err := s.RunOnce(ctx)
 		if err != nil {
 			logger.Scene("build").Error(err, "构建队列取任务失败")
 		}
 		if processed {
+			idle = defaultWorkerIdle
 			continue
 		}
-		select {
-		case <-ctx.Done():
-			return
-		case <-time.After(s.workerIdle):
-		}
+		idle = s.waitForWork(ctx, idle)
 	}
+}
+
+// 本机由入队通知打断等待，跨实例任务和错过通知的提交通过有界轮询发现。
+func (s *Service) waitForWork(ctx context.Context, idle time.Duration) time.Duration {
+	select {
+	case <-ctx.Done():
+	case <-s.wake:
+	case <-time.After(idle):
+		return min(2*idle, maxWorkerIdle)
+	}
+	return defaultWorkerIdle
 }
 
 func (s *Service) reclaimLoop(ctx context.Context) {
