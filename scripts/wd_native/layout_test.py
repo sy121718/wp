@@ -61,6 +61,50 @@ def layout(cls=Layout, n=4):
 
 
 class LayoutTest(TestCase):
+    def test_custom_widget_width_needs_explicit_mode_and_inherits_it(self):
+        node = {"props": {}}
+        SourceSections.spacing(
+            None,
+            node,
+            {
+                "_element_custom_width": {"size": 16.6, "unit": "%"},
+                "_element_width_tablet": "initial",
+                "_element_custom_width_tablet": {"size": 50, "unit": "%"},
+                "_element_custom_width_mobile": {"size": 100, "unit": "%"},
+            },
+            "wd_popup",
+        )
+        self.assertEqual(node["props"]["advanced"]["width"], {"tablet": "50%", "mobile": "100%"})
+
+    def test_outer_margin_uses_available_width_at_each_breakpoint(self):
+        for kind, field in (("container", "margin"), ("image", "_margin")):
+            advanced = {"width": {"desktop": "100%"}}
+            SourceSections.spacing(
+                None,
+                {"props": {"advanced": advanced}},
+                {
+                    field: {"left": "40", "right": "0"},
+                    field + "_tablet": {"left": "-10"},
+                    field + "_mobile": {"left": "0", "right": "1.5", "unit": "rem"},
+                },
+                kind,
+            )
+            self.assertEqual(
+                advanced["width"],
+                {"desktop": "auto", "tablet": "100%", "mobile": "auto"},
+            )
+            self.assertEqual(advanced["margin"]["tablet"]["left"], "-10px")
+            self.assertEqual(advanced["alignSelf"], "stretch")
+        advanced = {"width": {"desktop": "52%", "mobile": "100%"}}
+        SourceSections.spacing(
+            None,
+            {"props": {"advanced": advanced}},
+            {"margin": {"right": "-20", "top": "24"}},
+            "container",
+        )
+        self.assertEqual(advanced["width"], {"desktop": "52%", "mobile": "100%"})
+        self.assertNotIn("alignSelf", advanced)
+
     def test_unsupported_or_missing_source_has_no_generic_home(self):
         with self.assertRaisesRegex(ValueError, "旧来源"):
             index_source(scene("barbershop"))
@@ -121,7 +165,14 @@ class LayoutTest(TestCase):
             bad = index_source(data)
             # WD class-frontend.php:get_current_id 只在 whb_custom 存在时应用页面覆盖。
             self.assertEqual(bad.header["id"], "real")
-            self.assertTrue(any(i["severity"] == "warning" and i["field"].endswith("._woodmart_whb_header") and "覆盖WHB不存在" in i["reason"] for i in bad.issues))
+            self.assertTrue(
+                any(
+                    i["severity"] == "warning"
+                    and i["field"].endswith("._woodmart_whb_header")
+                    and "覆盖WHB不存在" in i["reason"]
+                    for i in bad.issues
+                )
+            )
 
     def test_unmapped_widget_fails_at_actual_node(self):
         adapter = SourceSections.__new__(SourceSections)

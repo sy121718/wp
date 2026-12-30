@@ -24,6 +24,31 @@ from whb import Header
 from widgets import Widgets
 
 
+def fit_outer_width(node):
+    """满宽盒子的正水平外距由 flex 的自动宽度扣除，窄端外距归零时恢复来源宽度。"""
+    advanced = node["props"].get("advanced", {})
+    widths, margins = advanced.get("width", {}), advanced.get("margin", {})
+    if not widths or not margins:
+        return
+    fitted = {}
+    width, previous = None, None
+    sides = {}
+    for device, _ in DEVICES:
+        width = widths.get(device, width)
+        sides.update(margins.get(device, {}))
+        target = width
+        if width == "100%" and any(
+            (size := re.match(r"^[0-9.]+", sides.get(edge, ""))) and float(size[0]) > 0
+            for edge in ("left", "right")
+        ):
+            target = "auto"
+            advanced.setdefault("alignSelf", "stretch")
+        if target != previous or device in widths:
+            fitted[device] = target
+        previous = target
+    advanced["width"] = fitted
+
+
 class SourceFields(dict):
     """只记录实际取值，不把遍历、透传和忽略项算作已映射。"""
 
@@ -432,7 +457,11 @@ class SourceSections(Assets, Header, Widgets, DisplayWidgets, CommerceWidgets):
                     cards.append(card)
                 if p.get("title"):
                     cards.insert(
-                        0, style(self.label(p["title"], 18, tag="h3", weight=600), margin=desk(inset(2, 0)))
+                        0,
+                        style(
+                            self.label(p["title"], 18, tag="h3", weight=600),
+                            margin=desk(inset(2, 0)),
+                        ),
                     )
                 result = self.l.group(cards)
                 self.note(widget["id"], "侧栏文章为来源日期快照，日期与评论计数需核对。")
@@ -575,20 +604,30 @@ class SourceSections(Assets, Header, Widgets, DisplayWidgets, CommerceWidgets):
                 for device, sides in values.items():
                     for edge, value in sides.items():
                         if re.fullmatch(r"-[0-9.]+px", value) and float(value[:-2]) < -300:
-                            self.source_limit(node["id"], field + "." + device + "." + edge, value, "-300px")
+                            self.source_limit(
+                                node["id"],
+                                field + "." + device + "." + edge,
+                                value,
+                                "-300px",
+                            )
                             sides[edge] = "-300px"
             if values:
                 style(node, **{key: values})
         sizes = responsive(p, "_element_custom_width")
+        # Elementor common-base.php 的 _element_custom_width 仅在 _element_width=initial 时生效。
+        choice = ""
         for device, suffix in DEVICES:
-            choice = p.get("_element_width" + suffix)
-            if choice in {"auto", "inherit"}:
-                sizes[device] = "auto" if choice == "auto" else "100%"
-            elif choice not in ("initial", "", None):
+            current = p.get("_element_width" + suffix)
+            if current is not None:
+                choice = current
+            if current in {"auto", "inherit"}:
+                sizes[device] = "auto" if current == "auto" else "100%"
+            elif choice != "initial":
                 sizes.pop(device, None)
         if sizes:
             existing = node["props"].get("advanced", {}).get("width", {})
             style(node, width={**existing, **sizes})
+        fit_outer_width(node)
         hidden = {k: True for k, _ in DEVICES if p.get("hide_" + k)}
         if hidden:
             style(node, hideOn=hidden)
@@ -624,6 +663,14 @@ class SourceSections(Assets, Header, Widgets, DisplayWidgets, CommerceWidgets):
         ):
             flex["direction"].setdefault("mobile", "column")
         flex["wrap"] = responsive(p, "flex_wrap", str, "nowrap")
+        # Elementor frontend.css 在手机端允许横排子项换行，尤其是平板半宽、手机满宽的部件。
+        if not any(p.get("flex_wrap" + suffix) for _, suffix in DEVICES):
+            directions = flex["direction"]
+            if directions.get("mobile", directions.get("tablet", directions["desktop"])) in (
+                "row",
+                "row-reverse",
+            ):
+                flex["wrap"]["mobile"] = "wrap"
         flex["justify"] = responsive(p, "flex_justify_content", str, "flex-start")
         flex["align"] = responsive(
             p,
