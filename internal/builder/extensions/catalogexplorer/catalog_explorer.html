@@ -4,8 +4,9 @@
 <div class="sky-ce-top-left">
 <h2 x-if=".V.Heading" class="sky-ce-heading">{{ .V.Heading }}</h2>
 <button type="button" class="sky-ce-drawer-btn btn btn-secondary" data-ce-drawer-open>{{ t("ceopenflt", "筛选") }}<span class="mobile-filter-count" data-ce-filter-count></span></button>
-<span class="sky-ce-count"><strong data-ce-count>{{ .V.TotalCount }}</strong> {{ t("ceresults", "件商品") }}</span>
+<span class="sky-ce-count"><strong data-ce-count aria-live="polite">{{ .V.TotalCount }}</strong> {{ t("ceresults", "件商品") }}</span>
 </div>
+<label x-if=".V.ShowSearch" class="sky-ce-search" data-ce-search-wrap hidden><span class="sky-ce-sr">{{ t("ceSearchItems","搜索商品、品牌或分类") }}</span><input type="search" class="form-input" data-ce-search maxlength="120" disabled t:placeholder="ceSearchItems|搜索商品、品牌或分类"></label>
 <div class="sky-ce-top-right">
 <label class="sky-ce-sort-wrap"><span class="sky-ce-sr">{{ t("cesort", "排序方式") }}</span>
 <select class="sky-ce-sort form-select" data-ce-sort t:aria-label="cesort|排序方式">
@@ -56,7 +57,7 @@
 <div class="sky-ce-main">
 <div class="sky-ce-grid" data-ce-grid>
 {{ range _, it := .V.Items }}
-<article class="sky-ce-card" data-ce-item data-cat="{{ it.Category }}" data-brand="{{ it.Brand }}" data-price="{{ it.PriceNum }}" data-sale="{{ if it.OnSale }}1{{ else }}0{{ end }}">
+<article class="sky-ce-card" data-ce-item{{ if .V.ShowSearch }} data-ce-title="{{ it.Title }}"{{ end }} data-cat="{{ it.Category }}" data-brand="{{ it.Brand }}" data-price="{{ it.PriceNum }}" data-sale="{{ if it.OnSale }}1{{ else }}0{{ end }}">
 <a class="sky-ce-media" :href="it.Href"><img x-if="it.ImageURL" :src="it.ImageURL" alt="{{ it.Title }}" loading="lazy" decoding="async"></a>
 <div class="sky-ce-info">
 {{ if it.Brand || it.Category -}}

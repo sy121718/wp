@@ -26,6 +26,7 @@ type Props struct {
 	DefaultCols     string `json:"defaultCols,omitempty" ct:"select,2=2列网格,3=3列网格,4=4列网格,list=列表视图,default=3,sec=content,label=默认视图" l10n:"-"`
 	Currency        string `json:"currency,omitempty" ct:"string,maxlen=8,sec=content,label=货币符号" l10n:"-"`
 	ShowPriceFilter bool   `json:"showPriceFilter,omitempty" ct:"bool,default=true,sec=content,label=显示价格区间筛选"`
+	ShowSearch      bool   `json:"showSearch,omitempty" ct:"bool,sec=content,label=显示商品关键词搜索"`
 	ShowSaleOnly    bool   `json:"showSaleOnly,omitempty" ct:"bool,default=true,sec=content,label=显示特惠开关"`
 
 	AccentColor string             `json:"accentColor,omitempty" ct:"color,maxlen=200,sec=style,label=激活高亮主色" l10n:"-"`

@@ -1,0 +1,14 @@
+{
+  "module": "builder",
+  "lang": "en-US",
+  "entries": [
+    {
+      "key": "ceSearchItems",
+      "value": "Search products, brands or categories",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/catalogexplorer/catalog_explorer.html"
+    }
+  ]
+}

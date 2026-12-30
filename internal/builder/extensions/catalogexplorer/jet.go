@@ -36,6 +36,7 @@ type View struct {
 	FilterPos       string
 	DefaultCols     string
 	ShowPriceFilter bool
+	ShowSearch      bool
 	ShowSaleOnly    bool
 	Categories      []FilterOption
 	Brands          []FilterOption
@@ -54,6 +55,7 @@ func BuildView(p *Props, ctx *core.RenderContext) (View, error) {
 		DefaultCols:     effectiveCols(p),
 		ShowPriceFilter: p.ShowPriceFilter,
 		ShowSaleOnly:    p.ShowSaleOnly,
+		ShowSearch:      p.ShowSearch,
 	}
 
 	if effectiveMode(p) == ModeStatic {

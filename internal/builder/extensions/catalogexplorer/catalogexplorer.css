@@ -416,3 +416,6 @@
     width: 36%;
   }
 }
+
+& .sky-ce-search:not([hidden]) {display: block;flex: 1 1 min(100%, 220px);min-width:0;}
+& [data-ce-search] {width:100%;min-width:0;min-height:44px;}

@@ -1,0 +1,14 @@
+{
+  "module": "builder",
+  "lang": "zh-CN",
+  "entries": [
+    {
+      "key": "ceSearchItems",
+      "value": "搜索商品、品牌或分类",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/catalogexplorer/catalog_explorer.html"
+    }
+  ]
+}

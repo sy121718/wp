@@ -16,6 +16,24 @@
             var activeBar = host.querySelector<HTMLElement>('[data-ce-active-bar]');
             var countEl = host.querySelector<HTMLElement>('[data-ce-count]');
             var emptyEl = host.querySelector<HTMLElement>('[data-ce-empty]');
+            const search = host.querySelector<HTMLInputElement>('[data-ce-search]');
+            let query = '';
+            let composing = false;
+            let searchTimer = 0;
+            let feedback: Animation | undefined;
+            const normalize = (value: string) => value.normalize('NFKC').toLowerCase();
+            const filterNames = search ? new Map(checks.map(check => [(check.dataset.ceFilter || '') + '/' + check.value, check.dataset.ceLabel || ''])) : undefined;
+            const searchable = search ? new Map(cards.map(card => [card, normalize([
+                card.dataset.ceTitle || card.querySelector('.sky-ce-title')?.textContent || '',
+                card.dataset.brand || '', card.dataset.cat || '',
+                filterNames?.get('cat/' + card.dataset.cat) || '', filterNames?.get('brand/' + card.dataset.brand) || ''
+            ].join(' '))])) : undefined;
+            function animateResults(): void {
+                const reduced = typeof skyReducedMotion === 'function' ? skyReducedMotion()?.matches : matchMedia('(prefers-reduced-motion: reduce)').matches;
+                if (reduced || !grid?.animate) return;
+                feedback?.cancel();
+                feedback = grid.animate([{opacity: .6}, {opacity: 1}], {duration: 180, easing: 'ease-out'});
+            }
             var openBtn = host.querySelector<HTMLButtonElement>('[data-ce-drawer-open]');
             var closeBtn = host.querySelector<HTMLButtonElement>('[data-ce-drawer-close]');
 
@@ -24,7 +42,7 @@
             const apply = host.querySelector<HTMLButtonElement>('[data-ce-apply]');
             const badge = host.querySelector<HTMLElement>('[data-ce-filter-count]');
             const price = host.querySelector<HTMLButtonElement>('[data-ce-price-sort]');
-            const fields = [...checks, minInput, maxInput, saleCheck].filter((v): v is HTMLInputElement => !!v);
+            const fields = [...checks, minInput, maxInput, saleCheck, search].filter((v): v is HTMLInputElement => !!v);
             const mobile = window.matchMedia('(max-width: 767px)');
             let draft: {field: HTMLInputElement; checked: boolean; value: string}[] | undefined;
 
@@ -58,7 +76,10 @@
                     chips.push({ label: (saleCheck && saleCheck.dataset.ceLabel) || 'Sale', clear: function () { if (saleCheck) saleCheck.checked = false; } });
                 }
 
+                if (query) chips.push({label: query, clear: () => {query = ''; if (search) search.value = '';}});
+                const terms = normalize(query).split(/\s+/).filter(Boolean);
                 var visible = 0;
+                let changed = false;
                 cards.forEach(function (card) {
                     var cCat = card.dataset.cat || '';
                     var cBrand = card.dataset.brand || '';
@@ -72,7 +93,8 @@
                     if (ok && !isNaN(maxV) && cPrice > maxV) ok = false;
                     if (ok && onlySale && !cSale) ok = false;
 
-                    if (!draft) card.hidden = !ok;
+                    if (ok && terms.length && !terms.every(term => searchable?.get(card)?.includes(term))) ok = false;
+                    if (!draft) { if (card.hidden === ok) changed = true; card.hidden = !ok; }
                     if (ok) visible++;
                 });
 
@@ -82,6 +104,7 @@
                     if (apply) apply.textContent = apply.dataset.show!.replace('{n}', String(visible));
                     return;
                 }
+                if (changed) animateResults();
                 if (countEl) countEl.textContent = String(visible);
                 if (emptyEl) emptyEl.hidden = visible > 0;
 
@@ -115,6 +138,26 @@
             if (maxInput) maxInput.addEventListener('input', applyAll);
             if (saleCheck) saleCheck.addEventListener('change', applyAll);
 
+            if (search) {
+                search.disabled = false;
+                const wrap = host.querySelector<HTMLElement>('[data-ce-search-wrap]');
+                if (wrap) wrap.hidden = false;
+                const commitSearch = () => { window.clearTimeout(searchTimer); query = search.value.trim().slice(0, 120); applyAll(); };
+                search.addEventListener('compositionstart', () => { composing = true; window.clearTimeout(searchTimer); });
+                search.addEventListener('compositionend', () => { composing = false; commitSearch(); });
+                search.addEventListener('input', event => {
+                    if (composing || (event as InputEvent).isComposing) return;
+                    window.clearTimeout(searchTimer);
+                    searchTimer = window.setTimeout(commitSearch, 140);
+                });
+                search.addEventListener('search', commitSearch);
+                search.addEventListener('keydown', event => {
+                    if (composing || event.isComposing) return;
+                    if (event.key === 'Enter') { event.preventDefault(); commitSearch(); }
+                    if (event.key === 'Escape') { search.value = ''; commitSearch(); }
+                });
+                host.addEventListener('wb:node-dispose', () => {window.clearTimeout(searchTimer); feedback?.cancel();});
+            }
             let beforeSort = sortSelect?.value;
             if (sortSelect && grid) {
                 const syncPrice = () => {
@@ -138,6 +181,7 @@
                         return (parseInt(a.dataset.ceOrig || '0', 10) || 0) - (parseInt(b.dataset.ceOrig || '0', 10) || 0);
                     });
                     sorted.forEach(function (el) { grid!.appendChild(el); });
+                    animateResults();
                 });
             }
 
@@ -162,6 +206,7 @@
                 if (btn.hidden) return;
                 preferred = btn.dataset.ceView || preferred;
                 syncColumns();
+                animateResults();
             }));
             const events = new AbortController();
             const options = { signal: events.signal };
@@ -177,6 +222,7 @@
                         if (field.type === 'checkbox') field.checked = checked;
                         else field.value = value;
                     }
+                    query = search?.value.trim().slice(0, 120) || '';
                     draft = undefined;
                     if (sortSelect && beforeSort && beforeSort !== sortSelect.value) {
                         sortSelect.value = beforeSort;
@@ -200,6 +246,7 @@
                 openBtn?.focus({preventScroll:true});
             });
             host.querySelector('[data-ce-reset]')?.addEventListener('click', () => {
+                query = ''; if (search) search.value = ''; window.clearTimeout(searchTimer);
                 for (const field of fields) {
                     if (field.type === 'checkbox') field.checked = false;
                     else field.value = '';
