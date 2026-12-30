@@ -32,6 +32,10 @@
 
 ## 商品与文章卡片
 
+在工作台业务面板搜索「商品中心」，可插入「新品画册」「品牌货架」或「按价选购」。画册采用双列宽图，品牌货架采用居中卡片和左侧筛选，按价选购默认低价在前。选中已有商品列表，在「样式」的「卡片皮肤」里也能单独切换「画册图下分栏」或「品牌居中排列」。
+
+开启「快速预览弹窗」后，悬停卡片或用键盘聚焦快览按钮时，图片上显示一个眼睛图标。轻触图片也能打开快览。若页面有搭配清单且已载入该商品，快览中可直接选择规格并加入清单。商品标题保留详情链接。
+
 列表预设适合直接选择图片、标题和摘要等选项。要换顺序、增删字段或给价格单独调色，选中商品列表或文章列表，点「编辑卡片」。首次进入时会生成一份由容器、图片、标题、文本和按钮组成的模板。
 
 在子组件的「动态字段」里选择当前条目的目标字段。例如把文本绑定到商品价格 `product.price`，或把图片绑定到文章封面 `article.featuredImage`。模板结构与外观会应用到该列表的每一张卡片，字段值按条目分别读取。点「返回列表」修改来源、筛选和分页。自定义卡片启用后，已由子组件处理的预设选项会隐藏。
@@ -178,7 +182,9 @@ go run ./cmd/assetbuild
   `POST /api/contenttemplate/create`（`entityType` + `templateRole` + `name` + `projectId` + `draftDocument`），
   节点绑定与集合循环原样保留，之后全站都能勾选这套模板。
 - 内置内容模板预设（`internal/builder/extensions/presets/*.v1.json`，元数据带 `kind=template` 与
-  `entityType`/`templateRole`）：商品详情 `commerce-product-detail-classic|magazine|industrial`、
+  `entityType`/`templateRole`）：商品详情包含经典双栏、杂志视觉流、参数工业风、双图画廊、三栏选购和折叠手册，
+  对应文件名为 `commerce-product-detail-{classic,magazine,industrial,diptych,triptych,handbook}.v1.json`。
+  其他预设包括
   文章详情 `content-article-detail-journal|docs`、列表卡片 `commerce-goods-card` / `content-post-card`。
   编辑器业务面板只插入 `kind=block` 的预设；template 类在设置页勾选后生效（面板遇到会提示去设置页）。
 
