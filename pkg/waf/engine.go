@@ -92,6 +92,12 @@ func releaseRules(closer experimental.WAFCloser) {
 	}
 }
 
+// Coraza 3.9 的 Noop 仍会格式化事务和链式规则的上下文字段。
+// 静默时复用同一个日志器，显式切换日志级别或输出仍交给 Coraza。
+type quietLogger struct{ debuglog.Logger }
+
+func (l *quietLogger) With(...debuglog.ContextField) debuglog.Logger { return l }
+
 func build(config Config) (coraza.WAF, error) {
 	// 原生审计、错误回调和调试日志均关闭，事件仅通过受限的规则事实返回。
 	// 不装载响应检查阶段，不会包装或缓冲 SSE、下载和 WebSocket。
@@ -110,7 +116,7 @@ Include @owasp_crs/*.conf
 `, config.BodyLimit, config.BodyLimit, config.ParanoiaLevel, config.ParanoiaLevel)
 	engine, err := coraza.NewWAF(coraza.NewWAFConfig().
 		WithRootFS(mergefs.Merge(corazaconf.FS, crs.FS)).
-		WithDebugLogger(debuglog.Noop()).
+		WithDebugLogger(&quietLogger{debuglog.Noop()}).
 		WithErrorCallback(func(types.MatchedRule) {}).
 		WithDirectives(directives))
 	if err != nil {
