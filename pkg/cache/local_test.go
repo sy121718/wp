@@ -868,3 +868,79 @@ func waitFor(t *testing.T, cond func() bool, msg string) {
 	}
 	t.Fatalf("超时: %s", msg)
 }
+
+func TestLocalCacheLazyShardAllocation(t *testing.T) {
+	c, fake := newTestCache(t, LocalOptions[string, int]{Capacity: 4096, Shards: 8, MissingCapacity: 512, TTL: time.Minute, MissingTTL: time.Minute})
+	checkTables := func(wantMain, wantMissing int) {
+		t.Helper()
+		var main, missing int
+		for i := range c.shards {
+			if c.shards[i].items.items != nil {
+				main++
+			}
+			if c.shards[i].missing.items != nil {
+				missing++
+			}
+		}
+		if main != wantMain || missing != wantMissing {
+			t.Fatalf("已分配主表/负表 %d/%d，预期 %d/%d", main, missing, wantMain, wantMissing)
+		}
+	}
+	c.Get("cold")
+	c.Delete("absent")
+	c.sweep(c.now())
+	checkTables(0, 0)
+	c.Set("active", 5)
+	checkTables(1, 0)
+	c.SetMissing("negative")
+	checkTables(1, 1)
+	fake.Advance(2 * time.Minute)
+	c.sweep(c.now())
+	checkTables(0, 0)
+	c.Set("key", 10)
+	c.SetMissing("missing")
+	c.Clear()
+	checkTables(0, 0)
+	c.SetMissing("key")
+	if _, ok := c.Get("key"); ok || c.Stats().NegativeHits != 1 {
+		t.Fatal("清空后负缓存未命中")
+	}
+	c.Set("key", 20)
+	if v, ok := c.Get("key"); !ok || v != 20 || c.MissingLen() != 0 {
+		t.Fatal("重新写入后主缓存应覆盖负缓存")
+	}
+}
+
+func TestLocalCacheColdLoadAndBatchRefresh(t *testing.T) {
+	c, fake := newTestCache(t, LocalOptions[string, int]{Capacity: 2, TTL: time.Minute, Stale: time.Minute})
+	if c.inflight != nil || c.batchInflight != nil || c.stopCh != nil {
+		t.Fatal("未使用回源或定时清扫时不应预分配对应资源")
+	}
+	ctx := context.Background()
+	failed := errors.New("冷回源失败")
+	if _, err := c.Remember(ctx, "k", func(context.Context) (int, error) {
+		return 0, failed
+	}); !errors.Is(err, failed) {
+		t.Fatalf("冷回源错误丢失，得到 %v", err)
+	}
+	v, err := c.Remember(ctx, "k", func(context.Context) (int, error) {
+		return 5, nil
+	})
+	if err != nil || v != 5 {
+		t.Fatalf("重试失败，值 %d，错误 %v", v, err)
+	}
+	if s := c.Stats(); s.Revalidations != 0 || s.RevalidationErrors != 0 {
+		t.Fatalf("冷回源不能计入刷新统计，得到 %+v", s)
+	}
+	fake.Advance(70 * time.Second)
+	got, err := c.GetMany(ctx, []string{"k"}, func(context.Context, []string) (map[string]int, error) {
+		return map[string]int{"k": 9}, nil
+	})
+	if err != nil || got["k"] != 5 {
+		t.Fatalf("陈旧窗口应返回旧值，得到 %v，错误 %v", got, err)
+	}
+	waitFor(t, func() bool { return c.Stats().Revalidations == 1 }, "应完成一次批量刷新")
+	if v, ok := c.Get("k"); !ok || v != 9 {
+		t.Fatal("批量刷新应更新缓存并仅计数一次")
+	}
+}

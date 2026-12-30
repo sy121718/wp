@@ -147,14 +147,11 @@ func NewLocalCache[K comparable, V any](opts LocalOptions[K, V]) *LocalCache[K, 
 	}
 
 	c := &LocalCache[K, V]{
-		opts:          opts,
-		seed:          maphash.MakeSeed(),
-		shards:        make([]*localShard[K, V], shards),
-		shardMask:     uint64(shards - 1),
-		revalidateTO:  opts.RevalidateTimeout,
-		inflight:      make(map[K]*keyCall[V]),
-		batchInflight: make(map[uint64]struct{}),
-		stopCh:        make(chan struct{}),
+		opts:         opts,
+		seed:         maphash.MakeSeed(),
+		shards:       make([]*localShard[K, V], shards),
+		shardMask:    uint64(shards - 1),
+		revalidateTO: opts.RevalidateTimeout,
 	}
 	if c.revalidateTO <= 0 {
 		c.revalidateTO = 30 * time.Second
@@ -181,6 +178,7 @@ func NewLocalCache[K comparable, V any](opts LocalOptions[K, V]) *LocalCache[K, 
 	}
 
 	if opts.CleanupInterval > 0 {
+		c.stopCh = make(chan struct{})
 		c.startJanitor(opts.CleanupInterval)
 	}
 	return c
@@ -433,7 +431,9 @@ func (c *LocalCache[K, V]) Remember(ctx context.Context, key K, loader func(cont
 		return zero, ErrNotFound
 	case lookupStale:
 		c.staleHits.Add(1)
-		c.revalidateAsync(ctx, key, loader)
+		if call, owner := c.claimCall(key); owner {
+			c.startLoad(ctx, key, call, loader, true)
+		}
 		return c.copyOnRead(val), nil
 	}
 
@@ -464,32 +464,7 @@ func (c *LocalCache[K, V]) Remember(ctx context.Context, key K, loader func(cont
 		return zero, ErrNotFound
 	}
 
-	c.loadWG.Add(1)
-	go func() {
-		defer c.loadWG.Done()
-		defer c.release(key, call)
-		defer func() {
-			if r := recover(); r != nil {
-				call.err = errors.New("cache loader panic")
-			}
-		}()
-
-		loadCtx, cancel := c.loadContext(ctx)
-		defer cancel()
-
-		loaded, err := loader(loadCtx)
-		switch {
-		case err == nil:
-			c.Set(key, loaded)
-			call.val = loaded
-		case errors.Is(err, ErrNotFound):
-			c.SetMissing(key)
-			call.err = ErrNotFound
-		default:
-			call.err = err
-		}
-	}()
-
+	c.startLoad(ctx, key, call, loader, false)
 	return c.await(ctx, call)
 }
 
@@ -499,6 +474,9 @@ func (c *LocalCache[K, V]) claimCall(key K) (*keyCall[V], bool) {
 	defer c.groupMu.Unlock()
 	if call, ok := c.inflight[key]; ok {
 		return call, false
+	}
+	if c.inflight == nil {
+		c.inflight = make(map[K]*keyCall[V])
 	}
 	call := &keyCall[V]{done: make(chan struct{})}
 	c.inflight[key] = call
@@ -532,12 +510,8 @@ func (c *LocalCache[K, V]) loadContext(ctx context.Context) (context.Context, co
 	return context.WithTimeout(context.WithoutCancel(ctx), c.revalidateTO)
 }
 
-// revalidateAsync 触发同键去重的后台刷新，当前调用立即返回旧值。
-func (c *LocalCache[K, V]) revalidateAsync(ctx context.Context, key K, loader func(context.Context) (V, error)) {
-	call, owner := c.claimCall(key)
-	if !owner {
-		return
-	}
+// startLoad 由持有同键回源权的调用方启动。只有刷新旧值时才更新刷新统计和执行失败策略。
+func (c *LocalCache[K, V]) startLoad(ctx context.Context, key K, call *keyCall[V], loader func(context.Context) (V, error), refresh bool) {
 	c.loadWG.Add(1)
 	go func() {
 		defer c.loadWG.Done()
@@ -555,20 +529,25 @@ func (c *LocalCache[K, V]) revalidateAsync(ctx context.Context, key K, loader fu
 		switch {
 		case err == nil:
 			c.Set(key, loaded)
-			c.revalidations.Add(1)
 			call.val = loaded
 		case errors.Is(err, ErrNotFound):
 			c.SetMissing(key)
-			c.revalidations.Add(1)
 			call.err = ErrNotFound
 		default:
+			call.err = err
+			if !refresh {
+				return
+			}
 			c.revalidationErrors.Add(1)
 			if c.opts.RevalidateErrorPolicy == KeepOnError {
 				c.keepAlive(key)
 			} else {
 				c.Delete(key)
 			}
-			call.err = err
+			return
+		}
+		if refresh {
+			c.revalidations.Add(1)
 		}
 	}()
 }
@@ -669,6 +648,9 @@ func (c *LocalCache[K, V]) refreshBatchAsync(
 	if _, running := c.batchInflight[sig]; running {
 		c.groupMu.Unlock()
 		return
+	}
+	if c.batchInflight == nil {
+		c.batchInflight = make(map[uint64]struct{})
 	}
 	c.batchInflight[sig] = struct{}{}
 	c.groupMu.Unlock()
@@ -779,8 +761,10 @@ func (c *LocalCache[K, V]) sweep(nowNano int64) {
 // Close 幂等关闭：停掉 Janitor 并等后台协程全部退出。
 func (c *LocalCache[K, V]) Close() error {
 	c.closeOnce.Do(func() {
-		close(c.stopCh)
-		c.janitorWG.Wait()
+		if c.stopCh != nil {
+			close(c.stopCh)
+			c.janitorWG.Wait()
+		}
 		c.loadWG.Wait()
 	})
 	return nil

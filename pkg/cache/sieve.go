@@ -28,10 +28,7 @@ func newSieveStore[K comparable, V any](capacity int) *sieveStore[K, V] {
 	if capacity < 1 {
 		capacity = 1
 	}
-	return &sieveStore[K, V]{
-		items:    make(map[K]*sieveNode[K, V], capacity),
-		capacity: capacity,
-	}
+	return &sieveStore[K, V]{capacity: capacity}
 }
 
 func (s *sieveStore[K, V]) len() int {
@@ -65,7 +62,10 @@ func (s *sieveStore[K, V]) set(key K, val V) (evicted bool, evictKey K, evictVal
 		return false, evictKey, evictVal
 	}
 
-	if len(s.items) >= s.capacity {
+	// 空分片只保留容量。首次写入时再按完整容量预留，避免填充过程中反复扩表。
+	if s.items == nil {
+		s.items = make(map[K]*sieveNode[K, V], s.capacity)
+	} else if len(s.items) >= s.capacity {
 		evicted, evictKey, evictVal = s.evictOne()
 	}
 
@@ -183,11 +183,15 @@ func (s *sieveStore[K, V]) deleteExpired(nowNano int64, isExpired func(V, int64)
 		s.hand = s.tail
 	}
 	s.ensureHand()
+	// 在定期清理时回收空表，避免普通删除和立即重写同一个键时反复分配。
+	if len(s.items) == 0 {
+		s.items = nil
+	}
 	return removed
 }
 
 func (s *sieveStore[K, V]) clear() {
-	s.items = make(map[K]*sieveNode[K, V], s.capacity)
+	s.items = nil
 	s.head, s.tail, s.hand = nil, nil, nil
 }
 
