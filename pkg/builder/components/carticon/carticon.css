@@ -523,11 +523,11 @@
 }
 
 /* 按压与悬停反馈：hover 只在鼠标环境输出；active 用于触屏按压。 */
-@hover & .sky-cart-icon-trigger:hover {
+@hover & .sky-cart-icon-trigger:hover .sky-cart-icon-glyph {
   filter: brightness(1.08);
 }
 
-@active & .sky-cart-icon-trigger:active {
+@active & .sky-cart-icon-trigger:active .sky-cart-icon-glyph {
   filter: brightness(0.94);
 }
 
