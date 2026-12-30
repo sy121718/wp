@@ -1,6 +1,7 @@
 """通用样式提取和消费者回归；不联网、不执行来源代码、不访问业务库。"""
 
 import hashlib
+import importlib.util
 import json
 import tempfile
 import unittest
@@ -11,6 +12,24 @@ import presets
 
 
 class TestPresets(unittest.TestCase):
+    def test_tool_version_is_bound_to_loaded_module(self):
+        source = self.root / "presets_probe.py"
+        source.write_bytes(Path(presets.__file__).read_bytes())
+
+        def load_module():
+            spec = importlib.util.spec_from_file_location("presets_probe", source)
+            module = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(module)
+            return module
+
+        old_module = load_module()
+        old_hash = old_module.tool_version()
+        source.write_text(source.read_text() + "\n# 模拟磁盘上的新版本\n")
+        new_hash = hashlib.sha256(source.read_bytes()).hexdigest()
+        self.assertNotEqual(old_hash, new_hash)
+        self.assertEqual(old_module.tool_version(), old_hash)
+        self.assertEqual(load_module().tool_version(), new_hash)
+
     def test_wrong_input_type_is_explicit(self):
         with self.assertRaises(TypeError):
             presets.validate_settings([])
@@ -121,6 +140,42 @@ class TestPresets(unittest.TestCase):
         self.assertEqual(row["state"], "mapped")
         self.assertIn("generated", row["mapped"][0]["validation"])
         self.assertTrue((self.root / "native/index.html").exists())
+
+    def test_backend_css_is_excluded_but_frontend_and_fse_remain(self):
+        text = ":root{--primary-color:#123456}"
+        path = self.inspection(text)
+        static = Path(json.loads(path.read_text())["staticDirectory"])
+        (static / "theme.css").unlink()
+        frontend = {
+            "rey/assets/css/theme.css",
+            "rey/assets/css/theme-rtl.css",
+            "plugins/front-plugin/assets/css/theme.css",
+            "theme/assets/css/editorial.css",
+        }
+        backend = {
+            "rey/assets/css/editor.css",
+            "rey/assets/css/rey-admin.css",
+            "rey-plugins/rey-core/rey-core/assets/css/admin.css",
+            "rey-plugins/rey-core/rey-core/assets/css/admin-rtl.css",
+            "theme/inc/customizer/styles.css",
+            "theme/assets/css/customizer-controls.min.css",
+            "theme/admin/assets/styles.css",
+            "theme/block-editor/styles.css",
+        }
+        for relative in frontend | backend:
+            file = static / relative
+            file.parent.mkdir(parents=True, exist_ok=True)
+            file.write_text(text)
+        fse = "xstore/templates-gutenberg/theme.json"
+        presets.save_json(static / fse, {"styles": {"color": {"text": "#123456"}}})
+        result = presets.process_inspection(path, self.root)
+        self.assertEqual({sample["source"] for sample in result["mapped"]}, frontend | {fse})
+        excluded = {row["source"]: row for row in result["unsupported"]}
+        self.assertEqual(excluded.keys(), backend)
+        for row in excluded.values():
+            self.assertIn("前台", row["reason"])
+            self.assertEqual(row["sha256"], hashlib.sha256(text.encode()).hexdigest())
+        self.assertEqual(result["state"], "mapped")
 
     def test_unsupported_and_broken_json_are_not_mapped(self):
         path = self.inspection(".card{background:#fff}")

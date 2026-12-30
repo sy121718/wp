@@ -12,6 +12,9 @@ from copy import deepcopy
 from html import escape
 from pathlib import Path
 
+# 版本随模块加载固定，旧进程不能把修改后的磁盘文件标记为自己实际运行的代码。
+_LOADED_TOOL_VERSION = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
+
 FIELDS = {
     "colors": [
         "primary",
@@ -510,6 +513,14 @@ def save_json(path, value):
     temporary.replace(path)
 
 
+def frontend_css_exclusion(relative):
+    markers = {"admin", "backend", "editor", "editors", "customizer", "customize"}
+    for part in Path(relative).parts:
+        if markers.intersection(re.split(r"[-_.]+", part.lower())):
+            return f"路径或文件名 {part} 明确属于后台、编辑器或定制器用途，不纳入前台主题样式"
+    return None
+
+
 def process_inspection(inspection_path, work):
     inspection = json.loads(Path(inspection_path).read_text())
     digest = inspection.get("sha256", "")
@@ -549,6 +560,16 @@ def process_inspection(inspection_path, work):
             candidates.append(file)
     for file in candidates:
         relative = file.relative_to(static).as_posix()
+        excluded = frontend_css_exclusion(relative) if file.suffix.lower() == ".css" else None
+        if excluded:
+            result["unsupported"].append(
+                {
+                    "source": relative,
+                    "sha256": hashlib.sha256(file.read_bytes()).hexdigest(),
+                    "reason": excluded,
+                }
+            )
+            continue
         if file.stat().st_size > 4 * 1024 * 1024:
             result["unsupported"].append({"source": relative, "reason": "超过4MiB静态样式分析预算"})
             continue
@@ -601,7 +622,7 @@ def process_inspection(inspection_path, work):
 
 
 def tool_version():
-    return hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
+    return _LOADED_TOOL_VERSION
 
 
 def write_index(work, ledger):
