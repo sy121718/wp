@@ -207,3 +207,27 @@ func TestNativeWorkbenchModes(t *testing.T) {
 		}
 	})
 }
+
+func TestProjectDesignExperience(t *testing.T) {
+	db := support.NewMigratedPGTestDB(t)
+	svc := aiservice.NewService(db, "", nil)
+	ctx := t.Context()
+	const brief = "改版咖啡首页"
+	check := func(project, input string, want bool) {
+		t.Helper()
+		got, err := svc.RecallMemoryContext(ctx, 10, project, "", input)
+		if err != nil || strings.Contains(got, "内置设计经验") != want {
+			t.Fatalf("工程 %q 输入 %q 返回 %q %v", project, input, got, err)
+		}
+	}
+	check("p", brief, true)
+	check("", brief, false)
+	check("p", "本月销售额", false)
+	if rows, err := svc.ListPersonalMemories(ctx, 10, "p", "", 10); err != nil || len(rows) != 0 {
+		t.Fatalf("不应写入个人记忆 %+v %v", rows, err)
+	}
+	if err := aimodel.NewAIModel(db).PauseMemory(ctx, aimodel.MemoryScope{OwnerID: 10, ProjectID: "p"}, true); err != nil {
+		t.Fatal(err)
+	}
+	check("p", brief, false)
+}

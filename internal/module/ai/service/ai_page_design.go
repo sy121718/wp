@@ -23,7 +23,7 @@ func isPageBrief(text string) bool {
 	if !write {
 		return false
 	}
-	for _, word := range []string{"一页", "做个网页", "网页", "页面", "落地页", "首页", "专题页", "详情页", "活动页", "官网", "网站", "建站", "画布", "landing page", "homepage", "website", "web page"} {
+	for _, word := range []string{"网站主题", "主题首页", "站点主题", "电商主题", "主题包", "一页", "做个网页", "网页", "页面", "落地页", "首页", "专题页", "详情页", "活动页", "官网", "网站", "建站", "画布", "landing page", "homepage", "website", "web page"} {
 		if strings.Contains(text, word) {
 			return true
 		}
@@ -44,7 +44,7 @@ var industries = []industryTopic{
 	{"studio", "展览", "作品集 设计师 摄影 艺术 展览 portfolio studio"},
 	{"estate", "建筑", "房产 楼盘 建筑 家居 公寓 住宅 家具 interior estate"},
 	{"community", "公益", "公益 社区 志愿者 协会 公共服务 charity"},
-	{"commerce", "购买理由", "电商 商品 商城 零售 促销 购物 产品 选购 商店 shop product store"},
+	{"commerce", "购买理由", "电商 商品 商城 零售 音频 耳机 音响 促销 购物 产品 选购 商店 shop product store"},
 }
 
 func inferIndustry(text string) industryTopic {
@@ -127,12 +127,14 @@ func (s *Service) pageAdvice(ctx context.Context, uid int64, project, input stri
 	if !scope.ReadKnowledge {
 		return b.String(), nil
 	}
-	snippet, err := port.RecallDesign(scope.acting(ctx), project, topic.key, topic.query)
-	if err != nil {
-		return "", err
-	}
-	if snippet != "" {
-		b.WriteString(WrapUntrustedData("design-"+topic.key, snippet) + "\n")
+	for _, source := range designSources(topic, input) {
+		snippet, err := port.RecallDesign(scope.acting(ctx), project, source.key, source.query)
+		if err != nil {
+			return "", err
+		}
+		if snippet != "" {
+			b.WriteString(WrapUntrustedData("design-"+source.key, snippet) + "\n")
+		}
 	}
 	return b.String(), nil
 }
@@ -143,4 +145,24 @@ func (s *Service) PageInstructions(ctx context.Context, uid int64, mode, project
 		return s.pageAdvice(ctx, uid, project, input, false)
 	}
 	return "", nil
+}
+
+// 仅在页面任务内按明确问题补充专题，避免把设计规则放进普通问答和个人记忆。
+func designSources(topic industryTopic, input string) []industryTopic {
+	sources := []industryTopic{topic}
+	input = strings.ToLower(input)
+	for _, extra := range []industryTopic{
+		{"motion", "design-motion", "滚动 微交互 动效 动画 入场 视差 错峰 悬停 motion animation"},
+		{"navigation", "design-navigation", "导航 弹窗 蓝框 选中框 焦点 遮罩层 抽屉 dialog"},
+		{"catalog", "design-catalog", "商品列表 商品目录 选品 筛选 搜索框 规格 catalog"},
+		{"distinction", "design-distinction", "同质 平铺 普通 demo 千篇一律 差异化 批量 主题包"},
+	} {
+		for _, term := range strings.Fields(extra.terms) {
+			if strings.Contains(input, term) {
+				sources = append(sources, extra)
+				break
+			}
+		}
+	}
+	return sources
 }

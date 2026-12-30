@@ -166,3 +166,15 @@ func TestRepositoryTopicRouting(t *testing.T) {
 		t.Fatal("仓库技能未启用时不应改用内置技能", got, err)
 	}
 }
+
+func TestThemeDesignSources(t *testing.T) {
+	input := "改版耳机电商主题，解决滚动入场、弹窗蓝框和商品筛选"
+	got := designSources(inferIndustry(input), input)
+	var keys []string
+	for _, topic := range got {
+		keys = append(keys, topic.key)
+	}
+	if !isPageBrief(input) || isPageBrief("设计会议主题") || !slices.Equal(keys, []string{"commerce", "motion", "navigation", "catalog"}) {
+		t.Fatal(keys)
+	}
+}

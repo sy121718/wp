@@ -231,7 +231,11 @@ func (s *Service) recallMemories(ctx context.Context, k aimodel.MemoryScope, que
 			}
 		}
 	}
-	return selectMemoryContext(rows, query), nil
+	personal := selectMemoryContext(rows, query)
+	if k.ProjectID != "" && isPageBrief(query) {
+		return prompt.DesignExperience + personal, nil
+	}
+	return personal, nil
 }
 
 // 中文用连续两字，其他语言按完整单词匹配，避免英文片段和标点产生无关命中。
