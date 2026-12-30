@@ -1,5 +1,7 @@
 """用最小来源验证队列、替换图和发布条件，不连接网络或业务库。"""
 
+import json
+import os
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -8,12 +10,59 @@ from zipfile import ZipFile
 
 import run
 import sources
+import verify
 from branding import BRANDS, SYMBOLS
 from report import report
 from sources import fill_missing, media_kind, name_ok, read, save, sha, slide_refs
 
 
 class TestPipeline(unittest.TestCase):
+    def browser_probe(self, exit_code=0):
+        tools = self.root / "browser-tools"
+        tools.mkdir()
+        (tools / "verify_browser.py").write_text(
+            "import json, os, sys\n"
+            "from pathlib import Path\n"
+            "scratch = Path(os.environ['TMPDIR'])\n"
+            "(scratch / 'profile').mkdir()\n"
+            "print(json.dumps({'tmpdir': str(scratch), "
+            "'child': os.environ['WD_NATIVE_VERIFY_CHILD']}), flush=True)\n"
+            f"sys.exit({exit_code})\n"
+        )
+        return tools
+
+    def test_browser_temp_is_short_independent_and_cleaned(self):
+        tools = self.browser_probe()
+        parent_tmp = self.root / ("long-theme-" + "a" * 90) / ".verify"
+        parent_tmp.mkdir(parents=True)
+        env = dict(os.environ, TMPDIR=str(parent_tmp), WD_NATIVE_VERIFY_CHILD="parent")
+        scratch_paths = []
+        with patch.object(verify, "TOOLS", tools):
+            for _ in range(2):
+                log = verify.run_browser(self.work, env)
+                state = json.loads(log.read_text())
+                scratch = Path(state["tmpdir"])
+                self.assertEqual(scratch.parent, Path("/tmp"))
+                self.assertLess(len(str(scratch)), 30)
+                self.assertEqual(state["child"], "1")
+                self.assertFalse(scratch.exists())
+                scratch_paths.append(scratch)
+        self.assertNotEqual(*scratch_paths)
+        self.assertEqual(env["TMPDIR"], str(parent_tmp))
+        self.assertEqual(env["WD_NATIVE_VERIFY_CHILD"], "parent")
+        self.assertTrue(parent_tmp.exists())
+
+    def test_failed_browser_keeps_log_and_cleans_short_temp(self):
+        tools = self.browser_probe(exit_code=23)
+        with (
+            patch.object(verify, "TOOLS", tools),
+            self.assertRaisesRegex(RuntimeError, "browser 失败，退出码 23"),
+        ):
+            verify.run_browser(self.work, dict(os.environ))
+        log = self.work / "browser.log"
+        self.assertTrue(log.exists())
+        self.assertFalse(Path(json.loads(log.read_text())["tmpdir"]).exists())
+
     def test_empty_optional_media_map(self):
         with TemporaryDirectory() as folder:
             source = Path(folder) / "images-elementor.json"

@@ -14,6 +14,7 @@ import time
 from copy import deepcopy
 from decimal import Decimal
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -40,6 +41,17 @@ def run(cmd, work, name, env=None, cwd=ROOT):
     if result.returncode:
         raise RuntimeError(f"{name} 失败，退出码 {result.returncode}；详见 {log.name}")
     return log
+
+
+def run_browser(work, env):
+    # Chrome 的 SingletonSocket 有系统路径长度上限，浏览器临时文件不能嵌套在主题工作目录中。
+    with TemporaryDirectory(prefix="wdc-", dir="/tmp") as scratch:
+        return run(
+            [sys.executable, str(TOOLS / "verify_browser.py"), str(work)],
+            work,
+            "browser",
+            dict(env, WD_NATIVE_VERIFY_CHILD="1", TMPDIR=scratch),
+        )
 
 
 def binaries(work):
@@ -364,15 +376,7 @@ def main():
             "publishCompile", lambda: run([str(work / ".verify/compiler"), str(work)], work, "compile", env)
         )
         proof["offline"] = stage("offlineExport", lambda: export(work, pack, entries, routes))
-        stage(
-            "browser",
-            lambda: run(
-                [sys.executable, str(TOOLS / "verify_browser.py"), str(work)],
-                work,
-                "browser",
-                dict(env, WD_NATIVE_VERIFY_CHILD="1"),
-            ),
-        )
+        stage("browser", lambda: run_browser(work, env))
         proof["browser"] = json.loads((work / ".verify/browser.json").read_text())
         assert proof["sha256"] == hashlib.sha256((work / "theme.json").read_bytes()).hexdigest(), (
             "验收期间theme.json发生变化"
