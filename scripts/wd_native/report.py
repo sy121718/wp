@@ -19,8 +19,8 @@ LABELS = {
     "convert": "转换页面",
     "verify": "隔离导入与浏览器验证",
     "pack": "打包中",
-    "passed": "技术通过 · 待看稿",
-    "failed": "需要处理",
+    "passed": "技术检查通过",
+    "failed": "技术检查阻塞",
 }
 TEMPLATE = Path(__file__).with_name("progress.html")
 
@@ -51,6 +51,11 @@ def snapshot(root, config, versions):
                 and not (Path(config["output"]) / entry["folder"] / "index.html").is_file()
             ):
                 entry.update(state="failed", error="离线交付目录已移动或缺失")
+        # 旧批次技术状态与WD原版结构还原分开记录，不写回来源状态或accepted配置。
+        original_sample = slug in config.get("accepted", {})
+        entry["structureState"] = "pending-review" if original_sample else "pending-rework"
+        entry["structureLabel"] = "原有样本待单独核验" if original_sample else "WD原版结构待重做"
+        entry["implementation"] = "original-sample" if original_sample else "generic-layout-rebuild"
         entries.append(entry)
     return entries
 
@@ -61,7 +66,23 @@ def report(root, config, versions):
     entries = snapshot(root, config, versions)
     counts = Counter(item["state"] for item in entries)
     stamp = datetime.now().astimezone().isoformat(timespec="seconds")
-    save(output / "进度.json", {"updated": stamp, "counts": counts, "items": entries})
+    structure_counts = Counter(item["structureState"] for item in entries)
+    save(
+        output / "进度.json",
+        {
+            "updated": stamp,
+            "counts": counts,
+            "structureCounts": structure_counts,
+            "scope": {
+                "implementation": "generic-layout-rebuild",
+                "technicalMeaning": "通过仅代表隔离导入、静态编译和交互检查",
+                "structureMeaning": "WD原版页眉、页面布局及样式结构未完成还原验收",
+                "fidelityWork": "tmp/wd-fidelity",
+                "firstTheme": "furniture2",
+            },
+            "items": entries,
+        },
+    )
     rows = []
     previews = []
     order = [
@@ -91,12 +112,14 @@ def report(root, config, versions):
                 (
                     item.get("at", 0),
                     (
-                        f'<article><a href="{base}/index.html"><img width="1440" height="950" loading="lazy" src="{base}/home-1440.jpg" alt="{escape(item["brand"])}首页">'
+                        f'<article><a href="{base}/index.html"><img width="1440" height="950" loading="lazy" src="{base}/home-1440.jpg" alt="{escape(item["brand"])}旧通用布局首页">'
                         f'<b>{escape(item["brand"])}</b></a><a href="{base}/home-390.jpg">手机截图</a></article>'
                     ),
                 )
             )
-            links = f'<a href="{base}/index.html">预览</a><a href="{base}/theme.zip" download>整站包</a>'
+            links = (
+                f'<a href="{base}/index.html">旧结果预览</a><a href="{base}/theme.zip" download>旧重建包</a>'
+            )
         if state == "accepted":
             original = Path(config["accepted"][slug])
             site = original.parent / slug.capitalize() / "index.html"
@@ -108,7 +131,7 @@ def report(root, config, versions):
             assets += " · " + str(item["products"]) + " 件商品"
         rows.append(
             f"<li><div><b>{escape(item['brand'])}</b><small>{escape(item['title'])}</small></div>"
-            f'<span class="{badge}">{LABELS[state]}</span><span>{assets}</span><div>{links}</div></li>'
+            f'<span class="{badge}">{LABELS[state]}<small class="structure">{escape(item["structureLabel"])}</small></span><span>{assets}</span><div>{links}</div></li>'
         )
     page = Template(TEMPLATE.read_text()).substitute(
         updated=stamp[:19].replace("T", " "),
@@ -121,7 +144,7 @@ def report(root, config, versions):
     )
     if previews:
         strip = (
-            '<h2>最近转换</h2><section aria-label="主题预览">'
+            '<h2>旧通用布局结果 · 技术回看</h2><section aria-label="旧批量技术结果预览">'
             + "".join(card for _, card in sorted(previews, reverse=True)[:12])
             + "</section>"
         )

@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<title>主题转换进度 · Atelier</title>
+<title>WD 旧批量技术记录 · Atelier</title>
 <style>
 *{box-sizing:border-box}body{max-width:1160px;background:#f7f8f5;color:#17241d;font:15px/1.6 system-ui,sans-serif;margin:auto;padding:44px 5vw}
 header,aside{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
@@ -11,7 +11,7 @@ header{border-bottom:1px solid #b9c6bf;padding-bottom:18px}header b{letter-spaci
 aside{background:#173c32;color:white;padding:26px 4%;border-radius:14px;margin-bottom:22px}aside span{font-size:13px;min-width:94px;color:#cddfd8}strong{display:block;font:500 40px/1.22 system-ui;color:white;font-variant-numeric:tabular-nums}
 p,small,header span,li>span{color:#536259}small{display:block;font-size:13px}p{font-size:14px}a{display:inline-block;color:#105d4a;margin-left:14px;padding:10px 0;text-underline-offset:4px;font-weight:550}
 ul{list-style:none;padding:0}li{display:grid;grid-template-columns:1.1fr 1.1fr 1.3fr 1.1fr;align-items:center;gap:10px;padding:17px 0;border-top:1px solid #d2dcd6}
-li b{font-size:18px}li div:last-child{text-align:right}li .ok{color:#166549}li .error{color:#ac341c}li .active{color:#124faf;font-weight:600}
+li b{font-size:18px}li div:last-child{text-align:right}li .ok{color:#166549}li .error{color:#ac341c}li .active{color:#124faf;font-weight:600}li .structure{color:#87551f}
 summary{cursor:pointer}pre{white-space:pre-wrap;text-align:left;overflow-wrap:anywhere;font-size:12px}
 @media(max-width:720px){li{grid-template-columns:1fr 1fr}li>span:nth-child(2){text-align:right}body{padding-top:22px}aside span{width:45%}li>span{font-size:13px}}
 h2{font-size:21px;margin:24px 0 4px}
@@ -24,9 +24,11 @@ article a:hover img{border-color:#105d4a}article a:focus-visible{outline-offset:
 </style>
 <header><b>ATELIER / 本地演示</b><span>$updated <a href="./index.html">刷新进度</a></span></header>
 <main>
-<h1>主题转换进度</h1>
-<aside><span><strong>$total</strong>来源主题</span><span><strong>$accepted</strong>原有样本</span><span><strong>$ready</strong>本批资源就绪</span><span><strong>$passed</strong>技术通过</span><span><strong>$errors</strong>需要处理</span></aside>
-<p>原有样本单独保留。技术通过表示已完成隔离导入、静态编译和浏览器检查。共用基础包沿用示例商品，需复核名称、分类与行业配图。仅供本地试用，不发起交易。</p>
+<h1>WD 旧批量结果与验收边界</h1>
+<p><b>旧批量结果属于通用布局重建。WD 原版页眉、页面布局及样式结构尚未完成还原验收，不能计为 WD 结构转换完成。</b></p>
+<aside><span><strong>$total</strong>来源主题</span><span><strong>$accepted</strong>原有样本</span><span><strong>$ready</strong>本批资源就绪</span><span><strong>$passed</strong>技术检查通过</span><span><strong>$errors</strong>技术检查阻塞</span></aside>
+<p>原技术结果保留：技术检查通过仅表示隔离导入、静态编译和交互检查通过。结构状态独立列出，本批通用重建结果待重做；原有独立样本另行核验。下载和预览仍指向旧结果，不代表 WD 原版结构还原。</p>
+<p>新结构还原在 <code>tmp/wd-fidelity</code> 单独推进，首套为 Furniture2；该工作目录尚未提供可用看板入口。本页只更正验收状态，不重新运行旧批量转换。</p>
 <!--gallery-->
 <ul>$rows</ul>
 </main>
