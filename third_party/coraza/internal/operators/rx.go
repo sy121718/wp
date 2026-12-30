@@ -7,7 +7,6 @@ package operators
 
 import (
 	"fmt"
-	"regexp"
 	"regexp/syntax"
 	"strconv"
 	"strings"
@@ -55,7 +54,7 @@ import (
 // SecRule REQUEST_URI "@rx ^/api/v(\d+)" "id:182,setvar:tx.api_version=%{TX.1}"
 // ```
 type rx struct {
-	re           *regexp.Regexp
+	re           rxMatcher
 	minLen       int
 	prefilter    func(string) bool // returns true if regex might match; nil = no prefilter
 	exactMatch   string            // non-empty: pattern is ^literal$; skip NFA entirely
@@ -67,7 +66,7 @@ type rx struct {
 // be computed once and shared via memoize when the same pattern appears in
 // multiple rules.
 type rxCompiled struct {
-	re           *regexp.Regexp
+	re           rxMatcher
 	minLen       int
 	prefilter    func(string) bool
 	exactMatch   string
@@ -162,7 +161,7 @@ func newStaticRX(options plugintypes.OperatorOptions) (plugintypes.Operator, err
 	// must not share a compiled artifact.
 	cacheKey := fmt.Sprintf("rx:%v:%s", options.RxPreFilterEnabled, data)
 	compiled, err := memoizeDo(options.Memoizer, cacheKey, func() (any, error) {
-		re, err := regexp.Compile(data)
+		re, err := compileRX(data)
 		if err != nil {
 			return nil, err
 		}
