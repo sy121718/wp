@@ -16,6 +16,9 @@ type View struct {
 	Notice          bool
 
 	TriggerText string
+	SubmitIcon  bool
+	TriggerIcon bool
+	SearchIcon  string
 }
 
 func CompileCSS(id string, p *Props, b *core.CSSBuckets) {
@@ -27,10 +30,14 @@ func BuildView(p *Props, projectID, lang string) View {
 	if p != nil {
 		trigger = strings.TrimSpace(p.TriggerLabel)
 	}
+	icon, _ := core.IconSVGClass("search", "sky-search-icon")
 	view := View{
 		IsModal:     effectiveMode(p) == ModeModal,
 		Placeholder: effectivePlaceholder(p),
 		TriggerText: trigger,
+		SubmitIcon:  p != nil && p.SubmitStyle == "icon",
+		TriggerIcon: p != nil && p.TriggerStyle == "icon",
+		SearchIcon:  icon,
 	}
 	if strings.TrimSpace(projectID) == "" {
 		view.Notice = true

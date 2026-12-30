@@ -1,12 +1,14 @@
 <div class="{{ .Classes }}" data-sky-search{{ if !.V.Notice }} data-site-search data-site-read="{{ .V.BaseFragmentURL }}" data-site-view="search" t:data-search-empty="srchqueryempty|请输入搜索关键词" t:data-search-no-results="srchresults|没有找到与「%s」相关的内容"
     {{- if .V.IsModal }} data-search-modal{{ end }}{{ end }}>
 {{ if .V.Notice }}<p class="sky-search-notice">{{ t("srchnotice", "站内搜索暂不可用（未取到站点工程）") }}</p>{{ else if .V.IsModal }}
-<button type="button" class="sky-search-trigger btn btn-secondary" data-search-open aria-haspopup="dialog">
+<button type="button" class="sky-search-trigger btn btn-secondary{{ if .V.TriggerIcon }} is-icon{{ end }}" data-search-open aria-haspopup="dialog">
+{{- if .V.TriggerIcon }}{{ .V.SearchIcon | raw }}<span class="sky-search-sr">{{ end -}}
 {{- if .V.TriggerText -}}
     {{ .V.TriggerText }}
 {{- else -}}
     {{ t("siteSearchLabel", "搜索") }}
 {{- end -}}
+{{- if .V.TriggerIcon }}</span>{{ end -}}
 </button>
 <dialog class="sky-search-modal" data-search-dialog aria-label="{{ if .V.TriggerText }}{{ .V.TriggerText }}{{ else }}{{ t("siteSearchLabel", "搜索") }}{{ end }}">
   <div class="sky-search-dialog">
@@ -22,8 +24,8 @@
     </div>
     {{ block searchFields() }}
     <form class="sky-search-form" method="get" action="" role="search" data-site-search-form>
-      <label class="sky-search-label"><span class="sky-search-sr">{{ t("siteSearchLabel", "搜索") }}</span><input class="sky-search-input form-input form-input--lg" type="search" :autofocus=".V.IsModal" name="q" placeholder="{{ if .V.Placeholder }}{{ .V.Placeholder }}{{ else }}{{ t("srchplaceholder", "搜索站内内容") }}{{ end }}" autocomplete="off" enterkeyhint="search" maxlength="64"></label>
-      <button class="sky-search-submit btn btn-primary btn-lg" type="submit">{{ t("siteSearchSend", "搜索") }}</button>
+      {{ if .V.SubmitIcon }}<div class="sky-search-field">{{ end }}<label class="sky-search-label"><span class="sky-search-sr">{{ t("siteSearchLabel", "搜索") }}</span><input class="sky-search-input form-input form-input--lg" type="search" :autofocus=".V.IsModal" name="q" placeholder="{{ if .V.Placeholder }}{{ .V.Placeholder }}{{ else }}{{ t("srchplaceholder", "搜索站内内容") }}{{ end }}" autocomplete="off" enterkeyhint="search" maxlength="64"></label>
+      <button class="sky-search-submit btn btn-primary btn-lg{{ if .V.SubmitIcon }} is-icon{{ end }}" type="submit">{{ if .V.SubmitIcon }}{{ .V.SearchIcon | raw }}<span class="sky-search-sr">{{ end }}{{ t("siteSearchSend", "搜索") }}{{ if .V.SubmitIcon }}</span>{{ end }}</button>{{ if .V.SubmitIcon }}</div>{{ end }}
     </form>
     <p data-site-status role="status" aria-live="polite"></p>
     <template data-search-hit><li class="sky-search-item"><a class="sky-search-title"></a><p class="sky-search-excerpt"></p></li></template>

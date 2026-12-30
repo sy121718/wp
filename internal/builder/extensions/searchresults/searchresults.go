@@ -2,6 +2,7 @@ package searchresults
 
 import (
 	_ "embed"
+	"fmt"
 	"strings"
 
 	"go_wp/pkg/builder/core"
@@ -22,6 +23,8 @@ const (
 
 type Props struct {
 	Mode         string `json:"mode,omitempty" ct:"select,inline=页内搜索框,modal=弹窗搜索入口,default=inline,sec=content,label=展示形态" l10n:"-"`
+	SubmitStyle  string `json:"submitStyle,omitempty" ct:"select,text=文字,icon=图标,default=text,sec=content,label=提交按钮样式" l10n:"-"`
+	TriggerStyle string `json:"triggerStyle,omitempty" ct:"select,text=文字,icon=图标,default=text,showif=mode:modal,sec=content,label=弹窗入口样式" l10n:"-"`
 	TriggerLabel string `json:"triggerLabel,omitempty" ct:"text,maxlen=24,showif=mode:modal,sec=content,label=弹窗触发按钮文字" l10n:"text"`
 	Placeholder  string `json:"placeholder,omitempty" ct:"text,maxlen=40,sec=content,label=占位提示" l10n:"text"`
 	Limit        int    `json:"limit,omitempty" ct:"int,min=1,max=20,default=8,sec=content,label=每类结果条数"`
@@ -46,6 +49,14 @@ var Widget = core.Atom[Props]{
 			"limit":       8,
 		},
 		TypeName: Type,
+		ValidateExtra: func(p *Props, _ string) error {
+			for _, style := range []string{p.SubmitStyle, p.TriggerStyle} {
+				if style != "" && style != "text" && style != "icon" {
+					return fmt.Errorf("搜索按钮样式只支持 text / icon")
+				}
+			}
+			return nil
+		},
 	},
 }
 
@@ -111,6 +122,8 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"btnBg":       btnBg,
 		"btnColor":    btnColor,
 		"modal":       modal,
+		"submitIcon":  core.BoolVar(p != nil && p.SubmitStyle == "icon"),
+		"triggerIcon": core.BoolVar(p != nil && p.TriggerStyle == "icon"),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, searchResultsCSS, vars); err != nil {
 		core.ReportCSSCompileFailure("searchResults", err)
