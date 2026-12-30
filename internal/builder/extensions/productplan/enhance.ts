@@ -6,20 +6,38 @@ function initProductplan(): void {
     type Product = {slug:string;name:string;subtitle:string;image:string;url:string;variants:Variant[];groups:{key:string;name:string;values:{key:string;label:string}[]}[]|null}
     const hub=document.querySelector<HTMLElement>('[data-plan-hub]')
     if(!hub || hub.dataset.planBound || !hub.dataset.planItems)return
-    const modal=hub.querySelector<HTMLDialogElement>('[data-plan-modal]')!
-    const body=modal.querySelector<HTMLElement>('[data-plan-body]')!
-    if(!modal || !body || !modal.showModal)return
+    const doc=hub.ownerDocument
+    const ownerView=doc.defaultView
+    const modalNode=hub.querySelector<HTMLDialogElement>('[data-plan-modal]')
+    const bodyNode=modalNode?.querySelector<HTMLElement>('[data-plan-body]')
+    if(!ownerView || !modalNode || !bodyNode || !modalNode.showModal)return
+    const view=ownerView,modal=modalNode,body=bodyNode
+    // 独立边界只承载原有 dialog，避免页眉祖先或入口自身显隐阻断 top layer。
+    // 后缀类与组件编译 CSS 共用作用域，不复制入口的高级显隐/布局规则。
+    const surface=doc.createElement('div')
+    surface.dataset.planSurface=''
+    surface.className=Array.from(hub.classList,name=>name+'--plan-surface').join(' ')
+    function mount(){
+        const inherited=view.getComputedStyle(hub!)
+        for(const name of Array.from(inherited)){
+            if(name.startsWith('--'))surface.style.setProperty(name,inherited.getPropertyValue(name))
+        }
+        surface.style.direction=inherited.direction
+        if(!surface.isConnected)doc.body.append(surface)
+        if(modal.parentElement!==surface)surface.append(modal)
+    }
+    view.addEventListener('resize',()=>{if(modal.open)mount()})
     const words=modal.dataset
     const products:Product[]=JSON.parse(hub.dataset.planItems)
     const bySlug=new Map(products.map(p=>[p.slug,p]))
-    const byURL=new Map(products.map(p=>[new URL(p.url,document.baseURI).pathname,p]))
+    const byURL=new Map(products.map(p=>[new URL(p.url,doc.baseURI).pathname,p]))
     const currency=hub.dataset.currency||''
     const key='sky-productplan/'+hub.dataset.planHub
     const selections=new Map<Product,Variant>()
     let opener:HTMLElement|null=null
     const match=(p:Product,options:Options)=>p.variants.find(v=>Object.keys(options).every(k=>v.options[k]===options[k]))
     try{
-        const stored:unknown=JSON.parse(sessionStorage.getItem(key)||'[]')
+        const stored:unknown=JSON.parse(view.sessionStorage.getItem(key)||'[]')
         if(Array.isArray(stored))for(const entry of stored){
             if(!Array.isArray(entry))continue
             const p=bySlug.get(entry[0])
@@ -28,15 +46,15 @@ function initProductplan(): void {
         }
     }catch(err){console.warn('读取当前会话搭配清单失败',err)}
     function refresh(){
-        document.querySelectorAll('[data-plan-count]').forEach(el=>el.textContent=String(selections.size))
+        doc.querySelectorAll('[data-plan-count]').forEach(el=>el.textContent=String(selections.size))
     }
     function save(){
         refresh()
-        try{sessionStorage.setItem(key,JSON.stringify(Array.from(selections,([p,v])=>[p.slug,v.id])))}
+        try{view.sessionStorage.setItem(key,JSON.stringify(Array.from(selections,([p,v])=>[p.slug,v.id])))}
         catch(err){console.warn('搭配清单仅在当前页可用',err)}
     }
     function add<K extends keyof HTMLElementTagNameMap>(parent:HTMLElement,tag:K,text?:string){
-        const el=document.createElement(tag)
+        const el=doc.createElement(tag)
         if(text)el.textContent=text
         parent.append(el)
         return el
@@ -54,8 +72,9 @@ function initProductplan(): void {
         img.src=p.image
     }
     function show(){
+        mount()
         if(!modal.open){
-            opener=document.activeElement as HTMLElement
+            opener=doc.activeElement as HTMLElement
             modal.showModal()
         }
         body.scrollTop=0
@@ -132,7 +151,7 @@ function initProductplan(): void {
         more.href=p.url
         more.setAttribute('data-plan-detail','')
         more.addEventListener('click',()=>{
-            try{sessionStorage.setItem(key+'/detail',JSON.stringify([p.slug,chosen.id]))}
+            try{view.sessionStorage.setItem(key+'/detail',JSON.stringify([p.slug,chosen.id]))}
             catch(err){console.warn('无法传递所选商品规格',err)}
         })
         show()
@@ -141,7 +160,7 @@ function initProductplan(): void {
         const variants=new Map(p.variants.map(v=>[v.id,v]))
         const project=(hub!.dataset.planHub||'').split('/')[0]
         const boundary=trigger.closest('.sky-marquee-track, .sky-cardstack-card, body')
-        const candidates=Array.from(document.querySelectorAll<HTMLElement>('[data-variant-picker="selector"]')).filter(selector=>{
+        const candidates=Array.from(doc.querySelectorAll<HTMLElement>('[data-variant-picker="selector"]')).filter(selector=>{
             if(selector.closest('dialog')||selector.dataset.projectId!==project||selector.closest('.sky-marquee-track, .sky-cardstack-card, body')!==boundary)return false
             const rows=Array.from(selector.querySelectorAll<HTMLElement>('[data-variant-row]'))
             return rows.length>0&&rows.every(row=>variants.has(row.dataset.variantRow||''))
@@ -181,7 +200,7 @@ function initProductplan(): void {
         const picks:PickItem[]=JSON.parse(el.dataset.planItems||'[]')||[]
         if(!picks.length){
             if(el.dataset.productplan==='detail'){
-                const current=byURL.get(location.pathname)
+                const current=byURL.get(view.location.pathname)
                 const selected=current&&(currentVariant(current,el)||selections.get(current)||current.variants[0])
                 if(current&&selected)return detail(current,selected)
             }
@@ -208,41 +227,41 @@ function initProductplan(): void {
         const r=modal.getBoundingClientRect()
         if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)modal.close()
     })
-    document.querySelectorAll<HTMLElement>('[data-productplan]').forEach(el=>{
+    doc.querySelectorAll<HTMLElement>('[data-productplan]').forEach(el=>{
         const trigger=el.querySelector<HTMLButtonElement>('.sky-plan-open')
         if(!trigger)return
         trigger.disabled=false
         trigger.onclick=()=>el.hasAttribute('data-plan-hub')?list():activate(el)
     })
     const hasLinks=hub.hasAttribute('data-plan-links')
-    document.addEventListener('click',e=>{
+    doc.addEventListener('click',e=>{
         if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.altKey||e.shiftKey)return
         const a=e.target instanceof Element?e.target.closest<HTMLAnchorElement>('a[href]'):null
         if(!a||a.closest('[data-quick-view-dialog], [data-quick-view-card], .sky-product-list-title')||a.hasAttribute('data-plan-detail')||a.target||a.hasAttribute('download')||(!hasLinks&&!a.hasAttribute('data-plan-options')))return
         const url=new URL(a.href)
         const p=byURL.get(url.pathname)
-        if(!p||url.origin!==location.origin||url.hash||url.search)return
+        if(!p||url.origin!==view.location.origin||url.hash||url.search)return
         e.preventDefault()
         const v=a.dataset.planOptions?match(p,Object.fromEntries(new URLSearchParams(a.dataset.planOptions))):selections.get(p)||p.variants[0]
         if(v)detail(p,v);else list(true)
     })
-    document.addEventListener('sky:product-preview',event=>{
+    doc.addEventListener('sky:product-preview',event=>{
         if(!(event instanceof CustomEvent) || typeof event.detail?.url!=='string')return
-        const url=new URL(event.detail.url,document.baseURI)
+        const url=new URL(event.detail.url,doc.baseURI)
         const p=byURL.get(url.pathname)
-        if(!p||url.origin!==location.origin)return
+        if(!p||url.origin!==view.location.origin)return
         event.preventDefault()
         detail(p,selections.get(p)||p.variants[0])
     })
     // 详情页的选择器自行处理价格与库存，只恢复与已发布变体完全匹配的选项。
     try{
-        const raw=sessionStorage.getItem(key+'/detail')
-        const p=byURL.get(location.pathname)
+        const raw=view.sessionStorage.getItem(key+'/detail')
+        const p=byURL.get(view.location.pathname)
         if(raw&&p){
-            sessionStorage.removeItem(key+'/detail')
+            view.sessionStorage.removeItem(key+'/detail')
             const [slug,id]=JSON.parse(raw)
             const v=p.slug===slug&&p.variants.find(row=>row.id===id)
-            if(v)document.querySelectorAll<HTMLElement>('[data-variant-picker="selector"]').forEach(selector=>{
+            if(v)doc.querySelectorAll<HTMLElement>('[data-variant-picker="selector"]').forEach(selector=>{
                 if(!Array.from(selector.querySelectorAll<HTMLElement>('[data-variant-row]')).some(row=>row.dataset.variantRow===id))return
                 const selected=Array.from(selector.querySelectorAll<HTMLInputElement>('input[type=radio]')).filter(el=>v.options[el.name]===el.value)
                 selected.forEach(el=>el.checked=true)

@@ -100,7 +100,9 @@ func CompileCSS(id string, p *Props, b *core.CSSBuckets) {
 }
 
 func compileCSS(id string, p *Props, b *core.CSSBuckets) {
-	sel := "." + core.NodeClass(id)
+	// 入口和独立挂载边界共用一份组件样式；高级显隐仍只作用于入口节点。
+	nodeClass := core.NodeClass(id)
+	sel := ":is(." + nodeClass + ", ." + nodeClass + "--plan-surface)"
 	if err := core.ApplyComponentCSSTmpl(b, sel, componentCSS, map[string]string{"hub": core.BoolVar(p.Mode == "" || p.Mode == "list")}); err != nil {
 		core.ReportCSSCompileFailure("productplan", err)
 	}
