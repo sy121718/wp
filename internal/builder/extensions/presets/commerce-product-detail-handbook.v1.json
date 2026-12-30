@@ -1,0 +1,466 @@
+{
+  "settings": {
+    "layout": {
+      "mode": "full"
+    },
+    "base": {
+      "backgroundColor": "#F7F8FA"
+    }
+  },
+  "root": [
+    {
+      "id": "detail-handbook-section",
+      "type": "core.container",
+      "props": {
+        "tag": "section",
+        "layout": {
+          "engine": "flex",
+          "flex": {
+            "direction": "column",
+            "gap": "30px"
+          }
+        },
+        "advanced": {
+          "minWidth": {
+            "desktop": "0px"
+          },
+          "padding": {
+            "desktop": {
+              "top": "36px",
+              "right": "32px",
+              "bottom": "36px",
+              "left": "32px"
+            },
+            "mobile": {
+              "top": "22px",
+              "right": "16px",
+              "bottom": "22px",
+              "left": "16px"
+            }
+          },
+          "width": {
+            "desktop": "100%"
+          },
+          "maxWidth": {
+            "desktop": "1290px"
+          },
+          "margin": {
+            "desktop": {
+              "top": "0",
+              "right": "auto",
+              "bottom": "0",
+              "left": "auto"
+            }
+          }
+        }
+      },
+      "children": [
+        {
+          "id": "detail-handbook-crumb",
+          "type": "core.breadcrumb",
+          "props": {
+            "homeLabel": "首页",
+            "jsonLd": true
+          }
+        },
+        {
+          "id": "detail-handbook-display",
+          "type": "core.container",
+          "props": {
+            "tag": "div",
+            "layout": {
+              "engine": "grid",
+              "grid": {
+                "columns": {
+                  "desktop": 2,
+                  "tablet": 1,
+                  "mobile": 1
+                },
+                "columnGap": {
+                  "desktop": "42px"
+                },
+                "rowGap": {
+                  "desktop": "22px",
+                  "mobile": "18px"
+                },
+                "align": {
+                  "desktop": "start"
+                }
+              }
+            },
+            "advanced": {
+              "minWidth": {
+                "desktop": "0px"
+              },
+              "padding": {
+                "desktop": {
+                  "top": "0px",
+                  "right": "0px",
+                  "bottom": "0px",
+                  "left": "0px"
+                }
+              }
+            }
+          },
+          "children": [
+            {
+              "id": "detail-handbook-gallery",
+              "type": "core.productGallery",
+              "props": {
+                "dataMode": "current",
+                "thumbPos": "combined",
+                "mainRatio": "4:3",
+                "enableZoom": true,
+                "enableLightbox": true
+              }
+            },
+            {
+              "id": "detail-handbook-info",
+              "type": "core.container",
+              "props": {
+                "tag": "div",
+                "layout": {
+                  "engine": "flex",
+                  "flex": {
+                    "direction": "column",
+                    "gap": "18px"
+                  }
+                },
+                "advanced": {
+                  "minWidth": {
+                    "desktop": "0px"
+                  },
+                  "padding": {
+                    "desktop": {
+                      "top": "0px",
+                      "right": "0px",
+                      "bottom": "0px",
+                      "left": "0px"
+                    }
+                  }
+                }
+              },
+              "children": [
+                {
+                  "id": "detail-handbook-brand",
+                  "type": "core.text",
+                  "props": {
+                    "mode": "plaintext",
+                    "plainTag": "p",
+                    "text": "素物器所",
+                    "advanced": {
+                      "color": {
+                        "desktop": "#244B98"
+                      },
+                      "fontSize": {
+                        "desktop": "14px",
+                        "mobile": "13px"
+                      },
+                      "fontWeight": {
+                        "desktop": "600"
+                      },
+                      "letterSpacing": "0.1em"
+                    }
+                  },
+                  "bindings": {
+                    "text": {
+                      "field": "product.brandName",
+                      "hideWhenEmpty": true
+                    }
+                  }
+                },
+                {
+                  "id": "detail-handbook-title",
+                  "type": "core.heading",
+                  "props": {
+                    "text": "商品名称",
+                    "tag": "h1",
+                    "advanced": {
+                      "color": {
+                        "desktop": "#18283D"
+                      },
+                      "fontSize": {
+                        "desktop": "39px",
+                        "mobile": "28px"
+                      },
+                      "fontWeight": {
+                        "desktop": "600"
+                      }
+                    }
+                  },
+                  "bindings": {
+                    "text": {
+                      "field": "product.name"
+                    }
+                  }
+                },
+                {
+                  "id": "detail-handbook-subtitle",
+                  "type": "core.text",
+                  "props": {
+                    "mode": "plaintext",
+                    "plainTag": "p",
+                    "text": "",
+                    "advanced": {
+                      "color": {
+                        "desktop": "#57534E"
+                      },
+                      "fontSize": {
+                        "desktop": "15px"
+                      }
+                    }
+                  },
+                  "bindings": {
+                    "text": {
+                      "field": "product.subtitle",
+                      "hideWhenEmpty": true
+                    }
+                  }
+                },
+                {
+                  "id": "detail-handbook-price-row",
+                  "type": "core.container",
+                  "props": {
+                    "tag": "div",
+                    "layout": {
+                      "engine": "flex",
+                      "flex": {
+                        "direction": "row",
+                        "gap": "12px",
+                        "wrap": "wrap",
+                        "align": "baseline"
+                      }
+                    }
+                  },
+                  "children": [
+                    {
+                      "id": "detail-handbook-price",
+                      "type": "core.text",
+                      "props": {
+                        "mode": "plaintext",
+                        "plainTag": "p",
+                        "text": "¥0.00",
+                        "advanced": {
+                          "color": {
+                            "desktop": "#244B98"
+                          },
+                          "fontSize": {
+                            "desktop": "30px",
+                            "mobile": "25px"
+                          },
+                          "fontWeight": {
+                            "desktop": "600"
+                          }
+                        }
+                      },
+                      "bindings": {
+                        "text": {
+                          "field": "product.priceRange",
+                          "before": "¥"
+                        }
+                      }
+                    },
+                    {
+                      "id": "detail-handbook-compare",
+                      "type": "core.text",
+                      "props": {
+                        "mode": "plaintext",
+                        "plainTag": "p",
+                        "text": "",
+                        "advanced": {
+                          "color": {
+                            "desktop": "#A8A29E"
+                          },
+                          "fontSize": {
+                            "desktop": "14px"
+                          }
+                        }
+                      },
+                      "bindings": {
+                        "text": {
+                          "field": "product.comparePrice",
+                          "before": "原价 ¥",
+                          "hideWhenEmpty": true
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "detail-handbook-selector",
+                  "type": "core.productSelector",
+                  "props": {
+                    "productSource": "current",
+                    "swatchStyle": "pill",
+                    "optionsField": "product.options",
+                    "variantsField": "product.variants",
+                    "currency": "¥"
+                  }
+                },
+                {
+                  "id": "detail-handbook-atc",
+                  "type": "core.addToCart",
+                  "props": {
+                    "showQuantity": true,
+                    "showBuyNow": true,
+                    "fullWidth": true
+                  }
+                },
+                {
+                  "id": "detail-handbook-meta-row",
+                  "type": "core.container",
+                  "props": {
+                    "tag": "div",
+                    "layout": {
+                      "engine": "flex",
+                      "flex": {
+                        "direction": "row",
+                        "gap": "16px",
+                        "wrap": "wrap",
+                        "align": "center"
+                      }
+                    }
+                  },
+                  "children": [
+                    {
+                      "id": "detail-handbook-sku",
+                      "type": "core.text",
+                      "props": {
+                        "mode": "plaintext",
+                        "plainTag": "p",
+                        "text": "",
+                        "advanced": {
+                          "color": {
+                            "desktop": "#78716C"
+                          },
+                          "fontSize": {
+                            "desktop": "13px"
+                          }
+                        }
+                      },
+                      "bindings": {
+                        "text": {
+                          "field": "product.sku",
+                          "before": "货号 ",
+                          "hideWhenEmpty": true
+                        }
+                      }
+                    },
+                    {
+                      "id": "detail-handbook-category",
+                      "type": "core.text",
+                      "props": {
+                        "mode": "plaintext",
+                        "plainTag": "p",
+                        "text": "",
+                        "advanced": {
+                          "color": {
+                            "desktop": "#78716C"
+                          },
+                          "fontSize": {
+                            "desktop": "13px"
+                          }
+                        }
+                      },
+                      "bindings": {
+                        "text": {
+                          "field": "product.categoryName",
+                          "before": "分类 ",
+                          "hideWhenEmpty": true
+                        }
+                      }
+                    },
+                    {
+                      "id": "detail-handbook-rating",
+                      "type": "core.text",
+                      "props": {
+                        "mode": "plaintext",
+                        "plainTag": "p",
+                        "text": "",
+                        "advanced": {
+                          "color": {
+                            "desktop": "#78716C"
+                          },
+                          "fontSize": {
+                            "desktop": "13px"
+                          }
+                        }
+                      },
+                      "bindings": {
+                        "text": {
+                          "field": "product.rating",
+                          "before": "评分 ",
+                          "hideWhenEmpty": true
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "detail-handbook-handbook",
+                  "type": "core.accordion",
+                  "props": {
+                    "items": [
+                      {
+                        "id": "about",
+                        "title": "商品说明",
+                        "open": true
+                      },
+                      {
+                        "id": "spec",
+                        "title": "详细参数"
+                      }
+                    ],
+                    "oneOpen": true,
+                    "borderless": true,
+                    "activeColor": "#244B98",
+                    "titleSize": "18px",
+                    "gap": "8px"
+                  },
+                  "children": [
+                    {
+                      "id": "detail-handbook-description",
+                      "type": "core.text",
+                      "props": {
+                        "mode": "richtext",
+                        "text": "",
+                        "advanced": {
+                          "color": {
+                            "desktop": "#44403C"
+                          },
+                          "lineHeight": {
+                            "desktop": "1.8"
+                          }
+                        }
+                      },
+                      "bindings": {
+                        "text": {
+                          "field": "product.description",
+                          "hideWhenEmpty": true
+                        }
+                      }
+                    },
+                    {
+                      "id": "detail-handbook-specs",
+                      "type": "core.productSpecs",
+                      "props": {
+                        "dataMode": "current",
+                        "layout": "compact",
+                        "emptyText": "暂无规格参数"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "detail-handbook-extra",
+          "type": "core.entityExtraSlot",
+          "props": {}
+        }
+      ]
+    }
+  ]
+}

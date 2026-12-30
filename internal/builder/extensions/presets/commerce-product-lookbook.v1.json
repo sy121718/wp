@@ -1,0 +1,127 @@
+{
+  "settings": {
+    "layout": {
+      "mode": "full"
+    },
+    "base": {
+      "backgroundColor": "#FAF9F5"
+    }
+  },
+  "root": [
+    {
+      "id": "lookbook-section",
+      "type": "core.container",
+      "props": {
+        "tag": "section",
+        "layout": {
+          "engine": "flex",
+          "flex": {
+            "direction": "column",
+            "gap": "22px"
+          }
+        },
+        "advanced": {
+          "minWidth": {
+            "desktop": "0px"
+          },
+          "padding": {
+            "desktop": {
+              "top": "36px",
+              "right": "32px",
+              "bottom": "36px",
+              "left": "32px"
+            },
+            "mobile": {
+              "top": "22px",
+              "right": "16px",
+              "bottom": "22px",
+              "left": "16px"
+            }
+          },
+          "width": {
+            "desktop": "100%"
+          },
+          "maxWidth": {
+            "desktop": "1450px"
+          },
+          "margin": {
+            "desktop": {
+              "top": "0",
+              "right": "auto",
+              "bottom": "0",
+              "left": "auto"
+            }
+          }
+        }
+      },
+      "children": [
+        {
+          "id": "lookbook-crumb",
+          "type": "core.breadcrumb",
+          "props": {
+            "homeLabel": "首页",
+            "jsonLd": true
+          }
+        },
+        {
+          "id": "lookbook-title",
+          "type": "core.heading",
+          "props": {
+            "text": "新品画册",
+            "tag": "h1",
+            "advanced": {
+              "fontSize": {
+                "desktop": "54px",
+                "mobile": "32px"
+              },
+              "fontWeight": {
+                "desktop": "600"
+              },
+              "letterSpacing": "-0.03em",
+              "color": {
+                "desktop": "#312C26"
+              }
+            }
+          }
+        },
+        {
+          "id": "lookbook-items",
+          "type": "core.productList",
+          "props": {
+            "dataMode": "collection",
+            "collectionSource": "content:product",
+            "filterStatus": "published",
+            "layout": "pagedGrid",
+            "columns": "2",
+            "columnsTablet": "2",
+            "columnsMobile": "1",
+            "pageSize": 12,
+            "titleField": "item.name",
+            "imageField": "item.images",
+            "priceField": "item.priceRange",
+            "linkField": "item.url",
+            "imageAltField": "item.name",
+            "priceColor": "#744B35",
+            "titleTag": "h2",
+            "gap": "30px",
+            "imageRatio": "16/9",
+            "objectFit": "cover",
+            "cardSkin": "split",
+            "cardBg": "#FAF9F5",
+            "cardRadius": "0px",
+            "titleLines": 2,
+            "showDiscountBadge": false,
+            "comparePriceField": "item.comparePrice",
+            "toolbar": "search,sort,columns",
+            "filters": "categories,attributes",
+            "filterPosition": "top",
+            "quickView": true,
+            "orderBy": "newest",
+            "hoverSecondImage": true,
+            "filterCollapse": "closed"
+          }
+        }
+      ]
+    }
+  ]
+}

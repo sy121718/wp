@@ -1,0 +1,129 @@
+{
+  "settings": {
+    "layout": {
+      "mode": "full"
+    },
+    "base": {
+      "backgroundColor": "#F5F6FA"
+    }
+  },
+  "root": [
+    {
+      "id": "pricefinder-section",
+      "type": "core.container",
+      "props": {
+        "tag": "section",
+        "layout": {
+          "engine": "flex",
+          "flex": {
+            "direction": "column",
+            "gap": "22px"
+          }
+        },
+        "advanced": {
+          "minWidth": {
+            "desktop": "0px"
+          },
+          "padding": {
+            "desktop": {
+              "top": "36px",
+              "right": "32px",
+              "bottom": "36px",
+              "left": "32px"
+            },
+            "mobile": {
+              "top": "22px",
+              "right": "16px",
+              "bottom": "22px",
+              "left": "16px"
+            }
+          },
+          "width": {
+            "desktop": "100%"
+          },
+          "maxWidth": {
+            "desktop": "1440px"
+          },
+          "margin": {
+            "desktop": {
+              "top": "0",
+              "right": "auto",
+              "bottom": "0",
+              "left": "auto"
+            }
+          }
+        }
+      },
+      "children": [
+        {
+          "id": "pricefinder-title",
+          "type": "core.heading",
+          "props": {
+            "text": "按价选购",
+            "tag": "h1",
+            "advanced": {
+              "fontSize": {
+                "desktop": "44px",
+                "mobile": "30px"
+              },
+              "fontWeight": {
+                "desktop": "600"
+              },
+              "letterSpacing": "-0.03em",
+              "color": {
+                "desktop": "#19263D"
+              }
+            }
+          }
+        },
+        {
+          "id": "pricefinder-div",
+          "type": "core.divider",
+          "props": {
+            "style": "solid",
+            "weight": "1px",
+            "color": "#EFEAE2"
+          }
+        },
+        {
+          "id": "pricefinder-items",
+          "type": "core.productList",
+          "props": {
+            "dataMode": "collection",
+            "collectionSource": "content:product",
+            "filterStatus": "published",
+            "layout": "pagedGrid",
+            "columns": "3",
+            "columnsTablet": "2",
+            "columnsMobile": "2",
+            "pageSize": 12,
+            "titleField": "item.name",
+            "imageField": "item.images",
+            "priceField": "item.priceRange",
+            "linkField": "item.url",
+            "imageAltField": "item.name",
+            "priceColor": "#AA351D",
+            "titleTag": "h2",
+            "gap": "14px",
+            "imageRatio": "1/1",
+            "objectFit": "cover",
+            "cardSkin": "bordered",
+            "cardBg": "#FFFFFF",
+            "cardRadius": "12px",
+            "titleLines": 2,
+            "showDiscountBadge": true,
+            "comparePriceField": "item.comparePrice",
+            "toolbar": "search,sort,pageSize,onSale",
+            "filters": "categories,brands",
+            "filterPosition": "right",
+            "quickView": true,
+            "filterCollapse": "open",
+            "priceRanges": "0-99,100-299,300-599,600+",
+            "priceSlider": "off",
+            "orderBy": "priceAsc"
+          }
+        }
+      ]
+    }
+  ]
+}

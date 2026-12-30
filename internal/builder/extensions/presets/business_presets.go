@@ -44,6 +44,15 @@ var commerceProductGalleryV1 []byte
 //go:embed commerce-product-directory.v1.json
 var commerceProductDirectoryV1 []byte
 
+//go:embed commerce-product-lookbook.v1.json
+var commerceProductLookbookV1 []byte
+
+//go:embed commerce-product-shelves.v1.json
+var commerceProductShelvesV1 []byte
+
+//go:embed commerce-product-pricefinder.v1.json
+var commerceProductPricefinderV1 []byte
+
 //go:embed commerce-cart-checkout.v1.json
 var commerceCartCheckoutV1 []byte
 
@@ -61,6 +70,15 @@ var commerceProductDetailMagazineV1 []byte
 
 //go:embed commerce-product-detail-industrial.v1.json
 var commerceProductDetailIndustrialV1 []byte
+
+//go:embed commerce-product-detail-diptych.v1.json
+var commerceProductDetailDiptychV1 []byte
+
+//go:embed commerce-product-detail-triptych.v1.json
+var commerceProductDetailTriptychV1 []byte
+
+//go:embed commerce-product-detail-handbook.v1.json
+var commerceProductDetailHandbookV1 []byte
 
 //go:embed content-article-detail-journal.v1.json
 var contentArticleDetailJournalV1 []byte
@@ -132,6 +150,21 @@ var businessPresetEntries = []businessPresetEntry{{
 		Label: "商品中心 · 选型清单", Description: "小图横排展示品牌、标签和价格，可按商品属性筛选，适合逐项选型。", Category: "commerce", Kind: PresetKindBlock},
 	document: commerceProductDirectoryV1,
 }, {
+	meta: BusinessPreset{PresetKey: "commerce.product-lookbook", PresetVersion: 1,
+		Label: "商品中心 · 新品画册", Description: "双列横幅按上新时间排列，悬停切换附图，顶部可展开筛选。",
+		Category: "commerce", Kind: PresetKindBlock},
+	document: commerceProductLookbookV1,
+}, {
+	meta: BusinessPreset{PresetKey: "commerce.product-shelves", PresetVersion: 1,
+		Label: "商品中心 · 品牌货架", Description: "左栏按品牌和属性筛选，桌面五列居中陈列，手机双列。",
+		Category: "commerce", Kind: PresetKindBlock},
+	document: commerceProductShelvesV1,
+}, {
+	meta: BusinessPreset{PresetKey: "commerce.product-pricefinder", PresetVersion: 1,
+		Label: "商品中心 · 按价选购", Description: "按价格升序浏览，可用右侧价格档位缩小范围，对照现价与原价。",
+		Category: "commerce", Kind: PresetKindBlock},
+	document: commerceProductPricefinderV1,
+}, {
 	meta: BusinessPreset{PresetKey: "commerce.cart-checkout", PresetVersion: 1,
 		Label: "购物车与结算", Description: "完整的商品确认、收货信息与订单结果流程。", Category: "commerce", Kind: "block"},
 	document: commerceCartCheckoutV1,
@@ -158,6 +191,21 @@ var businessPresetEntries = []businessPresetEntry{{
 		Label: "参数工业风·商品详情", Description: "型号与订货号前置，参数分组卡片突出技术规格。",
 		Category: "commerce", Kind: PresetKindTemplate, EntityType: "product", TemplateRole: "detail"},
 	document: commerceProductDetailIndustrialV1,
+}, {
+	meta: BusinessPreset{PresetKey: "commerce.product-detail-diptych", PresetVersion: 1,
+		Label: "双图画廊·商品详情", Description: "并排竖幅展示细节，图下分栏排列介绍和购买操作，适合服装与家居。",
+		Category: "commerce", Kind: PresetKindTemplate, EntityType: "product", TemplateRole: "detail"},
+	document: commerceProductDetailDiptychV1,
+}, {
+	meta: BusinessPreset{PresetKey: "commerce.product-detail-triptych", PresetVersion: 1,
+		Label: "三栏选购·商品详情", Description: "左侧商品说明、中间图集、右侧规格与价格，下方分签查看详情和参数。",
+		Category: "commerce", Kind: PresetKindTemplate, EntityType: "product", TemplateRole: "detail"},
+	document: commerceProductDetailTriptychV1,
+}, {
+	meta: BusinessPreset{PresetKey: "commerce.product-detail-handbook", PresetVersion: 1,
+		Label: "折叠手册·商品详情", Description: "主图与附图组合展示，购买操作下方就近展开说明和参数。",
+		Category: "commerce", Kind: PresetKindTemplate, EntityType: "product", TemplateRole: "detail"},
+	document: commerceProductDetailHandbookV1,
 }, {
 	meta: BusinessPreset{PresetKey: "content.article-detail-journal", PresetVersion: 1,
 		Label: "杂志文·文章详情", Description: "大标题与封面图开头，单栏长文阅读，标签与上下文导航收尾。",
