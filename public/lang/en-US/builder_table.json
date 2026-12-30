@@ -1,0 +1,14 @@
+{
+  "module": "builder",
+  "lang": "en-US",
+  "entries": [
+    {
+      "key": "tablePickModel",
+      "value": "Choose model",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "pkg/builder/components/table/table.html"
+    }
+  ]
+}

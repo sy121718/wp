@@ -214,3 +214,36 @@
   color: var(--sky-c-text-muted, #6b7280);
 }
 @endif
+
+@if compare
+& .sky-table-compare-controls:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: end;
+  margin-bottom: 16px;
+}
+& .sky-table-compare-controls label { flex: 1 1 min(100%, 160px); min-width: 0; }
+& .sky-table-compare-controls span { display: block; margin-bottom: 5px; font-size: .875rem; }
+& .sky-table-compare-controls select {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 12px;
+  color: var(--sky-c-text, #111827);
+  background: var(--sky-c-surface, #fff);
+  border: 1px solid var(--sky-c-border-strong, #d1d5db);
+  border-radius: var(--sky-radius-md, 6px);
+}
+& .sky-table-compare-controls select:focus-visible { @focus-outline; }
+& [data-compare-status] { flex-basis: 100%; font-size: .875rem; }
+& [data-compare-status]:empty { display: none; }
+&[data-compare-bound] > table { width: 100%; }
+&[data-compare-bound] tr > [hidden] { display: none; }
+&[data-compare-bound] th, &[data-compare-bound] td { min-width: 0; width: 20%; overflow-wrap: anywhere; word-break: normal; }
+&[data-compare-bound] tbody tr > :first-child { width: 24%; }
+@media (max-width: 767px) {
+ & .sky-table-compare-controls { gap: 8px; }
+ &[data-compare-bound] th, &[data-compare-bound] td { padding: 9px 6px; font-size: .8125rem; }
+}
+@endif

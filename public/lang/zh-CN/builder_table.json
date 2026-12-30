@@ -1,0 +1,14 @@
+{
+  "module": "builder",
+  "lang": "zh-CN",
+  "entries": [
+    {
+      "key": "tablePickModel",
+      "value": "选择型号",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "pkg/builder/components/table/table.html"
+    }
+  ]
+}

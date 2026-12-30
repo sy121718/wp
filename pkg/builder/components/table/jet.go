@@ -16,7 +16,9 @@ type CellView struct {
 }
 
 type View struct {
-	Caption string
+	CompareSlots   []int
+	CompareOptions []CompareOption
+	Caption        string
 
 	Headers []string
 
@@ -40,6 +42,11 @@ type View struct {
 	Editable bool
 }
 
+type CompareOption struct {
+	Index int
+	Label string
+}
+
 func BuildView(p *Props) View {
 	// 空值等价 top：旧文档不带 headerPosition，渲染结果与改造前一致。
 	position := p.HeaderPosition
@@ -59,7 +66,7 @@ func BuildView(p *Props) View {
 		}
 		cellRows[ri] = cells
 	}
-	return View{
+	view := View{
 		Caption:    p.Caption,
 		Headers:    p.Headers,
 		Rows:       p.Rows,
@@ -71,6 +78,22 @@ func BuildView(p *Props) View {
 		HeaderTop:  position != headerLeft && position != headerNone && len(p.Headers) > 0,
 		HeaderLeft: position == headerLeft || position == headerBoth,
 	}
+	if p.CompareColumns >= 2 && p.CompareColumns <= 4 && len(p.Headers) > p.CompareColumns {
+		for i := 0; i < p.CompareColumns; i++ {
+			view.CompareSlots = append(view.CompareSlots, i)
+		}
+		for i, label := range p.Headers[1:] {
+			view.CompareOptions = append(view.CompareOptions, CompareOption{Index: i + 1, Label: label})
+		}
+		view.HeaderLeft = true
+	}
+	return view
+}
+func (v View) DeclareFeatures() ([]string, []string) {
+	if len(v.CompareSlots) > 0 {
+		return []string{"data-table-compare"}, nil
+	}
+	return nil, nil
 }
 
 func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.NodeView, error) {

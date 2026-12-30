@@ -1,4 +1,14 @@
-{{ headerLeft := .V.HeaderLeft }}{{ editable := .V.Editable }}<div class="{{ .Classes }}" role="region" tabindex="0" aria-label="{{ if .V.HasCaption }}{{ .V.Caption }}{{ else }}{{ t("tablelabel", "表格") }}{{ end }}"><table>
+{{ headerLeft := .V.HeaderLeft }}{{ editable := .V.Editable }}<div class="{{ .Classes }}"{{ if len(.V.CompareSlots) }} data-table-compare{{ end }} role="region" tabindex="0" aria-label="{{ if .V.HasCaption }}{{ .V.Caption }}{{ else }}{{ t("tablelabel", "表格") }}{{ end }}">{{- if len(.V.CompareSlots) -}}
+{{ options := .V.CompareOptions }}
+<div class="sky-table-compare-controls" data-compare-controls hidden>
+{{ range i, _ := .V.CompareSlots }}
+<label><span>{{ t("tablePickModel","选择型号") }} {{ i+1 }}</span><select data-compare-slot="{{ i }}">
+{{ range _, option := options }}<option value="{{ option.Index }}" :selected="option.Index == i+1">{{ option.Label }}</option>{{ end }}
+</select></label>
+{{ end }}
+<output aria-live="polite" data-compare-status></output>
+</div>
+{{- end -}}<table>
 {{- if .V.HasCaption -}}
     <caption{{ if editable }} data-wb-field="caption"{{ end }}>{{ .V.Caption }}</caption>
 {{- end }}

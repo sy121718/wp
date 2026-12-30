@@ -47,6 +47,8 @@ const (
 )
 
 type Props struct {
+	CompareColumns int `json:"compareColumns,omitempty" ct:"int,min=0,max=4,sec=content,label=比较型号数量（0关闭，2至4）"`
+
 	Caption string `json:"caption,omitempty" ct:"text,maxlen=100,sec=content,label=表格标题" l10n:"text"`
 
 	Headers []string `json:"headers,omitempty" l10n:"plain"`
@@ -163,6 +165,17 @@ var Widget = core.Atom[Props]{
 }
 
 func validateExtra(p *Props, nodeID string) (err error) {
+	if p.CompareColumns != 0 {
+		if p.CompareColumns < 2 || p.CompareColumns > 4 {
+			return fmt.Errorf("比较型号数量必须为0或2至4")
+		}
+		if len(p.Headers) <= p.CompareColumns {
+			return fmt.Errorf("比较表需要参数列和至少%d个型号列", p.CompareColumns)
+		}
+		if p.HeaderPosition == headerLeft || p.HeaderPosition == headerNone {
+			return fmt.Errorf("型号比较需要顶部表头")
+		}
+	}
 	if err := checkEnum("表头位置", p.HeaderPosition, headerTop, headerLeft, headerBoth, headerNone); err != nil {
 		return err
 	}
@@ -332,6 +345,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 
 	vars := map[string]string{
 		"striped":   core.BoolVar(p.Striped),
+		"compare":   core.BoolVar(p.CompareColumns >= 2),
 		"rowHover":  core.BoolVar(p.RowHover),
 		"stripe_bg": orDefault(p.StripeColor, defaultStripeBg),
 		"hover_bg":  orDefault(p.HoverColor, defaultHoverBg),
@@ -450,7 +464,11 @@ func isZeroLength(v string) bool {
 func init() {
 	core.Register(Widget, nodeViewOf)
 	core.RegisterTemplate("table", tableTemplate)
+	core.RegisterEnhanceBlock(core.EnhanceBlock{Fns: []string{"initTableCompare"}, Feats: []string{"data-table-compare"}, Source: compareJS, DeferViewport: true})
 }
 
 //go:embed table.html
 var tableTemplate string
+
+//go:embed assets/enhance.js
+var compareJS string
