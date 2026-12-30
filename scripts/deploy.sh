@@ -62,7 +62,8 @@ ssh "${SSH_OPTS[@]}" "$SSH_TARGET" "test ! -e '$REMOTE_RELEASE_DIR' && mkdir -p 
   || { echo "✗ 远端版本目录已存在或不可创建：$REMOTE_RELEASE_DIR" >&2; exit 1; }
 
 echo "› 上传发行目录 → ${SSH_TARGET}:${REMOTE_RELEASE_DIR}/"
-rsync -az -e "$RSYNC_RSH" "${RELEASE_DIR%/}/" "${SSH_TARGET}:${REMOTE_RELEASE_DIR}/"
+# 稀疏写入可减小程序缺页时一并映射的文件范围，效果取决于接收端 rsync、内核和文件系统。
+rsync -az --sparse -e "$RSYNC_RSH" "${RELEASE_DIR%/}/" "${SSH_TARGET}:${REMOTE_RELEASE_DIR}/"
 
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 REMOTE_INSTALLER="${DEPLOY_ROOT%/}/server-deploy.sh"
