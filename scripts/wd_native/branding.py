@@ -30,6 +30,9 @@ SYMBOLS = {
     "cup": '<path fill-rule="evenodd" d="M5 24H81V31Q98 30 98 47T74 66Q65 82 45 82T14 64Q5 54 5 24M80 41 78 56Q89 54 89 46T80 41"/><path d="M8 88H83V95H8Z"/>',
 }
 BRANDS = {
+    "books-2": ("墨页", "INKLEAF", "page"),
+    "plants": ("植间", "ZHIJIAN", "leaf"),
+    "pottery": ("陶序", "TAOXU", "cup"),
     "keyboards": ("键序", "KEYFORM", "key"),
     "perfumes": ("闻时", "SILLAGE", "drop"),
     "pets": ("伴爪", "PAWLY", "paw"),
@@ -148,9 +151,30 @@ def color_of(src):
     return "#" + bytes(channels).hex()
 
 
-def render(work, page):
+def brand_for(slug, brands=None):
+    if brands is not None and not isinstance(brands, dict):
+        raise ValueError("brands 必须是按来源标识索引的对象")
+    if slug not in (brands or {}):
+        if slug not in BRANDS:
+            raise ValueError(f"缺少品牌配置 brands.{slug}，需提供 name/latin/symbol")
+        return BRANDS[slug]
+    entry = brands[slug]
+    if not isinstance(entry, dict) or not all(
+        isinstance(entry.get(k), str) for k in ("name", "latin", "symbol")
+    ):
+        raise ValueError(f"brands.{slug} 需提供 name/latin/symbol")
+    if (
+        not re.fullmatch(r"[一-鿿]{2}", entry["name"])
+        or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9 .&'-]{0,18}", entry["latin"])
+        or entry["symbol"] not in SYMBOLS
+    ):
+        raise ValueError(f"brands.{slug} 需两个汉字、英文短名和内置标志键")
+    return entry["name"], entry["latin"], entry["symbol"]
+
+
+def render(work, page, brands=None):
     src = read(work / "raw.json")
-    name, latin, symbol = BRANDS[src["slug"]]
+    name, latin, symbol = brand_for(src["slug"], brands)
     color = color_of(src)
     mark = f'<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 100 100" fill="{color}">{SYMBOLS[symbol]}</svg>'
     family = "Serif" if symbol in ("cup", "drop", "page", "gem", "chair", "bloom", "leaf") else "Sans"

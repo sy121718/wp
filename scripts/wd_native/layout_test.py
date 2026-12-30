@@ -42,21 +42,6 @@ def scene(slug="sample"):
 
 
 def layout(cls=Layout, n=4):
-    seed = {
-        "pages": [
-            {
-                "key": "products",
-                "draftDocument": {
-                    "root": [
-                        {
-                            "type": "core.productList",
-                            "props": {"layout": "pagedGrid", "toolbar": "search,sort,columns"},
-                        }
-                    ]
-                },
-            }
-        ]
-    }
     products = [
         {
             "name": "商品" + str(i),
@@ -71,13 +56,13 @@ def layout(cls=Layout, n=4):
         "categories": [{"key": "wood", "name": "木器", "image": "/storage/atelier/image.png"}],
     }
     result = cls.__new__(cls)
-    Layout.__init__(result, scene(), catalog, seed)
+    Layout.__init__(result, scene(), catalog)
     return result
 
 
 class LayoutTest(TestCase):
     def test_unsupported_or_missing_source_has_no_generic_home(self):
-        with self.assertRaisesRegex(ValueError, "结构待适配"):
+        with self.assertRaisesRegex(ValueError, "旧来源"):
             index_source(scene("barbershop"))
         with self.assertRaisesRegex(ValueError, "旧来源"):
             index_source(scene("keyboards"))
@@ -114,17 +99,29 @@ class LayoutTest(TestCase):
                 }
                 for i in ["9", "10"]
             ]
-            header, home, footer, menus, _, sources = index_source(data)
-            self.assertEqual(("real", "home-furniture2", "688"), (header["id"], home["slug"], footer["id"]))
+            resolved = index_source(data)
+            header, home, footer, menus, sources = (
+                resolved.header,
+                resolved.home,
+                resolved.footer,
+                resolved.menus,
+                resolved.sources,
+            )
+            self.assertEqual(
+                ("real", "home-furniture2", "688"),
+                (header["id"], home["slug"], footer["id"]),
+            )
             self.assertIn("furniture2/header-2-elementor.json", sources)
             self.assertEqual(["10", "9"], [x["id"] for x in menus["shop"]])
             data["records"][1]["meta"]["_woodmart_whb_header"] = "checkout"
-            self.assertEqual(index_source(data)[0]["id"], "checkout")
+            self.assertEqual(index_source(data).header["id"], "checkout")
             data["records"][1]["meta"]["_woodmart_whb_header"] = "none"
-            self.assertEqual(index_source(data)[0]["id"], "real")
+            self.assertEqual(index_source(data).header["id"], "real")
             data["records"][1]["meta"]["_woodmart_whb_header"] = "missing"
-            with self.assertRaisesRegex(ValueError, "无法唯一定位"):
-                index_source(data)
+            bad = index_source(data)
+            # WD class-frontend.php:get_current_id 只在 whb_custom 存在时应用页面覆盖。
+            self.assertEqual(bad.header["id"], "real")
+            self.assertTrue(any(i["severity"] == "warning" and i["field"].endswith("._woodmart_whb_header") and "覆盖WHB不存在" in i["reason"] for i in bad.issues))
 
     def test_unmapped_widget_fails_at_actual_node(self):
         adapter = SourceSections.__new__(SourceSections)
@@ -132,7 +129,14 @@ class LayoutTest(TestCase):
         adapter.dark = False
         adapter.surface = "#FFFFFF"
         with self.assertRaisesRegex(ValueError, "home/a132/unknown"):
-            adapter.element({"id": "a132", "elType": "widget", "widgetType": "unknown", "settings": {}})
+            adapter.element(
+                {
+                    "id": "a132",
+                    "elType": "widget",
+                    "widgetType": "unknown",
+                    "settings": {},
+                }
+            )
 
     def test_no_external_code_in_text_or_colors(self):
         self.assertEqual(text("<script>alert(1)</script><p>See <b>this</b></p>"), "See this")
@@ -141,14 +145,18 @@ class LayoutTest(TestCase):
 
     def test_device_values_and_first_slide_count(self):
         self.assertEqual(
-            responsive({"height": 600, "height_mobile": 500}, "height"), {"desktop": "600px", "mobile": "500px"}
+            responsive({"height": 600, "height_mobile": 500}, "height"),
+            {"desktop": "600px", "mobile": "500px"},
         )
         with self.assertRaises(ValueError):
             dim({"size": "5", "unit": "px;display:none"})
         adapter = SourceSections.__new__(SourceSections)
         adapter.l = layout()
         cards = [adapter.l.text("sample") for _ in range(3)]
-        self.assertEqual(adapter.carousel(cards, {"slides_per_view": 1})["props"]["perView"]["desktop"], 1)
+        self.assertEqual(
+            adapter.carousel(cards, {"slides_per_view": 1})["props"]["perView"]["desktop"],
+            1,
+        )
         self.assertEqual(
             adapter.carousel(cards, {"slides_per_view_tablet": 2})["props"]["perView"],
             {"desktop": 3, "tablet": 2, "mobile": 1},
@@ -160,12 +168,14 @@ class LayoutTest(TestCase):
         adapter.options = {}
         adapter.report = {"downgrades": []}
         node = adapter.map_wd_products(
-            {"id": "shelf"}, {"layout": "carousel", "slides_per_view": {"size": 3.7}, "spacing": "20"}
+            {"id": "shelf"},
+            {"layout": "carousel", "slides_per_view": {"size": 3.7}, "spacing": "20"},
         )
         props = node["props"]
         self.assertEqual(props["carouselPerView"], {"desktop": 3.7, "tablet": 3, "mobile": 2})
         self.assertEqual(
-            (props["gap"], props["carouselGapTablet"], props["carouselGapMobile"]), ("20px", "20px", "10px")
+            (props["gap"], props["carouselGapTablet"], props["carouselGapMobile"]),
+            ("20px", "20px", "10px"),
         )
         self.assertNotIn("filterOptions", props)
         self.assertEqual(props["collectionLimit"], 12)
@@ -179,7 +189,11 @@ class LayoutTest(TestCase):
         adapter.dark = False
         adapter.body = {"font-size": 16, "color": "#242424"}
         adapter.heading = {"font-weight": 700}
-        adapter.report = {"nodes": [], "sourceWidgetCounts": Counter(), "downgrades": []}
+        adapter.report = {
+            "nodes": [],
+            "sourceWidgetCounts": Counter(),
+            "downgrades": [],
+        }
         widget = {
             "elType": "widget",
             "id": "copy",
@@ -235,7 +249,13 @@ class LayoutTest(TestCase):
         }
         adapter.resolve = lambda *_: "/shop"
         props = adapter.map_wd_button(
-            {"id": "test"}, {"text": "View all", "style": "bordered", "color": "black", "size": "large"}
+            {"id": "test"},
+            {
+                "text": "View all",
+                "style": "bordered",
+                "color": "black",
+                "size": "large",
+            },
         )["props"]
         self.assertEqual((props["size"], props["variant"]), ("lg", "outline"))
         self.assertEqual(props["advanced"]["backgroundColor"]["desktop"], "transparent")
@@ -253,7 +273,10 @@ class LayoutTest(TestCase):
                 self.assertNotIn("pageSize", props)
             self.assertEqual(props["currency"], "$")
             self.assertTrue(props["quickView"] and props["hoverSecondImage"])
-            self.assertEqual(props["advanced"]["interaction"]["animationTracks"][0]["scroll"], {"once": True})
+            self.assertEqual(
+                props["advanced"]["interaction"]["animationTracks"][0]["scroll"],
+                {"once": True},
+            )
             self.assertEqual(l.listing(0)["props"]["filterOptions"], "wd-type:wood")
 
     def test_existing_interaction_is_not_replaced(self):

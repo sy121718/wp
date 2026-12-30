@@ -7,6 +7,7 @@ from pathlib import Path
 
 from layout import INK, WHITE, Layout, color, contrast, desk, find, inset, nodes, style
 from sections import SourceSections
+from source_layout import index_source
 
 
 def load(path):
@@ -21,7 +22,10 @@ def save(path, data):
 
 class Theme(Layout):
     def __init__(self, source, catalog, seed):
-        super().__init__(source, catalog, seed)
+        resolved = index_source(source)
+        super().__init__({**source, "options": resolved.options}, catalog)
+        if source.get("conversionScope") == "structure":
+            seed = {"pages": [], "templates": [], "format": "go-wp-site-theme-v1"}
         self.source = source
         self.media = {m["url"]: m for m in catalog["media"]}
         self.pack = {
@@ -59,13 +63,16 @@ class Theme(Layout):
             products=self.products,
             attributes=catalog["attributes"],
         )
-        self.replace_seed()
+        if source.get("conversionScope") != "structure":
+            self.replace_seed()
         self.pages = {p["key"]: p for p in self.pack["pages"]}
         self.templates = {t["key"]: t for t in self.pack["templates"]}
-        self.sections = SourceSections(source, self)
+        self.sections = SourceSections(source, self, resolved)
         self.pack["settings"] = self.sections.settings()
         self.sections.report["supportPages"] = self.seed_pages
-        self.sections.report["supportTemplates"] = [k for k in self.templates if k not in ("header", "footer")]
+        self.sections.report["supportTemplates"] = [
+            k for k in self.templates if k not in ("header", "footer")
+        ]
         self.sections.report["additionalPages"] = [
             "guide",
             "products",
@@ -94,8 +101,14 @@ class Theme(Layout):
             ("家具", "商品"),
             ("空间", "选购"),
             ("¥", "$"),
-            ("请留下摆放位置、门洞尺寸和想搭配的木色。", "请注明商品名称、规格和咨询内容。"),
-            ("可以写下摆放位置、门洞尺寸和想搭配的木色。", "请填写商品名称与咨询内容。"),
+            (
+                "请留下摆放位置、门洞尺寸和想搭配的木色。",
+                "请注明商品名称、规格和咨询内容。",
+            ),
+            (
+                "可以写下摆放位置、门洞尺寸和想搭配的木色。",
+                "请填写商品名称与咨询内容。",
+            ),
             ("木框护角、藤面和五金袋", "外包装、商品和附件"),
             ("浅色橡木椅框与交错藤编的连接细节", self.products[0]["name"]),
             ("试试回弧休闲椅、白蜡木边几", "输入商品名称"),
@@ -139,28 +152,144 @@ class Theme(Layout):
             },
         }
 
+    def source_part(self, role):
+        """独立生成所选页眉或页脚。重复调用复用同一组节点和媒体，不生成首页。"""
+        if role not in ("header", "footer"):
+            raise ValueError("未支持的来源区域 " + str(role))
+        template = self.templates.get(role)
+        if template is None or "draftDocument" in template:
+            return template
+        body = self.sections.whb() if role == "header" else self.sections.footer()
+        if not body:
+            if role == "header":
+                raise ValueError("来源页眉没有可用行")
+            self.pack["templates"].remove(self.templates.pop(role))
+            self.pack["settings"].pop("footerTemplateId", None)
+            return None
+        template.update(
+            name=self.brand + " · " + role,
+            draftDocument={"settings": {"layout": {"mode": "full"}}, "root": body},
+        )
+        return template
+
     def source_documents(self):
-        for key, body in [("header", self.sections.whb()), ("footer", self.sections.footer())]:
-            self.templates[key]["draftDocument"] = {"settings": {"layout": {"mode": "full"}}, "root": body}
-            self.templates[key]["name"] = self.brand + " · " + key
+        self.source_part("header")
+        self.source_part("footer")
         self.page("home", self.sections.home_record["name"], self.sections.home())
         self.pages["home"]["draftDocument"]["settings"]["base"]["backgroundColor"] = color(
-            self.sections.bg["color"]
+            self.sections.bg.get("color")
         )
-        self.sections.support()
+
+    def template_targets(self):
+        targets = {}
+        allowed = {
+            "single_product": "product-detail",
+            "shop_archive": "product-archive",
+            "cart": "cart",
+            "my_account_auth": "login",
+            "my_account_page": "account",
+        }
+        resolution = self.sections.resolved.layout_resolution
+        self.sections.report["layoutResolution"] = resolution
+        for row in self.sections.resolved.template_records:
+            meta = row["meta"]
+            kind = meta.get("wd_layout_type") or row["kind"]
+            target = allowed.get(kind)
+            entry = {
+                "source": row.get("source"),
+                "sourceField": row.get("sourceField"),
+                "id": row["id"],
+                "layoutType": kind,
+                "target": target,
+                "status": "pending",
+            }
+            self.sections.report["templateMappings"].append(entry)
+            if self.sections.scope == "structure":
+                entry["status"] = "omitted"
+                self.sections.report["issues"].append(
+                    {
+                        "severity": "warning",
+                        "source": row.get("source"),
+                        "field": row.get("sourceField"),
+                        "reason": f"{kind}/{row['id']} 不在首页结构范围，未映射模板。",
+                    }
+                )
+                continue
+            if not target:
+                raise ValueError(f"来源 {row['id']} 模板类型 {kind} 暂无原生对应槽位")
+            if kind in targets:
+                raise ValueError(
+                    f"来源 {kind} 有多个条件模板，尚未支持将来源条件优先级投放到站点，不能按文件顺序覆盖"
+                )
+            doc = next(
+                x
+                for x in self.sections.resolved.documents
+                if x["kind"] == row["kind"]
+                and x.get("recordId") == row["id"]
+                and x["origin"] == row["origin"]
+            )
+            conditions = doc["conditions"]
+            rows = list(conditions.values()) if isinstance(conditions, dict) else conditions
+            if (
+                len(rows) != 1
+                or rows[0].get("condition_comparison") != "include"
+                or rows[0].get("condition_type") not in ("all", kind)
+                or rows[0].get("condition_query")
+            ):
+                raise ValueError(f"来源 {row['id']} {kind} 未支持按条件分配模板")
+            targets[kind] = (row, entry)
+        return targets
+
+    def source_templates(self, targets):
+        for kind, (row, entry) in targets.items():
+            key = entry["target"]
+            body = self.sections.contents(row, "template:" + kind)
+            if key in self.templates:
+                document = {"settings": {"layout": {"mode": "full"}}, "root": body}
+                self.templates[key]["draftDocument"] = document
+                self.templates[key]["name"] = self.brand + " · " + kind
+                self.sections.report["supportTemplates"].remove(key)
+                if kind == "shop_archive":
+                    self.page("products", row["name"], deepcopy(body))
+                    self.sections.report["additionalPages"].remove("products")
+            else:
+                self.page(key, row["name"], body)
+                self.seed_pages.remove(key)
+            entry["status"] = "mapped"
+
+    def structure(self):
+        self.pack["media"] = list(self.media.values())
+        self.sections.report.update(
+            supportPages=[],
+            supportTemplates=[],
+            additionalPages=[],
+            scope="只保留来源首页、页眉和页脚的布局候选。内容模板、站内链接及商品交易尚未验收。",
+        )
+        return self.pack, self.sections.report
 
     def product_detail(self):
         doc = self.templates["product-detail"]["draftDocument"]
         doc["root"][0]["children"][3] = self.group(
             [
                 self.text("选购与服务", 24, "h2"),
-                self.nav([("查看选购指南", "guide"), ("联系商店", "contact-us"), ("常见问题", "faq")]),
+                self.nav(
+                    [
+                        ("查看选购指南", "guide"),
+                        ("联系商店", "contact-us"),
+                        ("常见问题", "faq"),
+                    ]
+                ),
             ]
         )
         for n in nodes(doc):
             key = n["id"]
             if n["type"] == "core.container":
-                style(n, padding=desk(inset(0, 0)), margin=desk(inset(0, 0)), minWidth=desk("0px"))
+                style(
+                    n,
+                    padding=desk(inset(0, 0)),
+                    margin=desk(inset(0, 0)),
+                    minWidth=desk("0px"),
+                )
                 adv = n["props"]["advanced"]
                 for attr in ["border", "radius"]:
                     adv.pop(attr, None)
@@ -178,11 +307,18 @@ class Theme(Layout):
                         -2,
                         self.node(
                             "productplan",
-                            {"mode": "detail", "text": "选择规格并收藏", "currency": "$", "items": []},
+                            {
+                                "mode": "detail",
+                                "text": "选择规格并收藏",
+                                "currency": "$",
+                                "items": [],
+                            },
                         ),
                     )
                 if key == "pd-detail-card":
-                    n["children"] = [c for c in n["children"] if c["id"] not in ("pd-specs-title", "pd-specs")]
+                    n["children"] = [
+                        c for c in n["children"] if c["id"] not in ("pd-specs-title", "pd-specs")
+                    ]
                 if key == "pd-main-grid":
                     n["props"]["layout"]["grid"].update(columnGap=desk("48px"), rowGap=desk("15px"))
             if key == "pd-title":
@@ -192,9 +328,18 @@ class Theme(Layout):
                     fontWeight=desk("500"),
                     customCss="overflow-wrap:anywhere",
                 )
-        for k in ["product-category-archive", "product-brand-archive", "product-tag-archive"]:
+        for k in [
+            "product-category-archive",
+            "product-brand-archive",
+            "product-tag-archive",
+        ]:
             data = find(self.templates[k]["draftDocument"], "productList")["props"]
-            data.update(cardSkin=self.card_skin, currency="$", hoverSecondImage=True, quickView=True)
+            data.update(
+                cardSkin=self.card_skin,
+                currency="$",
+                hoverSecondImage=True,
+                quickView=True,
+            )
             data["advanced"] = self.listing(home=True)["props"]["advanced"]
 
     def collections(self):
@@ -219,23 +364,46 @@ class Theme(Layout):
                 )
             if not cards:
                 raise ValueError("合集缺少关联商品 " + group["slug"])
-            contents.extend([self.title(group["name"]), self.grid(cards, min(3, len(cards)), align="start")])
+            contents.extend(
+                [
+                    self.title(group["name"]),
+                    self.grid(cards, min(3, len(cards)), align="start"),
+                ]
+            )
             self.sections.report.setdefault("groupedProducts", []).append(
-                {"sourceId": group["sourceId"], "page": "collections", "children": group["children"]}
+                {
+                    "sourceId": group["sourceId"],
+                    "page": "collections",
+                    "children": group["children"],
+                }
             )
         contents.append(self.button("返回全部商品", "products"))
         self.page("collections", "搭配合集", [self.section(contents)])
 
     def build(self):
+        targets = self.template_targets()
         self.source_documents()
-        self.product_detail()
+        if self.sections.scope == "structure":
+            return self.structure()
+        errors = [i for i in self.sections.report["issues"] if i.get("severity") == "error"]
+        if errors:
+            raise ValueError("来源引用未闭合 " + str(errors[:3]))
+        self.sections.support()
+        if "single_product" not in targets:
+            self.product_detail()
         title = self.text("全部商品", 44, "h1", weight=600)
         if self.groups:
             self.collections()
             title = self.group(
-                [title, self.button("查看搭配合集", "collections")], row=True, justify="space-between"
+                [title, self.button("查看搭配合集", "collections")],
+                row=True,
+                justify="space-between",
             )
-        self.page("products", "全部商品", [self.section([title, self.listing()], 32, bg=self.store_bg)])
+        self.page(
+            "products",
+            "全部商品",
+            [self.section([title, self.listing()], 32, bg=self.store_bg)],
+        )
         for i, c in enumerate(self.categories):
             self.page(
                 "collection-" + str(i + 1),
@@ -277,13 +445,20 @@ class Theme(Layout):
                         "如何收藏喜欢的款式？",
                         "在快览中选好规格并加入收藏，再从页眉书签处打开清单。收藏仅保留在本次会话中。",
                     ),
-                    ("如何确认商品规格？", "进入商品详情，选择可用规格并核对对应的价格和图片。"),
-                    ("演示订单会配送吗？", "本店为本地演示，不收款、不发货。请勿提交真实信息。"),
+                    (
+                        "如何确认商品规格？",
+                        "进入商品详情，选择可用规格并核对对应的价格和图片。",
+                    ),
+                    (
+                        "演示订单会配送吗？",
+                        "本店为本地演示，不收款、不发货。请勿提交真实信息。",
+                    ),
                 ]
             )
         ]
         for area, key in [("product", "products"), ("article", "articles")]:
             self.templates[area + "-archive"]["draftDocument"] = deepcopy(self.pages[key]["draftDocument"])
+        self.source_templates(targets)
         self.pack["media"] = list(self.media.values())
         return self.pack, self.sections.report
 
@@ -295,7 +470,11 @@ def main():
     source = load(work / "source.json")
     source.setdefault("fontDirectory", str(work.parents[1] / "fonts"))
     catalog = load(work / "catalog.json")
-    theme, report = Theme(source, catalog, load(source["seed"])).build()
+    theme, report = Theme(
+        source,
+        catalog,
+        None if source.get("conversionScope") == "structure" else load(source["seed"]),
+    ).build()
     save(work / "theme.json", theme)
     save(work / "mapping.json", report)
     print(

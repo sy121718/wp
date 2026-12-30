@@ -1,11 +1,14 @@
 """把白名单 WD 小部件转换为可编辑节点。来源指定的商品按原顺序逐项解析。"""
 
+import base64
+import json
 import re
 from html import escape
 
 from layout import WHITE, color, contrast, desk, inset, style
 from lxml import html
 from source_layout import DEVICES, dim, edges, number, responsive, text
+from sources import SLIDE_IMAGE
 
 
 class Widgets:
@@ -33,7 +36,10 @@ class Widgets:
         if selected:
             if len(selected) != 1:
                 raise ValueError("组合分类需独立映射")
-            index = self.l.category(self.terms["product_cat"][str(selected[0])]["name"])
+            category = self.terms.get("product_cat", {}).get(str(selected[0]))
+            if not category:
+                raise ValueError(f"来源商品分类 {selected} 未在 WXR 中解析，不能改为全部商品")
+            index = self.l.category(category["name"])
             if index is None:
                 raise ValueError(f"分类 {selected} 不在可售目录")
         node = self.l.listing(
@@ -89,7 +95,10 @@ class Widgets:
             counts.setdefault("tablet", min(desktop, 4))
             counts.setdefault("mobile", min(desktop, 2))
             gaps = {
-                device: number(p.get("spacing" + suffix), number(self.options.get("products_spacing" + suffix)))
+                device: number(
+                    p.get("spacing" + suffix),
+                    number(self.options.get("products_spacing" + suffix)),
+                )
                 for device, suffix in DEVICES
             }
             gap = gaps["desktop"] if gaps["desktop"] is not None else 20
@@ -106,7 +115,12 @@ class Widgets:
             if p.get("disable_overflow_carousel"):
                 self.note(item["id"], "按源每屏可见数量构建，横向滚动限在原生组件内部。")
         self.report.setdefault("shelves", []).append(
-            {"id": item["id"], "native": node["id"], "include": include, "taxonomies": selected}
+            {
+                "id": item["id"],
+                "native": node["id"],
+                "include": include,
+                "taxonomies": selected,
+            }
         )
         return node
 
@@ -116,9 +130,6 @@ class Widgets:
         for tab in p["tabs_items"]:
             tabs.append({"label": tab["title"], "id": tab["_id"]})
             children.append(self.map_wd_products(item, {**p, **tab}))
-        label = self.label(
-            p["title"], responsive(p, "tabs_heading_typography_font_size", default="32px"), tag="h2", weight=700
-        )
         panel = self.l.node(
             "tabs",
             {
@@ -127,9 +138,17 @@ class Widgets:
                 "navAlign": "right",
                 "panelBg": "transparent",
                 "panelPadding": "0px",
-                "activeColor": p["color"],
+                "activeColor": p.get("color") or self.primary,
             },
             children,
+        )
+        if not text(p.get("title")):
+            return panel
+        label = self.label(
+            p["title"],
+            responsive(p, "tabs_heading_typography_font_size", default="32px"),
+            tag="h2",
+            weight=700,
         )
         return self.l.group([label, panel], gap=0)
 
@@ -142,7 +161,7 @@ class Widgets:
         design = p.get("categories_design")
         if design in (None, "", "inherit"):
             design = self.options.get("categories_design") or "default"
-        if design not in ("zoom-out", "default"):
+        if design not in ("zoom-out", "default", "side", "center", "alt", "mask-subcat"):
             raise ValueError("暂未适配的分类样式 " + design)
         counts = p.get("grid_product_count")
         show_count = counts != "disable" if counts else not self.options.get("hide_categories_product_count")
@@ -153,7 +172,11 @@ class Widgets:
             pic = self.l.pic(self.asset(image), name, ratio="1/1")
             radius = dim(p.get("custom_rounding_size")) or self.l.radius
             style(pic, customCss="border-radius:" + radius + ";overflow:hidden")
-            title = self.label(name, responsive(p, "title_typography_font_size", default="18px"), weight=700)
+            title = self.label(
+                name,
+                responsive(p, "title_typography_font_size", default="18px"),
+                weight=700,
+            )
             details = [title]
             if show_count:
                 source_ids = [
@@ -171,7 +194,57 @@ class Widgets:
                         fg=color(self.body.get("color"), self.ink),
                     )
                 )
-            if design == "default":
+            if design == "mask-subcat":
+                if show_count:
+                    details[-1] = style(
+                        self.label(str(len(source_ids)), 11, weight=600, fg="#333333"),
+                        padding=desk(inset(3, 8)),
+                        backgroundColor=desk(WHITE),
+                        customCss="border-radius:15px",
+                    )
+                heading = self.l.group(details, row=True, gap=8, align="center")
+                content = [heading]
+                if not (
+                    p.get("hide_categories_subcategories")
+                    or self.options.get("hide_categories_subcategories")
+                ):
+                    links = [
+                        {"label": child["name"], "url": self.category_url(child_id)}
+                        for child_id, child in categories.items()
+                        if child.get("parent") == cat["slug"]
+                        and any(
+                            any(t[0] == "product_cat" and t[1] == child["slug"] for t in r["taxonomy"])
+                            for r in self.products.values()
+                        )
+                    ]
+                    if links:
+                        content.append(self.menu("product_cat:" + str(key), links, vertical=True, gap="5px"))
+                    if not any("parent" in c for c in categories.values()):
+                        self.note(item["id"], "分类遮罩已映射，来源缺少父子分类索引，子分类链接待核对。")
+                overlay = style(
+                    self.l.group(content, gap=10, align="flex-start"),
+                    padding=desk(inset(30, 30)),
+                    position=desk("absolute"),
+                    offsetYDir=desk("top"),
+                    offsetY=desk("0px"),
+                )
+                card = self.l.group([pic, overlay], gap=0)
+                style(card, customCss="overflow:hidden;border-radius:" + radius)
+                if len(content) > 1:
+                    pic["props"].update(clickAction="link", link=self.category_url(key))
+                    cards.append(style(card, position=desk("relative")))
+                    continue
+            elif design == "side":
+                style(pic, width=desk("30%"))
+                card = self.l.group(
+                    [pic, self.l.group(details, gap=3, align="flex-start")],
+                    row=True,
+                    gap=15,
+                )
+                card["props"]["layout"]["flex"]["wrap"] = desk("nowrap")
+            elif design == "alt":
+                card = self.l.group([pic, self.l.group(details, gap=3, align="center")], gap=10)
+            elif design == "default":
                 label = self.l.group(details, gap=3, align="flex-start")
                 style(label, padding={"desktop": inset(16, 22), "mobile": inset(10, 12)})
                 style(pic, aspectRatio=desk("4/3"))
@@ -193,7 +266,7 @@ class Widgets:
                 card = self.l.group([pic, label], gap=0, align="center")
             card["props"].update(linkUrl=self.category_url(key), linkLabel=name)
             cards.append(style(card, position=desk("relative")))
-        if p.get("layout") == "carousel":
+        if (p.get("style") or p.get("layout")) == "carousel":
             return self.carousel(cards, p)
         return self.l.grid(
             cards,
@@ -210,6 +283,10 @@ class Widgets:
         if len(items) > 1:
             per = responsive(p, "slides_per_view", lambda v: int(number(v, 1)), min(3, len(items)))
             per.setdefault("mobile", 1)
+            for device, count in per.items():
+                if count > 6:
+                    self.source_limit(node["id"], "slides_per_view." + device, count, 6)
+                    per[device] = 6
             node["props"].update(
                 perView=per,
                 gap=dim(p.get("slider_spacing") or p.get("blog_spacing") or 0),
@@ -225,6 +302,17 @@ class Widgets:
     def map_wd_nested_carousel(self, item, p):
         return self.carousel([self.element(x) for x in item["elements"]], p)
 
+    def slider_dimensions(self, p, key):
+        value = p.get(key)
+        if isinstance(value, str) and value.startswith("ey"):
+            data = json.loads(base64.b64decode(value, validate=True))
+            return {
+                device: dim({"size": v["value"], "unit": v["unit"]})
+                for device, v in data["devices"].items()
+                if device in ("desktop", "tablet", "mobile") and v.get("value") not in (None, "")
+            }
+        return responsive(p, key)
+
     def map_wd_slider(self, item, p):
         slug = p["slider"]
         meta = self.terms["woodmart_slider"][slug]["meta"]
@@ -237,14 +325,33 @@ class Widgets:
         slides = []
         for r in records:
             m = r["meta"]
-            ref = re.search(r's:8:"wd_image".{1,400}?s:2:"id";i:(\d+)', m["_elementor_page_settings"])
-            if not ref:
-                raise ValueError("幻灯片缺少主图 " + r["id"])
-            image = self.asset(ref[1])
-            h = responsive(meta, "height")
+
+            def media(key, m=m):
+                raw = m.get(key) or ""
+                match = SLIDE_IMAGE.search(raw)
+                return match[2] if match else None
+
+            ref = media("_elementor_page_settings") or media("image") or media("bg_image_desktop")
+            if not ref and not m.get("bg_color"):
+                raise ValueError("幻灯片缺少主图和背景色 " + r["id"])
+            h = self.slider_dimensions(meta, "height")
             layers = []
-            for device, suffix in [("desktop", "_desktop"), ("tablet", "_tablet"), ("mobile", "_mobile")]:
-                position = m["bg_image_position" + suffix]
+            for device, suffix in [
+                ("desktop", "_desktop"),
+                ("tablet", "_tablet"),
+                ("mobile", "_mobile"),
+            ]:
+                position = (
+                    m.get("bg_image_position" + suffix)
+                    or m.get("image_object_position" + suffix)
+                    or m.get("bg_image_position_desktop")
+                    or m.get("image_object_position")
+                    or "center center"
+                )
+                image_ref = (media("bg_image" + suffix) if device != "desktop" else None) or ref
+                if not image_ref:
+                    continue
+                image = self.asset(image_ref)
                 layer = self.l.group([], gap=0)
                 style(
                     layer,
@@ -257,7 +364,7 @@ class Widgets:
                 visual = {
                     "bgType": desk("image"),
                     "bgImage": desk(image),
-                    "bgSize": m["bg_image_size_desktop"],
+                    "bgSize": m.get("bg_image_size" + suffix) or m.get("bg_image_size_desktop") or "cover",
                     "bgPosition": position.replace("center center", "center"),
                     "bgRepeat": "no-repeat",
                 }
@@ -267,17 +374,37 @@ class Widgets:
                     )
                 layer["props"]["visual"] = visual
                 layers.append(layer)
-            align = {"left": "flex-start", "center": "center", "right": "flex-end"}[m["horizontal_align"]]
-            vertical = {"top": "flex-start", "middle": "center", "bottom": "flex-end"}[m["vertical_align"]]
-            content = self.l.group(self.contents(r, "slide:" + r["id"]), gap=0, align=align)
-            style(content, maxWidth=responsive(m, "content_width"), position=desk("relative"))
+            align = {"left": "flex-start", "center": "center", "right": "flex-end"}[
+                m.get("horizontal_align") or "left"
+            ]
+            vertical = {"top": "flex-start", "middle": "center", "bottom": "flex-end"}[
+                m.get("vertical_align") or "middle"
+            ]
+            roots = self.contents(r, "slide:" + r["id"])
+            first = roots[0]
+            adv = first["props"].get("advanced", {})
+            if (
+                len(roots) == 1
+                and first["type"] == "core.container"
+                and adv.get("width") == desk("100%")
+                and not adv.get("maxWidth")
+                and not adv.get("position")
+            ):
+                content = first
+            else:
+                content = self.l.group(roots, gap=0, align=align)
+            style(
+                content,
+                maxWidth=self.slider_dimensions(m, "content_width"),
+                position=desk("relative"),
+            )
             inner = self.l.group([content], width=self.l.frame, pad=(0, 15, 0, 0), gap=0, align=align)
-            slide = self.l.group([*layers, inner], bg=color(m["bg_color"]), gap=0, justify=vertical)
+            slide = self.l.group([*layers, inner], bg=color(m.get("bg_color")), gap=0, justify=vertical)
             slides.append(style(slide, position=desk("relative"), minHeight=h))
             self.report.setdefault("slides", []).append(
                 {
                     "id": r["id"],
-                    "image": ref[1],
+                    "image": ref,
                     "native": slide["id"],
                     "height": h,
                     "positions": [x["props"]["visual"] for x in layers],
@@ -296,7 +423,10 @@ class Widgets:
                 dotColor="#d6d6d6",
             )
         result["props"].update(showArrows=meta.get("arrows_style") != "0", hideArrowsMobile=True)
-        self.note(item["id"], "移动端隐藏左右叠加箭头以免遮住标题，保留手势和轮播圆点。此处是可用性调整。")
+        self.note(
+            item["id"],
+            "移动端隐藏左右叠加箭头以免遮住标题，保留手势和轮播圆点。此处是可用性调整。",
+        )
         result["props"].update(
             autoplay=int(meta["autoplay_speed"]) / 1000 if meta.get("autoplay") == "on" else 0,
             arrowStyle="solid",
@@ -331,7 +461,10 @@ class Widgets:
         words = []
         punctuation = re.match(r"^[.,:!?]+", parts[2])
         cut = len(punctuation[0]) if punctuation else 0
-        for part, fg in [(parts[1] + parts[2][:cut], accent), (parts[2][cut:], secondary)]:
+        for part, fg in [
+            (parts[1] + parts[2][:cut], accent),
+            (parts[2][cut:], secondary),
+        ]:
             for word in part.split():
                 n = self.label(
                     word,
@@ -383,7 +516,8 @@ class Widgets:
             # 只重建纯文字与原生富文本支持的强调标签，不透传源站 HTML。
             parts = re.fullmatch(r"([^<>]*)<u>([^<>]+)</u>([^<>]*)", title)
             if not parts:
-                raise ValueError("不支持的行内下划线")
+                self.note(item["id"], "复合行内强调以安全标题文字保留，嵌套装饰尚未映射。")
+                return heading
             first, word, last = map(escape, parts.groups())
             rich = self.l.node(
                 "text",
@@ -397,9 +531,18 @@ class Widgets:
         nodes.append(heading)
         if p.get("after_title"):
             nodes.append(
-                self.label(p["after_title"], 16, fg=color(self.body.get("color"), self.ink), align=align)
+                self.label(
+                    p["after_title"],
+                    16,
+                    fg=color(self.body.get("color"), self.ink),
+                    align=align,
+                )
             )
-        g = self.l.group(nodes, gap=12, align={"left": "flex-start", "right": "flex-end"}.get(align, "center"))
+        g = self.l.group(
+            nodes,
+            gap=12,
+            align={"left": "flex-start", "right": "flex-end"}.get(align, "center"),
+        )
         if limits := responsive(p, "width"):
             style(g, maxWidth=limits)
         return g
@@ -435,42 +578,69 @@ class Widgets:
             ):
                 fg = self.ink
                 self.note(item["id"], "亮色背景上的白色小字改用主题墨色以保持可读性。")
-            block = self.label(value, 24 if tag else sizes, tag=tag, weight=weight, fg=fg, align=p.get("align"))
+            block = self.label(
+                value,
+                24 if tag else sizes,
+                tag=tag,
+                weight=weight,
+                fg=fg,
+                align=p.get("align"),
+            )
             if p.get("typography_line_height", {}).get("size"):
                 style(block, lineHeight=desk(str(p["typography_line_height"]["size"])))
             blocks.append(block)
         if not blocks:
             return self.label(
-                content, sizes, weight=p.get("typography_font_weight") or "400", fg=p.get("custom_text_color")
+                content,
+                sizes,
+                weight=p.get("typography_font_weight") or "400",
+                fg=p.get("custom_text_color"),
             )
         return blocks[0] if len(blocks) == 1 else self.l.group(blocks, gap=14)
+
+    def button_destination(self, item, button, target):
+        props = button["props"]
+        if target == "#":
+            # 缺失目标不能改成另一个可购买页面。保留原视觉和文字，等待修复来源链接。
+            self.note(item["id"], "按钮未提供可解析目标，保留静态文字与样式，不设置跳转。")
+            label = self.label(props["text"], 15, fg=props["advanced"]["color"]["desktop"], weight=600)
+            node = self.l.group([label], gap=0, align="center")
+            node["props"]["advanced"].update(
+                {k: v for k, v in props["advanced"].items() if k != "interaction"}
+            )
+            return node
+        if target.startswith("#"):
+            props.update(action="anchor", value=target[1:])
+        else:
+            props.update(value=target)
+        return button
 
     def map_wd_button(self, item, p):
         label = p["text"]
         target = self.resolve(p.get("link"), label)
-        if target == "#":
-            if p.get("button_collapsible_content"):
-                return self.label(label)
-            if "blog" in label.lower():
-                target = self.l.url("articles")
-            elif "contact" in label.lower():
-                target = self.l.url("contact-us")
-            else:
-                target = self.l.url("products")
-            self.note(item["id"], "来源按钮未给出可导入的地址，站内目标为 " + target)
+        if target == "#" and p.get("button_collapsible_content"):
+            return self.label(label)
         kind = p.get("style") or "default"
-        variant = {"bordered": "outline", "link": "ghost", "default": "solid"}[kind]
+        variant = {
+            "bordered": "outline",
+            "link": "ghost",
+            "default": "solid",
+            "3d": "solid",
+            "round": "solid",
+        }[kind]
         size = p.get("size") or "default"
         # 主题 base.css 和 el-button.css 的常规按钮尺寸，大号只在宽屏生效。
         native, x, height, fs = {
             "default": ("md", 20, 42, 13),
             "large": ("lg", 28, 48, 14),
+            "extra-large": ("xl", 32, 56, 16),
             "small": ("sm", 14, 36, 12),
             "extra-small": ("xs", 10, 28, 11),
         }[size]
         tone = p.get("color") or "default"
         palette = {
             "primary": self.primary,
+            "custom": color(p.get("bg_color"), self.primary),
             "alt": color((self.options.get("secondary-color") or {}).get("idle"), self.primary),
             "black": "#212121",
             "white": WHITE,
@@ -484,9 +654,13 @@ class Widgets:
         )
         font = self.typography("advanced_typography_button", "all_buttons")
         button = self.l.button(label, "products", fill == WHITE)
-        button["props"].update(value=target, size=native, variant=variant)
+        button["props"].update(size=native, variant=variant)
+        button = self.button_destination(item, button, target)
         css = []
-        if (p.get("shape") or self.options.get("btns_default_style")) in ("round", "rounded"):
+        if kind == "round" or (p.get("shape") or self.options.get("btns_default_style")) in (
+            "round",
+            "rounded",
+        ):
             css.append("border-radius:40px")
         if variant == "outline":
             css.append("border:2px solid " + fill)
@@ -543,6 +717,25 @@ class Widgets:
     def map_wd_image_hotspot(self, item, p):
         spots = []
         for spot in p["items"]:
+            if spot.get("hotspot_type") == "text":
+                self.note(item["id"], "原生热点仅支持标题与图片，说明正文单独列入待映射。")
+                self.report.setdefault("pendingHotspotText", []).append(
+                    {
+                        "source": item["id"],
+                        "spot": spot["_id"],
+                        "content": text(spot.get("content")),
+                    }
+                )
+                spots.append(
+                    {
+                        "id": spot["_id"],
+                        "title": text(spot["title"]),
+                        "image": self.asset(spot["image"]) if (spot.get("image") or {}).get("id") else "",
+                        "x": number(spot.get("hotspot_position_horizontal"), 50),
+                        "y": number(spot.get("hotspot_position_vertical"), 50),
+                    }
+                )
+                continue
             product = self.product(spot["product_id"])
             self.report["sourceBindings"].append(
                 {
@@ -561,8 +754,8 @@ class Widgets:
                     "image": product["image"],
                     "price": product["price"],
                     "url": product["link"],
-                    "x": number(spot["hotspot_position_horizontal"]),
-                    "y": number(spot["hotspot_position_vertical"]),
+                    "x": number(spot.get("hotspot_position_horizontal"), 50),
+                    "y": number(spot.get("hotspot_position_vertical"), 50),
                 }
             )
         return self.l.node(
@@ -581,25 +774,70 @@ class Widgets:
         )
 
     def map_wd_infobox(self, item, p):
-        pic = self.map_wd_image_or_svg(item, p)
-        if p.get("icon_style") == "with-bg":
-            pic = self.l.group([pic], bg=p["icon_bg_color"], pad=(20, 20, 20, 20), align="center")
-            style(pic, width=desk("74px"), minWidth=desk("74px"), customCss="border-radius:50%")
-        if not p.get("title"):
-            return pic
-        label = self.label(
-            p["title"], responsive(p, "title_typography_font_size", default="22px"), fg=WHITE, weight=700
+        icon = None
+        if (p.get("image") or {}).get("id"):
+            icon = self.map_wd_image_or_svg(item, p)
+            if p.get("icon_style") == "with-bg":
+                icon = self.l.group([icon], bg=p["icon_bg_color"], pad=(20, 20, 20, 20), align="center")
+                style(
+                    icon,
+                    width=desk("74px"),
+                    minWidth=desk("74px"),
+                    customCss="border-radius:50%",
+                )
+        elif text(p.get("icon_text")):
+            icon = self.label(p["icon_text"], 24, weight=600)
+        copy = []
+        fg = WHITE if self.dark or p.get("color_scheme") == "light" else self.ink
+        if p.get("subtitle"):
+            copy.append(self.label(p["subtitle"], 14, fg=fg))
+        if text(p.get("title")):
+            copy.append(
+                self.label(
+                    p["title"],
+                    responsive(p, "title_typography_font_size", default="22px"),
+                    fg=color(p.get("title_color"), fg),
+                    weight=700,
+                )
+            )
+        if text(p.get("content")):
+            copy.append(
+                self.label(
+                    p["content"],
+                    responsive(p, "content_typography_font_size", default="14px"),
+                    fg=color(p.get("content_color"), fg),
+                )
+            )
+        if not icon and not copy:
+            raise ValueError("信息框缺少图文内容")
+        children = [icon] if icon else []
+        if copy:
+            children.append(copy[0] if len(copy) == 1 else self.l.group(copy, gap=3))
+        position = p.get("icon_position") or "top"
+        if position == "right":
+            children.reverse()
+        panel = self.l.group(children, row=position in ("left", "right"), gap=12)
+        panel["props"]["layout"]["flex"].update(
+            wrap=desk("nowrap"),
+            align=desk(
+                {"left": "flex-start", "right": "flex-end", "center": "center"}.get(
+                    p.get("alignment"), "flex-start"
+                )
+            ),
         )
-        sub = self.label(p["content"], 14, fg=WHITE)
-        panel = self.l.group([pic, self.l.group([label, sub], gap=3)], row=True, gap=12)
-        panel["props"]["layout"]["flex"].update(wrap=desk("nowrap"), align=desk("flex-start"))
-        panel["props"]["visual"] = {
-            "bgType": desk("image"),
-            "bgImage": desk(self.asset(p["box_bg_image_image"])),
-            "bgSize": p["box_bg_image_size"],
-            "bgPosition": p["box_bg_image_position"].replace("center center", "center"),
-        }
-        panel["props"].update(linkUrl=self.resolve(p["link"]), linkLabel=p["title"])
+        background = p.get("box_bg_image_image") or {}
+        if background.get("id"):
+            panel["props"]["visual"] = {
+                "bgType": desk("image"),
+                "bgImage": desk(self.asset(background)),
+                "bgSize": p.get("box_bg_image_size") or "cover",
+                "bgPosition": (p.get("box_bg_image_position") or "center").replace("center center", "center"),
+            }
+        if p.get("link"):
+            panel["props"].update(
+                linkUrl=self.resolve(p["link"]),
+                linkLabel=text(p.get("title") or p.get("content")) or "Image",
+            )
         return style(
             panel,
             padding=responsive(p, "padding", edges),
@@ -620,19 +858,23 @@ class Widgets:
                     backgroundColor=desk(
                         self.primary
                         if p.get("subtitle_color") == "primary"
-                        else color((self.options.get("secondary-color") or {}).get("idle"), self.primary)
+                        else color(
+                            (self.options.get("secondary-color") or {}).get("idle"),
+                            self.primary,
+                        )
                     ),
                 )
             )
-        content.append(
-            self.label(
-                p["title"],
-                responsive(p, "title_typography_font_size", default="32px"),
-                weight=p.get("title_typography_font_weight") or "700",
-                fg=fg,
+        if text(p.get("title")):
+            content.append(
+                self.label(
+                    p["title"],
+                    responsive(p, "title_typography_font_size", default="32px"),
+                    weight=p.get("title_typography_font_weight") or "700",
+                    fg=fg,
+                )
             )
-        )
-        if p.get("content"):
+        if text(p.get("content")):
             content.append(
                 self.label(
                     p["content"],
@@ -654,6 +896,8 @@ class Widgets:
                     },
                 )
             )
+        if not content and not p.get("image_height"):
+            return self.map_image(item, p)
         justify = {"bottom": "flex-end", "middle": "center", "top": "flex-start"}[
             p.get("vertical_alignment", "middle")
         ]
@@ -673,9 +917,13 @@ class Widgets:
     def map_wd_list(self, item, p):
         rows = []
         for row in p["list_items"]:
-            icon = self.map_wd_image_or_svg(item, p)
-            style(icon, width=desk("6px"))
-            rows.append(self.inline([icon, self.label(row["list_content"])], 12))
+            parts = []
+            if (p.get("image") or {}).get("id"):
+                parts.append(style(self.map_wd_image_or_svg(item, p), width=desk("6px")))
+            elif p.get("list_type") == "ordered":
+                parts.append(self.label(str(len(rows) + 1) + "."))
+            parts.append(self.label(row["list_content"]))
+            rows.append(self.inline(parts, 12))
         return self.l.group(rows, gap=9)
 
     def map_wd_video(self, item, p):
@@ -725,18 +973,23 @@ class Widgets:
             output.insert(
                 0,
                 self.label(
-                    p["label_text"], responsive(p, "title_typography_font_size", default="18px"), weight=600
+                    p["label_text"],
+                    responsive(p, "title_typography_font_size", default="18px"),
+                    weight=600,
                 ),
             )
         return self.l.group(output, row=p.get("layout") == "inline")
 
     def map_wd_blog(self, item, p):
         cards = []
-        for r in self.posts[: int(p["items_per_page"])]:
+        for r in self.posts[: int(p.get("items_per_page") or 3)]:
             url = self.asset(r["meta"]["_thumbnail_id"])
             key = "post-" + r["id"]
             card = self.l.group(
-                [self.l.pic(url, r["name"], key, "4/3"), self.label(r["name"], 22, tag="h3", weight=700)]
+                [
+                    self.l.pic(url, r["name"], key, "4/3"),
+                    self.label(r["name"], 22, tag="h3", weight=700),
+                ]
             )
             cards.append(card)
         return self.carousel(cards, p)
@@ -771,19 +1024,42 @@ class Widgets:
 
     def map_wd_contact_form_7(self, item, p):
         form = self.lookup["wpcf7_contact_form", str(p["form_id"])]["desc"]
-        fields = [
-            {
-                "name": re.sub(r"[- ]", "_", name),
-                "label": label,
-                "placeholder": label,
-                "type": kind,
-                "required": bool(required),
-            }
-            for kind, required, name, label in re.findall(
-                r'\[(text|textarea|email)(\*?) ([\w -]+) placeholder\s*=\s*"([^"]+)"', form
-            )
-        ]
         submit = re.search(r'\[submit [^"]*"([^"]+)"', form)
+        markup = form[: submit.start()] if submit else form
+        fields = []
+        for label, kind, required, name, attrs in re.findall(
+            r"(?:<label[^>]*>([^<]*)</label>\s*)?\[([a-z0-9_]+)(\*?)\s+([\w-]+)([^\]]*)\]",
+            markup,
+        ):
+            if kind not in (
+                "text",
+                "textarea",
+                "email",
+                "tel",
+                "url",
+                "number",
+                "date",
+            ):
+                raise ValueError("未映射的来源表单字段 " + kind)
+            match = re.search(r'placeholder\s*=?\s*"([^"]+)"', attrs)
+            placeholder = match[1] if match else ""
+            native_name = name.replace("-", "_")
+            used = {f["name"] for f in fields}
+            if native_name in used:
+                suffix = 2
+                while f"{native_name}_{suffix}" in used:
+                    suffix += 1
+                native_name = f"{native_name}_{suffix}"
+                self.note(item["id"], f"来源表单字段名 {name} 重复，独立保存为 {native_name}。")
+            fields.append(
+                {
+                    "name": native_name,
+                    "label": text(label) or placeholder or name,
+                    "placeholder": placeholder,
+                    "type": kind,
+                    "required": bool(required),
+                }
+            )
         if not fields or not submit:
             raise ValueError("来源表单字段不全")
         self.note(item["id"], "仅映射来源表单字段，未连接原站邮件接口。")
@@ -791,7 +1067,14 @@ class Widgets:
 
     def map_wd_wishlist(self, item, p):
         return self.l.node(
-            "productplan", {"mode": "list", "limit": 100, "text": "Wishlist", "currency": "$", "items": []}
+            "productplan",
+            {
+                "mode": "list",
+                "limit": 100,
+                "text": "Wishlist",
+                "currency": "$",
+                "items": [],
+            },
         )
 
     def map_wd_compare(self, item, p):
@@ -844,17 +1127,19 @@ class Widgets:
                 raise ValueError("无法解析跑马灯项")
         return self.l.node(
             "marquee",
-            {"speed": float(p["speed"]), "direction": "left", "pauseOnHover": True, "gap": "24px"},
+            {
+                "speed": float(p["speed"]),
+                "direction": "left",
+                "pauseOnHover": True,
+                "gap": "24px",
+            },
             children,
         )
 
     def map_wd_infobox_carousel(self, item, p):
         cards = []
         for row in p["content_repeater"]:
-            children = [self.map_wd_image_or_svg(item, row), self.label(row["title"], 20, tag="h3", weight=700)]
-            if row.get("content"):
-                children.append(self.label(row["content"]))
-            cards.append(self.l.group(children, gap=15))
+            cards.append(self.map_wd_infobox(item, {**p, **row}))
         return self.carousel(cards, p)
 
     def inline_images(self, doc, p, sizes):
@@ -876,9 +1161,18 @@ class Widgets:
                 ids = [key for key, file in self.src["files"].items() if file.endswith("-" + original)]
                 if len(ids) != 1:
                     raise ValueError(f"内联图片来源不唯一 {original}")
-                pic = self.l.pic(self.asset(ids[0]), img.get("alt") or original, fit="contain", zoom=False)
+                pic = self.l.pic(
+                    self.asset(ids[0]),
+                    img.get("alt") or original,
+                    fit="contain",
+                    zoom=False,
+                )
                 children.append(
-                    style(pic, width=desk(dim(img.get("width"))), height=desk(dim(img.get("height"))))
+                    style(
+                        pic,
+                        width=desk(dim(img.get("width"))),
+                        height=desk(dim(img.get("height"))),
+                    )
                 )
                 words(img.tail)
         result = self.l.group(children, row=True, align="center", gap=14)

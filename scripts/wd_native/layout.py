@@ -3,7 +3,6 @@
 import base64
 import json
 import re
-from copy import deepcopy
 from itertools import count
 
 import motion
@@ -59,7 +58,7 @@ def contrast(bg):
 
 
 class Layout:
-    def __init__(self, src, catalog, seed):
+    def __init__(self, src, catalog):
         self.base = "/wd-" + src["slug"]
         self.brand = src["brand"]["name"] + " " + src["brand"]["latin"]
         self.primary = color(src["brand"]["color"], INK)
@@ -68,26 +67,14 @@ class Layout:
         self.categories = catalog["categories"]
         self.products = catalog["products"]
         self.cover = self.products[0]["defaultImage"]
-        self.cards = deepcopy(
-            find(next(p["draftDocument"] for p in seed["pages"] if p["key"] == "products"), "productList")[
-                "props"
-            ]
-        )
-        self.cards.pop("advanced", None)
-        self.card_skin = {
-            "base": "minimal",
-            "fashion": "centered",
-            "furniture": "split",
-            "electronics": "bordered",
-        }.get(src["base"], "minimal")
-        self.card_skin = {
-            "keyboards": "split",
-            "perfumes": "centered",
-            "pets": "bar",
-            "vegetables": "bordered",
-            "furniture2": "split",
-        }.get(src["slug"], self.card_skin)
         options = src.get("options") or {}
+        self.card_skin = {
+            "info": "split",
+            "buttons-on-hover": "split",
+            "icons": "bar",
+            "standard": "centered",
+            "base": "bordered",
+        }.get(options.get("products_hover"), "minimal")
         cols = str(options.get("products_columns") or 4)
         self.cols = min(6, max(2, int(cols))) if cols.isdigit() else 4
         self.store_bg = color(
@@ -153,7 +140,10 @@ class Layout:
 
     def button(self, label, key, light=False):
         bg = WHITE if light else self.primary
-        node = self.node("button", {"text": label, "action": "internal", "value": self.url(key), "size": "md"})
+        node = self.node(
+            "button",
+            {"text": label, "action": "internal", "value": self.url(key), "size": "md"},
+        )
         return motion.button(
             style(
                 node,
@@ -206,7 +196,15 @@ class Layout:
         return self.node("image", props)
 
     def group(
-        self, children, gap=16, row=False, align=None, bg=None, pad=None, width=None, justify="flex-start"
+        self,
+        children,
+        gap=16,
+        row=False,
+        align=None,
+        bg=None,
+        pad=None,
+        width=None,
+        justify="flex-start",
     ):
         adv = {
             "width": desk("100%"),
@@ -215,7 +213,10 @@ class Layout:
             "padding": desk(inset(0, 0)),
         }
         if width:
-            adv.update(maxWidth=desk(str(width) + "px"), margin=desk({"left": "auto", "right": "auto"}))
+            adv.update(
+                maxWidth=desk(str(width) + "px"),
+                margin=desk({"left": "auto", "right": "auto"}),
+            )
         if bg:
             adv["backgroundColor"] = desk(bg)
         if pad:
@@ -229,7 +230,9 @@ class Layout:
         if row:
             flex["wrap"] = desk("wrap")
         return self.node(
-            "container", {"tag": "div", "advanced": adv, "layout": {"engine": "flex", "flex": flex}}, children
+            "container",
+            {"tag": "div", "advanced": adv, "layout": {"engine": "flex", "flex": flex}},
+            children,
         )
 
     def grid(self, items, cols=2, mobile=1, tablet=None, gap=22, align="center", tracks=None):
@@ -295,7 +298,27 @@ class Layout:
         return "collection-" + str(i + 1) if i is not None else "products"
 
     def listing(self, index=None, home=False, carousel=False, columns=None, amount=8):
-        props = deepcopy(self.cards)
+        # 商品集合明确绑定原生字段，不复制其他主题的卡片、样例商品或视觉配置。
+        props = {
+            "layout": "pagedGrid",
+            "dataMode": "collection",
+            "collectionSource": "content:product",
+            "filterStatus": "published",
+            "imageField": "item.images",
+            "titleField": "item.name",
+            "priceField": "item.priceRange",
+            "comparePriceField": "item.comparePrice",
+            "linkField": "item.slug",
+            "linkPrefix": "/products/",
+            "titleTag": "h3",
+            "imageRatio": "1/1",
+            "objectFit": "cover",
+            "toolbar": "search,sort,columns",
+            "filterPosition": "top",
+            "filterCollapse": "closed",
+            "quickViewLabel": "Quick view",
+            "emptyText": "No products found.",
+        }
         cols = columns or self.cols
         props.update(
             cardSkin=self.card_skin,
@@ -315,7 +338,14 @@ class Layout:
         if index is not None:
             props["filterOptions"] = "wd-type:" + self.categories[index]["key"]
         if home or index is not None:
-            for key in ["toolbar", "filters", "pageSize", "filterPosition", "filterCollapse", "priceBounds"]:
+            for key in [
+                "toolbar",
+                "filters",
+                "pageSize",
+                "filterPosition",
+                "filterCollapse",
+                "priceBounds",
+            ]:
                 props.pop(key, None)
             props.update(layout="carousel" if carousel else "grid")
             if home:
