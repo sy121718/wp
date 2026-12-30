@@ -10,9 +10,14 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"time"
 
 	"golang.org/x/sys/unix"
 )
+
+// Go 追踪默认约每秒换代。首轮生成调用栈字典会重新读取大量函数名和符号页，
+// 启用追踪时给它留出时间，再一次性归还启动映射页。
+const startupPageDelay = 1600 * time.Millisecond
 
 type startupMapping struct {
 	addr, size uintptr

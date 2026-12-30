@@ -26,6 +26,7 @@ import (
 	"regexp"
 	"runtime"
 	"runtime/debug"
+	"runtime/metrics"
 	"strconv"
 	"strings"
 	"sync"
@@ -151,7 +152,11 @@ func run(configPath string, migrateOnly bool) error {
 	fr := prepareFlightRecorder()
 	sched := buildInfraSchedulerFromRuntime()
 
-	router, assembly, err := buildHTTPRouterWithOptions(bgCtx, inflight, config.ValidateReady, fr, sched)
+	var router *web.Router
+	var assembly *routers.Assembly
+	withAssemblyGC(func() {
+		router, assembly, err = buildHTTPRouterWithOptions(bgCtx, inflight, config.ValidateReady, fr, sched)
+	})
 	if err != nil {
 		stopBackground()
 		closeErr := config.CloseComponents()
@@ -259,8 +264,18 @@ func run(configPath string, migrateOnly bool) error {
 	// 模板与规则校验、启动任务的组件版本比对均已完成。只在此处归还一次
 	// 临时内存，避免空闲时长期保留启动峰值，不改变请求期间的回收策略。
 	debug.FreeOSMemory()
-	if err := releaseStartupPages(); err != nil {
-		logger.Scene("init").With("err", err).Warn("启动映射页回收未完成，继续由系统管理")
+	releasePages := func() {
+		if err := releaseStartupPages(); err != nil {
+			logger.Scene("init").With("err", err).Warn("启动映射页回收未完成，继续由系统管理")
+		}
+	}
+	var releaseAfterTrace <-chan time.Time
+	if startupPageDelay > 0 && shutdown.stopFlightRecorder != nil {
+		timer := time.NewTimer(startupPageDelay)
+		defer timer.Stop()
+		releaseAfterTrace = timer.C
+	} else {
+		releasePages()
 	}
 	logger.Scene("init").With("entry", entry.name).With("addr", entry.addr).Info("服务启动")
 
@@ -270,20 +285,38 @@ func run(configPath string, migrateOnly bool) error {
 	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
 	defer signal.Stop(quit)
 
-	select {
-	case err := <-serverErrCh:
-		shutdown.run()
-		if err != nil {
-			return fmt.Errorf("HTTP 服务启动失败: %w", err)
+	for {
+		select {
+		case <-releaseAfterTrace:
+			releaseAfterTrace = nil
+			releasePages()
+		case err := <-serverErrCh:
+			shutdown.run()
+			if err != nil {
+				return fmt.Errorf("HTTP 服务启动失败: %w", err)
+			}
+			return nil
+		case <-quit:
+			logger.Scene("init").Info("收到退出信号，开始关闭...")
+			shutdown.run()
+			logger.Scene("init").Info("服务已退出")
+			return nil
 		}
-		return nil
-	case <-quit:
-		logger.Scene("init").Info("收到退出信号，开始关闭...")
 	}
+}
 
-	shutdown.run()
-	logger.Scene("init").Info("服务已退出")
-	return nil
+// 仅在组装 HTTP 服务期间提前回收模板与规则编译的临时对象。
+// 尊重环境变量和进程已有的 GC 设置，监听前恢复默认回收节奏。
+func withAssemblyGC(build func()) {
+	if _, explicit := os.LookupEnv("GOGC"); !explicit {
+		samples := []metrics.Sample{{Name: "/gc/gogc:percent"}}
+		metrics.Read(samples)
+		if samples[0].Value.Uint64() == 100 {
+			previous := debug.SetGCPercent(45)
+			defer debug.SetGCPercent(previous)
+		}
+	}
+	build()
 }
 
 // shutdownChain 是一次进程启动拥有的收尾顺序，只执行一次。
