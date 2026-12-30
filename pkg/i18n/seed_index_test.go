@@ -72,3 +72,35 @@ func TestTranslationHTTPCodePriority(t *testing.T) {
 		}
 	}
 }
+
+func TestSeedIndexInterleavedFiles(t *testing.T) {
+	// 同一语言的两个分片各自有序，但拼接后需要重新排序。英文分片只含部分同名词条。
+	files := fstest.MapFS{
+		"zh-CN/a.json": {Data: []byte(`{"module":"a","lang":"zh-CN","entries":[{"key":"b","value":"第二","scope":"enum"},{"key":"zABCDEFGHIJKLMN","value":"末尾","scope":"enum"}]}`)},
+		"zh-CN/b.json": {Data: []byte(`{"module":"b","lang":"zh-CN","entries":[{"key":"a","value":"第一","scope":"enum"},{"key":"d","value":"第四","scope":"enum"}]}`)},
+		"en-US/a.json": {Data: []byte(`{"module":"a","lang":"en-US","entries":[{"key":"b","value":"second","scope":"enum"}]}`)},
+	}
+	seed, err := LoadSeed(files)
+	if err != nil {
+		t.Fatal(err)
+	}
+	words := seed.Entries(LangZhCN)
+	if len(words) != 4 || seed.Files[1].Entries[0].Key != "b" {
+		t.Fatal("缺少分片词条或改写了原始分片顺序")
+	}
+	for i, key := range []string{"a", "b", "d", "zABCDEFGHIJKLMN"} {
+		entry, ok := seed.Lookup(LangZhCN, key)
+		if !ok || words[i].Key != key || words[i] != entry {
+			t.Fatalf("词条 %q 的有序索引与单项查询不一致", key)
+		}
+	}
+	for _, key := range []string{"", "A", "c", "zABCDEFGHIJKLMNO", "b\x00"} {
+		if _, ok := seed.Lookup(LangZhCN, key); ok {
+			t.Fatalf("不存在的 key %q 命中", key)
+		}
+	}
+	files["zh-CN/dup.json"] = files["zh-CN/a.json"]
+	if _, err := LoadSeed(files); err == nil || !strings.Contains(err.Error(), "zh-CN/dup.json") || !strings.Contains(err.Error(), `"b"`) {
+		t.Fatalf("同一 key 在两种语言出现后，没有定位后一个中文分片中的重复项 %v", err)
+	}
+}

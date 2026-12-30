@@ -45,7 +45,7 @@ type SeedFile struct {
 	Entries []SeedEntry `json:"entries"`
 }
 
-// 出厂语言决定索引列数，运行时仍接受数据库中的任意语言。
+// 仅限定要读取的出厂分片目录，运行时仍接受数据库中的任意语言。
 var seedLanguages = [...]string{LangZhCN, LangEnUS}
 
 // Seed 是全部内嵌种子的只读视图。
@@ -57,9 +57,8 @@ var seedLanguages = [...]string{LangZhCN, LangEnUS}
 type Seed struct {
 	// Files 按「语言/模块」升序排列。
 	Files []SeedFile
-	// 同一 key 共用一个索引槽，列内直接指向所属分片，缺词保留 nil。
-	column map[string]int
-	words  map[string][len(seedLanguages)]*SeedEntry
+	// 每种语言的索引只保存分片中的条目指针，按 key 升序排列。
+	words  map[string][]*SeedEntry
 	digest string
 }
 
@@ -131,12 +130,19 @@ func LoadSeed(fsys fs.FS) (*Seed, error) {
 	}
 	seed := &Seed{
 		Files:  make([]SeedFile, 0, len(names)),
-		column: make(map[string]int, len(seedLanguages)),
-		words:  make(map[string][len(seedLanguages)]*SeedEntry),
+		words:  make(map[string][]*SeedEntry, len(seedLanguages)),
 		digest: digest,
 	}
 	// 同一备注、分类和范围会出现在许多条目中，去重表只在本轮装载时存活。
 	metadata := make(map[string]string)
+	// 去重只在装载时需要，避免让哈希表与运行时词表同时常驻。
+	// seedFileNames 按路径排序，同一种语言的分片连续出现。
+	type source struct {
+		lang  string
+		entry *SeedEntry
+	}
+	seen := make(map[string]source)
+	counts := make(map[string]int, len(seedLanguages))
 	share := func(v string) string {
 		if prev, ok := metadata[v]; ok {
 			return prev
@@ -158,35 +164,38 @@ func LoadSeed(fsys fs.FS) (*Seed, error) {
 		if validateErr := validateSeedFile(name, &f); validateErr != nil {
 			return nil, validateErr
 		}
-		col, ok := seed.column[f.Lang]
-		if !ok {
-			col = len(seed.column)
-			seed.column[f.Lang] = col
-		}
-		// 索引直接指向只读分片中的条目，不再复制一整份结构体。
+		counts[f.Lang] += len(f.Entries)
 		for i := range f.Entries {
 			e := &f.Entries[i]
 			e.Scope = share(e.Scope)
 			e.Category = share(e.Category)
 			e.Remark = share(e.Remark)
-			row := seed.words[e.Key]
-			if prev := row[col]; prev != nil {
-				return nil, fmt.Errorf("词库 %s：key %q 重复（已存在于模块 %s）", name, e.Key, prev.Remark)
-			}
-			// 不要求各语言的分片和词条完全对齐。
-			for _, other := range row {
-				if other != nil {
-					e.Key = other.Key
-					if e.Value == other.Value {
-						e.Value = other.Value
-					}
-					break
+			if prev, ok := seen[e.Key]; ok {
+				if prev.lang == f.Lang {
+					return nil, fmt.Errorf("词库 %s：key %q 重复（已存在于模块 %s）", name, e.Key, prev.entry.Remark)
+				}
+				other := prev.entry
+				e.Key = other.Key
+				if e.Value == other.Value {
+					e.Value = other.Value
 				}
 			}
-			row[col] = e
-			seed.words[e.Key] = row
+			seen[e.Key] = source{f.Lang, e}
 		}
 		seed.Files = append(seed.Files, f)
+	}
+	for lang, n := range counts {
+		seed.words[lang] = make([]*SeedEntry, 0, n)
+	}
+	for _, f := range seed.Files {
+		words := seed.words[f.Lang]
+		for i := range f.Entries {
+			words = append(words, &f.Entries[i])
+		}
+		seed.words[f.Lang] = words
+	}
+	for _, words := range seed.words {
+		sort.Slice(words, func(i, j int) bool { return words[i].Key < words[j].Key })
 	}
 	return seed, nil
 }
@@ -221,8 +230,8 @@ func (s *Seed) Langs() []string {
 	if s == nil {
 		return nil
 	}
-	out := make([]string, 0, len(s.column))
-	for l := range s.column {
+	out := make([]string, 0, len(s.words))
+	for l := range s.words {
 		out = append(out, l)
 	}
 	sort.Strings(out)
@@ -234,17 +243,11 @@ func (s *Seed) Entries(langCode string) []SeedEntry {
 	if s == nil {
 		return nil
 	}
-	col, ok := s.column[strings.TrimSpace(langCode)]
-	if !ok {
-		return []SeedEntry{}
+	words := s.words[strings.TrimSpace(langCode)]
+	out := make([]SeedEntry, len(words))
+	for i, e := range words {
+		out[i] = *e
 	}
-	out := make([]SeedEntry, 0, len(s.words))
-	for _, row := range s.words {
-		if e := row[col]; e != nil {
-			out = append(out, *e)
-		}
-	}
-	sort.Slice(out, func(i, j int) bool { return out[i].Key < out[j].Key })
 	return out
 }
 
@@ -261,11 +264,12 @@ func (s *Seed) Lookup(langCode, key string) (SeedEntry, bool) {
 }
 
 func (s *Seed) entry(langCode, key string) *SeedEntry {
-	col, ok := s.column[langCode]
-	if !ok {
-		return nil
+	words := s.words[langCode]
+	i := sort.Search(len(words), func(i int) bool { return words[i].Key >= key })
+	if i < len(words) && words[i].Key == key {
+		return words[i]
 	}
-	return s.words[key][col]
+	return nil
 }
 
 // Modules 返回种子覆盖的模块分组，按字母序。分组名与 modulekit.Manifest.I18nShards 对齐。
