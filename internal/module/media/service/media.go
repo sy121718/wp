@@ -342,7 +342,7 @@ func (s *Service) Delete(ctx context.Context, req *mediadto.DeleteReq) error {
 	// 进程内换图、变体锁与数据库行锁都按 ID 升序获取。入锁前已拒绝重复 ID。
 	slices.Sort(ids)
 	for _, id := range ids {
-		defer s.lockAttachment(id)()
+		defer s.attLocks.Lock(id)()
 	}
 	return s.am.Transaction(ctx, func(tx *gorm.DB) error {
 		rows, err := s.am.LockEnabledByIDsTx(ctx, tx, ids)
@@ -712,7 +712,7 @@ func (s *Service) Replace(ctx context.Context, id uint64, file *multipart.FileHe
 	if file == nil {
 		return nil, mediaenums.Err(mediaenums.ErrUploadEmpty)
 	}
-	unlock := s.lockAttachment(id)
+	unlock := s.attLocks.Lock(id)
 	defer unlock()
 
 	att, err := s.am.GetByID(ctx, id)

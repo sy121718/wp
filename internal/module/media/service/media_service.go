@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"strings"
-	"sync"
 
 	"gorm.io/gorm"
 
@@ -12,6 +11,7 @@ import (
 	mediamodel "go_wp/internal/module/media/model"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/logger"
+	"go_wp/pkg/utils/keylock"
 )
 
 var _ mediacontract.MediaService = (*Service)(nil)
@@ -34,14 +34,7 @@ type Service struct {
 	readme ReadmeRenderer
 
 	// attLocks 按附件 ID 串行化换图、变体生成与删除，避免进程内并发竞态。
-	attLocks sync.Map
-}
-
-func (s *Service) lockAttachment(id uint64) func() {
-	v, _ := s.attLocks.LoadOrStore(id, &sync.Mutex{})
-	mu := v.(*sync.Mutex)
-	mu.Lock()
-	return mu.Unlock
+	attLocks keylock.Group[uint64]
 }
 
 // NewService 接数据库句柄与渲染端口，在本模块内组合三个表访问单元。

@@ -1,7 +1,6 @@
 package mediaservice
 
 import (
-	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -25,30 +24,46 @@ import (
 
 const optimizationMaxSourceBytes = 32 << 20
 
-func optimizationSource(key string) ([]byte, string, int, int, error) {
+type imageInfo struct {
+	size           int64
+	width, height  int
+	digest, format string
+}
+
+// 解码头部时同步计算摘要，再读完余下字节，避免在堆上保留整份源文件。
+func inspectImage(r io.Reader, limit int64) (imageInfo, error) {
+	h := sha256.New()
+	src := &io.LimitedReader{R: r, N: limit + 1}
+	cfg, format, err := image.DecodeConfig(io.TeeReader(src, h))
+	if err != nil {
+		return imageInfo{}, err
+	}
+	width, height, err := validatedDimensions(cfg)
+	if err != nil {
+		return imageInfo{}, err
+	}
+	if _, err := io.Copy(h, src); err != nil {
+		return imageInfo{}, err
+	}
+	if src.N == 0 {
+		return imageInfo{}, errors.New("媒体优化文件大小超限")
+	}
+	return imageInfo{size: limit + 1 - src.N, width: width, height: height, digest: hex.EncodeToString(h.Sum(nil)), format: format}, nil
+}
+
+func inspectImageKey(key string, limit int64) (imageInfo, error) {
 	path, err := localObjectPath(key)
 	if err != nil {
-		return nil, "", 0, 0, err
+		return imageInfo{}, err
 	}
 	f, err := os.Open(path)
 	if err != nil {
-		return nil, "", 0, 0, err
+		return imageInfo{}, err
 	}
-	data, readErr := io.ReadAll(io.LimitReader(f, optimizationMaxSourceBytes+1))
-	err = errors.Join(readErr, f.Close())
-	if err != nil {
-		return nil, "", 0, 0, err
-	}
-	if len(data) == 0 || len(data) > optimizationMaxSourceBytes {
-		return nil, "", 0, 0, errors.New("媒体优化源文件大小超限")
-	}
-	width, height, err := probeImage(bytes.NewReader(data))
-	if err != nil {
-		return nil, "", 0, 0, err
-	}
-	digest := sha256.Sum256(data)
-	return data, hex.EncodeToString(digest[:]), width, height, nil
+	info, err := inspectImage(f, limit)
+	return info, errors.Join(err, f.Close())
 }
+
 func (s *Service) OptimizationEnabled() bool {
 	return s.features != nil && len(s.features.FeatureProjects(projectcontract.FeatureMediaOptimize)) > 0
 }
@@ -96,11 +111,11 @@ func (s *Service) StartOptimization(ctx context.Context, req *mediadto.Optimizat
 		if att.StorageType != "local" || !variantEligible(att.FileType, att.FileName) {
 			return mediaenums.Err(mediaenums.ErrAttachmentNotImage)
 		}
-		data, digest, w, h, err := optimizationSource(attachmentStorageKey(&att))
+		info, err := inspectImageKey(attachmentStorageKey(&att), optimizationMaxSourceBytes)
 		if err != nil {
 			return err
 		}
-		items = append(items, mediamodel.OptimizationItem{ID: uuid.NewString(), JobID: job.ID, AttachmentID: att.ID, SourceGeneration: att.Generation, SourceKey: attachmentStorageKey(&att), SourceDigest: digest, SourceBytes: int64(len(data)), SourceWidth: w, SourceHeight: h, State: "pending", CreateTime: now, UpdateTime: now})
+		items = append(items, mediamodel.OptimizationItem{ID: uuid.NewString(), JobID: job.ID, AttachmentID: att.ID, SourceGeneration: att.Generation, SourceKey: attachmentStorageKey(&att), SourceDigest: info.digest, SourceBytes: info.size, SourceWidth: info.width, SourceHeight: info.height, State: "pending", CreateTime: now, UpdateTime: now})
 	}
 	return s.om.Transaction(ctx, func(tx *gorm.DB) error {
 		ordered := make([]uint64, 0, len(items))
@@ -348,42 +363,30 @@ func (s *Service) CompleteOptimizationClaim(ctx context.Context, claim mediacont
 			state, kind = "stale", "source_changed"
 		}
 		if state == "ready" {
-			_, digest, _, _, err := optimizationSource(claim.SourceKey)
+			info, err := inspectImageKey(claim.SourceKey, optimizationMaxSourceBytes)
 			if err != nil {
 				state, kind = "failed", "source_unavailable"
-			} else if digest != claim.SourceDigest {
+			} else if info.digest != claim.SourceDigest {
 				state, kind = "stale", "source_changed"
 			}
 		}
 		ready := mediamodel.VariantReady{}
 		if state == "ready" {
-			path, err := localObjectPath(result.Key)
+			info, err := inspectImageKey(result.Key, 2*optimizationMaxSourceBytes)
 			if err != nil {
 				return err
 			}
-			info, err := os.Stat(path)
-			if err != nil {
-				return err
-			}
-			if info.Size() != result.Bytes || result.Bytes <= 0 || result.Bytes > 2*optimizationMaxSourceBytes {
+			if info.size != result.Bytes {
 				return errors.New("优化产物字节与实际文件不一致")
 			}
-			body, err := os.ReadFile(path)
-			if err != nil {
-				return err
-			}
-			expected := variantObjectKeyFingerprinted(claim.SourceKey, claim.VariantType, claim.SourceGeneration, contentFingerprint(body))
-			cfg, format, err := image.DecodeConfig(bytes.NewReader(body))
-			if err != nil {
-				return err
-			}
+			expected := variantObjectKeyFingerprinted(claim.SourceKey, claim.VariantType, claim.SourceGeneration, info.digest[:8])
 			mime := "image/jpeg"
 			kind := "jpeg"
 			if claim.VariantType == mediamodel.VariantTypeWebp {
 				mime = "image/webp"
 				kind = "webp"
 			}
-			if result.Key != expected || format != kind || result.Mime != mime || cfg.Width != result.Width || cfg.Height != result.Height {
+			if result.Key != expected || info.format != kind || result.Mime != mime || info.width != result.Width || info.height != result.Height {
 				return errors.New("优化产物身份或尺寸与编码结果不一致")
 			}
 		}
@@ -406,19 +409,29 @@ func (s *Service) ProcessOptimizationClaim(ctx context.Context, claim mediacontr
 	if !s.canOptimize(claim.ScopeProjectID) {
 		return optimizationDisabled()
 	}
-	unlock := s.lockAttachment(claim.AttachmentID)
+	unlock := s.attLocks.Lock(claim.AttachmentID)
 	defer unlock()
-	data, digest, _, _, err := optimizationSource(claim.SourceKey)
+	if claim.SourceDigest == "" {
+		return s.CompleteOptimizationClaim(ctx, claim, mediacontract.OptimizationResult{}, "stale", "source_changed")
+	}
+	path, err := localObjectPath(claim.SourceKey)
 	if err != nil {
 		return s.CompleteOptimizationClaim(ctx, claim, mediacontract.OptimizationResult{}, "failed", "source_unavailable")
 	}
-	if digest != claim.SourceDigest {
-		return s.CompleteOptimizationClaim(ctx, claim, mediacontract.OptimizationResult{}, "stale", "source_changed")
-	}
-	source, err := decodeImage(bytes.NewReader(data))
+	source, release, err := decodeVariantFile(ctx, path, claim.SourceDigest)
 	if err != nil {
-		return s.CompleteOptimizationClaim(ctx, claim, mediacontract.OptimizationResult{}, "failed", "source_invalid")
+		if ctx.Err() != nil {
+			return err
+		}
+		state, kind := "failed", "source_unavailable"
+		if errors.Is(err, errVariantSourceChanged) {
+			state, kind = "stale", "source_changed"
+		} else if errors.Is(err, errVariantDecode) {
+			kind = "source_invalid"
+		}
+		return s.CompleteOptimizationClaim(ctx, claim, mediacontract.OptimizationResult{}, state, kind)
 	}
+	defer release()
 	variants, err := s.vm.ListByAttachment(ctx, claim.AttachmentID)
 	if err != nil {
 		return err
@@ -427,12 +440,11 @@ func (s *Service) ProcessOptimizationClaim(ctx context.Context, claim mediacontr
 	oldKey := ""
 	for _, variant := range variants {
 		if variant.VariantType == claim.VariantType && variant.Status == mediamodel.VariantStatusReady {
-			if path, err := localObjectPath(variant.FilePath); err == nil {
-				if body, err := os.ReadFile(path); err == nil {
-					sum := sha256.Sum256(body)
-					oldDigest = hex.EncodeToString(sum[:])
-					oldKey = variant.FilePath
-				}
+			info, err := inspectImageKey(variant.FilePath, 2*optimizationMaxSourceBytes)
+			if err == nil {
+				oldDigest, oldKey = info.digest, variant.FilePath
+			} else if !errors.Is(err, os.ErrNotExist) {
+				logger.Scene("media.optimization").With("attachment_id", claim.AttachmentID).Error(err, "旧变体无法复用，重新生成")
 			}
 		}
 	}
@@ -440,16 +452,7 @@ func (s *Service) ProcessOptimizationClaim(ctx context.Context, claim mediacontr
 	if err != nil {
 		return s.CompleteOptimizationClaim(ctx, claim, mediacontract.OptimizationResult{}, "failed", "encode_failed")
 	}
-	bodyPath, err := localObjectPath(produced.Key)
-	if err != nil {
-		return err
-	}
-	body, err := os.ReadFile(bodyPath)
-	if err != nil {
-		return err
-	}
-	sum := sha256.Sum256(body)
-	reused := oldKey == produced.Key && oldDigest == hex.EncodeToString(sum[:])
+	reused := oldKey == produced.Key && oldDigest == produced.Digest
 	return s.CompleteOptimizationClaim(ctx, claim, mediacontract.OptimizationResult{Key: produced.Key, Mime: produced.Mime, Bytes: produced.Size, Width: produced.Width, Height: produced.Height, Reused: reused}, "ready", "")
 }
 func (s *Service) ProcessOptimizationBatch(ctx context.Context, limit int) (int, error) {

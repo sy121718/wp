@@ -11,7 +11,6 @@ import (
 	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"
 	"image"
-	"image/color"
 	"image/draw"
 	_ "image/gif"
 	"image/jpeg"
@@ -180,6 +179,7 @@ func attachmentStorageKey(att *mediamodel.AttachmentEntity) string {
 }
 
 type variantProduceResult struct {
+	Digest string
 	Key    string
 	Width  int
 	Height int
@@ -196,7 +196,9 @@ func produceVariant(src image.Image, variantType string, sourceKey string, gener
 	if err != nil {
 		return variantProduceResult{}, err
 	}
-	key := variantObjectKeyFingerprinted(sourceKey, variantType, generation, contentFingerprint(data))
+	sum := sha256.Sum256(data)
+	digest := hex.EncodeToString(sum[:])
+	key := variantObjectKeyFingerprinted(sourceKey, variantType, generation, digest[:8])
 	absPath, err := localObjectPath(key)
 	if err != nil {
 		return variantProduceResult{}, err
@@ -206,6 +208,7 @@ func produceVariant(src image.Image, variantType string, sourceKey string, gener
 	}
 	return variantProduceResult{
 		Key:    key,
+		Digest: digest,
 		Width:  img.Bounds().Dx(),
 		Height: img.Bounds().Dy(),
 		Size:   int64(len(data)),
@@ -227,11 +230,6 @@ func encodeVariantBytes(img image.Image, variantType string) ([]byte, string, er
 		return nil, "", err
 	}
 	return data, "image/jpeg", nil
-}
-
-func contentFingerprint(data []byte) string {
-	sum := sha256.Sum256(data)
-	return hex.EncodeToString(sum[:4])
 }
 
 func (s *Service) probeVariantStatus(ctx context.Context, att *mediamodel.AttachmentEntity) string {
@@ -296,7 +294,7 @@ func (s *Service) EnsureVariantRecords(ctx context.Context, att *mediamodel.Atta
 }
 
 func (s *Service) GenerateVariants(ctx context.Context, attachmentID uint64) (res []mediato.VariantResp, err error) {
-	unlock := s.lockAttachment(attachmentID)
+	unlock := s.attLocks.Lock(attachmentID)
 	defer unlock()
 	return s.generateVariantsUnlocked(ctx, attachmentID)
 }
@@ -349,12 +347,24 @@ func (s *Service) generateVariantsUnlocked(ctx context.Context, attachmentID uin
 		return nil, terr
 	}
 
-	failAll := func(reason error) error {
-		logger.Scene("media").With("attachment_id", attachmentID).Error(reason, "变体生成整体跳过")
+	// 先生成所有需要原始透明通道的变体。最后的全尺寸 JPEG 可以独占原图，
+	// 对外返回仍按模型声明顺序，同一次事务内登记的记录顺序也不变。
+	defer func() {
+		res = make([]mediato.VariantResp, 0, len(records))
+		for _, record := range records {
+			res = append(res, variantEntityToResp(record))
+		}
+	}()
+	pending := variantEncodingOrder(records)
+	failRemaining := func(reason error) error {
+		// 预算等待期间请求可能取消，已创建的 processing 记录仍需结束。
+		ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+		defer cancel()
+		logger.Scene("media").With("attachment_id", attachmentID).Error(reason, "变体生成中止")
 		at := time.Now()
 
 		uerr := s.vm.Transaction(ctx, func(tx *gorm.DB) error {
-			for _, rec := range records {
+			for _, rec := range pending {
 				if xerr := s.vm.MarkFailedTx(ctx, tx, rec.ID, at); xerr != nil {
 					return xerr
 				}
@@ -362,40 +372,46 @@ func (s *Service) generateVariantsUnlocked(ctx context.Context, attachmentID uin
 			return nil
 		})
 		if uerr != nil {
-			logger.Scene("media").With("attachment_id", attachmentID).Error(uerr, "变体整体跳过状态回写失败")
+			logger.Scene("media").With("attachment_id", attachmentID).Error(uerr, "变体中止状态回写失败")
 		}
-		for _, rec := range records {
+		for _, rec := range pending {
 			rec.Status = mediamodel.VariantStatusFailed
-			res = append(res, variantEntityToResp(rec))
 		}
 		return uerr
 	}
 
-	if f, oerr := os.Open(srcPath); oerr != nil {
-		return res, failAll(oerr)
-	} else {
-		_, _, perr := probeImage(f)
-		_ = f.Close()
-		if perr != nil {
-			return res, failAll(perr)
-		}
-	}
-
-	src, derr := decodeFile(srcPath)
+	src, release, derr := decodeVariantFile(ctx, srcPath, "")
 	if derr != nil {
-		return res, failAll(derr)
+		finishErr := failRemaining(derr)
+		if finishErr != nil {
+			return res, errors.Join(derr, finishErr)
+		}
+		return res, ctx.Err()
 	}
+	defer release()
 
-	var firstErr error
-	for _, rec := range records {
+	markFailed := func(id uint64) error {
+		cleanup, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+		defer cancel()
+		return s.vm.MarkFailed(cleanup, id, time.Now())
+	}
+	var writeErr error
+	for len(pending) != 0 {
+		rec := pending[0]
+		if cerr := ctx.Err(); cerr != nil {
+			finishErr := failRemaining(cerr)
+			return res, errors.Join(writeErr, cerr, finishErr)
+		}
 		vt := rec.VariantType
 		produced, gerr := produceVariant(src, vt, sourceKey, att.Generation)
+		if cerr := ctx.Err(); cerr != nil {
+			finishErr := failRemaining(cerr)
+			return res, errors.Join(writeErr, gerr, cerr, finishErr)
+		}
 		if gerr != nil {
-			if ferr := s.vm.MarkFailed(ctx, rec.ID, time.Now()); ferr != nil {
+			if ferr := markFailed(rec.ID); ferr != nil {
 				logger.Scene("media").With("attachment_id", attachmentID).With("variant", vt).Error(ferr, "变体失败状态回写失败")
-				if firstErr == nil {
-					firstErr = ferr
-				}
+				writeErr = errors.Join(writeErr, gerr, ferr)
 			}
 			logger.Scene("media").With("attachment_id", attachmentID).With("variant", vt).Error(gerr, "变体生成失败")
 			rec.Status = mediamodel.VariantStatusFailed
@@ -413,13 +429,12 @@ func (s *Service) generateVariantsUnlocked(ctx context.Context, attachmentID uin
 				UpdatedAt: time.Now(),
 			}); merr != nil {
 				logger.Scene("media").With("attachment_id", attachmentID).With("variant", vt).Error(merr, "变体就绪状态回写失败")
-				if ferr := s.vm.MarkFailed(ctx, rec.ID, time.Now()); ferr != nil {
+				ferr := markFailed(rec.ID)
+				if ferr != nil {
 					logger.Scene("media").With("attachment_id", attachmentID).With("variant", vt).Error(ferr, "变体回退失败状态回写失败")
 				}
 				rec.Status = mediamodel.VariantStatusFailed
-				if firstErr == nil {
-					firstErr = merr
-				}
+				writeErr = errors.Join(writeErr, merr, ferr)
 			} else {
 				w, h := produced.Width, produced.Height
 				rec.Status = mediamodel.VariantStatusReady
@@ -430,18 +445,9 @@ func (s *Service) generateVariantsUnlocked(ctx context.Context, attachmentID uin
 				rec.MimeType = &mime
 			}
 		}
-		res = append(res, variantEntityToResp(rec))
+		pending = pending[1:]
 	}
-	return res, firstErr
-}
-
-func decodeFile(srcPath string) (image.Image, error) {
-	f, err := os.Open(srcPath)
-	if err != nil {
-		return nil, err
-	}
-	defer f.Close()
-	return decodeImage(f)
+	return res, writeErr
 }
 
 func variantEntityToResp(e *mediamodel.MediaVariantEntity) mediato.VariantResp {
@@ -712,6 +718,10 @@ func probeImage(r io.Reader) (int, int, error) {
 	if err != nil {
 		return 0, 0, err
 	}
+	return validatedDimensions(cfg)
+}
+
+func validatedDimensions(cfg image.Config) (int, int, error) {
 	if cfg.Width <= 0 || cfg.Height <= 0 {
 		return 0, 0, errInvalidImageDimensions
 	}
@@ -725,19 +735,65 @@ func decodeImage(r io.Reader) (image.Image, error) {
 	return imaging.Decode(r, imaging.AutoOrientation(true))
 }
 
-func flattenToOpaque(img image.Image) image.Image {
-	if _, ok := img.(*image.NRGBA); !ok {
-
-		switch img.(type) {
-		case *image.YCbCr, *image.Gray:
-			return img
+func variantEncodingOrder(records []*mediamodel.MediaVariantEntity) []*mediamodel.MediaVariantEntity {
+	order := slices.Clone(records)
+	for i, record := range order {
+		if record.VariantType == mediamodel.VariantTypeFull {
+			copy(order[i:], order[i+1:])
+			order[len(order)-1] = record
+			break
 		}
+	}
+	return order
+}
+
+// flattenToOpaque 原地消费独占的 JPEG 输入。缩放图由 imaging.Fit 单独分配，
+// 原尺寸图只有在最后一次使用时才能传入，以保留 WebP 与缩放图的透明度。
+func flattenToOpaque(img image.Image) image.Image {
+	switch src := img.(type) {
+	case *image.YCbCr, *image.Gray:
+		return img
+	case *image.NRGBA:
+		dst := &image.RGBA{Pix: src.Pix, Stride: src.Stride, Rect: src.Rect}
+		flattenWhite(dst, false)
+		return dst
+	case *image.RGBA:
+		flattenWhite(src, true)
+		return src
 	}
 	b := img.Bounds()
 	dst := image.NewRGBA(b)
-	draw.Draw(dst, b, &image.Uniform{C: color.White}, image.Point{}, draw.Src)
+	draw.Draw(dst, b, image.White, image.Point{}, draw.Src)
 	draw.Draw(dst, b, img, b.Min, draw.Over)
 	return dst
+}
+
+// 白底合成与 image/draw 的 drawNRGBAOver、drawCopyOver 保持相同的 16 位舍入。
+// 白底各分量为 0xffff，背景贡献可直接化简成 0xffff - alpha。
+func flattenWhite(dst *image.RGBA, premultiplied bool) {
+	width := dst.Rect.Dx() * 4
+	for y := 0; y < dst.Rect.Dy(); y++ {
+		row := dst.Pix[y*dst.Stride:][:width]
+		for len(row) > 0 {
+			p := row[:4:4]
+			row = row[4:]
+			if p[3] == 255 {
+				continue
+			}
+			alpha := uint32(p[3]) * 0x101
+			bg := 0xffff - alpha
+			if premultiplied {
+				p[0] = uint8((bg + uint32(p[0])*0x101) >> 8)
+				p[1] = uint8((bg + uint32(p[1])*0x101) >> 8)
+				p[2] = uint8((bg + uint32(p[2])*0x101) >> 8)
+			} else {
+				p[0] = uint8((bg + uint32(p[0])*alpha/255) >> 8)
+				p[1] = uint8((bg + uint32(p[1])*alpha/255) >> 8)
+				p[2] = uint8((bg + uint32(p[2])*alpha/255) >> 8)
+			}
+			p[3] = 255
+		}
+	}
 }
 
 func encodeJPEGBytes(img image.Image) ([]byte, error) {
