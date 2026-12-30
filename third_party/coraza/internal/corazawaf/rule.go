@@ -288,13 +288,13 @@ func (r *Rule) doEvaluate(logger debuglog.Logger, phase types.RulePhase, tx *Tra
 				continue
 			}
 			var values []types.MatchData
-			// v is a copy, but its Exceptions still share the rule's backing
-			// array; clip it so the append below cannot write into that array.
-			v.Exceptions = slices.Clip(v.Exceptions)
-			for _, c := range ecol {
-				if c.Variable == v.writtenVariable() {
-					// TODO shall we check the pointer?
-					v.Exceptions = append(v.Exceptions, ruleVariableException{c.KeyStr, c.KeyRx})
+			if len(ecol) != 0 {
+				// 规则切片由并发事务共享，追加动态排除项前必须限制容量。
+				v.Exceptions = slices.Clip(v.Exceptions)
+				for _, c := range ecol {
+					if c.Variable == v.writtenVariable() {
+						v.Exceptions = append(v.Exceptions, ruleVariableException{c.KeyStr, c.KeyRx})
+					}
 				}
 			}
 
@@ -318,6 +318,8 @@ func (r *Rule) doEvaluate(logger debuglog.Logger, phase types.RulePhase, tx *Tra
 			var argsLen int
 			for _, arg := range values {
 				switch {
+				case len(r.transformations) == 0:
+					args[0], errs, argsLen = arg.Value(), nil, 1
 				case r.MultiMatch:
 					args, errs = r.transformMultiMatchArg(arg)
 					argsLen = len(args)

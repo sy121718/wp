@@ -174,7 +174,7 @@ func (c *NamedCollectionNames) findString(key string, b *FieldBuffer) []types.Ma
 // Get returns the names stored under key, as received, never the values.
 func (c *NamedCollectionNames) Get(key string) []string {
 	if !c.collection.isCaseSensitive {
-		key = utils.ToLower(key)
+		key = lowerKey(key)
 	}
 	data := c.collection.data[key]
 	if len(data) == 0 {
@@ -190,7 +190,7 @@ func (c *NamedCollectionNames) Get(key string) []string {
 // GetFirst returns the first name stored under key, as received, never the value.
 func (c *NamedCollectionNames) GetFirst(key string) (string, bool) {
 	if !c.collection.isCaseSensitive {
-		key = utils.ToLower(key)
+		key = lowerKey(key)
 	}
 	data := c.collection.data[key]
 	if len(data) == 0 {
@@ -204,10 +204,7 @@ func (c *NamedCollectionNames) FindAll() []types.MatchData {
 }
 
 func (c *NamedCollectionNames) findAll(b *FieldBuffer) []types.MatchData {
-	n := 0
-	for _, data := range c.collection.data {
-		n += len(data)
-	}
+	n := c.collection.totalValues
 	for _, data := range c.collection.aliases {
 		n += len(data)
 	}

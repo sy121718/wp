@@ -799,9 +799,18 @@ func (tx *Transaction) getField(rv ruleVariableParams, fields *collections.Field
 		}
 	}
 
-	// in the most common scenario filteredMatches length will be
-	// the same as matches length, so we avoid allocating per result.
-	// We reuse the matches slice to store filtered results avoiding extra allocation.
+	if len(rv.Exceptions) != 0 && len(matches) != 0 {
+		matches = filterFieldMatches(rv, matches)
+	}
+
+	if rv.Count {
+		return fields.Single(rv.Variable, rv.KeyStr, strconv.Itoa(len(matches)))
+	}
+	return matches
+}
+
+// 仅有排除项时才逐值比较，原地保留其余命中的顺序。
+func filterFieldMatches(rv ruleVariableParams, matches []types.MatchData) []types.MatchData {
 	filteredCount := 0
 	foldCase := !caseSensitiveKeys(rv.Variable)
 	var lastKey, lkey string
@@ -810,7 +819,7 @@ func (tx *Transaction) getField(rv ruleVariableParams, fields *collections.Field
 	countsManyKeys := rv.Count && (rv.KeyRx != nil || rv.KeyStr == "")
 	for i, c := range matches {
 		isException := false
-		if len(rv.Exceptions) > 0 && (i == 0 || c.Key() != lastKey) {
+		if i == 0 || c.Key() != lastKey {
 			lastKey = c.Key()
 			lkey = lastKey
 			if foldCase {
@@ -833,12 +842,7 @@ func (tx *Transaction) getField(rv ruleVariableParams, fields *collections.Field
 			filteredCount++
 		}
 	}
-	matches = matches[:filteredCount]
-
-	if rv.Count {
-		return fields.Single(rv.Variable, rv.KeyStr, strconv.Itoa(len(matches)))
-	}
-	return matches
+	return matches[:filteredCount]
 }
 
 // exceptionKey lower-cases an exception key when the collection folds case.

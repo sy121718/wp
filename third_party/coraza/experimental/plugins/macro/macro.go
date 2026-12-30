@@ -58,16 +58,32 @@ type macro struct {
 // Expand the pre-compiled macro expression into a string
 func (m *macro) Expand(tx plugintypes.TransactionState) string {
 	if len(m.tokens) == 1 {
+		if m.tokens[0].variable == variables.Unknown {
+			return m.tokens[0].text
+		}
 		return expandToken(tx, m.tokens[0])
 	}
 	// 常用日志宏只含少量片段。按顺序求值一次，避免重复读取变量或重复记录缺失值。
-	// Join 按实际字节数一次分配。长宏沿用逐段写入，避免保留大量临时字符串。
+	// 短串直接合并。长宏沿用逐段写入，避免保留大量临时字符串。
 	var parts [8]string
 	if len(m.tokens) <= len(parts) {
 		for i, token := range m.tokens {
-			parts[i] = expandToken(tx, token)
+			if token.variable == variables.Unknown {
+				parts[i] = token.text
+			} else {
+				parts[i] = expandToken(tx, token)
+			}
 		}
-		return strings.Join(parts[:len(m.tokens)], "")
+		switch len(m.tokens) {
+		case 2:
+			return parts[0] + parts[1]
+		case 3:
+			return parts[0] + parts[1] + parts[2]
+		case 4:
+			return parts[0] + parts[1] + parts[2] + parts[3]
+		default:
+			return strings.Join(parts[:len(m.tokens)], "")
+		}
 	}
 	res := strings.Builder{}
 	for _, token := range m.tokens {
@@ -164,6 +180,11 @@ func (m *macro) compile(input string) error {
 	}
 
 	m.original = input
+	// 纯文本与原文完全相同，无需再由 Builder 复制一份。
+	if !strings.Contains(input, "%{") {
+		m.tokens = append(m.tokens, macroToken{text: input, variable: variables.Unknown})
+		return nil
+	}
 	var currentToken strings.Builder
 	isMacro := false
 

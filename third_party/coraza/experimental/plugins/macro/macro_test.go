@@ -204,6 +204,11 @@ func TestExpand(t *testing.T) {
 
 	// 规则输出无法验证插件回调次数。再次读取同一个键时值会变化。
 	for _, tc := range []struct{ name, source, want, order string }{
+		{"原样文本", "原样%文本", "原样%文本", ""},
+		{"尾部未展开", "尾部%{", "尾部%{", ""},
+		{"两段", "%{TX.a}!", "1!", "a"},
+		{"三段", "%{TX.a}/%{TX.a}", "1/2", "aa"},
+		{"四段", "=%{TX.a}:%{TX.b}", "=1:", "ab"},
 		{"重复与缺失", "%{TX.a}/%{TX.b}/%{TX.a}", "1//3", "aba"},
 		{"八段", strings.Repeat("=%{TX.a}", 4), "=1=2=3=4", "aaaa"},
 		{"九段", strings.Repeat("=%{TX.a}", 4) + "!", "=1=2=3=4!", "aaaa"},

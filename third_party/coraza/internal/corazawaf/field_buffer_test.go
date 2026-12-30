@@ -175,3 +175,31 @@ func TestFieldBufferReentry(t *testing.T) {
 		t.Fatalf("重入后外层匹配结果被覆盖，得到 %v", got)
 	}
 }
+
+func TestFieldFilterCountsAndMultiMatch(t *testing.T) {
+	tx := NewWAF().NewTransaction()
+	defer closeMatchTransaction(t, tx)
+	tx.AddGetRequestArgument("item", "a")
+	tx.AddGetRequestArgument("item", "b")
+	tx.AddGetRequestArgument("other", "c")
+	for _, tc := range []struct{ selector, exclude, want string }{
+		{"", "", "3"}, {"item", "", "2"}, {"missing", "", "0"},
+		{"", "item", "3"}, {"item", "item", "0"}, {"other", "item", "1"},
+	} {
+		rv := ruleVariableParams{Variable: variables.ArgsGet, KeyStr: tc.selector, Count: true}
+		if tc.exclude != "" {
+			rv.Exceptions = []ruleVariableException{{KeyStr: tc.exclude}}
+		}
+		if got := tx.GetField(rv); len(got) != 1 || got[0].Value() != tc.want {
+			t.Fatalf("计数 %v 的结果错误，得到 %v", tc, got)
+		}
+	}
+	r := matchBufferRule(t, 99)
+	r.MultiMatch = true
+	var calls []string
+	r.SetOperator(matchBufferOperator(func(_ *Transaction, s string) bool { calls = append(calls, s); return true }), "test", "")
+	r.Evaluate(types.PhaseRequestHeaders, tx, tx.transformationCache)
+	if len(calls) != 2 || calls[0] != "a" || calls[1] != "b" || len(tx.matchedRules) != 1 || len(tx.matchedRules[0].MatchedDatas()) != 2 {
+		t.Fatalf("无转换规则的多次匹配或调用顺序异常，得到 %v", calls)
+	}
+}

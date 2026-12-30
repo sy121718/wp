@@ -6,6 +6,7 @@ package collections
 
 import (
 	"regexp"
+	"slices"
 	"strings"
 	"unsafe"
 
@@ -74,7 +75,7 @@ func (c *Map) Get(key string) []string {
 		return nil
 	}
 	if !c.isCaseSensitive {
-		key = utils.ToLower(key)
+		key = lowerKey(key)
 	}
 	values := c.data[key]
 	if len(values) == 0 {
@@ -87,13 +88,25 @@ func (c *Map) Get(key string) []string {
 	return result
 }
 
+// 已经是小写 ASCII 的规则键无需再次验证 UTF-8 和折叠大小写。
+// 大写、非 ASCII 或无效 UTF-8 沿用 Coraza 的原始逐字节处理策略。
+func lowerKey(key string) string {
+	for i := 0; i < len(key); i++ {
+		c := key[i]
+		if c >= 0x80 || ('A' <= c && c <= 'Z') {
+			return utils.ToLower(key)
+		}
+	}
+	return key
+}
+
 // GetFirst returns the first value stored for key without copying the others.
 func (c *Map) GetFirst(key string) (string, bool) {
 	if len(c.data) == 0 {
 		return "", false
 	}
 	if !c.isCaseSensitive {
-		key = utils.ToLower(key)
+		key = lowerKey(key)
 	}
 	values := c.data[key]
 	if len(values) == 0 {
@@ -115,7 +128,7 @@ func (c *Map) First() (string, bool) {
 // CountValues returns how many values are stored under key, without copying them.
 func (c *Map) CountValues(key string) int {
 	if !c.isCaseSensitive {
-		key = utils.ToLower(key)
+		key = lowerKey(key)
 	}
 	return len(c.data[key])
 }
@@ -174,7 +187,7 @@ func (c *Map) findString(key string, b *FieldBuffer) []types.MatchData {
 		return nil
 	}
 	if !c.isCaseSensitive {
-		key = utils.ToLower(key)
+		key = lowerKey(key)
 	}
 	e := c.data[key]
 	if al := c.aliases[key]; len(al) > 0 {
@@ -201,10 +214,7 @@ func (c *Map) FindAll() []types.MatchData {
 }
 
 func (c *Map) findAll(b *FieldBuffer) []types.MatchData {
-	n := 0
-	for _, data := range c.data {
-		n += len(data)
-	}
+	n := c.totalValues
 	if n == 0 {
 		return nil
 	}
@@ -244,18 +254,19 @@ func (c *Map) Copy() *Map {
 // Add adds a new key-value pair to the map.
 func (c *Map) Add(key string, value string) {
 	aVal := keyValue{key: key, value: value}
-	// The key of the previous Add is already listed (Remove and Reset forget it),
-	// so a repeated key costs one map lookup and no lower-casing.
+	// 同键追加复用上次的规范键。无论首次还是再次出现，都只读一次映射。
 	if key != c.lastKey || c.lastLower == "" {
-		stored := key
+		c.lastKey, c.lastLower = key, key
 		if !c.isCaseSensitive {
-			stored = utils.ToLower(key)
+			c.lastLower = lowerKey(key)
 		}
-		c.addKey(stored)
-		c.lastKey, c.lastLower = key, stored
 	}
 	key = c.lastLower
-	c.data[key] = append(c.data[key], aVal)
+	values, ok := c.data[key]
+	if !ok {
+		c.keys = append(c.keys, key)
+	}
+	c.data[key] = append(values, aVal)
 	c.totalValues++
 	c.totalSize += len(aVal.key) + len(aVal.value)
 }
@@ -265,7 +276,7 @@ func (c *Map) Add(key string, value string) {
 func (c *Map) AddAlias(key string, value string) {
 	aVal := keyValue{key: key, value: value}
 	if !c.isCaseSensitive {
-		key = utils.ToLower(key)
+		key = lowerKey(key)
 	}
 	if c.aliases == nil {
 		c.aliases = map[string][]keyValue{}
@@ -292,7 +303,7 @@ func (c *Map) EachRepeated(f func(key string, values []string)) {
 func (c *Map) Set(key string, values []string) {
 	originalKey := key
 	if !c.isCaseSensitive {
-		key = utils.ToLower(key)
+		key = lowerKey(key)
 	}
 	dataSlice, exists := c.data[key]
 	if !exists {
@@ -305,6 +316,9 @@ func (c *Map) Set(key string, values []string) {
 	if !exists || cap(dataSlice) < len(values) {
 		dataSlice = make([]keyValue, len(values))
 	} else {
+		if len(values) < oldLen {
+			clear(dataSlice[len(values):])
+		}
 		dataSlice = dataSlice[:len(values)] // Reuse existing slice with the same length
 	}
 	for i, v := range values {
@@ -322,7 +336,7 @@ func (c *Map) Set(key string, values []string) {
 func (c *Map) Append(key, rest string) {
 	k := key
 	if !c.isCaseSensitive {
-		k = utils.ToLower(key)
+		k = lowerKey(key)
 	}
 	cur := ""
 	if v := c.data[k]; len(v) > 0 {
@@ -346,43 +360,51 @@ func (c *Map) Append(key, rest string) {
 // SetIndex sets the value of a key at the specified index. If the key already exists, it will be overwritten.
 func (c *Map) SetIndex(key string, index int, value string) {
 	originalKey := key
-	if !c.isCaseSensitive {
-		key = utils.ToLower(key)
+	// 已命中的键一定是当前集合的规范键。仅在首次写入或大小写不同
+	// 时再做折叠，避免逐条规则重复处理 id、rev、msg 等固定键。
+	values, ok := c.data[key]
+	if !ok && !c.isCaseSensitive {
+		if canonical := lowerKey(key); canonical != key {
+			key = canonical
+			values, ok = c.data[key]
+		}
 	}
-	values := c.data[key]
 	av := keyValue{key: originalKey, value: value}
 
 	switch {
 	case len(values) == 0:
-		c.addKey(key)
+		if !ok {
+			c.keys = append(c.keys, key)
+		}
 		c.data[key] = []keyValue{av}
 		c.totalValues++
 		c.totalSize += len(av.key) + len(av.value)
 	case len(values) <= index:
-		c.data[key] = append(c.data[key], av)
+		c.data[key] = append(values, av)
 		c.totalValues++
 		c.totalSize += len(av.key) + len(av.value)
 	default:
-		old := c.data[key][index]
+		old := values[index]
 		c.totalSize += len(av.key) + len(av.value) - len(old.key) - len(old.value)
-		c.data[key][index] = av
+		values[index] = av
 	}
 }
 
 // Remove removes a key/value from the map.
 func (c *Map) Remove(key string) {
 	if !c.isCaseSensitive {
-		key = utils.ToLower(key)
+		key = lowerKey(key)
 	}
 	if len(c.data) == 0 {
 		return
 	}
-	if _, ok := c.data[key]; !ok {
+	values, ok := c.data[key]
+	if !ok {
 		return
 	}
 	c.maxLen = max(c.maxLen, len(c.data))
-	c.totalValues -= len(c.data[key])
-	for _, old := range c.data[key] {
+	c.totalValues -= len(values)
+	for _, old := range values {
 		c.totalSize -= len(old.key) + len(old.value)
 	}
 	delete(c.data, key)
@@ -390,16 +412,9 @@ func (c *Map) Remove(key string) {
 	c.lastKey, c.lastLower = "", ""
 	for i, k := range c.keys {
 		if k == key {
-			c.keys = append(c.keys[:i], c.keys[i+1:]...)
+			c.keys = slices.Delete(c.keys, i, i+1)
 			break
 		}
-	}
-}
-
-// addKey records key in insertion order the first time it is seen.
-func (c *Map) addKey(key string) {
-	if _, ok := c.data[key]; !ok {
-		c.keys = append(c.keys, key)
 	}
 }
 
@@ -423,7 +438,12 @@ func (c *Map) Reset() {
 	}
 	c.maxLen = 0
 	clear(c.aliases)
-	c.keys = c.keys[:0]
+	if cap(c.keys) > maxRetainedKeys {
+		c.keys = nil
+	} else {
+		clear(c.keys)
+		c.keys = c.keys[:0]
+	}
 	c.totalValues = 0
 	clear(c.appends)
 	c.totalSize = 0
