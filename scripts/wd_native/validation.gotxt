@@ -1,0 +1,56 @@
+package projectservice
+
+import (
+	_ "go_wp/internal/builder/extensions"
+	dto "go_wp/internal/module/project/dto"
+	"go_wp/pkg/builder"
+	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/storage/upload"
+	"os"
+	"path/filepath"
+	"testing"
+)
+
+func TestWDNativePackage(t *testing.T) {
+	if err := upload.Init(upload.Config{DefaultProvider: "local", LocalDir: t.TempDir(), BaseURL: "https://media.example.test"}); err != nil {
+		t.Fatal(err)
+	}
+	work := os.Getenv("WD_NATIVE_WORK")
+	if work == "" {
+		t.Fatal("缺少WD_NATIVE_WORK")
+	}
+	paths := []string{filepath.Join(work, "theme.json")}
+	count := 0
+	for _, s := range paths {
+		raw, e := os.ReadFile(s)
+		if e != nil {
+			t.Fatal(e)
+		}
+		var req dto.SiteThemeInstallReq
+		if e = json.Unmarshal(raw, &req); e != nil {
+			t.Fatal(e)
+		}
+		plan, e := prepareSiteTheme(&req)
+		if e != nil {
+			t.Fatal(s, e)
+		}
+		check := func(k string, b []byte) {
+			p, e := builder.ParsePage(b)
+			if e != nil {
+				t.Fatal(s, k, e)
+			}
+			if e = builder.ValidatePage(p); e != nil {
+				t.Fatal(s, k, e)
+			}
+			count++
+		}
+		for _, p := range plan.pages {
+			check(p.DraftPath, p.DraftDocument)
+		}
+		for _, p := range plan.templates {
+			check(p.Name, p.DraftDocument)
+		}
+		t.Log(filepath.Base(s), len(plan.pages), len(plan.templates))
+	}
+	t.Log("验证文档", count)
+}

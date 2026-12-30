@@ -1,0 +1,163 @@
+package feature
+
+import (
+	"context"
+	"go_wp/internal/builder/commerceport"
+	"go_wp/internal/builder/extensions/productplan"
+	artifactservice "go_wp/internal/module/artifact/service"
+	contentservice "go_wp/internal/module/content/service"
+	templateservice "go_wp/internal/module/contenttemplate/service"
+	fxservice "go_wp/internal/module/fx/service"
+	pagedto "go_wp/internal/module/page/dto"
+	pageservice "go_wp/internal/module/page/service"
+	presentationservice "go_wp/internal/module/presentation/service"
+	productcontract "go_wp/internal/module/product/contract"
+	productdto "go_wp/internal/module/product/dto"
+	productservice "go_wp/internal/module/product/service"
+	projectdto "go_wp/internal/module/project/dto"
+	projectservice "go_wp/internal/module/project/service"
+	pubservice "go_wp/internal/module/publication/service"
+	sysconfigdto "go_wp/internal/module/sysconfig/dto"
+	"go_wp/pkg/builder/core"
+	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/storage/upload"
+	"go_wp/public/test/support"
+	"os"
+	"testing"
+)
+
+type wdNativeUSDConfig struct{}
+
+func (wdNativeUSDConfig) GetGroup(context.Context, string) (*sysconfigdto.Group, error) {
+	return &sysconfigdto.Group{Key: "trade", Data: map[string]any{"default_currency": "USD"}}, nil
+}
+func TestWDNativeTheme(t *testing.T) {
+	if e := upload.Init(upload.Config{DefaultProvider: "local", LocalDir: t.TempDir(), BaseURL: "https://media.example.test"}); e != nil {
+		t.Fatal(e)
+	}
+	work := os.Getenv("WD_NATIVE_WORK")
+	if work == "" {
+		t.Fatal("缺少WD_NATIVE_WORK")
+	}
+	ctx := t.Context()
+	raw, e := os.ReadFile(work + "/theme.json")
+	if e != nil {
+		t.Fatal(e)
+	}
+	f := newDetailFixture(t)
+	if f == nil {
+		t.Fatal("缺少数据库")
+	}
+	reg := core.NewEntitySourceRegistry()
+	if e := new(contentservice.Service).RegisterEntityTypes(reg); e != nil {
+		t.Fatal(e)
+	}
+	if e := f.products.RegisterEntityTypes(reg); e != nil {
+		t.Fatal(e)
+	}
+	f.templates = templateservice.NewService(f.db, f.projects, reg)
+	sites := projectservice.NewSiteService(f.db, nil)
+	pages := pageservice.NewService(f.db, artifactservice.NewService(f.db), pubservice.NewService(f.db), f.projects, f.blocks, nil, nil, nil, pageservice.WithPerformanceAudit(support.MobileAudit))
+	pages.Link(pageservice.PageLinkDeps{TemplateExistence: f.templates, Sites: sites, ArtifactOwners: func(context.Context) ([]string, error) { return nil, nil }})
+	sites.Link(projectservice.SiteLinkDeps{TemplateExistence: f.templates, ThemePages: pages, ThemeTemplates: f.templates})
+	var req projectdto.SiteThemeInstallReq
+	if e = json.Unmarshal(raw, &req); e != nil {
+		t.Fatal(e)
+	}
+	req.ProjectID, req.SiteID = f.projectID, f.siteID
+	theme, e := sites.InstallTheme(ctx, &req)
+	if e != nil {
+		t.Fatal(e)
+	}
+	installedRaw, e := json.Marshal(theme)
+	if e != nil {
+		t.Fatal(e)
+	}
+	if e = os.WriteFile(work+"/.verify/installed.json", installedRaw, 0644); e != nil {
+		t.Fatal(e)
+	}
+	dir := work + "/.verify/reopened/"
+	if e = os.MkdirAll(dir, 0755); e != nil {
+		t.Fatal(e)
+	}
+	for name, id := range theme.Pages {
+		d, e := pages.Detail(ctx, &pagedto.DetailReq{ProjectID: f.projectID, ID: id})
+		if e != nil {
+			t.Fatal(e)
+		}
+		if e = os.WriteFile(dir+"page-"+name+".json", d.DraftDocument, 0644); e != nil {
+			t.Fatal(e)
+		}
+	}
+	for name, id := range theme.Templates {
+		d, e := f.templates.GetScoped(ctx, f.projectID, id)
+		if e != nil {
+			t.Fatal(e)
+		}
+		if e = os.WriteFile(dir+"template-"+name+".json", d.DraftDocument, 0644); e != nil {
+			t.Fatal(e)
+		}
+	}
+	t.Log("页面、模板", len(theme.Pages), len(theme.Templates))
+	f.products.Link(productservice.ProductLinkDeps{Templates: f.templates, Presentations: f.pres, Targets: presentationservice.NewPublishTargetService(f.db), FX: fxservice.NewService(fxservice.Deps{DB: f.db, SysConfig: wdNativeUSDConfig{}})})
+	var cat productdto.ImportCatalogReq
+	if e = json.Unmarshal(raw, &cat); e != nil {
+		t.Fatal(e)
+	}
+	cat.ProjectID, cat.SiteID = f.projectID, f.siteID
+	result, e := f.products.ImportCatalog(ctx, sites, &cat)
+	if e != nil {
+		t.Fatal(e)
+	}
+	exported, e := f.products.ExportCatalog(ctx, sites, &productdto.ExportCatalogReq{ProjectID: f.projectID, SiteID: f.siteID})
+	if e != nil {
+		t.Fatal(e)
+	}
+	exportRaw, e := json.Marshal(exported)
+	if e != nil {
+		t.Fatal(e)
+	}
+	if e = os.WriteFile(work+"/.verify/catalog-export.json", exportRaw, 0644); e != nil {
+		t.Fatal(e)
+	}
+	for _, ref := range result.Products {
+		setPublished(t, f, ref.ID)
+		publishForCatalog(t, f, ref.ID, "/products/"+ref.Slug, "detail")
+	}
+	rc := &core.RenderContext{ProjectID: f.projectID, Context: commerceport.WithCatalogSite(core.WithBuildProjectID(ctx, f.projectID), f.siteID), Collection: f.products}
+	for _, ref := range result.Products {
+		r, e := f.products.ResolverFor(rc.Context, "product", ref.ID)
+		if e != nil {
+			t.Fatal(e)
+		}
+		data := map[string]string{}
+		for _, k := range productcontract.FieldWhitelist("product") {
+			data["product."+k], e = r.ResolveString("product." + k)
+			if e != nil {
+				t.Fatal(e)
+			}
+		}
+		b, e := json.Marshal(data)
+		if e != nil {
+			t.Fatal(e)
+		}
+		if e = os.WriteFile(work+"/.verify/"+ref.Slug+".fields", b, 0644); e != nil {
+			t.Fatal(e)
+		}
+	}
+	view, e := productplan.BuildView(&productplan.Props{Limit: 100}, rc)
+	if e != nil {
+		t.Fatal(e)
+	}
+	var rows []map[string]any
+	if e = json.Unmarshal([]byte(view.Items), &rows); e != nil {
+		t.Fatal(e)
+	}
+	if len(rows) != len(cat.Products) {
+		t.Fatalf("清单商品数 %d", len(rows))
+	}
+	t.Log("商品", len(rows))
+	if e = os.WriteFile(work+"/.verify/published.json", []byte(view.Items), 0644); e != nil {
+		t.Fatal(e)
+	}
+}

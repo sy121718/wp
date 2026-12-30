@@ -1,0 +1,173 @@
+"""用最小来源验证队列、替换图和发布条件，不连接网络或业务库。"""
+
+import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+from zipfile import ZipFile
+
+import run
+import sources
+from branding import BRANDS, SYMBOLS
+from report import report
+from sources import fill_missing, media_kind, name_ok, read, save, sha, slide_refs
+
+
+class TestPipeline(unittest.TestCase):
+    def test_empty_optional_media_map(self):
+        with TemporaryDirectory() as folder:
+            source = Path(folder) / "images-elementor.json"
+            self.assertEqual(sources.optional_json(source), {})
+            for data in ("", "[]", "{}"):
+                source.write_text(data)
+                self.assertEqual(sources.optional_json(source), {})
+            source.write_text("{")
+            with self.assertRaises(ValueError):
+                sources.optional_json(source)
+
+    def setUp(self):
+        folder = TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name)
+        self.config = self.root / "config.json"
+        self.work = self.root / "work/keyboards"
+        self.out = self.root / "out"
+        save(self.config, {"versions": str(self.root / "versions.json"), "output": str(self.out)})
+        save(
+            self.root / "versions.json",
+            {"keyboards": {"title": "Test <kbd>", "base": "base", "type": "version"}},
+        )
+        save(self.work / "download.json", {"state": "ready", "images": 2})
+        save(self.work / "raw.json", {})
+
+    def test_brand_catalog(self):
+        self.assertEqual(len(BRANDS), len({n for n, _, _ in BRANDS.values()}))
+        self.assertTrue(all(symbol in SYMBOLS for _, _, symbol in BRANDS.values()))
+
+    def test_only_whitelisted_static_files(self):
+        for url in [
+            "http://dummy.xtemos.com/i.png",
+            "https://dummy.xtemos.com.example/i.png",
+            "https://user@dummy.xtemos.com/i.jpg",
+        ]:
+            with self.assertRaises(ValueError):
+                media_kind(url)
+        for suffix in ["mp3", "mp4", "webm", "php", "js", "css", "txt"]:
+            self.assertEqual("skipped", media_kind("https://dummy.xtemos.com/a." + suffix))
+        for name in ["..", "/etc", "x/y", "a.b", ""]:
+            with self.assertRaises(ValueError):
+                name_ok(name)
+
+    def test_slide_image_priority(self):
+        slide = {
+            "kind": "woodmart_slide",
+            "meta": {
+                "_elementor_page_settings": '"url";s:33:"http://dummy.xtemos.com/image.jpg";s:2:"id";i:58;',
+                "image": '"url";s:30:"https://dummy.xtemos.com/old.jpg";s:2:"id";s:1:"8";',
+            },
+        }
+        self.assertEqual(list(slide_refs([slide])), [("58", "https://dummy.xtemos.com/image.jpg")])
+
+    def test_fallback_needs_matching_parent_and_options(self):
+        (self.root / "base").mkdir()
+        (self.root / "base/content.xml").touch()
+        parent = {"kind": "product", "slug": "arbour", "origin": "base", "meta": {}, "id": "265"}
+        red = {
+            "kind": "product_variation",
+            "parent": "265",
+            "id": "3",
+            "name": "Red",
+            "origin": "base",
+            "slug": "arbour-a",
+            "meta": {"_thumbnail_id": "402", "attribute_color": "red"},
+        }
+        for color, parent_slug, expected in [
+            ("blue", "arbour", False),
+            ("red", "other", False),
+            ("red", "arbour", True),
+        ]:
+            candidate = dict(
+                red, slug="arbour-red", parent="283", meta={"_thumbnail_id": "287", "attribute_color": color}
+            )
+            media = {"287": "https://dummy.xtemos.com/sofa.jpg"}
+            with patch.object(
+                sources, "parse", return_value=([dict(parent, slug=parent_slug, id="283"), candidate], media)
+            ):
+                refs = {}
+                fill_missing(self.root, [parent, red], refs)
+                self.assertEqual("402" in refs, expected)
+
+    def test_dedup_after_verification_and_no_accepted_overwrite(self):
+        calls = []
+
+        def fake(root, config, versions, slug, attempt):
+            calls.append((slug, attempt))
+            dest = self.out / "example"
+            dest.mkdir(parents=True, exist_ok=True)
+            (dest / "index.html").write_text("ok")
+            save(self.work / "status.json", {"state": "passed", "folder": "example", "attempt": attempt})
+
+        save(self.work / "status.json", {"state": "failed", "attempt": 1})
+        with patch.object(run, "process", side_effect=fake), patch.object(run.time, "sleep"):
+            self.assertEqual(1, run.run(self.config, [], False, False, 1))
+            self.assertEqual([], calls)
+            self.assertEqual(0, run.run(self.config, [], True, False, 2))
+            self.assertEqual(0, run.run(self.config, [], True, False, 1))
+            self.assertEqual([("keyboards", 2)], calls)
+            config = read(self.config)
+            config["accepted"] = {"keyboards": str(self.config)}
+            save(self.config, config)
+            with self.assertRaises(ValueError):
+                run.run(self.config, ["keyboards"], True, True, 1)
+
+    def test_pending_not_shipped_and_escaped_report(self):
+        report(self.root, *sources.settings(self.config))
+        page = (self.out / "index.html").read_text()
+        self.assertIn("Test &lt;kbd&gt;", page)
+        self.assertNotIn("theme.zip", page)
+
+    def test_proof_binds_theme_pages_and_widths(self):
+        site = self.work / "site"
+        site.mkdir()
+        (self.work / "branding").mkdir()
+        for filename in ["index.html", "products.html"]:
+            (site / filename).write_text("ok")
+        save(self.work / "theme.json", {"pages": [{}, {}], "products": []})
+        save(self.work / "mapping.json", {})
+        for width in (390, 1440):
+            (self.work / f"home-{width}.jpg").touch()
+        proof = {
+            "status": "passed",
+            "sha256": "other",
+            "browser": {"passed": True, "overflow": []},
+            "stages": {
+                k: {"passed": True}
+                for k in [
+                    "validateDocuments",
+                    "isolatedImport",
+                    "readback",
+                    "publishCompile",
+                    "offlineExport",
+                    "browser",
+                ]
+            },
+        }
+        save(self.work / "proof.json", proof)
+        with self.assertRaisesRegex(ValueError, "验收"):
+            run.publish(self.work, self.out)
+        proof["sha256"] = sha(self.work / "theme.json")
+        for width in (390, 1440):
+            save(self.work / "proof.json", proof)
+            with self.assertRaisesRegex(ValueError, "漏检"):
+                run.publish(self.work, self.out)
+            proof["browser"]["overflow"].extend(
+                {"width": width, "file": f.name, "passed": True} for f in site.glob("*.html")
+            )
+        save(self.work / "proof.json", proof)
+        path = run.publish(self.work, self.out)
+        with ZipFile(self.out / path / "theme.zip") as z:
+            self.assertEqual(z.read("theme.json"), (self.work / "theme.json").read_bytes())
+
+
+if __name__ == "__main__":
+    unittest.main()
