@@ -18,12 +18,17 @@ func EditorContractsJS() ([]byte, error) {
 	if err != nil {
 		return nil, fmt.Errorf("生成工作台契约: %w", err)
 	}
+	motion, err := json.MarshalIndent(core.MotionChoices(), "", "    ")
+	if err != nil {
+		return nil, fmt.Errorf("生成动效选项: %w", err)
+	}
 	palette, err := PaletteSpecJS()
 	if err != nil {
 		return nil, err
 	}
 	return []byte("// 由 go run ./cmd/workbench-contracts 生成，请修改组件 Go 声明。\n" +
 		"// 此文件随源码提交；检查：go run ./cmd/workbench-contracts -check\n" +
+		"export const motionChoices = " + string(motion) + ";\n\n" +
 		"export const alignedRepeaters = " + string(data) + ";\n\n" + string(palette)), nil
 }
 

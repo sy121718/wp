@@ -1,4 +1,5 @@
 import { wbText } from '../editor/i18n.js';
+import { motionChoices } from './generated-contracts.js';
 import type { getHost, meta } from '../editor/core.js';
 import type { EditorInstance } from '../../../../../pkg/builder/editor/src/js/editor/instance.ts';
 import type { ComponentNode } from '../../../../../pkg/builder/editor/src/js/editor/contracts.ts';
@@ -80,11 +81,38 @@ function hasHeading(nodes:ComponentNode[]):boolean {
     return nodes.some(n=>(n.type==='core.heading' && n.props?.tag==='h1') || hasHeading(n.children || []));
 }
 
+function motionValue(field:keyof typeof motionChoices, value:unknown) {
+    const choices:readonly string[]=motionChoices[field];
+    return typeof value==='string' && choices.includes(value) ? value : undefined;
+}
+
+function sectionMotion(section:Record<string,unknown>) {
+    const scrollStory=motionValue('scrollStory',section.scrollStory);
+    if (scrollStory && scrollStory!=='stage') return {interaction:{scrollStory}};
+    const entrance=motionValue('entrance',section.entrance);
+    if (!entrance) return {};
+    const entranceEasing=motionValue('entranceEasing',section.entranceEasing);
+    return {interaction:{scrollReveal:'reveal',entrance,...(entranceEasing?{entranceEasing}:{})}};
+}
+
+function arrival(index:number) {
+    // 长列表限制错峰距离，让最后一项也能在进入视口后及时显示。
+    const delay=Math.min(index*4,12);
+    return {
+        name:'arrival',easing:'ease-out',
+        scroll:{scrub:true,start:`cover ${delay}%`,end:`cover ${delay+32}%`},
+        frames:[
+            {offset:0,opacity:'0.18',transform:'translateY(54px)'},
+            {offset:100,opacity:'1',transform:'translateY(0px)'}
+        ]
+    };
+}
+
 // AI 决定每层组合，编辑器只接受已知组件和经过校验的内容字段。
 function composePage(draft:ReturnType<typeof readDraft>,hasTitle:boolean) {
     const {ink,accent,paper,highlight,white}=draft.palette;
     let count=0,headlines=0,hasSection=false;
-    function group(raw:unknown,depth:number,parent:string):ComponentNode {
+    function group(raw:unknown,depth:number,parent:string,sectionIndex=0):ComponentNode {
         const g=record(raw);
         const bg=g.tone==='ink'?ink:g.tone==='accent'?accent:g.tone==='paper'?paper:
             g.tone==='highlight'?highlight:g.tone==='white'?white:parent;
@@ -94,8 +122,28 @@ function composePage(draft:ReturnType<typeof readDraft>,hasTitle:boolean) {
         const cols=g.layout==='four'?4:g.layout==='three'?3:
             ['split','left','right'].includes(String(g.layout))?2:1;
         const layout=cols===1?column(gap):grid(cols,gap,g.layout==='left'?'2-1':g.layout==='right'?'1-2':'');
-        const children=array(g.children,24).map(item=>{
-            try { return node(item,depth+1,bg); }
+        const stagger=sectionIndex>0 && g.motion==='stagger';
+        const children=array(g.children,24).map((item,index)=>{
+            try {
+                const input=record(item);
+                const child=node(input,depth+1,bg);
+                const interaction:Record<string,unknown>={};
+                for (const field of ['hoverEffect','activeEffect','pointerEffect','loopEffect'] as const) {
+                    const effect=motionValue(field,input[field]);
+                    if (effect) interaction[field]=effect;
+                }
+                // 轨道在终帧仍占用 transform，和悬停、按压等反馈分层。
+                const separate=stagger && Object.keys(interaction).length>0;
+                if (stagger && !separate) interaction.animationTracks=[arrival(index)];
+                if (Object.keys(interaction).length) {
+                    const props=child.props ??= {};
+                    props.advanced={...record(props.advanced ?? {}),interaction};
+                }
+                if (separate) return box([child],column('0px'),{
+                    minWidth:dim('0px'),interaction:{animationTracks:[arrival(index)]}
+                });
+                return child;
+            }
             catch (err) {
                 const kind=record(item).type;
                 if (typeof kind==='string' && /^[a-z]{1,20}$/.test(kind)) console.warn(wbText('wbAiInvalid', 'AI 组件校验失败'),kind);
@@ -108,6 +156,7 @@ function composePage(draft:ReturnType<typeof readDraft>,hasTitle:boolean) {
             maxWidth:dim(g.width==='reading'?'760px':'1140px'),width:dim('100%'),alignSelf:'center',minWidth:dim('0px')
         });
         return box([content],column('0px'),{backgroundColor:dim(bg),
+            ...(sectionIndex>0 && !stagger ? sectionMotion(g) : {}),
             padding:pad(tight?'22px':airy?'74px':'44px','6%',tight?'16px':'28px')},'section');
     }
     function node(raw:unknown,depth:number,bg:string):ComponentNode {
@@ -225,7 +274,7 @@ function composePage(draft:ReturnType<typeof readDraft>,hasTitle:boolean) {
             default:throw Error();
         }
     }
-    const sections=draft.sections.map(s=>group(s,0,white));
+    const sections=draft.sections.map((s,index)=>group(s,0,white,index));
     if(headlines!==1) throw Error();
     return box(sections,column('0px'),{width:dim('100%')},'article');
 }
