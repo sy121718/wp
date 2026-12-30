@@ -109,7 +109,21 @@ func (r *workflowRun) readTeamSource(ctx context.Context, source string) workflo
 	return workflowFinding{"success", fmt.Sprintf("库存行数 %d，缺货行 %d，低库存行 %d。", *a.Total, *a.Out, *a.Low)}
 }
 
-var marketField = regexp.MustCompile(`^[\p{L}\p{M}0-9 .,()'-]{1,64}$`)
+// 按码点计数，避免在启动时为每个可选位置重复编译 Unicode 字符表。
+func validMarketField(s string) bool {
+	count := 0
+	for _, r := range s {
+		count++
+		if count > 64 {
+			return false
+		}
+		if unicode.IsLetter(r) || unicode.IsMark(r) || ('0' <= r && r <= '9') || strings.ContainsRune(" .,()'-", r) {
+			continue
+		}
+		return false
+	}
+	return count != 0
+}
 
 // 仅当报告的国家和语种都匹配时，才向地区预设提供该报告。
 func researchMarketMatches(role, country, language string) bool {
@@ -199,7 +213,7 @@ func researchEvidence(res ToolRunResult, project, id, question, role string) (st
 		data.Truncated = true
 	}
 	market := func(v string) string {
-		if !marketField.MatchString(v) {
+		if !validMarketField(v) {
 			return "—"
 		}
 		return v
