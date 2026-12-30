@@ -90,3 +90,17 @@ func TestBlankResourcesKeepTypeAndChildrenWithoutAuthorization(t *testing.T) {
 		}
 	}
 }
+
+func TestResourceRouteSnapshotIsolation(t *testing.T) {
+	s := &Service{}
+	original := admindto.ResourceRoute{Method: "GET", Path: "/admin/item", APIPath: "/admin/data", APIMethod: "POST", Navigable: true}
+	routes := []admindto.ResourceRoute{original}
+	s.SetResourceRoutes(routes)
+	routes[0].APIPath = "/other"
+	copyOfRoutes := s.ResourceRoutes()
+	copyOfRoutes[0].Navigable = false
+	entity := &adminmodel.MenuEntity{Type: adminmodel.MenuTypeMenu}
+	if err := s.resolveResource(entity, "GET /admin/item"); err != nil || entity.APIPath != original.APIPath || entity.IsHidden != 0 || s.ResourceRoutes()[0] != original {
+		t.Fatalf("外部修改污染了路由快照或权限索引，得到 %+v，%v", entity, err)
+	}
+}

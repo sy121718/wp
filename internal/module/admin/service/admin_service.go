@@ -24,7 +24,7 @@ type Service struct {
 	login          LoginProtection
 	activeFeatures func() projectcontract.FeatureSet
 	routes         []admindto.ResourceRoute
-	routeIndex     map[string]admindto.ResourceRoute
+	routeIndex     map[string]*admindto.ResourceRoute
 	am             *adminmodel.AdminModel
 	rm             *adminmodel.RoleModel
 

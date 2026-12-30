@@ -194,8 +194,10 @@ func (s *Service) MenuDetail(ctx context.Context, req *admindto.MenuDetailReq) (
 // SetResourceRoutes 在路由注册完成后、对外服务前装载只读路由快照。
 func (s *Service) SetResourceRoutes(routes []admindto.ResourceRoute) {
 	s.routes = slices.Clone(routes)
-	s.routeIndex = make(map[string]admindto.ResourceRoute, len(routes))
-	for _, r := range routes {
+	// 索引只指向服务自身的不可变快照，不持有传入切片。
+	s.routeIndex = make(map[string]*admindto.ResourceRoute, len(s.routes))
+	for i := range s.routes {
+		r := &s.routes[i]
 		s.routeIndex[r.Method+" "+r.Path] = r
 	}
 }
