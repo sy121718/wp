@@ -3,6 +3,7 @@ package dbdriver
 import (
 	"net"
 	"net/url"
+	"os"
 	"strconv"
 	"strings"
 
@@ -11,7 +12,13 @@ import (
 )
 
 func OpenPostgres(cfg Config) gorm.Dialector {
-	return postgres.Open(PostgresDSN(cfg))
+	dsn := PostgresDSN(cfg)
+	// pgx 默认用 cache_statement，仅为显式 cache_describe 留小缓存，避免每条连接预分配第二份 512 项索引。
+	// 外部服务文件可指定执行模式和缓存容量，交给 pgx 原样解析。
+	if os.Getenv("PGSERVICE") == "" {
+		dsn += "&description_cache_capacity=8"
+	}
+	return postgres.Open(dsn)
 }
 
 func PostgresDSN(cfg Config) string {

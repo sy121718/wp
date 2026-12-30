@@ -5,14 +5,48 @@ import (
 	"net"
 	"net/url"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 )
+
+func TestOpenPostgresDescriptionCache(t *testing.T) {
+	cfg := Config{Host: "127.0.0.1", Port: 5432, User: "u", DBName: "mydb"}
+	parse := func(dsn string) *pgx.ConnConfig {
+		t.Helper()
+		conn, err := pgx.ParseConfig(dsn)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return conn
+	}
+	t.Setenv("PGSERVICE", "")
+	base := parse(PostgresDSN(cfg))
+	conn := parse(OpenPostgres(cfg).(*postgres.Dialector).DSN)
+	if conn.DefaultQueryExecMode != pgx.QueryExecModeCacheStatement || conn.StatementCacheCapacity != base.StatementCacheCapacity {
+		t.Fatal("默认执行模式或语句缓存容量不应改变")
+	}
+	if conn.DescriptionCacheCapacity != 8 || conn.DescriptionCacheCapacity >= base.DescriptionCacheCapacity {
+		t.Fatalf("描述缓存容量异常，驱动默认 %d，当前 %d", base.DescriptionCacheCapacity, conn.DescriptionCacheCapacity)
+	}
+
+	service := filepath.Join(t.TempDir(), "pg_service.conf")
+	if err := os.WriteFile(service, []byte("[custom]\ndefault_query_exec_mode=cache_describe\ndescription_cache_capacity=123\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PGSERVICEFILE", service)
+	t.Setenv("PGSERVICE", "custom")
+	custom := parse(OpenPostgres(cfg).(*postgres.Dialector).DSN)
+	if custom.DefaultQueryExecMode != pgx.QueryExecModeCacheDescribe || custom.DescriptionCacheCapacity != 123 {
+		t.Fatalf("外部服务的执行模式或描述缓存被覆盖，得到 %v，%d", custom.DefaultQueryExecMode, custom.DescriptionCacheCapacity)
+	}
+}
 
 func TestPostgresDSNEmptyPasswordIsNotSwallowedByDBName(t *testing.T) {
 	// DSN 未声明口令时，pgx 会从环境、服务配置或本机口令文件补齐。

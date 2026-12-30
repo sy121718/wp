@@ -292,6 +292,8 @@ func initDB(in Config) (*gorm.DB, error) {
 	gormDB, err := gorm.Open(dialector, &gorm.Config{
 		Logger: newSceneGormLogger(gormBaseLogger, sqlScene, runtimeCfg.slowThreshold),
 
+		// 连接池参数设置完毕后统一探活，避免 GORM 先发一次 Ping。
+		DisableAutomaticPing:   true,
 		TranslateError:         true,
 		PrepareStmt:            runtimeCfg.prepareStmt,
 		SkipDefaultTransaction: runtimeCfg.skipDefaultTransaction,
@@ -311,7 +313,9 @@ func initDB(in Config) (*gorm.DB, error) {
 	sqlDB.SetConnMaxIdleTime(connMaxIdleTime)
 
 	if err := sqlDB.Ping(); err != nil {
-		_ = sqlDB.Close()
+		if closeErr := sqlDB.Close(); closeErr != nil {
+			return nil, fmt.Errorf("数据库连接测试失败: %w，关闭连接池失败: %w", err, closeErr)
+		}
 		return nil, fmt.Errorf("数据库连接测试失败: %w", err)
 	}
 
