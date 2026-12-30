@@ -1,66 +1,70 @@
-# WD 来源结构转换与校准
+# WD 通用来源转换与独立验收
 
-当前入口只处理已核对过结构的 Furniture2 和 Keyboards。两套均以 WD 8.6.11 的 Elementor 数据为准，产出可编辑的原生页面、页眉、页脚和商品目录。仍需逐项验收样式、交互和跨工程商品绑定。旧批次看板只保留历史技术记录，不能依据过去的通过数对外宣称已按原版还原。
+`run.py` 是唯一执行入口，按当前授权包的真实注册表、来源闭包和能力声明处理主题，不按主题 slug 设置转换白名单。历史 `tmp/wd-batch`、`tmp/wd-fidelity/releases` 和既有包不作为执行输出，旧看板只读取历史技术事实。旧配置会被明确拒绝，不能回落到旧通用版式队列。
 
-## 输入和边界
+来源、转换、技术、结构和业务绑定必须分清。组件类型已登记，仅表示有某种映射能力；字段、媒体、条件、引用和三端几何仍需验证。没有处理器的活动组件、布局选项、菜单面板、来源条件模板等会记录具体来源节点和字段并阻断。资料库中没有实际选中的组件不算首页缺口。
 
-- `source_layout.py` 从主题目录与对应基础包的 WXR 取记录和分类，按真实 `menu_order` 排序。选项必须匹配同一目录的 `options-elementor.json`。页面的 `_woodmart_whb_header` 优先，空值或 `none` 使用 `default_header` 匹配 WHB 文件内部 ID。首页、页眉、页脚无法唯一定位时停止。
-- `whb.py` 映射桌面与移动行列。`sections.py`、`widgets.py` 顺序遍历首页树，处理引用的幻灯片、分类、文章和 CMS 区块。缺图、未知部件或未适配主题会报错。适配边界、交互差异和资源来源保存在 `mapping.json`。页眉、页脚分别按原图角色选自有横标、反白横标或独立图标。
-- `seed` 必须是可信的原生商店包。仅复用商品列表字段和新增的商品详情、账户、购物车、结算等支持页与模板。它不提供来源首页、页眉或页脚。源商店详情尚未逐版还原。支持项见 `supportPages`、`supportTemplates` 和 `additionalPages`。
-- 不执行来源 PHP 或外站脚本，不播放音视频，不发布到公网。仅在已授权的本地资料、专用缓存和隔离测试环境中运行。演示币种 USD。离线站点禁用实际账户与支付提交。
+## 新批次配置
 
-## 在独立目录运行
+在仓库根目录运行，Python 需要 requests、lxml、Pillow、Playwright 与 Chromium；实际隔离验证还需要项目 Go 环境和隔离 PostgreSQL 测试模板。系统 `/usr/bin/python3` 的 PyGObject/librsvg 用于安全 SVG 光栅化。
 
-从仓库根目录执行。使用项目 Go 环境及隔离 PostgreSQL 测试模板，Python 需要 requests、lxml、Pillow、Playwright 和 Chromium。交互验证默认使用 Google Chrome，可用 `GOWP_CHROME` 指定。图标光栅化需要系统 `/usr/bin/python3` 支持 PyGObject 和 librsvg 2.0。标志排印使用 Noto Sans CJK SC 与 Noto Serif CJK SC。
-
-准备新的工作根目录，避免复用旧版的状态、产物和 `raw.json`。将以下配置保存为该目录下的 `config.json`，路径替换成本机绝对路径。版本表的键是来源目录名，每项含 `type` 为 `version`、`base` 和 `title`。来源目录应包含 `content-elementor.xml`、`options-elementor.json`、`header-*-elementor.json` 和对应媒体索引。
+本轮目录为 `tmp/wd-universal`，来源为授权的 WD 8.6.11 Elementor 包。版本表由 `source_defaults.source_versions(theme_root(data))` 静态读取包内 `versions.php`，不执行 PHP；本版真实注册 100 套，包括旧版本表未列出的 Books 2。其他版本必须重建来源扫描，不能补名凑数。
 
 ```json
 {
+  "pipeline": "wd-universal-v1",
+  "sourceVersion": "8.6.11 Elementor",
   "data": "/path/to/woodmart/inc/admin/modules/import/dummy-data",
-  "versions": "/path/to/versions.json",
+  "versions": "/path/to/new-work/versions.json",
   "seed": "/path/to/native/shop-chair.json",
-  "output": "/path/to/new-workspace/output",
-  "accepted": {}
+  "output": "/path/to/new-work/output",
+  "fonts": "/path/to/new-work/fonts",
+  "cache": "/path/to/new-work/cache",
+  "cacheRoots": ["/path/to/old-work", "/path/to/old-cache", "/path/to/local-resources"],
+  "readOnlyRoots": ["/path/to/old-work"]
 }
 ```
 
+输出必须位于新批次根目录内。工作目录及输出目录不能通过符号链接指向旧目录。旧样本的 slug 仍参与新批次分析、独立生成和回归，但不会继承历史 `accepted`、结构或绑定通过状态。
+
+`cacheRoots` 只读复用有 URL/摘要的媒体清单、资源 CSV 与原下载缓存；来源 WXR、选项和替换表重新解析。默认只读复用缓存。显式 `--phase fetch-missing` 或 `--fetch-missing` 才允许调用既有 `sources.Store` 的域名白名单、类型/大小校验和有界重试补齐静态图片及字体，新增文件只写新 `cache`。旧缓存不写入；音视频、JS/PHP等活动源码不下载或执行。相同 URL 的获取有跨worker锁，最多同时两项网络获取。字体输入复制到每站 `work/<slug>/fonts` 再解析与补齐，不修改旧字体缓存。不要生成替代图、替代字段或虚构价格。
+
+可选 `brands` 的形状为 `{slug:{name,latin,symbol}}`，用于明确的品牌配置；实际源商品名、价格和变体仍按来源处理。种子只可用于明确标识的原生技术支持页，不能用种子替换来源首页、页眉、页脚或来源模板。
+
+## 阶段与范围
+
 ```bash
-root=/path/to/new-workspace
-go run ./cmd/assetbuild
-python3 scripts/wd_native/fetch_fonts.py "$root/fonts"
-python3 scripts/wd_native/run.py "$root/config.json" furniture2
-python3 scripts/wd_native/run.py "$root/config.json" keyboards
+python3 scripts/wd_native/run.py /path/to/new-work/config.json --phase analyze
+python3 scripts/wd_native/run.py /path/to/new-work/config.json jewellery-2 --phase fetch-missing --scope structure --retry
+python3 scripts/wd_native/run.py /path/to/new-work/config.json --phase convert --scope structure --fetch-missing --workers 4
+python3 scripts/wd_native/run.py /path/to/new-work/config.json --phase convert --scope full
+python3 scripts/wd_native/run.py /path/to/new-work/config.json some-theme --phase verify --scope full --retry
 ```
 
-`fetch_fonts.py` 按仓内 `fonts.json` 下载并校验 Work Sans、Urbanist、Albert Sans 和 Tiny5 的拉丁字型及 OFL 许可。已存在且摘要相符的文件直接复用。转换时再核对摘要，字体随包导入，访问页无需请求外部字体站点。可选配置 `existing` 指向有来源、文件名和摘要的本地资源目录。`accepted` 中的主题受保护，强制重跑也不会覆盖。
+- `analyze` 扫描完整版本表，再按选中页面、全局页眉/页脚、来源条件模板和业务引用分层列出能力。库存资料只作资料统计；全局条件模板单列，不能混成首页已覆盖。
+- `fetch-missing` 单独准备来源资源、本站字体和资源快照；不运行商品/页面转换或数据库验证。它可以在布局能力仍阻断时补齐资料，不能因此升级能力或验收状态。
+- `convert` 默认不下载、不连接数据库。显式 `--fetch-missing` 可补缺口；无该开关时缺资源明确失败。每站串联来源准备、商品转换和原生生成；一站失败后继续其他站。`full` 的活动闭包必须满足能力门槛才尝试，未支持的活动字段不会清空或用统一版式代替。
+- 显式 `--scope structure` 只产首页、页眉和页脚布局候选 `layout-candidate.json`。其目录、来源模板、业务仍标记未完成，不进入完整隔离导入，不输出整站 ZIP。生成后会复用 `validation.gotxt` 做独立原生文档校验；每个编译指纹只构建一次共享校验器并加锁，失败保留节点诊断。`layout-validation.json` 只表示文档合法，不是整站技术通过。结构范围也不能绕过首页/全局未知组件或菜单面板阻断。
+- `verify --scope full` 才进行真实隔离导入、实体回读、发布方式编译、离线导出和 1440/768/390 三端布局/交互检查。文件名、页面/模板/商品节点、规格、媒体顺序和金额严格回读；数据库测试被跳过或证据缺失不算通过。
 
-`run.py` 默认只处理白名单。未适配的显式参数被拒绝。它会按需调用 `sources.py` 采集图片和原始记录，再串联品牌、商品、页面和验证。失败后先检查 `work/<slug>/status.json` 与各阶段日志，按原命令加 `--retry`。要重新生成已完成的版本须显式指定主题并加 `--force`。输出根的各版本目录独立保留。不要将旧站点目录作为本轮工作目录。
+`--retry` 重跑失败阶段，已有成功依赖需同时匹配输入、代码、阶段依赖和输出字节才能复用。`--force` 必须明确指定主题。任意来源、种子、能力声明、转换器或原生编译运行时变化都会使相应旧结果失效。获取资源完成后，`resources.json` 只冻结本站实际引用的媒体、品牌与 `font_snapshot` 对应 face/许可字节，再计算 effective 输入指纹；其他站新增缓存和无关字体族不使本站失效。本站已引用文件变化才会触发资源重验。代码指纹按稳定路径与内容构造，包含 `pkg/builder`、`internal/builder`、运行时 UI/增强资源、实体服务和词库/schema 快照；不使用 mtime，不包含测试、报告或工作产物。处理中代码或资源变化会停止该站的通过判定，保留诊断后重试。
 
-## 单站重编与核验
+## 证据与看板
 
-当工作目录已有同版 `source.json`、`catalog.json`、`branding` 及完整资源时，可单独重编，不操作业务数据库。默认字体目录位于工作目录上两级的 `fonts`，也可以在来源记录设置 `fontDirectory`。
+- `source-scan.json` 保存来源版本、文件摘要、活动与库存文档和来源定位。
+- `plan.json` 保存全版本表的 full/structure 能力计划、代码分组摘要、资源摘要和阻断节点。
+- `work/<slug>/analysis.json`、`status.json` 保存具体来源字段、source/effective 输入 SHA、本站资源 SHA、阶段输出摘要与重试状态；旧指纹的状态和诊断位于该站 `history/`，阶段日志文件名包含输入指纹，避免覆盖旧失败记录。
+- `mapping.json` 的 `sourceBindings`、`templateMappings`、`issues`、`fieldMappings` 保留引用、遗漏与已消费字段证据。消费过一个键不等于视觉完全一致。
+- `structure-proof.json` 按来源首页根顺序、页眉选择、三端实际几何、字体、未消费设置和绑定缺口采样。公开站几何对照只能通过可选 `--reference <json>` 提供同版配置，不按 Furniture2/Keyboards 名字硬编码。缺对照会明确标注。
+- `output/index.html` 和 `进度.json` 分别展示技术、结构、真实绑定三个状态轴。技术验证不会自动写入 `structurePassed=true` 或 `bindingsPassed=true`。通过技术检查的 full 候选只导出 `candidate.zip`，附技术候选声明，不表示完整还原或业务绑定验收。
 
 ```bash
-work="$root/work/furniture2"
-python3 scripts/wd_native/convert.py "$work"
-python3 scripts/wd_native/verify.py "$work"
+python3 scripts/wd_native/verify.py --candidate /path/to/new-work/work/some-theme
+python3 scripts/wd_native/structure_proof.py /path/to/new-work/work/some-theme --reference /path/to/reference.json
 python3 -m unittest discover -s scripts/wd_native -p '*_test.py'
-GOWP_JET_BROWSER=1 go test ./internal/builder/extensions/productlist
+uvx --offline ruff check scripts/wd_native/run.py scripts/wd_native/report.py scripts/wd_native/batch_plan.py scripts/wd_native/structure_proof.py scripts/wd_native/verify.py scripts/wd_native/verify_browser.py
 ```
 
-`verify.py` 在隔离模板库安装并回读页面、模板、商品、变体与媒体，按发布方式逐页编译。验证器回读所有页面并在 1440×1000 与 390×1000 视口检查溢出，抽查轮播、目录筛选和排序、快览、规格选择、清单、滚动入场和减少动效。技术结果在 `proof.json`，预览入口为 `site/index.html`。正式测试导入使用 `theme.json`，不导入离线演示脚本。
+本入口不创建线上站点，不执行实际账户、订单或支付表单。离线站点阻止网络写入与真实交易；结构审核、关联实体和发布上线需在各自边界继续完成，不能用技术通过数替代。
 
-对照审查需要单独的来源采样目录，包含 `sections.json` 中的 `nodeID`、`sourceField` 根顺序，以及 `browser-evidence.json` 中的公开样本地址和双端 `widths` 下页眉、章节几何数据。当前两套的公开样本为 8.6.4 Gutenberg，章节对应关系仅适用于这份参考版本。换来源前重新核对映射。
-
-```bash
-python3 scripts/wd_native/structure_proof.py "$work" "$root/source-audit/furniture2"
-```
-
-`structure-proof.json` 记录来源根节点、实际编译节点、字体加载、页眉行高、参考几何差、图片位置、快照范围和未完成项。首屏图为 `home-1440.jpg`、`home-390.jpg`，全页图为 `full-1440.jpg`、`full-390.jpg`。脚本不会自动赋予结构或绑定通过状态。
-
-## 尚待核对
-
-- Furniture2 的 10 项精选、3 项周选和 27 个热点保留来源 ID 及原序，使用静态快照与详情链接。便携整站包不能直接携带来源 `pickedIds`、`productId` 或 `panelBlockId`。需补导入后动态关联和价格更新验证。文末按段展开与源渐隐截断仍有差异。手机隐藏叠加箭头是防遮挡调整。
-- Keyboards 四组商品轮播的原始数据没有明确分类条件，不能从相邻标题推断筛选。分类卡片数量来自导入时的商品分类关系，属于快照。首页末尾和预页脚 47 号区块均有社区内容。第三张横幅在本版来源使用第一张图片，与公开样本不同。
-- 其他主题需要逐套检查真实来源、增加适配和验证后再加入白名单。技术记录 `state`、`counts` 与结构状态 `structureState`、`structureCounts` 分开解释。
+本轮首次布局尝试使用过临时 user unit `atelier-wd-universal-structure-first`，已停止；该轮发生代码变动的记录保持 `stale`。不自动恢复旧批次、不自动启动全批。源码冻结后由主代理统一选择阶段与站点重跑，支持 1/2/4 个独立站点 worker。
