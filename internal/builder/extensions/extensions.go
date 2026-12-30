@@ -11,6 +11,7 @@ import (
 	_ "go_wp/internal/builder/extensions/checkoutform"
 	_ "go_wp/internal/builder/extensions/productgallery"
 	_ "go_wp/internal/builder/extensions/productlist"
+	_ "go_wp/internal/builder/extensions/productplan"
 	_ "go_wp/internal/builder/extensions/productselector"
 	_ "go_wp/internal/builder/extensions/producttabs"
 	_ "go_wp/internal/builder/extensions/searchresults"

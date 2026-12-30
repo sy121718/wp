@@ -1,0 +1,15 @@
+& { --meter-color: {{accent}}; width:100%; color:var(--sky-c-text,#111827); }
+& .sky-meter-grid { display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px }
+& button {font:inherit;cursor:pointer;color:inherit;background:transparent;border:0;text-align:left}
+& [data-meter-value] {display:flex;flex-direction:column;gap:12px;padding:22px;background:color-mix(in srgb,var(--meter-color) 5%,transparent);border-top:3px solid transparent}
+& [data-meter-value]:disabled {cursor:default;opacity:1}
+& [data-meter-value][aria-pressed=true] {background:color-mix(in srgb,var(--meter-color) 13%,transparent);border-color:var(--meter-color)}
+& strong {color:var(--meter-color);font-size:1.65em;line-height:1.25}
+& .sky-meter-console:not([hidden]) {display:flex;align-items:center;flex-wrap:wrap;gap:12px 20px;padding:18px 0;margin-top:18px;border-top:1px solid var(--sky-c-border,#e5e7eb);border-bottom:1px solid var(--sky-c-border,#e5e7eb)}
+& output {font-weight:650}
+& .sky-meter-fill {position:relative;width:min(100%,96px);height:10px;overflow:hidden;background:var(--sky-c-surface,#fff);border:1px solid;border-radius:8px}
+& .sky-meter-fill.is-cup {width:38px;height:42px;border-radius:3px 3px 14px 14px;border:2px solid}
+& .sky-meter-fill::before {content:"";position:absolute;inset:0;transition:transform .32s ease,background-color .32s ease;background:var(--liquid,var(--meter-color));transform-origin:left bottom;transform:scaleX(var(--reading,0))}
+& .sky-meter-fill.is-cup::before {transform:scaleY(var(--reading,0))}
+& [data-meter-next] {min-height:44px;padding:10px 21px;background:var(--meter-color);color:var(--sky-c-bg,#fff);border-radius:28px}
+@hover & [data-meter-value]:hover {border-color:var(--meter-color)}

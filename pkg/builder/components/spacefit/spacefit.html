@@ -1,0 +1,27 @@
+<div class="{{ .Classes }}" data-space-fit="{{ .V.Initial }}">
+  <div class="sky-fit-fields">
+    <h3 x-if=".V.Title">{{ .V.Title }}</h3>
+    <p x-if=".V.Hint">{{ .V.Hint }}</p>
+    <div data-fit-inputs hidden>
+      <div class="sky-fit-sizes">
+        <label>{{ t("spaceFitWidth", "净宽 (cm)") }}<input type="number" inputmode="decimal" min="1" max="999" step="0.1" required value="{{ .V.Width }}"></label>
+        <label>{{ t("spaceFitDepth", "净深 (cm)") }}<input type="number" inputmode="decimal" min="1" max="999" step="0.1" required value="{{ .V.Depth }}"></label>
+      </div>
+      <div class="sky-fit-choices">
+        {{ range _, item := .V.Items }}
+        <button type="button" data-fit-width="{{ item.Width }}" data-fit-depth="{{ if item.Depth }}{{ item.Depth }}{{ else }}{{ item.Width }}{{ end }}" data-fit-round="{{ if item.Depth }}0{{ else }}1{{ end }}">{{ item.Label }}</button>
+        {{ end }}
+      </div>
+      <output aria-live="polite" t:data-invalid="spaceFitBad|请输入 1 至 999 厘米的净宽和净深，最多一位小数。"
+        t:data-fits="spaceFitOK|放得下，窄边共余 {gap} cm。" t:data-short="spaceFitShort|窄边还差 {gap} cm。"
+        t:data-available="spaceFitList|可放规格为 {items}。" t:data-none="spaceFitNone|所有规格都超出净空。"></output>
+    </div>
+    {{ range _, item := .V.Items }}
+      <div data-fit-link>
+        <span x-if="!item.URL || item.LinkText" class="sky-fit-static">{{ item.Label }} </span>
+        <a x-if="item.URL" :href="item.URL" data-plan-options="{{ item.Options }}">{{ if item.LinkText }}{{ item.LinkText }}{{ else }}{{ item.Label }}{{ end }}</a>
+      </div>
+    {{ end }}
+  </div>
+  <div data-fit-plan hidden aria-hidden="true"><div data-fit-floor></div><div data-fit-shape></div></div>
+</div>

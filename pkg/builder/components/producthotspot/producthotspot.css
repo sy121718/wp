@@ -172,3 +172,25 @@
   background: var(--sky-c-surface-muted, #f3f4f6);
   color: var(--sky-c-text-mute, #6b7280);
 }
+
+@if labels
+& .sky-ph-dot::after {
+  content:attr(aria-label);
+  position:absolute;
+  left:50%;
+  bottom:calc(100% + 5px);
+  transform:translateX(-50%);
+  width:max-content;
+  max-width:min(30vw,16em);
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  background:#271b12e8;
+  color:#fffaf1;
+  font:500 clamp(12px,1vw,14px)/1.5 system-ui;
+  padding:5px 9px;
+  border-radius:2px;
+  pointer-events:none;
+}
+& .sky-ph-stage:has([aria-expanded=true]) .sky-ph-dot::after {display:none}
+@endif

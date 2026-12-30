@@ -846,6 +846,22 @@ export const alignedRepeaters = {
         ],
         "plain": true
     },
+    "core.productplan": {
+        "type": "core.productplan",
+        "alignKey": "items",
+        "field": "slug",
+        "noun": "预选商品",
+        "label": "商品网址别名",
+        "addText": "+ 添加商品",
+        "extra": [
+            {
+                "key": "options",
+                "label": "规格键值（如 size=m\u0026color=blue）",
+                "kind": "text"
+            }
+        ],
+        "plain": true
+    },
     "core.reaction": {
         "type": "core.reaction",
         "alignKey": "items",
@@ -888,6 +904,68 @@ export const alignedRepeaters = {
             {
                 "key": "active",
                 "label": "当前项"
+            }
+        ],
+        "plain": true
+    },
+    "core.spacefit": {
+        "type": "core.spacefit",
+        "alignKey": "items",
+        "field": "label",
+        "noun": "规格",
+        "label": "规格名称",
+        "addText": "+ 添加规格",
+        "extra": [
+            {
+                "key": "width",
+                "label": "宽度或直径 (cm)",
+                "kind": "text"
+            },
+            {
+                "key": "depth",
+                "label": "深度 (cm)，圆形留空",
+                "kind": "text"
+            },
+            {
+                "key": "url",
+                "label": "详情链接",
+                "kind": "text"
+            },
+            {
+                "key": "linkText",
+                "label": "链接文字",
+                "kind": "text"
+            },
+            {
+                "key": "options",
+                "label": "商品规格，如 size=m",
+                "kind": "text"
+            }
+        ],
+        "plain": true
+    },
+    "core.stepmeter": {
+        "type": "core.stepmeter",
+        "alignKey": "steps",
+        "field": "label",
+        "noun": "步骤",
+        "label": "步骤名",
+        "addText": "+ 添加步骤",
+        "extra": [
+            {
+                "key": "value",
+                "label": "累计读数",
+                "kind": "number"
+            },
+            {
+                "key": "desc",
+                "label": "操作说明",
+                "kind": "text"
+            },
+            {
+                "key": "fill",
+                "label": "本步填充颜色",
+                "kind": "color"
             }
         ],
         "plain": true
@@ -1800,6 +1878,28 @@ export const paletteSpec = {
                 "visible": false
             }
         },
+        "core.distanceboard": {
+            "workflowSwitch": false,
+            "type": "core.distanceboard",
+            "displayName": "双点测距板",
+            "hint": "移动两个点并比较到参考点的距离",
+            "category": "marketing",
+            "icon": "component",
+            "defaultProps": {
+                "center": "中心",
+                "difference": "相差",
+                "equal": "左右等距",
+                "hint": "拖动标记或用方向键移动",
+                "left": "L",
+                "leftLabel": "左测量点",
+                "reset": "恢复对称 ↺",
+                "right": "R",
+                "rightLabel": "右测量点",
+                "span": 240,
+                "title": "俯视图",
+                "unit": "cm"
+            }
+        },
         "core.ditherbg": {
             "motionParts": [
                 "caption"
@@ -2293,6 +2393,19 @@ export const paletteSpec = {
                 "slidesToScroll": 1
             }
         },
+        "core.imagelens": {
+            "workflowSwitch": false,
+            "type": "core.imagelens",
+            "displayName": "图片放大镜",
+            "hint": "用触摸、指针或方向键查看局部细节",
+            "category": "marketing",
+            "icon": "component",
+            "defaultProps": {
+                "hint": "轻点、移动或按方向键查看细节",
+                "src": "/static/img/compare-after.svg",
+                "zoom": 250
+            }
+        },
         "core.infobox": {
             "motionParts": [
                 "icon",
@@ -2402,6 +2515,29 @@ export const paletteSpec = {
                 "orientation": "horizontal"
             }
         },
+        "core.layerexplorer": {
+            "workflowSwitch": false,
+            "type": "core.layerexplorer",
+            "displayName": "分层拆解图",
+            "hint": "拖动滑块观察四层结构，可替换透明部件图",
+            "category": "marketing",
+            "icon": "component",
+            "defaultProps": {
+                "alt": "四层结构示意",
+                "closed": "合拢",
+                "description": "滑动查看各层构成",
+                "hint": "结构示意",
+                "kicker": "SECTION　 /　 01–04",
+                "label": "展开程度",
+                "name1": "01 层",
+                "name2": "02 层",
+                "name3": "03 层",
+                "name4": "04 层",
+                "open": "分解",
+                "spread": 68,
+                "title": "层次结构"
+            }
+        },
         "core.list": {
             "motionParts": [
                 "icon",
@@ -2432,6 +2568,21 @@ export const paletteSpec = {
                 "direction": "left",
                 "gap": "24px",
                 "speed": 12
+            }
+        },
+        "core.materialpreview": {
+            "workflowSwitch": false,
+            "type": "core.materialpreview",
+            "displayName": "配色示意",
+            "hint": "以三色样板或线稿演示材质搭配",
+            "category": "marketing",
+            "icon": "component",
+            "defaultProps": {
+                "accent": "#e8d3ad",
+                "caption": "配色示意",
+                "primary": "#d4a973",
+                "secondary": "#bb8b59",
+                "shape": "swatches"
             }
         },
         "core.matrixdigits": {
@@ -2967,6 +3118,21 @@ export const paletteSpec = {
                 ]
             }
         },
+        "core.productplan": {
+            "workflowSwitch": false,
+            "type": "core.productplan",
+            "displayName": "商品搭配清单",
+            "hint": "挑选规格、组合收藏、跨页面复查",
+            "category": "commerce",
+            "icon": "component",
+            "defaultProps": {
+                "collectionSource": "content:product",
+                "currency": "¥",
+                "limit": 16,
+                "mode": "list",
+                "text": "搭配清单"
+            }
+        },
         "core.progress": {
             "motionParts": [
                 "label"
@@ -3205,6 +3371,31 @@ export const paletteSpec = {
                 "variant": "solid"
             }
         },
+        "core.spacefit": {
+            "workflowSwitch": false,
+            "type": "core.spacefit",
+            "displayName": "空间尺寸比较",
+            "hint": "输入净空并对照多款圆形或矩形占地",
+            "category": "marketing",
+            "icon": "component",
+            "defaultProps": {
+                "depth": 80,
+                "initial": 1,
+                "items": [
+                    {
+                        "label": "Ø 60",
+                        "width": "60"
+                    },
+                    {
+                        "depth": "50",
+                        "label": "90 × 50",
+                        "width": "90"
+                    }
+                ],
+                "title": "空间尺寸比较",
+                "width": 120
+            }
+        },
         "core.spacer": {
             "workflowSwitch": false,
             "type": "core.spacer",
@@ -3272,6 +3463,31 @@ export const paletteSpec = {
                 "variant": "gears"
             }
         },
+        "core.stepmeter": {
+            "workflowSwitch": false,
+            "type": "core.stepmeter",
+            "displayName": "步骤演示器",
+            "hint": "可点击步骤、累计刻度与进度演示",
+            "category": "basic",
+            "icon": "component",
+            "defaultProps": {
+                "steps": [
+                    {
+                        "label": "准备",
+                        "value": 20
+                    },
+                    {
+                        "label": "进行",
+                        "value": 65
+                    },
+                    {
+                        "label": "完成",
+                        "value": 100
+                    }
+                ],
+                "unit": "%"
+            }
+        },
         "core.stepper": {
             "motionParts": [
                 "label"
@@ -3297,6 +3513,20 @@ export const paletteSpec = {
                         "label": "完成"
                     }
                 ]
+            }
+        },
+        "core.tabdial": {
+            "workflowSwitch": false,
+            "type": "core.tabdial",
+            "displayName": "档位旋钮",
+            "hint": "拖动切换档位，可联动指定区块内的页签",
+            "category": "marketing",
+            "icon": "component",
+            "defaultProps": {
+                "hint": "拖动旋钮",
+                "label": "选择档位",
+                "options": "一档|低速\n二档|中速\n三档|高速",
+                "prefix": "MODE"
             }
         },
         "core.table": {

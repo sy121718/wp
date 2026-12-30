@@ -26,6 +26,7 @@ type Props struct {
 	SceneAlt    string        `json:"sceneAlt,omitempty" ct:"string,maxlen=100,sec=content,label=场景主图说明" l10n:"plain"`
 	Currency    string        `json:"currency,omitempty" ct:"string,maxlen=8,sec=content,label=货币符号" l10n:"-"`
 	Spots       []HotspotItem `json:"spots,omitempty"`
+	ShowLabels  bool          `json:"showLabels,omitempty" ct:"bool,sec=content,label=常显热区名称"`
 	OpenFirst   bool          `json:"openFirst,omitempty" ct:"bool,default=true,sec=content,label=默认展开首个热区"`
 	TriggerType string        `json:"triggerType,omitempty" ct:"select,click=点击触发,hover=悬停或点击触发,default=click,sec=content,label=气泡触发方式" l10n:"-"`
 
@@ -120,6 +121,7 @@ func CompileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"cardBg":   cardBg,
 		"radius":   radius,
 		"ratio":    effectiveAspect(p),
+		"labels":   core.BoolVar(p != nil && p.ShowLabels),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, hotspotCSS, vars); err != nil {
 		core.ReportCSSCompileFailure("producthotspot", err)

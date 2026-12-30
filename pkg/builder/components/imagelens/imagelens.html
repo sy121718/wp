@@ -1,0 +1,5 @@
+<div class="{{ .Classes }}" data-image-lens="{{ .V.Zoom }}" role="group" aria-label="{{ .V.Hint }}">
+  <img :src=".V.Src" alt="{{ .V.Alt }}" loading="lazy" decoding="async">
+  <div data-lens hidden aria-hidden="true"><img :src=".V.Src" alt="" loading="lazy" decoding="async"></div>
+  <span x-if=".V.Hint">{{ .V.Hint }}</span>
+</div>

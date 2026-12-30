@@ -1,0 +1,13 @@
+& .sky-le-read { font-size:12px;color:#a5bfdc;flex-wrap:wrap; }
+& { background:#081527;color:#fff;display:grid;grid-template-columns:2fr 3fr;align-items:center;padding:5% max(6vw,calc((100vw - 1160px)/2));gap:3vw; }
+& h2 { font:700 clamp(28px,3vw,48px)/1.22 system-ui;color:#fff;margin:18px 0; }
+& p { color:#d6ebff;font-size:16px; }
+& label { display:flex;align-items:center;gap:14px;font-size:14px;min-height:54px;max-width:345px; }
+& input { height:44px;accent-color:#8debff;flex:1;min-width:40px;cursor:ew-resize; }
+& small { color:#abc2d9;font-size:13px; }
+& svg { width:100%;height:auto;display:block;background:radial-gradient(ellipse,#183d5d,transparent 68%); }
+@media (max-width:767px){
+& { grid-template-columns:100%;padding:36px 20px; }
+& svg { grid-row:1; }
+}
+& {box-sizing:border-box;width:100%}

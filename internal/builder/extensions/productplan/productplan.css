@@ -1,0 +1,43 @@
+& {min-width:0;max-width:100%;--plan-ink:var(--sky-c-text,#111827);--plan-bg:var(--sky-c-bg,#fff);--plan-brand:var(--sky-c-primary,#2563eb);--plan-line:color-mix(in srgb,var(--plan-ink) 17%,transparent)}
+& button {font:inherit;cursor:pointer;border:0;background:transparent;color:inherit;transition:background-color .22s,color .22s}
+& .sky-plan-open {display:inline-flex;align-items:center;position:relative;justify-content:center;gap:8px;font-size:15px;font-weight:600;min-height:44px;padding:11px 19px;background:var(--plan-brand);color:var(--sky-c-on-primary,#fff);border-radius:var(--sky-radius-md,6px)}
+& button:disabled {opacity:.55;cursor:default}
+& button:focus-visible,& label:has(:focus-visible) {outline:3px solid var(--plan-brand);outline-offset:3px}
+@hover & button:hover {background:var(--plan-ink);color:var(--plan-bg)}
+@if hub
+& .sky-plan-open {background:none;color:inherit;min-width:38px;padding:5px}
+& .sky-plan-open b {font-size:11px;font-weight:700;border-radius:14px;min-width:17px;line-height:17px;color:var(--sky-c-on-primary,#fff);background:var(--plan-brand)}
+& .sky-plan-open svg+b {position:absolute;right:-2px;top:0}
+& .sky-plan-modal {padding:0;margin:auto;max-width:94vw;width:min(94vw,950px);max-height:92dvh;background:var(--plan-bg);color:var(--plan-ink);border:none;border-radius:var(--sky-radius-lg,8px);overflow:hidden;font:15px/1.65 system-ui;text-align:left;box-shadow:0 30px 115px #0003}
+& .sky-plan-modal::backdrop {background:#0e101890;backdrop-filter:blur(5px)}
+& .sky-plan-top {display:flex;align-items:center;justify-content:space-between;min-height:58px;letter-spacing:.06em;font-weight:600;padding:6px 14px 6px 24px;border-bottom:1px solid var(--plan-line)}
+& [data-plan-close] {height:42px;width:42px;font-size:25px;line-height:1;border-radius:50%;border:1px solid var(--plan-line)}
+& [data-plan-body] {overflow:auto;max-height:calc(92dvh - 60px);overscroll-behavior:contain;padding:26px}
+& [data-view="list"] {width:min(94vw,510px)}
+& [data-view="detail"] [data-plan-body] {display:grid;grid-template-columns:47% minmax(0,1fr);padding:0}
+& [data-plan-body] figure {overflow:hidden;position:sticky;top:0;margin:0;height:min(530px,92dvh - 62px)}
+& [data-plan-body] img {width:100%;height:100%;object-fit:cover;transition:transform .4s ease}
+& [data-plan-body] section {padding:clamp(20px,3vw,38px);align-self:center}
+& [data-plan-body] section:only-child {grid-column:1 / -1}
+& [data-plan-body] h2 {margin:0 0 12px;font-size:clamp(22px,2vw,34px);line-height:1.32;color:inherit;font-weight:650}
+& [data-plan-body] h2:focus {outline:none}
+& [data-plan-body] output {font-size:24px;font-weight:650;color:var(--plan-brand)}
+& [data-plan-body] fieldset {padding:0;border:none;margin:15px 0 0;min-width:0}
+& [data-plan-body] legend {padding:0;font-weight:600}
+& [data-plan-body] label {display:inline-flex;align-items:center;position:relative;border:1px solid var(--plan-line);padding:8px 16px;min-height:44px;border-radius:24px;margin:6px 7px 0 0;cursor:pointer}
+& [data-plan-body] input {position:absolute;opacity:0;width:1px;height:1px}
+& [data-plan-body] label:has(:checked) {background:var(--plan-ink);color:var(--plan-bg)}
+& [data-plan-body] .sky-plan-action {width:100%;min-height:48px;background:var(--plan-brand);color:var(--sky-c-on-primary,#fff);margin-top:22px;font-weight:650;border-radius:var(--sky-radius-md,6px)}
+& [data-plan-body] a {color:var(--plan-brand);text-decoration:underline;text-underline-offset:4px}
+& .sky-plan-row {display:flex;align-items:center;gap:14px;padding:16px 0;border-bottom:1px solid var(--plan-line)}
+& .sky-plan-row img {width:clamp(55px,15vw,88px);height:auto;aspect-ratio:1;border-radius:6px}
+& .sky-plan-row small {display:block}
+& .sky-plan-row div {flex:1}
+& .sky-plan-row button {font-size:14px;padding:5px;min-height:42px;color:var(--plan-brand)}
+@media (max-width: 767px) {
+& [data-view="detail"] [data-plan-body] {display:block}
+& [data-plan-body] figure {position:static;height:min(38dvh,75vw)}
+& [data-plan-body] {padding:18px}
+}
+@hover & figure img:hover {transform:scale(1.23);cursor:zoom-in}
+@endif

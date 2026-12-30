@@ -1443,6 +1443,22 @@
       "remark": "pkg/builder/components/matrixdigits/matrixdigits.html"
     },
     {
+      "key": "meterAgain",
+      "value": "重新演示",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "pkg/builder/components/stepmeter/stepmeter.html"
+    },
+    {
+      "key": "meterNext",
+      "value": "下一步",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "pkg/builder/components/stepmeter/stepmeter.html"
+    },
+    {
       "key": "navclose",
       "value": "关闭菜单",
       "scope": "admin_ui",
@@ -2067,6 +2083,78 @@
       "remark": "W3-01 component template"
     },
     {
+      "key": "planAdd",
+      "value": "加入清单",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/productplan/productplan.html"
+    },
+    {
+      "key": "planEdit",
+      "value": "更新规格",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/productplan/productplan.html"
+    },
+    {
+      "key": "planEmpty",
+      "value": "还没有选中商品。",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/productplan/productplan.html"
+    },
+    {
+      "key": "planEstimate",
+      "value": "预估合计",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/productplan/productplan.html"
+    },
+    {
+      "key": "planMissing",
+      "value": "当前组合暂不可用，请重新选择。",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/productplan/productplan.html"
+    },
+    {
+      "key": "planMore",
+      "value": "查看商品详情",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/productplan/productplan.html"
+    },
+    {
+      "key": "planPick",
+      "value": "选规格",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/productplan/productplan.html"
+    },
+    {
+      "key": "planRemove",
+      "value": "移除",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/productplan/productplan.html"
+    },
+    {
+      "key": "planReturn",
+      "value": "继续挑选",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/productplan/productplan.html"
+    },
+    {
       "key": "pnaria",
       "value": "上下篇导航",
       "scope": "site_ui",
@@ -2633,6 +2721,62 @@
       "httpCode": 200,
       "category": "builder",
       "remark": "pkg/builder/components/gallery/jet.go"
+    },
+    {
+      "key": "spaceFitBad",
+      "value": "请输入 1 至 999 厘米的净宽和净深，最多一位小数。",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "pkg/builder/components/spacefit/spacefit.html"
+    },
+    {
+      "key": "spaceFitDepth",
+      "value": "净深 (cm)",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "pkg/builder/components/spacefit/spacefit.html"
+    },
+    {
+      "key": "spaceFitList",
+      "value": "可放规格为 {items}。",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "pkg/builder/components/spacefit/spacefit.html"
+    },
+    {
+      "key": "spaceFitNone",
+      "value": "所有规格都超出净空。",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "pkg/builder/components/spacefit/spacefit.html"
+    },
+    {
+      "key": "spaceFitOK",
+      "value": "放得下，窄边共余 {gap} cm。",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "pkg/builder/components/spacefit/spacefit.html"
+    },
+    {
+      "key": "spaceFitShort",
+      "value": "窄边还差 {gap} cm。",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "pkg/builder/components/spacefit/spacefit.html"
+    },
+    {
+      "key": "spaceFitWidth",
+      "value": "净宽 (cm)",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "pkg/builder/components/spacefit/spacefit.html"
     },
     {
       "key": "srchnotice",

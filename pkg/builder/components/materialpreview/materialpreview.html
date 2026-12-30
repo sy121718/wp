@@ -1,0 +1,20 @@
+<figure class="{{ .Classes }}">
+<svg viewBox="0 0 400 190" aria-hidden="true">
+
+{{ if .V.Shape == "chair" }}
+<defs><pattern id="weave-{{ .NodeID }}" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="{{ .V.Secondary }}"/><path d="M0 0L8 8M8 0L0 8" stroke="#392815" opacity=".42"/></pattern></defs>
+<ellipse cx="201" cy="168" rx="131" ry="8" fill="#30261e" opacity=".08"/>
+<g stroke="{{ .V.Primary }}" stroke-width="10" stroke-linejoin="round" fill="none">
+<path d="M113 162 Q84 161 99 114 L109 91 Q114 77 131 79 L176 85 Q193 88 202 59 L215 26"/>
+<path d="M105 115 L173 106 L214 26 L313 34 L269 116 L209 127Z" fill="url(#weave-{{ .NodeID }})"/>
+<path d="M192 165 Q180 159 193 118 L207 96 Q213 85 229 87 L266 92 Q289 96 302 77 Q326 99 310 140 Q307 152 283 154Z"/>
+</g><rect x="160" y="66" width="109" height="48" rx="11" fill="{{ .V.Accent }}" transform="rotate(6 210 90)" stroke="#342516" stroke-opacity=".24"/>
+
+{{ else }}
+<rect x="25" y="25" width="130" height="140" rx="8" fill="{{ .V.Primary }}"/>
+<rect x="165" y="25" width="110" height="140" rx="8" fill="{{ .V.Secondary }}"/>
+<rect x="285" y="25" width="90" height="140" rx="8" fill="{{ .V.Accent }}"/>
+{{ end }}
+</svg>
+<figcaption x-if=".V.Caption">{{ .V.Caption }}</figcaption>
+</figure>

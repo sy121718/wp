@@ -1,0 +1,14 @@
+<div class="{{ .Classes }}" data-distanceboard="{{ .V.Span }}" data-unit="{{ .Props.Unit }}" data-equal="{{ .Props.Equal }}" data-difference="{{ .Props.Difference }}">
+  <div class="sky-db-read"><span>{{ .Props.Title }}</span><button type="button" disabled>{{ .Props.Reset }}</button></div>
+  <div class="sky-db-map">
+    <svg viewBox="0 0 240 160" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M120 0V160" stroke="#6485a0" stroke-dasharray="2 4"/>
+      <polygon points="60,28 180,28 120,132" fill="#75dcff16" stroke="#8aeaff" stroke-width="1" vector-effect="non-scaling-stroke"/>
+    </svg>
+    <button type="button" disabled class="sky-db-point" aria-label="{{ .Props.LeftLabel }}">{{ .Props.Left }}</button>
+    <button type="button" disabled class="sky-db-point" aria-label="{{ .Props.RightLabel }}">{{ .Props.Right }}</button>
+    <span>{{ .Props.Center }}</span>
+  </div>
+  <div class="sky-db-dist" aria-live="polite">{{ .Props.Left }} {{ .V.Distance }} {{ .Props.Unit }}　 /　 {{ .Props.Right }} {{ .V.Distance }} {{ .Props.Unit }}　 ·　{{ .Props.Equal }}</div>
+  <small hidden>{{ .Props.Hint }}</small>
+</div>

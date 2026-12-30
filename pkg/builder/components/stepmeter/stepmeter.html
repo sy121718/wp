@@ -1,0 +1,16 @@
+<div class="{{ .Classes }} sky-stepmeter" data-stepmeter{{ if .V.Bars }} data-meter-bars{{ end }}{{ if .V.Sync }} data-meter-sync{{ end }}>
+  <div class="sky-meter-grid">
+    {{ range _, step := .V.Steps }}
+    <button type="button" disabled data-meter-fill="{{ step.Fill }}" data-meter-value="{{ step.Value }}">
+      <span>{{ step.Index }}　/　{{ step.Label }}</span>
+      <strong>{{ step.Value }} {{ step.Unit }}</strong>
+      <span x-if="step.Desc">{{ step.Desc }}</span>
+    </button>
+    {{ end }}
+  </div>
+  <div class="sky-meter-console" hidden>
+    <span class="sky-meter-fill{{ if .V.Cup }} is-cup{{ end }}" aria-hidden="true"></span>
+    <output aria-live="polite"></output>
+    <button type="button" data-meter-next data-again="{{ t("meterAgain","重新演示") }}">{{ t("meterNext","下一步") }}</button>
+  </div>
+</div>

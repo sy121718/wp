@@ -1,0 +1,15 @@
+<div class="{{ .Classes }}" data-tabdial="{{ .Props.Target }}">
+  <div class="sky-dial-wheel" role="slider" aria-label="{{ .Props.Label }}" aria-disabled="true"
+       aria-valuemin="1" aria-valuemax="{{ len(.V.Options) }}" aria-valuenow="1" aria-valuetext="{{ .V.First.Name }}">
+    <span class="sky-dial-disc"></span>
+  </div>
+  <div class="sky-dial-line">
+    <div class="sky-dial-read"><span>{{ .Props.Prefix }} <b>01</b></span><span hidden>{{ .Props.Hint }}</span></div>
+    <div class="sky-dial-picks">
+      {{ range i, item := .V.Options }}
+      <button type="button" disabled data-detail="{{ item.Detail }}" aria-pressed="{{ i == 0 }}">{{ item.Name }}</button>
+      {{ end }}
+    </div>
+    <a {{ if .Props.Target }}href="#{{ .Props.Target }}"{{ end }}><span>{{ .V.First.Detail }}</span><strong x-if=".Props.Target">↓</strong></a>
+  </div>
+</div>

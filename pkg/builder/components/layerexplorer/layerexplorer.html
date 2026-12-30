@@ -1,0 +1,68 @@
+<section class="{{ .Classes }}" data-layerexplorer>
+<div>
+  <div class="sky-le-read">{{ .Props.Kicker }}</div>
+  <h2 x-if=".Props.Title">{{ .Props.Title }}</h2>
+  <p x-if=".Props.Description">{{ .Props.Description }}</p>
+  <label>{{ .Props.Closed }} <input disabled aria-label="{{ .Props.Label }}" type="range" min="0" max="100" value="{{ .Props.Spread }}"> {{ .Props.Open }}</label>
+  <small x-if=".Props.Hint">{{ .Props.Hint }}</small>
+</div>
+<svg viewBox="0 0 660 324" role="img" aria-label="{{ .Props.Alt }}">
+<defs>
+<linearGradient id="sky-le-{{ .V.InstanceID }}-metal" x2="0.25" y2="1"><stop stop-color="#102339"/>
+  <stop offset=".25" stop-color="#6289a6"/>
+  <stop offset=".46" stop-color="#163651"/>
+  <stop offset=".92" stop-color="#020916"/>
+  <stop offset="1" stop-color="#478caf"/>
+  </linearGradient>
+<radialGradient id="sky-le-{{ .V.InstanceID }}-cone"><stop stop-color="#efffff"/>
+  <stop offset=".2" stop-color="#7aacca"/>
+  <stop offset=".23" stop-color="#0e3554"/>
+  <stop offset=".7" stop-color="#4991a2"/>
+  <stop offset=".76" stop-color="#17375b"/>
+  <stop offset="1" stop-color="#051528"/>
+  </radialGradient>
+<pattern id="sky-le-{{ .V.InstanceID }}-net" width="5" height="5" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.35" fill="#83b3ce"/>
+  </pattern></defs>
+<path stroke="#7edfff" stroke-dasharray="5 6" opacity=".45" d="M14 151H646"/>
+<g data-layer="3" transform="translate({{ .V.Offsets[3] }} 0)">
+  {{ if .Props.Image4 }}
+  <image href="{{ .Props.Image4 }}" x="-72" y="25" width="144" height="252" preserveAspectRatio="xMidYMid meet"/>
+  {{ else }}
+  <ellipse cx="23" cy="151" rx="65" ry="102" fill="url(#sky-le-{{ .V.InstanceID }}-metal)"/>
+  <ellipse cy="151" rx="55" ry="104" fill="#0f1d2c" stroke="#668ba3" stroke-width="6"/>
+  <ellipse cy="151" rx="44" ry="91" fill="#020913"/>
+  {{ end }}
+  <text y="308" fill="#a7eeff" text-anchor="middle" font-size="18" opacity="{{ .V.Opacity }}">{{ .Props.Name4 }}</text>
+</g>
+<g data-layer="2" transform="translate({{ .V.Offsets[2] }} 0)">
+  {{ if .Props.Image3 }}
+  <image href="{{ .Props.Image3 }}" x="-72" y="25" width="144" height="252" preserveAspectRatio="xMidYMid meet"/>
+  {{ else }}
+  <ellipse cx="18" cy="151" rx="43" ry="74" fill="url(#sky-le-{{ .V.InstanceID }}-metal)"/>
+  <ellipse cy="151" rx="43" ry="74" fill="url(#sky-le-{{ .V.InstanceID }}-cone)" stroke="#83dbe7" stroke-width="2"/>
+  <ellipse cy="151" rx="38" ry="65" fill="none" stroke="#94deff" stroke-width="4" stroke-dasharray="1 5"/>
+  {{ end }}
+  <text y="308" fill="#a7eeff" text-anchor="middle" font-size="18" opacity="{{ .V.Opacity }}">{{ .Props.Name3 }}</text>
+</g>
+<g data-layer="1" transform="translate({{ .V.Offsets[1] }} 0)">
+  {{ if .Props.Image2 }}
+  <image href="{{ .Props.Image2 }}" x="-72" y="25" width="144" height="252" preserveAspectRatio="xMidYMid meet"/>
+  {{ else }}
+  <ellipse cy="151" rx="51" ry="97" fill="#0a1524" stroke="#547e99" stroke-width="6"/>
+  <ellipse cy="151" rx="48" ry="93" fill="url(#sky-le-{{ .V.InstanceID }}-net)"/>
+  {{ end }}
+  <text y="308" fill="#a7eeff" text-anchor="middle" font-size="18" opacity="{{ .V.Opacity }}">{{ .Props.Name2 }}</text>
+</g>
+<g data-layer="0" transform="translate({{ .V.Offsets[0] }} 0)">
+  {{ if .Props.Image1 }}
+  <image href="{{ .Props.Image1 }}" x="-72" y="25" width="144" height="252" preserveAspectRatio="xMidYMid meet"/>
+  {{ else }}
+  <ellipse cx="29" cy="151" rx="54" ry="100" fill="none" stroke="#091425" stroke-width="33"/>
+  <ellipse cx="14" cy="151" rx="54" ry="100" fill="none" stroke="url(#sky-le-{{ .V.InstanceID }}-metal)" stroke-width="38"/>
+  <ellipse cy="151" rx="54" ry="100" fill="none" stroke="#162f48" stroke-width="32"/>
+  <ellipse cy="151" rx="63" ry="110" fill="none" stroke="#84a6c0" stroke-dasharray="2 4"/>
+  {{ end }}
+  <text y="308" fill="#a7eeff" text-anchor="middle" font-size="18" opacity="{{ .V.Opacity }}">{{ .Props.Name1 }}</text>
+</g>
+</svg>
+</section>

@@ -1443,6 +1443,22 @@
       "remark": "pkg/builder/components/matrixdigits/matrixdigits.html"
     },
     {
+      "key": "meterAgain",
+      "value": "Replay",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "pkg/builder/components/stepmeter/stepmeter.html"
+    },
+    {
+      "key": "meterNext",
+      "value": "Next step",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "pkg/builder/components/stepmeter/stepmeter.html"
+    },
+    {
       "key": "navclose",
       "value": "Close menu",
       "scope": "admin_ui",
@@ -2067,6 +2083,78 @@
       "remark": "W3-01 component template"
     },
     {
+      "key": "planAdd",
+      "value": "Add to list",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/productplan/productplan.html"
+    },
+    {
+      "key": "planEdit",
+      "value": "Update options",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/productplan/productplan.html"
+    },
+    {
+      "key": "planEmpty",
+      "value": "No products selected.",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/productplan/productplan.html"
+    },
+    {
+      "key": "planEstimate",
+      "value": "Estimated total",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/productplan/productplan.html"
+    },
+    {
+      "key": "planMissing",
+      "value": "This combination is unavailable. Please choose again.",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/productplan/productplan.html"
+    },
+    {
+      "key": "planMore",
+      "value": "View product details",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/productplan/productplan.html"
+    },
+    {
+      "key": "planPick",
+      "value": "Choose options",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/productplan/productplan.html"
+    },
+    {
+      "key": "planRemove",
+      "value": "Remove",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/productplan/productplan.html"
+    },
+    {
+      "key": "planReturn",
+      "value": "Keep browsing",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "internal/builder/extensions/productplan/productplan.html"
+    },
+    {
       "key": "pnaria",
       "value": "Post navigation",
       "scope": "site_ui",
@@ -2633,6 +2721,62 @@
       "httpCode": 200,
       "category": "builder",
       "remark": "pkg/builder/components/gallery/jet.go"
+    },
+    {
+      "key": "spaceFitBad",
+      "value": "Enter a width and depth of 1–999 cm, with up to one decimal place.",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "pkg/builder/components/spacefit/spacefit.html"
+    },
+    {
+      "key": "spaceFitDepth",
+      "value": "Clear depth (cm)",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "pkg/builder/components/spacefit/spacefit.html"
+    },
+    {
+      "key": "spaceFitList",
+      "value": "Sizes that fit: {items}.",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "pkg/builder/components/spacefit/spacefit.html"
+    },
+    {
+      "key": "spaceFitNone",
+      "value": "No size fits the available space.",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "pkg/builder/components/spacefit/spacefit.html"
+    },
+    {
+      "key": "spaceFitOK",
+      "value": "Fits with {gap} cm to spare on the tighter axis.",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "pkg/builder/components/spacefit/spacefit.html"
+    },
+    {
+      "key": "spaceFitShort",
+      "value": "Short by {gap} cm on the tighter axis.",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "pkg/builder/components/spacefit/spacefit.html"
+    },
+    {
+      "key": "spaceFitWidth",
+      "value": "Clear width (cm)",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "pkg/builder/components/spacefit/spacefit.html"
     },
     {
       "key": "srchnotice",
