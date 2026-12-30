@@ -40,7 +40,7 @@ func TestBundleTierOrderSurchargeAndFrozenDemand(t *testing.T) {
 	products := map[string]*productmodel.ProductEntity{"child": {ID: "child", Status: "published"}}
 	rules := map[string]*productmodel.PurchaseRuleEntity{"child:": {ID: "child-rule", MinimumQuantity: 1, Kind: "fixed", Tiers: json.RawMessage(`[{"minimumQuantity":6,"price":900}]`)}}
 	line := productcontract.PurchaseLineReq{Quantity: 2, Selections: []productcontract.PurchaseSelectionReq{{ItemID: "choice", VariantID: "v", Quantity: 3}}}
-	quoted, err := quoteBundleSelections(line, []*productmodel.BundleItemEntity{item}, map[string]*productmodel.PurchaseVariantRow{"v": v}, products, rules, purchaseBundleConfig{Pricing: "discount", DiscountPercent: 10, Minimum: 3, Maximum: 3})
+	quoted, err := quoteBundleSelections(line, []*productmodel.BundleItemEntity{item}, map[string]*productmodel.PurchaseVariantRow{"v": v}, products, rules, nil, purchaseBundleConfig{Pricing: "discount", DiscountPercent: 10, Minimum: 3, Maximum: 3})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -51,7 +51,7 @@ func TestBundleTierOrderSurchargeAndFrozenDemand(t *testing.T) {
 		t.Fatalf("组合顺序错误: %+v unit=%d err=%v", quoted, unit, err)
 	}
 	for _, bad := range []productcontract.PurchaseLineReq{{Quantity: 2}, {Quantity: 2, Selections: append(line.Selections, line.Selections...)}, {Quantity: 2, Selections: []productcontract.PurchaseSelectionReq{{ItemID: "forged", VariantID: "v", Quantity: 3}}}} {
-		if _, err := quoteBundleSelections(bad, []*productmodel.BundleItemEntity{item}, map[string]*productmodel.PurchaseVariantRow{"v": v}, products, rules, purchaseBundleConfig{Pricing: "fixed"}); err == nil {
+		if _, err := quoteBundleSelections(bad, []*productmodel.BundleItemEntity{item}, map[string]*productmodel.PurchaseVariantRow{"v": v}, products, rules, nil, purchaseBundleConfig{Pricing: "fixed"}); err == nil {
 			t.Fatalf("篡改选择未拒绝: %+v", bad)
 		}
 	}

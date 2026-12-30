@@ -337,7 +337,7 @@ type ProductDeps struct {
 	Translator   l10n.SourceTranslator
 	L10nEnqueuer l10ncontract.PreTranslateEnqueuer
 
-	Inventory             ProductInventoryLink
+	Inventory             inventorycontract.ProductStockPort
 	PurchaseChecker       productcontract.PurchaseChecker
 	DependencyInvalidator productcontract.DependencyInvalidator
 	Templates             contenttemplatecontract.ContentTemplateService
@@ -398,12 +398,6 @@ func NewProductModule(d ProductDeps) *ProductModule {
 	return m
 }
 
-// ProductInventoryLink 是商品侧需要的库存能力集合。
-type ProductInventoryLink interface {
-	inventorycontract.ProductStockPort
-	productcontract.VariantAvailabilityPort
-}
-
 // ProductPresentationLink 是商品侧需要的展示实例能力集合。
 type ProductPresentationLink interface {
 	presentationcontract.PresentationService
@@ -441,7 +435,6 @@ func (m *ProductModule) Link(d ProductDeps) {
 	}
 	m.Service.Link(productservice.ProductLinkDeps{
 		Inventory:             d.Inventory,
-		Availability:          d.Inventory,
 		PurchaseChecker:       d.PurchaseChecker,
 		DependencyInvalidator: d.DependencyInvalidator,
 		I18nStaleMarker:       d.Pages,

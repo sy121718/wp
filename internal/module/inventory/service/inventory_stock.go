@@ -489,25 +489,6 @@ func (s *Service) WarehouseStockIDBySKU(ctx context.Context, projectID, warehous
 	return e.ID, nil
 }
 
-func (s *Service) AvailableQuantities(ctx context.Context, projectID string, variantIDs []string) (out map[string]int, err error) {
-	out = make(map[string]int, len(variantIDs))
-	if len(variantIDs) == 0 {
-		return out, nil
-	}
-	// 阶段 D：按库存行自带 variant_id 线索列直接统计可售（不给有限跟踪的变体回填）。
-	rows, lerr := s.m.ListStockRows(ctx, inventorymodel.StockFilter{ProjectID: projectID, VariantIDs: variantIDs}, 0, 0)
-	if lerr != nil {
-		return nil, lerr
-	}
-	for _, r := range rows {
-		if r == nil || !r.TrackQuantity {
-			continue
-		}
-		out[r.VariantID] += r.Quantity - r.ReservedQuantity
-	}
-	return out, nil
-}
-
 func finiteStockAvailability(ids []string, byStock map[string]*inventorycontract.StockFact) (int, bool) {
 	if len(ids) == 0 {
 		return 0, false

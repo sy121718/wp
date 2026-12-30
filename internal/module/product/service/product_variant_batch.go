@@ -413,7 +413,7 @@ func (s *Service) VariantSnapshots(ctx context.Context, variantIDs []string, pro
 		}
 	}
 
-	products, err := s.m.ListNameFactsByIDs(ctx, productIDs, projectID)
+	products, err := s.m.ListProductSnapshotFacts(ctx, projectID, productIDs)
 	if err != nil {
 		return nil, err
 	}
@@ -425,7 +425,11 @@ func (s *Service) VariantSnapshots(ctx context.Context, variantIDs []string, pro
 		projectOf[p.ID] = p.ProjectID
 		published[p.ID] = p.Status == productenums.StatusPublished
 	}
-	facts := s.productSnapshotFacts(ctx, projectID, productIDs)
+	attributes, err := s.attributeRespByProduct(ctx, projectID, products)
+	if err != nil {
+		return nil, err
+	}
+	facts := s.productSnapshotFacts(ctx, projectID, products)
 
 	refs := make([]inventorycontract.VariantWarehouseCostRef, 0, len(variants))
 	for _, v := range variants {
@@ -450,7 +454,7 @@ func (s *Service) VariantSnapshots(ctx context.Context, variantIDs []string, pro
 			ProductID:    v.ProductID,
 			ProjectID:    ownerProject,
 			ProductName:  nameOf[v.ProductID],
-			VariantLabel: variantOptionLabel(v.OptionValues),
+			VariantLabel: variantOptionLabel(v.OptionValues, attributes[v.ProductID]),
 			SKU:          v.SKUCode,
 			Price:        price,
 			CostPrice:    costOf(costs, v.ID),
@@ -491,18 +495,37 @@ func optionValueMap(raw json.RawMessage) map[string]string {
 	return out
 }
 
-func variantOptionLabel(raw json.RawMessage) string {
+// 按商品已配置的属性顺序生成可读规格。历史选项缺少属性记录时保留原有值。
+func variantOptionLabel(raw json.RawMessage, attributes []*productdto.AttributeResp) string {
 	pairs := decodeOptionPairs(raw)
 	if len(pairs) == 0 {
 		return ""
 	}
-	vals := make([]string, 0, len(pairs))
-	for _, p := range pairs {
-		if strings.TrimSpace(p.Value) != "" {
-			vals = append(vals, p.Value)
+	values := make(map[string]string, len(pairs))
+	for _, pair := range pairs {
+		values[pair.Key] = strings.TrimSpace(pair.Value)
+	}
+	parts := make([]string, 0, len(pairs))
+	for _, a := range attributes {
+		value := values[a.Key]
+		if value == "" {
+			continue
+		}
+		delete(values, a.Key)
+		for _, choice := range a.Values {
+			if choice.Key == value && strings.TrimSpace(choice.Label) != "" {
+				value = strings.TrimSpace(choice.Label)
+				break
+			}
+		}
+		parts = append(parts, strings.TrimSpace(a.Name+" "+value))
+	}
+	for _, pair := range pairs {
+		if value := values[pair.Key]; value != "" {
+			parts = append(parts, value)
 		}
 	}
-	return strings.Join(vals, " / ")
+	return strings.Join(parts, " · ")
 }
 
 func costOf(costs map[string]int64, variantID string) *int64 {
@@ -547,24 +570,33 @@ func (s *Service) VariantAvailabilities(ctx context.Context, projectID string, v
 	if len(ids) == 0 {
 		return out, nil
 	}
-	if s.availability == nil {
-		return out, nil
-	}
-
 	pid := strings.TrimSpace(projectID)
-	if pid == "" || !isUUID(pid) {
+	if s.invSvc == nil || !isUUID(pid) {
 		return out, nil
 	}
-
-	avail, aerr := s.availability.AvailableQuantities(ctx, pid, ids)
-	if aerr != nil {
-		return nil, aerr
+	rows, err := s.m.ListVariantPublicFacts(ctx, ids, pid)
+	if err != nil {
+		return nil, err
 	}
-	for id, n := range avail {
-		if n < 0 {
-			n = 0
+	return s.variantAvailabilityFacts(ctx, pid, rows)
+}
+
+// 访客和订单选品按变体的 SKU 构成读工程可售，未跟踪的库存保留未知状态。
+func (s *Service) variantAvailabilityFacts(ctx context.Context, projectID string, variants []*productmodel.VariantEntity) (map[string]int, error) {
+	rows := make([]*productdto.VariantResp, 0, len(variants))
+	for _, variant := range variants {
+		rows = append(rows, &productdto.VariantResp{
+			ID: variant.ID, SKULines: variantSKULines(variant), StockLimit: variant.StockLimit,
+		})
+	}
+	if err := s.fillVariantAvailability(ctx, projectID, rows); err != nil {
+		return nil, err
+	}
+	out := make(map[string]int, len(rows))
+	for _, row := range rows {
+		if row.AvailabilityKnown {
+			out[row.ID] = max(row.Available, 0)
 		}
-		out[id] = n
 	}
 	return out, nil
 }
@@ -587,12 +619,8 @@ func normalizeVariantIDs(ids []string) []string {
 }
 
 // productSnapshotFacts 取商品快照事实（类型/主图/分类/品牌名），并解析分类名称。
-func (s *Service) productSnapshotFacts(ctx context.Context, projectID string, productIDs []string) map[string]*productSnapshotFact {
-	out := make(map[string]*productSnapshotFact, len(productIDs))
-	rows, err := s.m.ListProductSnapshotFacts(ctx, projectID, productIDs)
-	if err != nil {
-		return out
-	}
+func (s *Service) productSnapshotFacts(ctx context.Context, projectID string, rows []*productmodel.ProductEntity) map[string]*productSnapshotFact {
+	out := make(map[string]*productSnapshotFact, len(rows))
 	categoryNames := map[string]string{}
 	categoryIDs := make([]string, 0)
 	for _, r := range rows {

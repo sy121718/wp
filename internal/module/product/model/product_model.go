@@ -849,7 +849,7 @@ func (m *Model) ListVariantsByIDs(ctx context.Context, ids []string, projectID s
 	return list, err
 }
 
-const variantPublicFactColumns = "product_variants.id, product_variants.product_id, product_variants.price, product_variants.enabled"
+const variantPublicFactColumns = "product_variants.id, product_variants.product_id, product_variants.price, product_variants.enabled, product_variants.sku_lines, product_variants.stock_limit"
 
 func (m *Model) ListVariantPublicFacts(ctx context.Context, ids []string, projectID string) (list []*VariantEntity, err error) {
 	if len(ids) == 0 {
@@ -1144,25 +1144,14 @@ func (m *Model) ListVariantsByProductIDs(ctx context.Context, projectID string, 
 	return list, err
 }
 
-// ProductSnapshotFacts 是下单快照需要的商品事实（类型/主图/分类/品牌）。
-type ProductSnapshotFacts struct {
-	ID           string
-	Name         string
-	ProjectID    string
-	ProductType  string
-	DefaultImage string
-	CategoryIDs  json.RawMessage
-	BrandID      *string
-}
-
-// ListProductSnapshotFacts 取一批商品的快照事实（分类/品牌快照用）。
-func (m *Model) ListProductSnapshotFacts(ctx context.Context, projectID string, ids []string) (list []*ProductSnapshotFacts, err error) {
+// ListProductSnapshotFacts 批量读取交易快照的名称、属性、分类和品牌归属。
+func (m *Model) ListProductSnapshotFacts(ctx context.Context, projectID string, ids []string) (list []*ProductEntity, err error) {
 	if len(ids) == 0 {
 		return nil, nil
 	}
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
 		return tx.WithContext(ctx).Table("products AS p").
-			Select("p.id, p.name, p.project_id, p.product_type, p.default_image, p.category_ids, p.brand_id").
+			Select("p.id, p.name, p.project_id, p.status, p.product_type, p.default_image, p.category_ids, p.brand_id, p.attribute_ids").
 			Where("p.project_id = ? AND p.id IN ?", projectID, ids).
 			Scan(&list).Error
 	})

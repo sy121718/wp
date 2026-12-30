@@ -61,16 +61,16 @@ func (s *Service) PublicVariants(ctx context.Context, req *productdto.PublicVari
 		}
 	}
 	byID := map[string]productdto.PublicVariantResp{}
-	publicIDs := make([]string, 0, len(variants))
+	visible := make([]*productmodel.VariantEntity, 0, len(variants))
 	for _, v := range variants {
 		if !published[v.ProductID] {
 			continue
 		}
 		price, _ := money.YuanFloatToCentsChecked(v.Price)
 		byID[v.ID] = productdto.PublicVariantResp{ID: v.ID, Known: true, Enabled: v.Enabled, Price: &price}
-		publicIDs = append(publicIDs, v.ID)
+		visible = append(visible, v)
 	}
-	available, err := s.VariantAvailabilities(ctx, req.ProjectID, publicIDs)
+	available, err := s.variantAvailabilityFacts(ctx, req.ProjectID, visible)
 	if err != nil {
 		return nil, err
 	}

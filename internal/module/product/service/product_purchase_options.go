@@ -32,8 +32,12 @@ func (s *Service) purchaseOptions(ctx context.Context, req *productdto.PurchaseO
 	if req == nil || uuid.Validate(req.ProjectID) != nil || uuid.Validate(req.ProductID) != nil {
 		return nil, productenums.Err(productenums.ErrInvalidParam)
 	}
+	if public && uuid.Validate(req.SiteID) != nil {
+		return nil, productenums.Err(productenums.ErrNotFound)
+	}
 	reads := s.purchaseReads(req.ProjectID, req.SiteID)
-	if !reads.Pricing && !reads.Bundles {
+	// 普通商品始终提供数量输入。只有规则编辑器依赖扩展，套餐仍在读到商品后单独校验。
+	if !eligible && !reads.Pricing && !reads.Bundles {
 		return nil, productenums.Err(productenums.ErrNotFound)
 	}
 	err = s.m.Transaction(ctx, func(tx *gorm.DB) error {
@@ -52,8 +56,8 @@ func (s *Service) purchaseOptions(ctx context.Context, req *productdto.PurchaseO
 		if parent == nil || (parent.ProductType == "bundle" && !reads.Bundles) || (public && parent.Status != productenums.StatusPublished) {
 			return productenums.Err(productenums.ErrNotFound)
 		}
-		if public && req.SiteID != "" {
-			allowed, e := s.m.SitePublicProductPaths(ctx, req.ProjectID, req.SiteID, []string{parent.ID})
+		if public {
+			allowed, e := s.m.SitePublicProductPaths(database.WithTxCtx(ctx, tx, req.ProjectID), req.ProjectID, req.SiteID, []string{parent.ID})
 			if e != nil {
 				return e
 			}
@@ -118,6 +122,13 @@ func (s *Service) purchaseOptions(ctx context.Context, req *productdto.PurchaseO
 				out.MinimumQuantity = fact.MinimumQuantity
 			}
 		}
+		var attributes map[string][]*productdto.AttributeResp
+		if len(items) > 0 {
+			attributes, e = s.attributeRespByProduct(database.WithTxCtx(ctx, tx, req.ProjectID), req.ProjectID, products)
+			if e != nil {
+				return e
+			}
+		}
 		for _, item := range items {
 			if item.BundleProductID != parent.ID {
 				continue
@@ -148,7 +159,7 @@ func (s *Service) purchaseOptions(ctx context.Context, req *productdto.PurchaseO
 				if !ok {
 					return productenums.Err(productenums.ErrInvalidParam)
 				}
-				label := variantOptionLabel(v.OptionValues)
+				label := variantOptionLabel(v.OptionValues, attributes[v.ProductID])
 				if strings.TrimSpace(label) == "" {
 					label = v.SKUCode
 				}

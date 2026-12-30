@@ -210,6 +210,10 @@ func (s *Service) QuotePurchaseLinesTx(ctx context.Context, tx *gorm.DB, scope p
 	if err != nil {
 		return nil, err
 	}
+	attributes, err := s.attributeRespByProduct(database.WithTxCtx(ctx, tx, scope.ProjectID), scope.ProjectID, products)
+	if err != nil {
+		return nil, err
+	}
 	byVariant := map[string]*productmodel.PurchaseVariantRow{}
 	byProduct := map[string]*productmodel.ProductEntity{}
 	byItems := map[string][]*productmodel.BundleItemEntity{}
@@ -272,7 +276,7 @@ func (s *Service) QuotePurchaseLinesTx(ctx context.Context, tx *gorm.DB, scope p
 			if !ok {
 				return nil, productenums.Err(productenums.ErrInvalidParam)
 			}
-			sn := &productcontract.VariantSnapshot{VariantID: v.ID, ProductID: p.ID, ProjectID: p.ProjectID, ProductName: p.Name, VariantLabel: variantOptionLabel(v.OptionValues), SKU: v.SKUCode, Price: base, Enabled: v.Enabled, Published: p.Status == productenums.StatusPublished, ProductType: p.ProductType, IsBundle: p.ProductType == "bundle", ImageURL: p.DefaultImage, CategorySnapshot: nil, BrandSnapshot: brands[ptrStr(p.BrandID)], SKULines: purchaseSKULines(v), OptionValues: optionValueMap(v.OptionValues)}
+			sn := &productcontract.VariantSnapshot{VariantID: v.ID, ProductID: p.ID, ProjectID: p.ProjectID, ProductName: p.Name, VariantLabel: variantOptionLabel(v.OptionValues, attributes[v.ProductID]), SKU: v.SKUCode, Price: base, Enabled: v.Enabled, Published: p.Status == productenums.StatusPublished, ProductType: p.ProductType, IsBundle: p.ProductType == "bundle", ImageURL: p.DefaultImage, CategorySnapshot: nil, BrandSnapshot: brands[ptrStr(p.BrandID)], SKULines: purchaseSKULines(v), OptionValues: optionValueMap(v.OptionValues)}
 			names := []string{}
 			catIDs := decodeStrings(p.CategoryIDs)
 			for _, id := range catIDs {
@@ -301,7 +305,7 @@ func (s *Service) QuotePurchaseLinesTx(ctx context.Context, tx *gorm.DB, scope p
 					sn.SKULines = nil
 					return &productcontract.PurchaseLineQuote{State: "choose_options", Variant: sn, Snapshot: fact, Quantity: 1}, nil
 				}
-				selected, e := quoteBundleSelections(l, byItems[p.ID], byVariant, byProduct, byRule, cfg)
+				selected, e := quoteBundleSelections(l, byItems[p.ID], byVariant, byProduct, byRule, attributes, cfg)
 				if e != nil {
 					return nil, e
 				}
@@ -359,7 +363,7 @@ func (s *Service) QuotePurchaseLinesTx(ctx context.Context, tx *gorm.DB, scope p
 					if r != nil && l.Quantity < r.MinimumQuantity && facing.KeyOf(qerr) == productenums.ErrBundleQtyBad {
 						quote.State, quote.CanChangeQuantity = "needs_adjustment", true
 						quote.Snapshot.MinimumQuantity = r.MinimumQuantity
-						quote.Variant = &productcontract.VariantSnapshot{VariantID: v.ID, ProductID: p.ID, ProductName: p.Name, VariantLabel: variantOptionLabel(v.OptionValues), SKU: v.SKUCode}
+						quote.Variant = &productcontract.VariantSnapshot{VariantID: v.ID, ProductID: p.ID, ProductName: p.Name, VariantLabel: variantOptionLabel(v.OptionValues, attributes[v.ProductID]), SKU: v.SKUCode}
 					}
 				}
 			}
@@ -508,7 +512,7 @@ type bundleQuote struct {
 	base, extra int64
 }
 
-func quoteBundleSelections(line productcontract.PurchaseLineReq, items []*productmodel.BundleItemEntity, variants map[string]*productmodel.PurchaseVariantRow, products map[string]*productmodel.ProductEntity, rules map[string]*productmodel.PurchaseRuleEntity, cfg purchaseBundleConfig) (out bundleQuote, err error) {
+func quoteBundleSelections(line productcontract.PurchaseLineReq, items []*productmodel.BundleItemEntity, variants map[string]*productmodel.PurchaseVariantRow, products map[string]*productmodel.ProductEntity, rules map[string]*productmodel.PurchaseRuleEntity, attributes map[string][]*productdto.AttributeResp, cfg purchaseBundleConfig) (out bundleQuote, err error) {
 	bad := func() error { return productenums.Err(productenums.ErrBundleQtyBad) }
 	if cfg.Minimum < 0 || cfg.Maximum < 0 || (cfg.Maximum > 0 && cfg.Maximum < cfg.Minimum) || cfg.DiscountPercent < 0 || cfg.DiscountPercent > 100 || (cfg.Pricing != "fixed" && cfg.Pricing != "discount") {
 		return out, bad()
@@ -585,7 +589,7 @@ func quoteBundleSelections(line productcontract.PurchaseLineReq, items []*produc
 				return out, bad()
 			}
 			out.extra += extra
-			out.facts = append(out.facts, productdto.PurchaseSelectionResp{ItemID: item.ID, ProductID: p.ID, VariantID: v.ID, ProductName: p.Name, VariantLabel: variantOptionLabel(v.OptionValues), SKU: v.SKUCode, Quantity: c.Quantity, UnitPrice: price, ExtraPrice: extra})
+			out.facts = append(out.facts, productdto.PurchaseSelectionResp{ItemID: item.ID, ProductID: p.ID, VariantID: v.ID, ProductName: p.Name, VariantLabel: variantOptionLabel(v.OptionValues, attributes[v.ProductID]), SKU: v.SKUCode, Quantity: c.Quantity, UnitPrice: price, ExtraPrice: extra})
 			skuLines := purchaseSKULines(v)
 			if len(skuLines) == 0 {
 				return out, productenums.Err(productenums.ErrPublishSKUMissing)

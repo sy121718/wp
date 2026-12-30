@@ -10,7 +10,6 @@ import (
 
 	productdto "go_wp/internal/module/product/dto"
 	producthttp "go_wp/internal/module/product/http"
-	productservice "go_wp/internal/module/product/service"
 	projectdto "go_wp/internal/module/project/dto"
 	"go_wp/internal/templates"
 	text "go_wp/pkg/view/jet"
@@ -29,7 +28,6 @@ func newScopeTransmitEngine(t *testing.T) (*web.Router, *scopeTransmitFixture) {
 		return nil, nil
 	}
 
-	base.products.Link(productservice.ProductLinkDeps{Availability: base.inventory})
 	other, err := base.projects.Create(context.Background(), &projectdto.CreateReq{Name: "第二站点工程"})
 	if err != nil {
 		t.Fatalf("创建第二个工程失败: %v", err)

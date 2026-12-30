@@ -39,8 +39,6 @@ type Service struct {
 
 	invSvc inventorycontract.ProductStockPort
 
-	availability productcontract.VariantAvailabilityPort
-
 	changes masterdatacontract.MasterDataService
 
 	invalidator productcontract.DependencyInvalidator
@@ -67,7 +65,6 @@ type ProductLinkDeps struct {
 	Blocks   blockcontract.BlockService
 
 	Inventory             inventorycontract.ProductStockPort
-	Availability          productcontract.VariantAvailabilityPort
 	PurchaseChecker       productcontract.PurchaseChecker
 	DependencyInvalidator productcontract.DependencyInvalidator
 	I18nStaleMarker       I18nStaleMarker
@@ -93,9 +90,6 @@ func (s *Service) Link(d ProductLinkDeps) {
 	}
 	if d.Inventory != nil {
 		s.invSvc = d.Inventory
-	}
-	if d.Availability != nil {
-		s.availability = d.Availability
 	}
 	if d.PurchaseChecker != nil {
 		s.purchases = d.PurchaseChecker

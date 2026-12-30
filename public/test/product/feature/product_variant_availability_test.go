@@ -4,21 +4,23 @@ import (
 	"context"
 	"testing"
 
+	inventorycontract "go_wp/internal/module/inventory/contract"
 	productdto "go_wp/internal/module/product/dto"
 	productservice "go_wp/internal/module/product/service"
 )
 
 type stubAvailabilityPort struct {
+	inventorycontract.ProductStockPort
 	data  map[string]int
 	calls []string
 }
 
-func (s *stubAvailabilityPort) AvailableQuantities(_ context.Context, projectID string, variantIDs []string) (map[string]int, error) {
+func (s *stubAvailabilityPort) AvailableBySKU(_ context.Context, projectID string, codes []string) ([]*inventorycontract.SKUAvailability, error) {
 	s.calls = append(s.calls, projectID)
-	out := map[string]int{}
-	for _, id := range variantIDs {
-		if n, ok := s.data[id]; ok {
-			out[id] = n
+	out := make([]*inventorycontract.SKUAvailability, 0, len(codes))
+	for _, code := range codes {
+		if n, ok := s.data[code]; ok {
+			out = append(out, &inventorycontract.SKUAvailability{SKUCode: code, Known: true, Available: n})
 		}
 	}
 	return out, nil
@@ -48,8 +50,15 @@ func TestVariantAvailabilitiesLookup(t *testing.T) {
 		t.Fatalf("端口未注入应返回空结果，实际 %+v", got)
 	}
 
-	port := &stubAvailabilityPort{data: map[string]int{v1: 7}}
-	f.products.Link(productservice.ProductLinkDeps{Availability: port})
+	if _, err := f.products.UpdateVariant(ctx, &productdto.UpdateVariantReq{
+		ProjectID: f.projectID, ID: v1, SKULines: []productdto.SKULineReq{
+			{SKUCode: "SHIRT", Qty: 2}, {SKUCode: "BAG", Qty: 1},
+		},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	port := &stubAvailabilityPort{data: map[string]int{"SHIRT": 15, "BAG": 17}}
+	f.products.Link(productservice.ProductLinkDeps{Inventory: port})
 	got, err = f.products.VariantAvailabilities(ctx, f.projectID, []string{v1, v1, " ", v2, "does-not-exist"})
 	if err != nil {
 		t.Fatalf("查询失败: %v", err)

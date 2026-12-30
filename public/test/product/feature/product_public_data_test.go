@@ -10,6 +10,8 @@ import (
 	"strings"
 	"testing"
 
+	inventorycontract "go_wp/internal/module/inventory/contract"
+	inventoryservice "go_wp/internal/module/inventory/service"
 	productdto "go_wp/internal/module/product/dto"
 	productenums "go_wp/internal/module/product/enums"
 	producthttp "go_wp/internal/module/product/http"
@@ -30,15 +32,16 @@ func (h productHosts) ResolveHost(host string) (projectdto.HostBinding, bool) {
 }
 
 type publicAvailability struct {
+	inventorycontract.ProductStockPort
 	seen    []string
 	project string
 }
 
-func (p *publicAvailability) AvailableQuantities(_ context.Context, project string, ids []string) (map[string]int, error) {
+func (p *publicAvailability) AvailableBySKU(_ context.Context, project string, ids []string) ([]*inventorycontract.SKUAvailability, error) {
 	p.seen, p.project = ids, project
-	result := map[string]int{}
+	result := make([]*inventorycontract.SKUAvailability, 0, len(ids))
 	for _, id := range ids {
-		result[id] = 0
+		result = append(result, &inventorycontract.SKUAvailability{SKUCode: id, Known: true})
 	}
 	return result, nil
 }
@@ -73,8 +76,8 @@ func TestPublicVariantData(t *testing.T) {
 		t.Fatal(err)
 	}
 	id, draftVariant, missing := product.Variants[0].ID, draft.Variants[0].ID, uuid.NewString()
-	stock := &publicAvailability{}
-	f.products.Link(productservice.ProductLinkDeps{Availability: stock})
+	stock := &publicAvailability{ProductStockPort: inventoryservice.NewService(f.db, f.projects, "", nil)}
+	f.products.Link(productservice.ProductLinkDeps{Inventory: stock})
 	engine := web.New(nil)
 	hosts := productHosts{"example.com": {ProjectID: f.projectID, SiteID: f.siteID}}
 	engine.Use(routers.HostScopeMiddleware(hosts))
@@ -112,13 +115,11 @@ func TestPublicVariantData(t *testing.T) {
 	if got[1].Known || got[1].Price != nil || got[1].Available != nil || got[2].Known {
 		t.Fatalf("草稿/不存在应未知: %+v", got)
 	}
-	wantIDs := make([]string, 0, len(product.Variants))
-	for _, v := range product.Variants {
-		if v.ID == id {
-			wantIDs = append(wantIDs, id)
-		}
+	var wantCodes []string
+	for _, line := range product.Variants[0].SKULines {
+		wantCodes = append(wantCodes, line.SKUCode)
 	}
-	if !reflect.DeepEqual(stock.seen, wantIDs) || stock.project != f.projectID {
+	if !reflect.DeepEqual(stock.seen, wantCodes) || stock.project != f.projectID {
 		t.Fatalf("库存查询必须只含公开商品且传工程: %+v %s", stock.seen, stock.project)
 	}
 	price := 149.0

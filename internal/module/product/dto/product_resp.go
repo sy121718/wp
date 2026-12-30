@@ -119,6 +119,7 @@ type VariantResp struct {
 	Sort               int                     `json:"sort"`
 	Available          int                     `json:"available"`
 	WarehouseAvailable int                     `json:"warehouseAvailable"`
+	AvailabilityKnown  bool                    `json:"-"`
 	StockLimit         *int                    `json:"stockLimit"`
 	StockTotal         int                     `json:"stockTotal"`
 	CreatedAt          utils.JSONTime          `json:"createdAt"`

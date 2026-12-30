@@ -725,6 +725,7 @@ func (s *Service) fillVariantAvailability(ctx context.Context, projectID string,
 		linesByVariant[row.ID] = lines
 	}
 	avail := map[string]int{}
+	known := map[string]bool{}
 	if len(codes) > 0 {
 		facts, err := s.invSvc.AvailableBySKU(ctx, projectID, codes)
 		if err != nil {
@@ -732,7 +733,9 @@ func (s *Service) fillVariantAvailability(ctx context.Context, projectID string,
 		}
 		for _, f := range facts {
 			if f != nil {
-				avail[strings.ToUpper(f.SKUCode)] = f.Available
+				code := strings.ToUpper(f.SKUCode)
+				avail[code] = f.Available
+				known[code] = f.Known
 			}
 		}
 	}
@@ -740,7 +743,15 @@ func (s *Service) fillVariantAvailability(ctx context.Context, projectID string,
 		if row == nil {
 			continue
 		}
-		whAvail := variantAvailable(linesByVariant[row.ID], avail)
+		lines := linesByVariant[row.ID]
+		row.AvailabilityKnown = len(lines) > 0
+		for _, line := range lines {
+			if !known[strings.ToUpper(line.SKUCode)] {
+				row.AvailabilityKnown = false
+				break
+			}
+		}
+		whAvail := variantAvailable(lines, avail)
 		row.WarehouseAvailable = whAvail
 		row.Available = whAvail
 		if row.StockLimit != nil && *row.StockLimit < row.Available {

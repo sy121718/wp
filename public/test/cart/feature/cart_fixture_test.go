@@ -121,8 +121,6 @@ func cartFixtureOnDB(t *testing.T, db *gorm.DB, gateway paymentcontract.Checkout
 	products.Link(productservice.ProductLinkDeps{Inventory: inv, Features: projects})
 	inv.Link(inventoryservice.InventoryLinkDeps{VariantWarehouseStocks: products})
 
-	products.Link(productservice.ProductLinkDeps{Availability: inv})
-
 	wh, err := inv.CreateWarehouse(ctx, &inventorydto.CreateWarehouseReq{
 		ProjectID: project.ID, Code: "SZ", Name: "深圳仓", IsDefault: true,
 	})
