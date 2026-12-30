@@ -22,6 +22,7 @@ import (
 	"io"
 	"reflect"
 	"runtime"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -125,7 +126,7 @@ type Runtime struct {
 	// rootScope 内嵌在 Runtime 中，每次 Execute 归还池时直接清零复用，
 	// 避免每轮渲染在堆上重新分配一个 &scope{}。
 	rootScope scope
-	// 每个 Runtime 只保留已退出、清空的小作用域。调用方提供的根变量表不参与复用。
+	// 只复用已退出、清空的局部作用域。调用方提供的根变量表不参与复用。
 	spareScopes [8]*scope
 	spareCount  int
 	content     func(*Runtime, Expression)
@@ -183,8 +184,13 @@ func (st *Runtime) releaseScope(local *scope) {
 		return
 	}
 	st.scope = local.parent
-	if st.spareCount == len(st.spareScopes) || len(local.variables) > 8 {
+	if st.spareCount == len(st.spareScopes) || len(local.variables) > 14 {
 		return
+	}
+	// 列表的每一行可复用同一张参数表。clear 不缩容，后续即便只写入
+	// 少量变量，曾超过 8 项的表也只保留到本次执行结束。
+	if len(local.variables) > 8 {
+		local.executeOnly = true
 	}
 	clear(local.variables)
 	local.parent, local.blocks = nil, nil
@@ -193,9 +199,10 @@ func (st *Runtime) releaseScope(local *scope) {
 }
 
 type scope struct {
-	parent    *scope
-	variables VarMap
-	blocks    map[string]*BlockNode
+	parent      *scope
+	variables   VarMap
+	blocks      map[string]*BlockNode
+	executeOnly bool
 }
 
 func (s scope) sortedBlocks() []string {
@@ -357,6 +364,9 @@ func (st *Runtime) recover(err *error) {
 
 // 异常中断的调用栈直接丢弃，不从中回收帧，也不保留请求、模板或输出缓冲。
 func (st *Runtime) reset() {
+	st.spareCount = len(slices.DeleteFunc(st.spareScopes[:st.spareCount], func(local *scope) bool {
+		return local.executeOnly
+	}))
 	*st.escapeeWriter = escapeeWriter{}
 	st.content = nil
 	st.includeDepth = 0

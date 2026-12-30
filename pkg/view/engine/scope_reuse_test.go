@@ -97,6 +97,73 @@ func TestLocalScopesBoundedAndCleared(t *testing.T) {
 	}
 }
 
+func TestLocalScopeReuseWithinExecute(t *testing.T) {
+	st := &Runtime{escapeeWriter: &escapeeWriter{}}
+	st.scope = &st.rootScope
+	st.blocks = map[string]*BlockNode{"caller": {}}
+	local := func(n int) *scope {
+		st.newScope()
+		for i := range n {
+			st.Let(fmt.Sprintf("v%d", i), i)
+		}
+		return st.scope
+	}
+	small, medium, limit, large := local(8), local(9), local(14), local(15)
+	st.releaseScope(large)
+	if st.spareCount != 0 {
+		t.Fatal("超过 14 个变量的表不应复用")
+	}
+	for _, frame := range []*scope{limit, medium, small} {
+		st.releaseScope(frame)
+		if frame.parent != nil || frame.blocks != nil || len(frame.variables) != 0 {
+			t.Fatal("局部作用域仍持有本轮数据")
+		}
+	}
+	// 保存原表，核实本轮复用的确实是同一张表，且后续少量写入不会改变其寿命。
+	first, second := medium.variables, limit.variables
+	for range 3 {
+		local(1)
+	}
+	if len(first) != 1 || len(second) != 1 {
+		t.Fatal("同一轮执行未复用 9 项和 14 项的变量表")
+	}
+	for st.scope != &st.rootScope {
+		st.releaseScope(st.scope)
+	}
+	st.reset()
+	if st.spareCount != 1 || st.spareScopes[0] != small {
+		t.Fatal("归还 Runtime 时应只保留小表")
+	}
+	for _, frame := range st.spareScopes[1:] {
+		if frame != nil {
+			t.Fatal("空闲槽位仍引用本轮变量表")
+		}
+	}
+}
+
+func TestLocalScopeConcurrentCatch(t *testing.T) {
+	tpl := executionTemplate(t, `{{range _, row := rows}}{{try}}`+
+		`{{label := owner}}{{a := row}}{{b := row}}{{c := row}}{{d := row}}{{e := row}}{{f := row}}{{g := row}}{{h := row}}`+
+		`{{label}}:{{if row == "bad"}}{{missingValue}}{{end}}{{h}}`+
+		`{{catch err}}{{if isset(label)}}STALE{{end}}{{owner}}:caught{{end}};{{end}}`)
+	var wg sync.WaitGroup
+	for i := range 8 {
+		wg.Go(func() {
+			owner := fmt.Sprintf("u%d", i)
+			vars := make(VarMap).Set("owner", owner).Set("rows", []string{"a", "bad", "b"})
+			want := owner + ":a;" + owner + ":caught;" + owner + ":b;"
+			for range 20 {
+				var out bytes.Buffer
+				if err := tpl.Execute(&out, vars, nil); err != nil || out.String() != want || len(vars) != 2 {
+					t.Errorf("调用者 %s，输出 %q，外部参数 %v，错误 %v", owner, out.String(), vars, err)
+					return
+				}
+			}
+		})
+	}
+	wg.Wait()
+}
+
 func TestIssetRecoversNestedScope(t *testing.T) {
 	loader := NewInMemLoader()
 	loader.Set("bad.jet", `{{range .}}{{missingValue}}{{end}}`)
