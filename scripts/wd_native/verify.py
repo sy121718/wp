@@ -230,6 +230,7 @@ def compare_catalog(pack, actual):
             av = variants[v["skuCode"]]
             assert av["optionValues"] == v["optionValues"], f"{slug} 规格选项变化"
             assert av["enabled"] == v["enabled"], f"{slug} 规格状态变化"
+            assert av.get("stockLimit") == v.get("stockLimit"), f"{slug} {v['skuCode']} 规格可售上限变化"
             assert Decimal(str(av["price"])) == Decimal(str(v["price"])), f"{slug} 规格金额变化"
     attrs = {a["key"]: a for a in actual["attributes"]}
     assert attrs.keys() == {a["key"] for a in pack["attributes"]}, "属性回读不符"
@@ -250,7 +251,13 @@ def prepare(work, pack):
     pages = {p["key"]: p for p in pack["pages"]}
     templates = {p["key"]: p for p in pack["templates"]}
     assert {"home", "products"} <= pages.keys(), "缺少首页或商品列表"
-    assert {"header", "footer", "product-detail"} <= templates.keys(), "缺少必要模板"
+    assert {"header", "product-detail"} <= templates.keys(), "缺少必要模板"
+    footer_keys = {k for k, v in templates.items() if v.get("entityType") == "footer" or k == "footer"}
+    if footer_keys or "footerTemplateId" in pack["settings"]:
+        assert footer_keys == {"footer"} and pack["settings"].get("footerTemplateId") == "footer", (
+            "页脚模板与主题设置不一致"
+        )
+        assert templates["footer"].get("entityType") == "footer", "页脚模板类型错误"
     assert len(installed["pages"]) == len(pages) and len(installed["templates"]) == len(templates), (
         "安装数量不符"
     )
@@ -294,7 +301,7 @@ def prepare(work, pack):
         filenames.add(file)
         d = deepcopy(doc)
         head = deepcopy(reopened["template-header"]["root"])
-        foot = deepcopy(reopened["template-footer"]["root"])
+        foot = deepcopy(reopened["template-footer"]["root"]) if footer_keys else []
         for prefix, roots in [("header", head), ("footer", foot)]:
             for n in nodes({"root": roots}):
                 n["id"] = prefix + "-" + n["id"]

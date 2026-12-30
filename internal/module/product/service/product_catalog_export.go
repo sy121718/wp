@@ -91,7 +91,7 @@ func (s *Service) ExportCatalog(ctx context.Context, sites projectcontract.SiteR
 		}
 		for _, v := range grouped[p.ID] {
 			item := productdto.CatalogVariantReq{
-				SKUCode: v.SKUCode, Price: json.RawMessage(money.FormatYuan(v.Price)), Enabled: v.Enabled,
+				SKUCode: v.SKUCode, Price: json.RawMessage(money.FormatYuan(v.Price)), Enabled: v.Enabled, StockLimit: v.StockLimit,
 			}
 			if err := json.Unmarshal(v.OptionValues, &item.OptionValues); err != nil {
 				return nil, err

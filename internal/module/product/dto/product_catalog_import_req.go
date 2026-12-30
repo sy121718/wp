@@ -50,6 +50,7 @@ type CatalogVariantReq struct {
 	SKUCode      string            `json:"skuCode" binding:"required,max=100"`
 	Price        json.RawMessage   `json:"price" binding:"required"`
 	Enabled      bool              `json:"enabled"`
+	StockLimit   *int              `json:"stockLimit,omitempty" binding:"omitempty,gte=0,lte=2147483647"`
 	OptionValues map[string]string `json:"optionValues" binding:"required,min=1,max=8"`
 }
 

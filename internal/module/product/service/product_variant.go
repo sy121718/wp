@@ -704,7 +704,7 @@ func (s *Service) ListAllVariantOptions(ctx context.Context, projectID string) (
 // fillVariantAvailability 用 SKU 构成聚合每个变量的可售量：
 // 变量可售 = min(floor(AvailableBySKU(sku_code) / qty))，任一构成项缺货即为 0。
 func (s *Service) fillVariantAvailability(ctx context.Context, projectID string, rows []*productdto.VariantResp) error {
-	if s.invSvc == nil || len(rows) == 0 {
+	if len(rows) == 0 {
 		return nil
 	}
 	codes := make([]string, 0)
@@ -726,7 +726,7 @@ func (s *Service) fillVariantAvailability(ctx context.Context, projectID string,
 	}
 	avail := map[string]int{}
 	known := map[string]bool{}
-	if len(codes) > 0 {
+	if s.invSvc != nil && len(codes) > 0 {
 		facts, err := s.invSvc.AvailableBySKU(ctx, projectID, codes)
 		if err != nil {
 			return err
@@ -756,6 +756,11 @@ func (s *Service) fillVariantAvailability(ctx context.Context, projectID string,
 		row.Available = whAvail
 		if row.StockLimit != nil && *row.StockLimit < row.Available {
 			row.Available = *row.StockLimit
+		}
+		// 业务售罄独立于仓储。正上限不是库存事实，仍需仓储确认。
+		if row.StockLimit != nil && *row.StockLimit == 0 {
+			row.AvailabilityKnown = true
+			row.Available = 0
 		}
 		row.StockTotal = row.Available
 	}

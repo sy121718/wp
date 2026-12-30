@@ -571,7 +571,7 @@ func (s *Service) VariantAvailabilities(ctx context.Context, projectID string, v
 		return out, nil
 	}
 	pid := strings.TrimSpace(projectID)
-	if s.invSvc == nil || !isUUID(pid) {
+	if !isUUID(pid) {
 		return out, nil
 	}
 	rows, err := s.m.ListVariantPublicFacts(ctx, ids, pid)

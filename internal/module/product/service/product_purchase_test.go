@@ -1,6 +1,7 @@
 package productservice
 
 import (
+	"context"
 	inventorycontract "go_wp/internal/module/inventory/contract"
 	productcontract "go_wp/internal/module/product/contract"
 	productmodel "go_wp/internal/module/product/model"
@@ -73,5 +74,47 @@ func TestPurchaseAvailabilityRetainsFiniteBoundAlongsideUnknown(t *testing.T) {
 	cap, known = purchaseAvailable(q, map[string]int64{"FINITE": 6, "UNKNOWN": 2}, facts)
 	if cap == nil || *cap != 1 || known {
 		t.Fatalf("其它行的相同SKU需求必须先扣除: cap=%v known=%t", cap, known)
+	}
+}
+
+func TestPurchaseStockLimitWithoutWarehouse(t *testing.T) {
+	for _, tc := range []struct {
+		name     string
+		limit    int
+		separate bool
+		want     int
+		known    bool
+		state    string
+	}{
+		{"售罄", 0, false, 0, true, "needs_adjustment"},
+		{"同行合并", 3, false, 1, false, "needs_adjustment"},
+		{"清单独立", 3, true, 3, false, "purchasable"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			variants := map[string]*productmodel.PurchaseVariantRow{"v": {StockLimit: &tc.limit}}
+			lines := []*productcontract.PurchaseLineQuote{}
+			for range 2 {
+				lines = append(lines, &productcontract.PurchaseLineQuote{PriceValid: true, State: "purchasable", Quantity: 2, Variant: &productcontract.VariantSnapshot{VariantID: "v"}})
+			}
+			if err := applyPurchaseAvailability(productcontract.PurchaseScope{AllowUnavailable: true, CompareIndividually: tc.separate}, lines, variants, nil); err != nil {
+				t.Fatal(err)
+			}
+			for _, q := range lines {
+				if q.Available == nil || *q.Available != tc.want || q.AvailabilityKnown != tc.known || q.State != tc.state {
+					t.Fatalf("规格上限未生效: %+v", q)
+				}
+			}
+		})
+	}
+}
+
+func TestAvailabilityWithoutWarehouseKeepsExplicitZero(t *testing.T) {
+	zero, positive := 0, 4
+	facts, err := (&Service{}).variantAvailabilityFacts(context.Background(), "", []*productmodel.VariantEntity{
+		{ID: "sold", StockLimit: &zero}, {ID: "unknown"}, {ID: "capped", StockLimit: &positive},
+	})
+	n, known := facts["sold"]
+	if err != nil || !known || n != 0 || len(facts) != 1 {
+		t.Fatalf("facts=%v err=%v", facts, err)
 	}
 }

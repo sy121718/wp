@@ -1247,7 +1247,7 @@ func (m *Model) ListCatalogDrafts(ctx context.Context, projectID string, ids []s
 			productIDs = append(productIDs, p.ID)
 		}
 		return tx.WithContext(ctx).Model(&VariantEntity{}).
-			Select("product_id", "sku_code", "price", "enabled", "option_values").
+			Select("product_id", "sku_code", "price", "enabled", "option_values", "stock_limit").
 			Where("product_id IN ?", productIDs).Order("sort ASC, id ASC").Find(&variants).Error
 	})
 	return products, variants, err

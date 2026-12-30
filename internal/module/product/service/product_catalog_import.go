@@ -2,6 +2,7 @@ package productservice
 
 import (
 	"context"
+	"math"
 	"slices"
 	"strings"
 	"time"
@@ -150,6 +151,9 @@ func (s *Service) catalogProduct(ctx context.Context, project string, row produc
 	seen := map[string]bool{}
 	var variants []*productmodel.VariantEntity
 	for i, variant := range row.Variants {
+		if variant.StockLimit != nil && (*variant.StockLimit < 0 || *variant.StockLimit > math.MaxInt32) {
+			return nil, nil, invalid
+		}
 		if len(variant.OptionValues) != len(selected) || variant.SKUCode == "" || normalizeVariantSKU(variant.SKUCode) != variant.SKUCode {
 			return nil, nil, invalid
 		}
@@ -176,6 +180,7 @@ func (s *Service) catalogProduct(ctx context.Context, project string, row produc
 		if err != nil {
 			return nil, nil, err
 		}
+		v.StockLimit = variant.StockLimit
 		variants = append(variants, v)
 	}
 	return p, variants, nil

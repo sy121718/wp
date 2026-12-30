@@ -379,6 +379,7 @@ func (s *Service) QuotePurchaseLinesTx(ctx context.Context, tx *gorm.DB, scope p
 			allCodes = append(allCodes, sku.SKUCode)
 		}
 	}
+	var byCode map[string]*inventorycontract.SKUAvailability
 	if s.invSvc != nil && len(allCodes) > 0 {
 		active, e := s.invSvc.ActiveSKUCodes(ctx, scope.ProjectID, allCodes)
 		if e != nil {
@@ -403,51 +404,66 @@ func (s *Service) QuotePurchaseLinesTx(ctx context.Context, tx *gorm.DB, scope p
 		if e != nil {
 			return nil, e
 		}
-		byCode := map[string]*inventorycontract.SKUAvailability{}
+		byCode = map[string]*inventorycontract.SKUAvailability{}
 		for _, fact := range available {
 			if fact != nil {
 				byCode[strings.ToUpper(fact.SKUCode)] = fact
 			}
 		}
-		demands := map[string]int64{}
-		variantDemand := map[string]int{}
-		for _, q := range out.Lines {
-			if q.PriceValid {
-				variantDemand[q.Variant.VariantID] += q.Quantity
-			}
-			for _, sku := range q.Variant.SKULines {
-				code := strings.ToUpper(sku.SKUCode)
-				n := int64(sku.Qty) * int64(q.Quantity)
-				if sku.Qty < 1 || n < 0 || n > math.MaxInt64-demands[code] {
-					return nil, productenums.Err(productenums.ErrInvalidParam)
-				}
-				demands[code] += n
-			}
-		}
-		for _, q := range out.Lines {
-			if !q.PriceValid {
-				continue
-			}
-			needed := demands
-			if scope.CompareIndividually {
-				needed = map[string]int64{}
-				for _, sku := range q.Variant.SKULines {
-					needed[strings.ToUpper(sku.SKUCode)] += int64(sku.Qty) * int64(q.Quantity)
-				}
-			}
-			q.Available, q.AvailabilityKnown = purchaseAvailable(q, needed, byCode)
-			if v := byVariant[q.Variant.VariantID]; v.StockLimit != nil {
-				n := max(0, *v.StockLimit-(variantDemand[q.Variant.VariantID]-q.Quantity))
-				if q.Available == nil || *q.Available > n {
-					q.Available = &n
-				}
-			}
-			if scope.AllowUnavailable && q.Available != nil && q.Quantity > *q.Available {
-				q.State = "needs_adjustment"
-			}
-		}
+	}
+	if err := applyPurchaseAvailability(scope, out.Lines, byVariant, byCode); err != nil {
+		return nil, err
 	}
 	return out, nil
+}
+
+// 规格限售与仓库库存是独立约束。无仓库读口时仍需扣除同一规格的其它购买行。
+func applyPurchaseAvailability(scope productcontract.PurchaseScope, lines []*productcontract.PurchaseLineQuote, byVariant map[string]*productmodel.PurchaseVariantRow, byCode map[string]*inventorycontract.SKUAvailability) error {
+	demands := map[string]int64{}
+	variantDemand := map[string]int{}
+	for _, q := range lines {
+		if q.PriceValid && !scope.CompareIndividually {
+			variantDemand[q.Variant.VariantID] += q.Quantity
+		}
+		for _, sku := range q.Variant.SKULines {
+			code := strings.ToUpper(sku.SKUCode)
+			n := int64(sku.Qty) * int64(q.Quantity)
+			if sku.Qty < 1 || n < 0 || n > math.MaxInt64-demands[code] {
+				return productenums.Err(productenums.ErrInvalidParam)
+			}
+			demands[code] += n
+		}
+	}
+	for _, q := range lines {
+		if !q.PriceValid {
+			continue
+		}
+		needed := demands
+		if scope.CompareIndividually {
+			needed = map[string]int64{}
+			for _, sku := range q.Variant.SKULines {
+				needed[strings.ToUpper(sku.SKUCode)] += int64(sku.Qty) * int64(q.Quantity)
+			}
+		}
+		q.Available, q.AvailabilityKnown = purchaseAvailable(q, needed, byCode)
+		if v := byVariant[q.Variant.VariantID]; v != nil && v.StockLimit != nil {
+			n := *v.StockLimit
+			if !scope.CompareIndividually {
+				n -= variantDemand[q.Variant.VariantID] - q.Quantity
+			}
+			n = max(0, n)
+			if n == 0 {
+				q.AvailabilityKnown = true
+			}
+			if q.Available == nil || *q.Available > n {
+				q.Available = &n
+			}
+		}
+		if scope.AllowUnavailable && q.Available != nil && q.Quantity > *q.Available {
+			q.State = "needs_adjustment"
+		}
+	}
+	return nil
 }
 
 func purchaseSKULines(v *productmodel.PurchaseVariantRow) []productcontract.SKUVariantLine {

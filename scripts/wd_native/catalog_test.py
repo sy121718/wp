@@ -102,12 +102,14 @@ class CatalogTest(unittest.TestCase):
         )
         self.assertEqual(media["url"], out["categories"][0]["image"])
 
-    def test_true_variants_options_price_and_disabled_state(self):
+    def test_true_variants_options_price_and_sold_out_limit(self):
         self.variable()
         out, report = self.convert_ok()
         variants = out["products"][0]["variants"]
         self.assertEqual([25, 26], [x["price"] for x in variants])
-        self.assertEqual([True, False], [x["enabled"] for x in variants])
+        self.assertEqual([True, True], [x["enabled"] for x in variants])
+        self.assertNotIn("stockLimit", variants[0])
+        self.assertEqual(0, variants[1]["stockLimit"])
         self.assertEqual(["black", "white"], [x["optionValues"]["wd-color"] for x in variants])
         self.assertEqual(2, report["coverage"]["convertedSourceVariations"])
         self.assertEqual(["20", "21"], report["products"][0]["sourceVariationIds"])
@@ -136,7 +138,8 @@ class CatalogTest(unittest.TestCase):
         product = out["products"][0]
         self.assertEqual(2, len(product["variants"]))
         self.assertEqual([25, 26], [v["price"] for v in product["variants"]])
-        self.assertEqual([True, False], [v["enabled"] for v in product["variants"]])
+        self.assertEqual([True, True], [v["enabled"] for v in product["variants"]])
+        self.assertEqual([None, 0], [v.get("stockLimit") for v in product["variants"]])
         self.assertIn("wd-style", product["attributeKeys"])
         self.assertEqual(
             ["black", "black"],
@@ -282,20 +285,44 @@ class CatalogTest(unittest.TestCase):
         _, report = convert(self.source)
         self.assertTrue(any("SVG样式" in x["message"] for x in report["errors"]))
 
-    def test_all_out_of_stock_is_explicit_blocker_with_every_sku_preserved(self):
+    def test_all_out_of_stock_keeps_enabled_variants_and_explicit_zero_limits(self):
         self.variable()
         for i, row in enumerate(self.source["records"][1:]):
             row["meta"].update(_stock_status="outofstock", _sku="SOURCE-" + str(i))
         out, report = self.convert_ok()
         self.assertEqual(2, len(out["products"][0]["variants"]))
-        self.assertTrue(all(not v["enabled"] for v in out["products"][0]["variants"]))
-        blocker = next(b for b in report["blockers"] if b["code"] == "unsupported-display-only-product")
-        self.assertEqual("pPubNoVar", blocker["nativeError"])
-        self.assertEqual(["20", "21"], [v["id"] for v in blocker["sourceVariants"]])
-        self.assertEqual(["SOURCE-0", "SOURCE-1"], [v["sku"] for v in blocker["sourceVariants"]])
+        self.assertTrue(all(v["enabled"] and v["stockLimit"] == 0 for v in out["products"][0]["variants"]))
+        self.assertFalse(report["blockers"])
+        self.assertEqual(["20", "21"], report["products"][0]["sourceVariationIds"])
         (self.root / "source.json").write_text(json.dumps(self.source))
-        self.assertEqual(1, main([str(self.root)]))
-        self.assertFalse((self.root / "catalog.json").exists())
+        self.assertEqual(0, main([str(self.root)]))
+        saved = json.loads((self.root / "catalog.json").read_text())
+        self.assertEqual([0, 0], [v["stockLimit"] for v in saved["products"][0]["variants"]])
+
+    def test_backorder_is_not_sold_out_and_no_stock_amount_is_invented(self):
+        self.variable()
+        self.source["records"][0]["meta"]["_stock_status"] = "outofstock"
+        self.source["records"][1]["meta"].pop("_stock_status")
+        self.source["records"][2]["meta"]["_stock_status"] = "onbackorder"
+        out, _ = self.convert_ok()
+        pending, backorder = out["products"][0]["variants"]
+        self.assertEqual(0, pending["stockLimit"])
+        self.assertNotIn("stockLimit", backorder)
+
+    def test_structure_omits_only_unrepresentable_variant_and_preserves_price_evidence(self):
+        self.variable()
+        self.source["conversionScope"] = "structure"
+        self.source["records"][1]["meta"].update(_price="9.999", _regular_price="19.99")
+        out, report = self.convert_ok()
+        self.assertEqual([26], [v["price"] for v in out["products"][0]["variants"]])
+        self.assertEqual(1, report["coverage"]["excludedPriceVariations"])
+        self.assertEqual(2, report["coverage"]["sourceVariations"])
+        info = next(i for i in report["warnings"] if i["code"] == "structure-excluded-variant-price")
+        self.assertEqual(("20", "9.999"), (info["id"], info["sourcePrice"]))
+        self.source["records"][2]["meta"].pop("_price")
+        _, report = convert(self.source)
+        self.assertTrue(report["errors"])
+        self.assertEqual(2, report["coverage"]["excludedPriceVariations"])
 
     def test_three_decimal_source_price_remains_exact_blocker_not_regular_price(self):
         self.variable()

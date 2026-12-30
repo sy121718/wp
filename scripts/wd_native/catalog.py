@@ -435,6 +435,26 @@ class Converter:
                 if url not in images:
                     images.append(url)
         variants = self.variations.get(ref, [])
+        if variants and self.source.get("conversionScope") == "structure":
+            # 仅布局候选允许隔离金额无来源或超精度的规格，原始记录、父子关系和问题金额仍要对账。
+            exact = []
+            for variant in variants:
+                prices = variant.get("meta", {})
+                price = prices.get("_price")
+                try:
+                    money(price)
+                except CatalogError:
+                    self.issue(
+                        "warnings", "structure-excluded-variant-price", variant,
+                        "布局候选排除此来源变体，缺价或金额超出原生精度，不补价或舍入。",
+                        sourcePrice=price, parentId=ref[1], sourceSKU=prices.get("_sku", ""),
+                        sourcePrices={k: prices[k] for k in ("_price", "_regular_price", "_sale_price") if k in prices},
+                    )
+                else:
+                    exact.append(variant)
+            if not exact:
+                raise CatalogError("没有可精确表示金额的来源规格，拒绝生成无价商品")
+            variants = exact
         types = [t[1] for t in terms if t[0] == "product_type"]
         if "variable" in types and not variants:
             raise CatalogError("来源为可变商品但缺少变体，不自动制造规格")
@@ -542,10 +562,12 @@ class Converter:
                     raise CatalogError(f"原生SKU重码或过长：{sku}")
                 self.variant_skus.add(sku)
                 row_sources.append(v)
+                # 售罄仍是有效规格。只有明确缺货才设置可售上限 0，未知库存或允许预订不推断数量。
+                sold_out = vm.get("_stock_status", meta.get("_stock_status")) == "outofstock"
                 rows.append(
                     {
-                        "enabled": vm.get("_stock_status", meta.get("_stock_status", "instock"))
-                        != "outofstock",
+                        "enabled": True,
+                        **({"stockLimit": 0} if sold_out else {}),
                         "optionValues": opts,
                         "price": price,
                         "skuCode": sku,
@@ -570,28 +592,9 @@ class Converter:
                         images.append(image)
         if duplicate_options:
             self.distinguish_variants(r, variants or [r], rows, row_sources, attrkeys)
-        if not any(row["enabled"] for row in rows):
-            self.issue(
-                "blockers",
-                "unsupported-display-only-product",
-                r,
-                "来源商品全部规格不可售；原生上架要求至少一条启用规格，当前无仅展示发布能力",
-                nativeError="pPubNoVar",
-                sourceSKU=meta.get("_sku", ""),
-                sourceStockStatus=meta.get("_stock_status", ""),
-                sourceVariants=[
-                    {
-                        "id": str(v["id"]),
-                        "sku": v.get("meta", {}).get("_sku", ""),
-                        "stockStatus": v.get("meta", {}).get("_stock_status", meta.get("_stock_status", "")),
-                    }
-                    for v in variants or [r]
-                ],
-                nativeVariants=rows,
-            )
         if len(images) > 20:
             raise CatalogError("商品图片超过原生20张限制")
-        # 原生导入无变体图片/库存/对比价字段；图片保留在图库，资格保留enabled，逐项记录未映射数据。
+        # 变体图保留在图库，商品可售上限不替代仓库实物数量。
         omitted = {
             k: meta[k]
             for k in ["_stock", "_manage_stock", "_regular_price", "_sale_price"]
@@ -602,7 +605,7 @@ class Converter:
                 "warnings",
                 "native-field-limits",
                 r,
-                "原生目录无库存、划线价字段；未写库存或捏造折扣",
+                "未导入仓库实物数量或划线价，售罄规格单独设置可售上限为 0",
                 source=omitted,
             )
         desc = plain(r.get("desc"))
@@ -763,6 +766,9 @@ class Converter:
             "convertedProducts": len(products),
             "convertedGroups": len(groups),
             "sourceVariations": counts["product_variation"],
+            "excludedPriceVariations": sum(
+                w["code"] == "structure-excluded-variant-price" for w in self.report["warnings"]
+            ),
             "convertedSourceVariations": sum(len(p["sourceVariationIds"]) for p in self.report["products"]),
             "outputVariants": sum(len(p["variants"]) for p in products),
             "byOrigin": {
