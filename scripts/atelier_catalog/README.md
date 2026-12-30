@@ -19,7 +19,7 @@ python3 scripts/atelier_catalog/verify.py
 
 `--root-only` 允许先产出根 20 站目录和 432 个历史入口。完整模式必须拥有全部 92 个有效截图，才输出 `/sites/index.html`。分工采集时应使用独立工作目录，由主代理合并 `manifest.entries`、`evidence/` 和 `release/tiles/` 后构建，避免并发覆盖清单。
 
-`release/` 是唯一待发布目录；源文件、审计输入和截图原件不在发布范围。远端备份、上传与发布由主代理完成。部署时须同步重建变更 HTML 的 `.gz` / `.br` sidecar，不能只替换 HTML 主文件。
+`release/` 是唯一待发布目录；源文件、审计输入和截图原件不在发布范围。远端备份、上传与发布由主代理完成。部署时须同步重建变更 HTML 的 `.gz` / `.br` sidecar，不能只替换 HTML 主文件。构建还会在工作目录生成 `script-hashes.json`（不放公共 `release/`），按最终序列化 HTML 的原样 `script.text`、UTF-8 字节计算 SHA-256 / Base64，并记录 HTML 摘要。上线必须核对并同步 Nginx 对根目录和 `/sites/` 的严格 `script-src` 哈希白名单，再检查配置和重载；不能只换 HTML、`.gz`、`.br`，也不能用 `unsafe-inline` 放宽脚本策略。
 
 最小检查：
 
@@ -28,3 +28,5 @@ python3 -m unittest discover -s scripts/atelier_catalog -p refresh_test.py -v
 ```
 
 浏览器验证包含 390/1440 宽度、搜索、分类、行业、三种封面模式、选包命令、实际站点新窗口，以及缓存旧目录 iframe 的顶层跳转。验证只在本地临时 HTTP 服务运行，92 站状态读取使用输入 HTML 的原始公开状态作为夹具，不改线上 `status.json`。
+
+本地 HTTP 验证为根目录和 `/sites/` 提供同样的严格脚本哈希 CSP，校验最终 HTML 与本次哈希清单一致，并监听脚本策略拒绝事件；缓存旧页夹具保留默认策略。单测含正确哈希执行与错误哈希被拒绝的浏览器正反例，可用 `GOWP_JET_BROWSER=1` 启用。
