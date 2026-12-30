@@ -31,6 +31,7 @@
 | 集合与请求取消 | [内置遍历](ranger.go)在本次调用内使用切片、数组、Map 或通道，不把输入放回对象池。渲染入口、循环和阻塞通道接收支持取消。第三方函数、Writer 及未交回控制权的生产者仍须主动响应取消。 |
 | `iter.Seq` / `iter.Seq2` | [序列遍历](ranger_seq.go)在同一调用栈逐项执行模板，返回、异常或取消时向生产者返回 false，生产者需遵守迭代协议。 |
 | 默认模板缓存 | 每个 Set 按首次加入顺序最多保留 2,048 个模板名。命中不更新顺序，淘汰后通过 Loader 重新解析。外部仍持有的模板及其引用可继续使用。自定义 `WithCache` 不受默认上限影响。 |
+| 入口校验与首次编译 | `Set.InspectTemplate` 完整解析入口，供启动时核验路由和块。非开发模式下复用已缓存模板，新增缓存只保留继承和导入的依赖。未缓存的入口在第一次渲染时重新编译。`GetTemplate` 合并同名入口的并发加载，失败后可重试。开发模式仍逐次加载。 |
 | `dump` 只在开发模式可见 | Release 语义下解析 `dump` 报 `identifier "dump" is only available in development mode`，避免打印作用域/内部路径；`dump_test.go` 因此改用 `InDevelopmentMode()` 自建 Set。 |
 | `LocalCacheAdapter` | `NewLocalCacheAdapter(*cache.LocalCache[string,*Template])`，可接进 `WithCache`，共享容量/TTL/统计。 |
 | `Diagnose(err)` / `SourceSnippet(path, line)` / `DevelopmentMode()` | 结构化诊断（模板、行、可见变量、前后 5 行源码）；只有开发模式填充 `Snippet`。HTML 渲染归前端层，引擎不拼 HTML。 |
