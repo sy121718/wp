@@ -247,8 +247,7 @@ func (e *Engine) Inspect(req *http.Request, metadata Metadata) (result Result) {
 		result.Error = true
 	}
 	seen := make(map[int]bool)
-	for _, matched := range tx.MatchedRules() {
-		rule := matched.Rule()
+	for rule := range matchedRuleMetadata(tx) {
 		severity := int(rule.Severity())
 		// CRS 的初始化、跳转和评分汇总也会命中；未声明严重度的控制规则不算安全发现。
 		if severity < 0 || severity > 7 || seen[rule.ID()] {
@@ -262,6 +261,22 @@ func (e *Engine) Inspect(req *http.Request, metadata Metadata) (result Result) {
 	}
 	sort.Slice(result.Matches, func(i, j int) bool { return result.Matches[i].ID < result.Matches[j].ID })
 	return result
+}
+
+// 本地 Coraza 可以只遍历规则元数据；其他实现沿用公开事务接口。
+func matchedRuleMetadata(tx types.Transaction) func(func(types.RuleMetadata) bool) {
+	if reader, ok := tx.(interface {
+		MatchedRuleMetadata(func(types.RuleMetadata) bool)
+	}); ok {
+		return reader.MatchedRuleMetadata
+	}
+	return func(yield func(types.RuleMetadata) bool) {
+		for _, match := range tx.MatchedRules() {
+			if !yield(match.Rule()) {
+				return
+			}
+		}
+	}
 }
 
 func metadataWithinLimit(req *http.Request) bool {

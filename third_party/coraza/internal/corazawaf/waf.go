@@ -1,5 +1,6 @@
 // Copyright 2022 Juan Pablo Tosso and the OWASP Coraza contributors
 // SPDX-License-Identifier: Apache-2.0
+// go_wp 对此文件做了本地修改，详见 third_party/README.md。
 
 package corazawaf
 
@@ -252,7 +253,9 @@ func (w *WAF) newTransaction(opts Options) *Transaction {
 	tx.ruleRemoveByID = nil
 	tx.ruleRemoveByIDRanges = nil
 	tx.multiphaseMissed = nil
-	tx.ruleRemoveTargetByID = map[int][]ruleVariableParams{}
+	if tx.ruleRemoveTargetByID == nil {
+		tx.ruleRemoveTargetByID = map[int][]ruleVariableParams{}
+	}
 	tx.Skip = 0
 	tx.AllowType = 0
 	tx.Capture = false

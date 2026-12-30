@@ -54,6 +54,8 @@ type Transaction struct {
 
 	// Contains the list of matched rules and associated match information
 	matchedRules []types.MatchedRule
+	matches      *matchBuffer
+	targets      []ruleVariableParams
 	fields       collections.FieldBuffer
 	fieldsInUse  bool
 
@@ -664,8 +666,12 @@ func (tx *Transaction) matchVariable(match *corazarules.MatchData) {
 
 // MatchRule Matches a rule to be logged
 func (tx *Transaction) MatchRule(r *Rule, mds []types.MatchData) {
+	// 调用方提供的明细可能含自定义实现，保留原对象及切片所有权。
+	tx.matchRule(r, mds, false)
+}
+
+func (tx *Transaction) matchRule(r *Rule, mds []types.MatchData, reuse bool) {
 	tx.debugLogger.Debug().Int("rule_id", r.ID_).Msg("Rule matched")
-	// tx.MatchedRules = append(tx.MatchedRules, mr)
 
 	// If the rule is set to audit, we log the transaction to the audit log
 	tx.audit = tx.audit || r.Audit
@@ -682,7 +688,12 @@ func (tx *Transaction) MatchRule(r *Rule, mds []types.MatchData) {
 		}
 	}
 
-	mr := &corazarules.MatchedRule{
+	var buffer *matchBuffer
+	if reuse {
+		buffer = tx.matches
+	}
+	mr := buffer.newRule()
+	*mr = corazarules.MatchedRule{
 		URI_:             tx.variables.requestURI.Get(),
 		TransactionID_:   tx.id,
 		ServerIPAddress_: tx.variables.serverAddr.Get(),
@@ -718,8 +729,15 @@ func (tx *Transaction) MatchRule(r *Rule, mds []types.MatchData) {
 		}
 	}
 
+	if len(tx.matchedRules) == 0 && tx.matches != nil {
+		tx.matchedRules = tx.matches.list[:0]
+	}
 	tx.matchedRules = append(tx.matchedRules, mr)
 	if tx.WAF.ErrorLogCb != nil && r.Log {
+		// 即使插件在执行中改变日志设置，也不回收已经交给回调的数据。
+		if buffer != nil {
+			buffer.published = true
+		}
 		tx.WAF.ErrorLogCb(mr)
 	}
 }
@@ -863,6 +881,15 @@ func (tx *Transaction) addRuleRemoveTarget(id int, c ruleVariableParams) {
 		if e := list[i]; e.Variable == c.Variable && e.KeyStr == c.KeyStr && e.KeyRx == c.KeyRx {
 			return
 		}
+	}
+	if len(list) == 0 && len(tx.targets) < 48 {
+		if tx.targets == nil {
+			tx.targets = make([]ruleVariableParams, 0, 48)
+		}
+		i := len(tx.targets)
+		tx.targets = append(tx.targets, c)
+		tx.ruleRemoveTargetByID[id] = tx.targets[i : i+1 : i+1]
+		return
 	}
 	tx.ruleRemoveTargetByID[id] = append(list, c)
 }
@@ -1833,6 +1860,9 @@ func (tx *Transaction) DetectionOnlyInterruption() *types.Interruption {
 }
 
 func (tx *Transaction) MatchedRules() []types.MatchedRule {
+	if tx.matches != nil && len(tx.matchedRules) != 0 {
+		tx.matches.published = true
+	}
 	return tx.matchedRules
 }
 
@@ -2092,8 +2122,8 @@ func (tx *Transaction) Close() error {
 	defer tx.WAF.txPool.Put(tx)
 	defer func() {
 		tx.context = nil
-		// 不清空或复用调用方已取得的匹配结果。若规则异常退出仍需解除字段引用。
-		tx.matchedRules = nil
+		tx.resetMatches()
+		// 规则异常退出时仍需解除字段引用。
 		tx.fields.Reset()
 		tx.fieldsInUse = false
 	}()

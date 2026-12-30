@@ -21,8 +21,8 @@ import (
 )
 
 func TestFieldBufferTransactionReset(t *testing.T) {
-	// 上游 v3.9.0 记录 36 个字段，本地增加 fields 和 fieldsInUse。
-	if got := reflect.TypeFor[Transaction]().NumField(); got != 38 {
+	// 上游 v3.9.0 记录 36 个字段，本地增加 fields、fieldsInUse、matches 和 targets。
+	if got := reflect.TypeFor[Transaction]().NumField(); got != 40 {
 		t.Fatalf("交易对象有 %d 个字段，增删字段时需检查归还与再借用逻辑", got)
 	}
 

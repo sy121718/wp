@@ -219,7 +219,18 @@ func (r *Rule) Evaluate(phase types.RulePhase, tx plugintypes.TransactionState, 
 		}
 	}
 
-	r.doEvaluate(logger, phase, tx.(*Transaction), &collectiveMatchedValues, chainLevelZero, cache)
+	t := tx.(*Transaction)
+	// 日志回调可以长期持有命中对象，整条链使用独立数据。
+	collectiveMatchedValues.reuse = !r.Log || t.WAF.ErrorLogCb == nil
+	start, count := 0, len(t.matchedRules)
+	if t.matches != nil {
+		start = t.matches.used
+	}
+	r.doEvaluate(logger, phase, t, &collectiveMatchedValues, chainLevelZero, cache)
+	// 插件重入可能在父规则未成立时留下其他命中，不能一起撤销。
+	if t.matches != nil && len(t.matchedRules) == count && t.matches.used != start {
+		t.matches.rewind(start)
+	}
 }
 
 const noID = 0
@@ -249,7 +260,7 @@ func (r *Rule) doEvaluate(logger debuglog.Logger, phase types.RulePhase, tx *Tra
 	// SecMark and SecAction uses nil operator
 	if r.operator == nil {
 		logger.Debug().Msg("Forcing rule to match")
-		md := &corazarules.MatchData{}
+		md := tx.newMatchData(&matchedValues, collectiveMatchedValues.reuse)
 		if chainLevel != chainLevelZero || r.MultiMatch {
 			// In order to support Msg and LogData for inner rules, we need to expand them now
 			if r.Msg != nil {
@@ -337,7 +348,8 @@ func (r *Rule) doEvaluate(logger debuglog.Logger, phase types.RulePhase, tx *Tra
 
 					match := r.executeOperator(carg, arg.Variable(), tx)
 					if match {
-						mr := &corazarules.MatchData{
+						mr := tx.newMatchData(&matchedValues, collectiveMatchedValues.reuse)
+						*mr = corazarules.MatchData{
 							Variable_:   arg.Variable(),
 							NameAs_:     v.SplitFrom,
 							Key_:        arg.Key(),
@@ -474,7 +486,7 @@ func (r *Rule) doEvaluate(logger debuglog.Logger, phase types.RulePhase, tx *Tra
 		if r.SecMark_ == "" {
 			// we avoid matching secmarkers. ID_ does not tell them apart: a rule without an id
 			// has noID too, and its match has to be recorded like any other.
-			tx.MatchRule(r, matchedValues)
+			tx.matchRule(r, matchedValues, collectiveMatchedValues.reuse)
 		}
 	}
 	return matchedValues

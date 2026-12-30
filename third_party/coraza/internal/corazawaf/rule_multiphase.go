@@ -1,5 +1,6 @@
 // Copyright 2023 Juan Pablo Tosso and the OWASP Coraza contributors
 // SPDX-License-Identifier: Apache-2.0
+// go_wp 对此文件做了本地修改，详见 third_party/README.md。
 
 package corazawaf
 
@@ -466,6 +467,8 @@ func levelValueOf(md types.MatchData) levelValue {
 // chain, and what the earlier matches of that chain are compared against, built once
 // per evaluation rather than once per matched value.
 type multiphaseMatches struct {
+	// 父规则和所有链成员共用同一所有权策略。
+	reuse bool
 	// values are the values matched so far in this evaluation, by every link.
 	values []types.MatchData
 	// scanned is how many of values the fields below account for.
