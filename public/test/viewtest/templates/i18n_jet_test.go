@@ -38,8 +38,12 @@ func resolveAdminTemplateName(t *testing.T, name string) string {
 	}
 
 	if strings.Contains(rel, "/") {
-		if _, err := os.Stat(filepath.Join("admin", filepath.FromSlash(rel))); err == nil {
+		// Jet 允许省略 .html。先核对完整路径，避免同名公共块遮蔽页面。
+		full := filepath.Join(filepath.Dir(filepath.FromSlash(name)), base)
+		if _, err := os.Stat(full); err == nil {
 			return name
+		} else if !os.IsNotExist(err) {
+			t.Fatalf("检查模板 %s 失败: %v", full, err)
 		}
 	}
 	for _, f := range adminTemplateFiles(t) {

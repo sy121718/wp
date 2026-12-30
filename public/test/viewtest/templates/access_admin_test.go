@@ -40,6 +40,7 @@ func adminOtherAccessCases() map[string]accessCase {
 	activity := view.ViewMap(&orderdto.CustomerActivityResp{})
 	activity["Range"] = map[string]string{"From": "2026-01-01", "To": "2026-01-31"}
 
+	site := projectdto.SiteResp{ID: "site-1", ProjectID: "p-1", Name: "春季站", Code: "spring", ConfigVersion: 7}
 	cases := map[string]accessCase{
 		"admin/partials/edit_history.html":                          {caller: `{{import "/admin/partials/edit_history.html"}}{{yield editHistory(path="/admin/products/changes",target="#pd-changes-widget",label="变更",created="创建",updated="更新",visual="画布") content}}{{.}}{{end}}`, data: view.ViewMap(&editlog.History{})},
 		"admin/masterdata/components/change_origin.html":            {caller: `{{import "/admin/masterdata/components/change_origin.html"}}{{yield changeOrigin(origin="product")}}`},
@@ -141,6 +142,13 @@ func adminOtherAccessCases() map[string]accessCase {
 		"admin/user/customer_activity.html":                         {data: activity},
 		"admin/user/customer_churn.html":                            {data: view.ViewMap(&customerdto.CustomerChurnMonitorView{})},
 		"admin/user/drawers/customer_membership.html":               {data: map[string]any{"Customer": &userdto.CustomerResp{}, "Membership": &membershipcontract.Membership{}}},
+		"admin/partials/site_theme.html": {
+			caller: `{{import "/admin/partials/site_theme.html"}}{{if canAccess("/api/theme/create", "POST") && len(.Sites) > 0}}{{yield siteThemeDialog(project=.SelectedProject, sites=.Sites)}}{{end}}`,
+			data:   view.ViewMap(&projectdto.ThemeManagePageResp{SelectedProjectID: site.ProjectID, Sites: []projectdto.SiteResp{site}}),
+		},
+		"admin/project/drawers/site_theme.html": {
+			data: view.ViewMap(&projectdto.SiteThemeView{Site: &site, Themes: []projectdto.ThemeResp{{ID: "theme-1", Name: "暗色"}}}),
+		},
 		"admin/traffic/components/vitals.html": {
 			caller: `{{import "/admin/traffic/components/vitals.html"}}{{yield vitalsReport(report=.Report, project="pr1", site="s1")}}`,
 			data:   map[string]any{"Report": analyticscontract.VitalsSummary{Devices: []analyticscontract.VitalsRow{{Device: "mobile", LCP: analyticscontract.VitalsMetric{Samples: 4, P75: 1500, Rating: "good"}}}}},
@@ -168,6 +176,8 @@ func adminOtherAccessCases() map[string]accessCase {
 		"mail/mail_segments":            "/admin/mail/segments/new",
 		"membership/membership":         "/admin/membership/tiers/new",
 		"overview/warehouse_overview":   "/admin/inventory/alerts",
+		"partials/site_theme":           `data-project="p-1"`,
+		"project/drawers/site_theme":    `type="submit"`,
 		"project/sites":                 "/admin/sites/new",
 		"project/drawers/site_domains":  "/admin/sites/domains/bind",
 		"system/roles":                  "/admin/roles/new",
