@@ -127,10 +127,7 @@ func Query[T any](c *web.Ctx) (*T, error) {
 		return req, wrapBindErr(errors.New("binding: 缺少请求"), req, "query")
 	}
 	req, err := c.BindQuery[T]()
-	if err == nil {
-		err = validate.Validate(req)
-	}
-	return req, validateBound(req, err, "query")
+	return req, validateFields(req, err, "query")
 }
 
 // ErrFormContentType 表示请求声明的编码不是表单。
@@ -155,12 +152,17 @@ func HasFormField(c *web.Ctx, name string) (bool, error) {
 // 自动执行 ValidatePresence / 字段转换 / binding tag 校验 / DTO Validate()，并将原始绑定错包装为 400 参数事实。
 func Form[T any](c *web.Ctx) (*T, error) {
 	req := new(T)
+	return req, bindForm(c, req)
+}
+
+// 按 DTO 保留类型化分配，所有表单共享同一份解析和校验逻辑。
+func bindForm(c *web.Ctx, req any) error {
 	if c == nil {
-		return req, wrapBindErr(ErrFormContentType, req, "form")
+		return wrapBindErr(ErrFormContentType, req, "form")
 	}
 	c.NoStore()
 	var err error
-	if p, ok := any(req).(PresenceValidator); ok {
+	if p, ok := req.(PresenceValidator); ok {
 		err = c.BindFormInto(req, p.ValidatePresence)
 	} else {
 		err = c.BindFormInto(req)
@@ -168,10 +170,15 @@ func Form[T any](c *web.Ctx) (*T, error) {
 	if errors.Is(err, web.ErrFormContentType) {
 		err = ErrFormContentType
 	}
+	return validateFields(req, err, "form")
+}
+
+// 表单和查询串在解码成功后校验字段，JSON 解码器已执行这一层。
+func validateFields(req any, err error, tag string) error {
 	if err == nil {
 		err = validate.Validate(req)
 	}
-	return req, validateBound(req, err, "form")
+	return validateBound(req, err, tag)
 }
 
 // 各协议完成解码与字段约束后只执行一次 DTO 校验，错误链保留底层原因。

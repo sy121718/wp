@@ -240,3 +240,36 @@ func TestBindingRespectsScopedCachePolicy(t *testing.T) {
 		t.Errorf("查询绑定不应改变缓存策略: %v %v", err, w.Header())
 	}
 }
+
+type splitInputDTO struct {
+	Count     int `query:"query_count" form:"body_count" binding:"min=2"`
+	validated bool
+}
+
+func (r *splitInputDTO) Validate() error {
+	r.validated = true
+	return nil
+}
+
+func TestFieldValidationKeepsProtocolAndPartialDTO(t *testing.T) {
+	check := func(t *testing.T, req *splitInputDTO, err error, key string) {
+		t.Helper()
+		if req == nil || req.Count != 1 || req.validated {
+			t.Fatalf("字段约束失败时应保留已绑定值并跳过 DTO 校验，得到 %+v", req)
+		}
+		var fields facing.FieldError
+		if !errors.As(err, &fields) {
+			t.Fatalf("缺少字段错误 %v", err)
+		}
+		if got := fields.FieldMessages(); len(got) != 1 || got[key].Key != enums.ErrInvalidParams {
+			t.Fatalf("应只标记 %q，得到 %+v", key, got)
+		}
+	}
+	c, _ := newContext(http.MethodGet, "/x?query_count=1&body_count=2", "")
+	req, err := Query[splitInputDTO](c)
+	check(t, req, err, "query_count")
+	c, _ = newContext(http.MethodPost, "/x", "query_count=2&body_count=1")
+	c.Request().Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	req, err = Form[splitInputDTO](c)
+	check(t, req, err, "body_count")
+}
