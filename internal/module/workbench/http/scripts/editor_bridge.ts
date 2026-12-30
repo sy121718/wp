@@ -234,8 +234,10 @@ function eventElement(target: EventTarget | null): Element | null {
       el.setAttribute('data-sky-id', cls.slice(WB_SKY_PREFIX.length));
     });
   });
-  // 原生弹窗的 DOM id 只供访客触发器查找，画布选中的是外层组件。
+  // 原生弹窗和菜单开关的 DOM id 分别供访客触发器和 label 查找，画布选中的是外层组件。
   document.querySelectorAll('[id]:not(dialog[data-dialog])').forEach(function(el){
+    if (el.matches('input.sky-nav-toggle,input.sky-nav-sub-toggle,input.sky-nav-panel-toggle') &&
+        el.closest('.sky-nav[data-sky-id]')) return;
     if (!el.getAttribute('data-sky-id')) el.setAttribute('data-sky-id', el.id);
   });
   document.querySelectorAll('[data-sky-id]').forEach(function(el){ el.setAttribute('draggable', 'true'); });
@@ -766,6 +768,49 @@ function eventElement(target: EventTarget | null): Element | null {
     insertBtn.style.top = top + 'px';
   }
 
+  // 检查器和结构树能直接选到隐藏的面板子树，不能依赖鼠标仍悬停在对应的菜单项。
+  // 只接管选中路径，保留作者自己打开的抽屉，转入预览时归还原生开关。
+  const editedMenus = new Map<HTMLElement,HTMLInputElement|null>();
+  function syncEditedMenus() {
+    const selected = !editorState.preview && editorState.selectedId ? queryElement(editorState.selectedId) : null;
+    const path: HTMLElement[] = [];
+    for (let panel = selected?.closest<HTMLElement>('[data-panel-key] > .sky-nav-panel'); panel;
+         panel = panel.parentElement?.closest<HTMLElement>('[data-panel-key] > .sky-nav-panel')) {
+      path.unshift(panel.parentElement!);
+    }
+    for (const [item,drawer] of editedMenus) {
+      if (path.includes(item)) continue;
+      delete item.dataset.wbEditPanel;
+      item.style.removeProperty('--wb-edit-panel-shift');
+      if (drawer?.checked) {
+        drawer.checked = false;
+        drawer.dispatchEvent(new Event('change',{bubbles:true}));
+      }
+      editedMenus.delete(item);
+    }
+    for (const item of path) {
+      const nav = item.closest<HTMLElement>('[data-nav-inline]');
+      if (!nav) continue;
+      item.dataset.wbEditPanel = '';
+      if (!editedMenus.has(item)) editedMenus.set(item,null);
+      const toggle = nav.querySelector<HTMLInputElement>(':scope > .sky-nav-toggle');
+      const burger = nav.querySelector<HTMLElement>(':scope > .sky-nav-burger');
+      if (toggle && !toggle.checked && burger?.getClientRects().length) {
+        editedMenus.set(item,toggle);
+        toggle.checked = true;
+        toggle.dispatchEvent(new Event('change',{bubbles:true}));
+      }
+      // 预览不依赖前台增强脚本。按外层到内层的顺序测量，内层不能沿用外层的视口偏量。
+      const panel = item.querySelector<HTMLElement>(':scope > .sky-nav-panel');
+      item.style.setProperty('--wb-edit-panel-shift','0px');
+      if (panel && getComputedStyle(panel).position === 'absolute') {
+        const rect = panel.getBoundingClientRect();
+        const offset = Math.max(16 - rect.left, Math.min(0, document.documentElement.clientWidth - 16 - rect.right));
+        if (Math.abs(offset) > 0.5) item.style.setProperty('--wb-edit-panel-shift',offset.toFixed(1)+'px');
+      }
+    }
+  }
+
   window.addEventListener('message', function(ev: MessageEvent){
     var d = bridgeMessage(ev);
     if (!d) return;
@@ -782,6 +827,7 @@ function eventElement(target: EventTarget | null): Element | null {
       if (d.id && markedIds.indexOf(String(d.id)) < 0) markedIds.push(String(d.id));
       editorState.selectedId = String(d.id || '');
       editorState.selectedIds = markedIds;
+      syncEditedMenus();
       syncColumnHandles();
       markedIds.forEach(function (markedId: string) {
         var marked = queryElement(markedId);
@@ -1312,12 +1358,16 @@ function eventElement(target: EventTarget | null): Element | null {
       if (el !== insertAnchor) insertObserver?.unobserve(el);
       emptyTargets.delete(el);
     }
+    syncEditedMenus();
     syncColumnHandles();
     syncFloatingTools();
     if (editorState.preview) { hideSlotBar(); closeCtxMenu(); clearDropMarks(); setHover(null); }
   }
   var stateStyle = document.createElement('style');
   stateStyle.textContent = [
+    // 只覆盖正在编辑的同级面板。保留原生复选框与焦点状态，不让兄弟项的悬停盖住选区。
+    '.sky-nav-list:has(> [data-wb-edit-panel]) > :not([data-wb-edit-panel]) > .sky-nav-panel{display:none!important;}',
+    '[data-wb-edit-panel] > .sky-nav-panel{display:block!important;translate:var(--wb-edit-panel-shift) 0!important;}',
     // 画布内重播动效用的临时类：只在选中 / 局部刷新后挂 2.4s，不写进发布产物。
     '.wb-anim-replay,.wb-anim-replay *{animation-fill-mode:both!important;}',
     'html:not([data-wb-preview]) [data-wb-hidden="true"]{display:block!important;opacity:.35;}',

@@ -301,3 +301,62 @@ test('bridge: 沙箱内播放控制与检查器卸载恢复', async t => {
   await frame.waitForFunction(() => !document.getAnimations().some(a => a.id === 'wb-motion-preview'));
   assert.deepEqual(errors, []);
 });
+
+test('bridge: 检查器选中导航子树时仅展开对应路径，退出编辑恢复原来的开关', async t => {
+  const browser = await launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.setViewport({width:390, height:800});
+  await page.setContent(`<!doctype html><style>
+    .sky-nav-toggle:not(:checked) ~ .sky-nav-list,.sky-nav-panel {display:none}
+    .sky-nav-panel {position:absolute;width:340px;left:90px;top:20px}
+    .sky-nav-panel-toggle:checked ~ .sky-nav-panel {display:block}
+  </style><nav data-nav-inline class="sky-nav sky-c-navigation">
+    <input type="checkbox" id="drawer" class="sky-nav-toggle"><label for="drawer" class="sky-nav-burger">打开</label>
+    <ul class="sky-nav-list">
+      <li><input type="checkbox" id="sub" class="sky-nav-sub-toggle"></li>
+      <li data-panel-key="one"><input type="checkbox" id="panel" class="sky-nav-panel-toggle" checked>
+        <div class="sky-nav-panel"><div data-sky-id="first">第一项</div></div>
+      </li>
+      <li data-panel-key="two"><div class="sky-nav-panel">
+        <nav data-nav-inline><ul class="sky-nav-list">
+          <li data-panel-key="one"><div class="sky-nav-panel">
+            <div class="sky-c-deep" data-sky-id="deep">内嵌</div>
+          </div></li>
+        </ul></nav>
+      </div></li>
+    </ul>
+  </nav><div id="outside">其它</div>`);
+  await page.addScriptTag({content:bridgeSource()});
+  const owners = await page.$$eval('nav > input, nav li > input, #outside', els =>
+    els.map(el => [el.id, el.closest('[data-sky-id]')?.dataset.skyId, el.draggable]));
+  assert.deepEqual(owners, [
+    ['drawer','navigation',false], ['sub','navigation',false], ['panel','navigation',false],
+    ['outside','outside',true],
+  ]);
+  const result = await page.evaluate(() => {
+    const send = data => window.dispatchEvent(new MessageEvent('message', {
+      source:window, data:{wb:'editor-bridge',v:1,token:'nav-test',...data},
+    }));
+    const drawer = document.querySelector('.sky-nav-toggle');
+    const selected = document.querySelector('[data-sky-id="deep"]');
+    const visible = el => !!el.getClientRects().length;
+    send({type:'wb-bridge-init'});
+    send({type:'wb-mark-selected',id:'deep'});
+    const box = selected.getBoundingClientRect();
+    const hiddenSibling = !visible(document.querySelector('[data-sky-id="first"]'));
+    const open = drawer.checked && visible(selected) && box.left >= 0 && box.right <= innerWidth;
+    send({type:'wb-mark-selected',id:'outside'});
+    const closed = !drawer.checked && !document.querySelector('[data-wb-edit-panel]');
+    drawer.checked = true;
+    send({type:'wb-editor-state',selectedId:'deep',nodes:[],preview:false});
+    const restored = visible(selected);
+    send({type:'wb-editor-state',selectedId:'deep',nodes:[],preview:true});
+    const manual = drawer.checked && visible(document.querySelector('[data-sky-id="first"]')) && !visible(selected);
+    return {open,hiddenSibling,closed,restored,manual};
+  });
+  assert.deepEqual(result,{open:true,hiddenSibling:true,closed:true,restored:true,manual:true});
+  assert.deepEqual(errors,[]);
+});
