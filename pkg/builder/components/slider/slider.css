@@ -304,3 +304,48 @@
 & .sky-slider-dot:focus-visible {
   @focus-ring;
 }
+
+/* 无溢出时整组退出布局与键盘路径；只匹配本实例的直接控件，避免影响嵌套轮播。 */
+&.sky-slider-static > .sky-slider-arrow { display: none; }
+&.sky-slider-static > .sky-slider-dots, &.sky-slider-static > .sky-slider-frame > .sky-slider-dots { display: none; }
+&.sky-slider-static > .sky-slider-controls { display: none; }
+
+& > .sky-slider-dots, & > .sky-slider-controls > .sky-slider-dots, & > .sky-slider-frame > .sky-slider-dots {
+  background: {{dotContainerBg}};
+  border-radius: {{dotContainerRadius}};
+  padding: {{dotContainerPadding}};
+}
+@if dotProgress
+& > .sky-slider-dots.is-progress, & > .sky-slider-controls > .sky-slider-dots.is-progress, & > .sky-slider-frame > .sky-slider-dots.is-progress {
+  flex: 1 1 auto;
+  margin-top: var(--sky-space-7, 16px);
+}
+& > .sky-slider-dots > .sky-slider-progress, & > .sky-slider-controls > .sky-slider-dots > .sky-slider-progress, & > .sky-slider-frame > .sky-slider-dots > .sky-slider-progress { margin-top: 0; }
+& > .sky-slider-controls > .sky-slider-dots.is-progress { margin-top: 0; }
+@endif
+@if dotInside
+& > .sky-slider-frame { position: relative; }
+& > .sky-slider-frame > .sky-slider-dots {
+  position: absolute;
+  z-index: 1;
+  bottom: var(--sky-slider-dot-offset, 15px);
+  left: 50%;
+  transform: translateX(-50%);
+  margin-top: 0;
+  max-width: calc(100% - 32px);
+  --sky-slider-dot-offset: {{dotOffset}};
+}
+& > .sky-slider-frame > .sky-slider-dots { justify-content: center; }
+@if dotProgress
+& > .sky-slider-frame > .sky-slider-dots.is-progress { width: calc(100% - 32px); margin-top: 0; }
+@endif
+@endif
+@if hideArrowsMobile
+@media (max-width: 767px) {
+  & > .sky-slider-arrow { display: none; }
+  & > .sky-slider-controls > .sky-slider-arrows { display: none; }
+@if mobileArrowOnly
+  & > .sky-slider-controls { display: none; }
+@endif
+}
+@endif

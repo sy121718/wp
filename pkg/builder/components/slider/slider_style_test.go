@@ -78,7 +78,7 @@ func TestSliderArrowsOutsideScrollContainer(t *testing.T) {
 	}
 	viewportEnd := viewportAt + closing
 
-	for _, sel := range []string{"data-prev", "data-next", "sky-slider-dots"} {
+	for _, sel := range []string{"data-prev", "data-next", `include "slider_pagination"`} {
 		at := strings.Index(tpl, sel)
 		if at < 0 {
 			t.Fatalf("模板缺少 %s：\n%s", sel, tpl)

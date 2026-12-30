@@ -1,0 +1,13 @@
+{{- if .V.IsProgress -}}
+<div class="sky-slider-dots is-progress"><div class="sky-slider-progress" data-progress="1"><span class="sky-slider-progress-fill" data-progress-fill="1"></span></div></div>
+{{- else -}}
+<div class="sky-slider-dots">
+    {{- range _, d := .V.Dots -}}
+        <a :class='classList("sky-slider-dot", "has-icon", d.Icon != "")' :href='sprintf("#%s", d.Anchor)' aria-label="{{ sprintf(t("siteSlideLabel", "第 %s 张"), d.Number) }}">
+        {{- if d.Icon -}}
+            {{ d.Icon | raw }}
+        {{- end -}}
+        </a>
+    {{- end -}}
+</div>
+{{- end -}}

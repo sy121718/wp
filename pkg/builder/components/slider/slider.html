@@ -1,30 +1,17 @@
 <div class="{{ .Classes }} sky-slider" data-slider="{{ .V.DataSlider }}" tabindex="0"
     {{- if .V.HasAutoplay }} data-autoplay="{{ .V.Autoplay }}"{{ end }}
-    {{- if .V.Loop }} data-loop="1"{{ end }}><div class="sky-slider-viewport" data-viewport="1"><div class="sky-slider-track" data-track="1">
+    {{- if .V.Loop }} data-loop="1"{{ end }}>{{ if .V.DotInside }}<div class="sky-slider-frame">{{ end }}<div class="sky-slider-viewport" data-viewport="1"><div class="sky-slider-track" data-track="1">
 {{- range i, child := .Children -}}
     <div class="sky-slide" id="sky-slide-{{ .NodeID }}-{{ i }}">
     {{- include "_nodewrap" child -}}
     </div>
 {{- end -}}
 </div></div>
+{{- if .V.DotInside }}{{ include "slider_pagination" . }}</div>{{ end }}
 {{- if .V.ArrowBottom }}
-    {{- if .V.ShowDots || .V.ShowArrows -}}
+    {{- if (.V.ShowDots && !.V.DotInside) || .V.ShowArrows -}}
         <div class="sky-slider-controls">
-        {{- if .V.ShowDots }}
-            {{- if .V.IsProgress -}}
-                <div class="sky-slider-progress" data-progress="1"><span class="sky-slider-progress-fill" data-progress-fill="1"></span></div>
-            {{- else -}}
-                <div class="sky-slider-dots">
-                {{- range _, d := .V.Dots -}}
-                    <a :class='classList("sky-slider-dot", "has-icon", d.Icon != "")' :href='sprintf("#%s", d.Anchor)' aria-label="{{ sprintf(t("siteSlideLabel", "第 %s 张"), d.Number) }}">
-                    {{- if d.Icon -}}
-                        {{ d.Icon | raw }}
-                    {{- end -}}
-                    </a>
-                {{- end -}}
-                </div>
-            {{- end }}
-        {{- end }}
+        {{- if .V.ShowDots && !.V.DotInside }}{{ include "slider_pagination" . }}{{ end }}
         {{- if .V.ShowArrows -}}
             <div class="sky-slider-arrows"><button type="button" class="sky-slider-arrow sky-slider-prev" data-prev="1" t:aria-label="siteSliderPrev|上一张">
             {{- if .V.PrevIcon -}}
@@ -50,20 +37,6 @@
         {{- end -}}
         </button>
     {{- end }}
-    {{- if .V.ShowDots }}
-        {{- if .V.IsProgress -}}
-            <div class="sky-slider-progress" data-progress="1"><span class="sky-slider-progress-fill" data-progress-fill="1"></span></div>
-        {{- else -}}
-            <div class="sky-slider-dots">
-            {{- range _, d := .V.Dots -}}
-                <a :class='classList("sky-slider-dot", "has-icon", d.Icon != "")' :href='sprintf("#%s", d.Anchor)' aria-label="{{ sprintf(t("siteSlideLabel", "第 %s 张"), d.Number) }}">
-                {{- if d.Icon -}}
-                    {{ d.Icon | raw }}
-                {{- end -}}
-                </a>
-            {{- end -}}
-            </div>
-        {{- end }}
-    {{- end }}
+    {{- if .V.ShowDots && !.V.DotInside }}{{ include "slider_pagination" . }}{{ end }}
 {{- end -}}
 </div>

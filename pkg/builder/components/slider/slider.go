@@ -4,6 +4,7 @@ import (
 	_ "embed"
 	"fmt"
 	"strconv"
+	"strings"
 
 	"go_wp/pkg/builder/core"
 )
@@ -16,6 +17,7 @@ const Type = "core.slider"
 func init() {
 	core.Register(&Component{}, nodeViewOf)
 	core.RegisterTemplate("slider", sliderTemplate)
+	core.RegisterTemplate("slider_pagination", sliderPaginationTemplate)
 	core.RegisterEnhanceBlock(core.EnhanceBlock{
 		Fns:           []string{"initSliders"},
 		Feats:         []string{"data-slider"},
@@ -62,6 +64,12 @@ const (
 	ArrowBottom  = "bottom"
 )
 
+// 圆点位置独立于箭头位置，未设置时放在内容下方。
+const (
+	DotInside  = "inside"
+	DotOutside = "outside"
+)
+
 // 圆点形态：圆点、短横线或连续进度条。
 const (
 	DotShapeRound    = "dot"
@@ -81,6 +89,8 @@ type Props struct {
 	Autoplay float64 `json:"autoplay,omitempty" ct:"number,sec=content,label=自动播放间隔(s)"`
 
 	ShowArrows bool `json:"showArrows,omitempty" ct:"bool,sec=content,label=显示箭头"`
+
+	HideArrowsMobile bool `json:"hideArrowsMobile,omitempty" ct:"bool,sec=arrow,label=手机隐藏箭头"`
 
 	ShowDots bool `json:"showDots,omitempty" ct:"bool,sec=content,label=显示圆点"`
 
@@ -111,6 +121,16 @@ type Props struct {
 	ArrowNextIcon string `json:"arrowNextIcon,omitempty" ct:"icon,sec=arrow,label=下一张图标" l10n:"-"`
 
 	DotStyle string `json:"dotStyle,omitempty" ct:"select,dot=圆点,bar=短横线,progress=连续进度条,default=dot,sec=dot,label=圆点样式" l10n:"-"`
+
+	DotPosition string `json:"dotPosition,omitempty" ct:"select,outside=内容下方,inside=内容内部,default=outside,sec=dot,label=圆点位置" l10n:"-"`
+
+	DotContainerBg string `json:"dotContainerBg,omitempty" ct:"color,maxlen=100,sec=dot,label=圆点容器底色" l10n:"-"`
+
+	DotContainerRadius string `json:"dotContainerRadius,omitempty" ct:"dimension,maxlen=20,sec=dot,label=圆点容器圆角" l10n:"-"`
+
+	DotContainerPadding string `json:"dotContainerPadding,omitempty" ct:"text,maxlen=40,sec=dot,label=圆点容器内距" l10n:"-"`
+
+	DotOffset string `json:"dotOffset,omitempty" ct:"dimension,maxlen=20,showif=dotPosition:inside,sec=dot,label=圆点底部距离" l10n:"-"`
 
 	DotSize int `json:"dotSize,omitempty" ct:"slider,min=4,max=16,default=8,sec=dot,label=圆点尺寸(px)"`
 
@@ -169,6 +189,11 @@ func (c *Component) ValidateSelf(node *core.Node, ids map[string]bool) (err erro
 	default:
 		return fmt.Errorf("节点 %s: 圆点样式只支持 dot / bar / progress", node.ID)
 	}
+	switch p.DotPosition {
+	case "", DotOutside, DotInside:
+	default:
+		return fmt.Errorf("节点 %s: 圆点位置只支持 inside / outside", node.ID)
+	}
 	if p.DotSize != 0 && (p.DotSize < 4 || p.DotSize > 16) {
 		return fmt.Errorf("节点 %s: 圆点尺寸需在 4~16 之间", node.ID)
 	}
@@ -179,11 +204,26 @@ func (c *Component) ValidateSelf(node *core.Node, ids map[string]bool) (err erro
 		{"右侧露边宽度", p.Peek},
 		{"箭头底色", p.ArrowBg},
 		{"箭头颜色", p.ArrowColor},
+		{"圆点容器底色", p.DotContainerBg},
+		{"圆点容器圆角", p.DotContainerRadius},
+		{"圆点容器内距", p.DotContainerPadding},
+		{"圆点底部距离", p.DotOffset},
 		{"圆点颜色", p.DotColor},
 		{"圆点选中颜色", p.DotActiveColor},
 	} {
 		if c.val != "" && !core.IsSafeCSSValue(c.val) {
 			return fmt.Errorf("节点 %s: %s 含不安全字符", node.ID, c.name)
+		}
+	}
+	if p.DotContainerPadding != "" {
+		parts := strings.Fields(p.DotContainerPadding)
+		if len(parts) == 0 || len(parts) > 4 {
+			return fmt.Errorf("节点 %s: 圆点容器内距需为 1~4 个非负长度", node.ID)
+		}
+		for _, part := range parts {
+			if n, _, ok := core.ParseGeometryLength(part); !ok || n < 0 {
+				return fmt.Errorf("节点 %s: 圆点容器内距需为 1~4 个非负长度", node.ID)
+			}
 		}
 	}
 	if adv := core.AdvancedOf(&p); adv != nil {
@@ -294,12 +334,19 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"arrowOutside": core.BoolVar(arrowPositionOf(p.ArrowPosition) == ArrowOutside),
 		"arrowBottom":  core.BoolVar(arrowPositionOf(p.ArrowPosition) == ArrowBottom),
 
-		"dotSize":        pxOrEmpty(p.DotSize),
-		"dotGap":         pxOrEmpty(p.DotGap),
-		"dotColor":       p.DotColor,
-		"dotActiveColor": p.DotActiveColor,
-		"dotBar":         core.BoolVar(dotStyleOf(p.DotStyle) == DotShapeBar),
-		"dotProgress":    core.BoolVar(dotStyleOf(p.DotStyle) == DotShapeProgress),
+		"dotInside":           core.BoolVar(p.DotPosition == DotInside),
+		"dotContainerBg":      p.DotContainerBg,
+		"dotContainerRadius":  p.DotContainerRadius,
+		"dotContainerPadding": p.DotContainerPadding,
+		"dotOffset":           p.DotOffset,
+		"hideArrowsMobile":    core.BoolVar(p.HideArrowsMobile),
+		"mobileArrowOnly":     core.BoolVar(p.HideArrowsMobile && (!p.ShowDots || p.DotPosition == DotInside)),
+		"dotSize":             pxOrEmpty(p.DotSize),
+		"dotGap":              pxOrEmpty(p.DotGap),
+		"dotColor":            p.DotColor,
+		"dotActiveColor":      p.DotActiveColor,
+		"dotBar":              core.BoolVar(dotStyleOf(p.DotStyle) == DotShapeBar),
+		"dotProgress":         core.BoolVar(dotStyleOf(p.DotStyle) == DotShapeProgress),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, sliderCSS, vars); err != nil {
 		core.ReportCSSCompileFailure("slider", err)
@@ -308,3 +355,6 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 
 //go:embed slider.html
 var sliderTemplate string
+
+//go:embed slider_pagination.html
+var sliderPaginationTemplate string

@@ -42,8 +42,8 @@ func TestSliderKeyboardPath(t *testing.T) {
 
 func TestSliderDotSelectorMatchesMarkup(t *testing.T) {
 	// 圆点锚点可能多带一个 has-icon 类（作者换了图标时），所以只匹配类名开头。
-	if !strings.Contains(sliderTemplate, `class="sky-slider-dot`) {
-		t.Fatalf("模板未输出 .sky-slider-dot 圆点：\n%s", sliderTemplate)
+	if !strings.Contains(sliderPaginationTemplate, `class="sky-slider-dot`) {
+		t.Fatalf("分页模板未输出 .sky-slider-dot 圆点：\n%s", sliderPaginationTemplate)
 	}
 	var b core.CSSBuckets
 	compileCSS("t", &Props{ShowDots: true}, &b)

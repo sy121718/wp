@@ -9,7 +9,8 @@
             }
             var track = own('[data-track]')[0];
             var slides = own('.sky-slide');
-            if (!track || !slides.length) return;
+            if (!track || !slides.length || root.dataset.sliderBound) return;
+            root.dataset.sliderBound = '1';
             // 滚动域与箭头定位域分离；共享使用者均由模板提供 viewport。
             var viewport = own('[data-viewport]')[0] || root;
             var idx = skySyncInitial(root, 0);
@@ -44,6 +45,7 @@
             var progressFill = own('[data-progress-fill]')[0];
             var prevBtn = own('[data-prev]')[0];
             var nextBtn = own('[data-next]')[0];
+            var navigation = own('.sky-slider-controls,.sky-slider-dots,.sky-slider-arrows,[data-prev],[data-next],[data-progress]');
             dots.forEach(function (dot, i) {
                 dot.addEventListener('click', function (e) { e.preventDefault(); go(i); });
             });
@@ -57,6 +59,12 @@
             }
             function updateDots() {
                 var last = lastIndex();
+                root.classList.toggle('sky-slider-static', last === 0);
+                root.tabIndex = last === 0 ? -1 : 0;
+                navigation.forEach(function (nav) {
+                    nav.hidden = last === 0;
+                    nav.style.display = last === 0 ? 'none' : '';
+                });
                 dots.forEach(function (d: HTMLElement, i: number) {
                     d.hidden = i > last;
                     d.style.display = d.hidden ? 'none' : '';
@@ -92,7 +100,7 @@
             skyCarouselAutoplay({ delayMs: parseFloat(root.dataset.autoplay || '0') * 1000, root: root, tick: next });
             var previousLast = lastIndex();
             var resizeObserver = new ResizeObserver(function () {
-                var end = idx >= previousLast;
+                var end = previousLast > 0 && idx >= previousLast;
                 previousLast = lastIndex();
                 idx = clamp(end ? previousLast : idx);
                 viewport.scrollTo({ left: slideWidth() * idx, behavior: 'instant' });

@@ -26,6 +26,8 @@ type View struct {
 
 	ArrowBottom bool
 
+	DotInside bool
+
 	IsProgress bool
 
 	PrevIcon string
@@ -53,6 +55,7 @@ func BuildView(instanceID string, slides int, p *Props) View {
 		ShowDots:    p.ShowDots,
 		ArrowBottom: arrowPositionOf(p.ArrowPosition) == ArrowBottom,
 		IsProgress:  dotStyleOf(p.DotStyle) == DotShapeProgress,
+		DotInside:   p.ShowDots && p.DotPosition == DotInside,
 	}
 	if p.Autoplay > 0 {
 		v.HasAutoplay = true
