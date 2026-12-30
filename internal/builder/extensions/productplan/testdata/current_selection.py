@@ -8,7 +8,7 @@ html = Path(sys.argv[1]).read_text()
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.getenv('GOWP_CHROME', '/usr/bin/google-chrome'))
     for width in (375, 1440):
-        for scenario, expected in [('selected', 'l'), ('nearest', 'm'), ('foreign', 'm'), ('cross-project', 'm'), ('partial', 'm'), ('blocked', 'm'), ('conflicting', 'm'), ('incomplete-peer', 'm'), ('saved', 'l'), ('selected-beats-saved', 'm'), ('specified', 'm')]:
+        for scenario, expected in [('selected', 'l'), ('nearest', 'm'), ('foreign', 'm'), ('repeated-card', 'm'), ('cross-project', 'm'), ('partial', 'm'), ('blocked', 'm'), ('conflicting', 'm'), ('incomplete-peer', 'm'), ('saved', 'l'), ('selected-beats-saved', 'm'), ('specified', 'm')]:
             page = browser.new_page(viewport={'width': width, 'height': 900})
             page.set_default_timeout(3500)
             errors = []
@@ -25,6 +25,9 @@ with sync_playwright() as pw:
             elif scenario in ('nearest', 'selected-beats-saved'):
                 choose('.current-selector', 'm', 'white')
                 choose('.remote-selector')
+            elif scenario == 'repeated-card':
+                choose('.current-selector')
+                page.locator('.current-selector').evaluate("el=>{const card=document.createElement('div');card.className='sky-cardstack-card';el.before(card);card.append(el)}")
             elif scenario == 'foreign':
                 choose('.foreign-selector')
             elif scenario == 'cross-project':

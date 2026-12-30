@@ -140,8 +140,9 @@ function initProductplan(): void {
     function currentVariant(p:Product,trigger:HTMLElement):Variant|undefined{
         const variants=new Map(p.variants.map(v=>[v.id,v]))
         const project=(hub!.dataset.planHub||'').split('/')[0]
+        const boundary=trigger.closest('.sky-marquee-track, .sky-cardstack-card, body')
         const candidates=Array.from(document.querySelectorAll<HTMLElement>('[data-variant-picker="selector"]')).filter(selector=>{
-            if(selector.closest('dialog')||selector.dataset.projectId!==project)return false
+            if(selector.closest('dialog')||selector.dataset.projectId!==project||selector.closest('.sky-marquee-track, .sky-cardstack-card, body')!==boundary)return false
             const rows=Array.from(selector.querySelectorAll<HTMLElement>('[data-variant-row]'))
             return rows.length>0&&rows.every(row=>variants.has(row.dataset.variantRow||''))
         })
