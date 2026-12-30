@@ -23,10 +23,31 @@ type rxMatcher interface {
 	String() string
 }
 
+// 短规则只挑可能含三位数以上重复次数的候选，避免为常见的 {1,3}
+// 等小范围重复编译两遍。语法和实际展开大小仍由标准库判断。
+func rxMayExpand(expr string) bool {
+	for {
+		_, rest, ok := strings.Cut(expr, "{")
+		if !ok {
+			return false
+		}
+		count, tail, ok := strings.Cut(rest, "}")
+		if !ok {
+			return false
+		}
+		lo, hi, _ := strings.Cut(count, ",")
+		if len(lo) > 0 && lo[0] >= '0' && lo[0] <= '9' && (len(lo) >= 3 || len(hi) >= 3) {
+			return true
+		}
+		expr = tail
+	}
+}
+
 func compileRX(expr string) (rxMatcher, error) {
-	// 短规则直接交给标准库，避免重复编译。Go 1.27.5 的 onepass.go
-	// 和 backtrack.go 均不会为 1000 条以上的程序选择其他执行路径。
-	if len(expr) < 512 {
+	// Go 1.27.5 regexp/backtrack.go 只对至多 500 条指令的程序启用回溯。
+	// 纯字面量另有开头的失败指令和结尾的匹配指令。
+	const maxBacktrack = 500
+	if len(expr) <= maxBacktrack-2 && !rxMayExpand(expr) {
 		return regexp.Compile(expr)
 	}
 	tree, err := syntax.Parse(expr, syntax.Perl)
@@ -39,7 +60,12 @@ func compileRX(expr string) (rxMatcher, error) {
 	if err != nil {
 		return nil, err
 	}
-	if len(prog.Inst) < 1000 || uint64(len(prog.Inst)) > math.MaxUint32 {
+	// regexp/onepass.go 只考虑少于 1000 条指令且以文本起始断言
+	// 开头的程序。保留这类候选，让标准库选择执行方式。
+	n := len(prog.Inst)
+	first := &prog.Inst[prog.Start]
+	if n <= maxBacktrack || uint64(n) > math.MaxUint32 ||
+		(n < 1000 && first.Op == syntax.InstEmptyWidth && syntax.EmptyOp(first.Arg)&syntax.EmptyBeginText != 0) {
 		return regexp.Compile(expr)
 	}
 

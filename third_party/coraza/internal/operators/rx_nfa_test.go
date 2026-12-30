@@ -17,10 +17,16 @@ func TestRXNFABoundaries(t *testing.T) {
 		expr    string
 		compact bool
 	}{
-		{strings.Repeat("a", 504) + "x{1000}", false},
-		{strings.Repeat("a", 505) + "x{1000}", true},
-		{strings.Repeat("a", 997), false},
-		{strings.Repeat("a", 998), true},
+		{strings.Repeat("a", 498), false},
+		{strings.Repeat("a", 499), true},
+		{"a{498}", false},
+		{"a{499}", true},
+		{"a{2,3}b{1,255}", true},
+		{"a{1000}", true},
+		{"^a{996}", false},
+		{"^a{997}", true},
+		{"(?m)^a{600}", true},
+		{"a{1001}", false},
 		{strings.Repeat("a", 512) + "(", false},
 	} {
 		got, err := compileRX(row.expr)
@@ -36,6 +42,24 @@ func TestRXNFABoundaries(t *testing.T) {
 		}
 		if got.String() != want.String() {
 			t.Fatal("未保留编译时表达式")
+		}
+	}
+}
+
+func TestRXNFAMediumParity(t *testing.T) {
+	for _, expr := range []string{
+		`(?m)^(文{499})(.)?$`,
+		`(a{1,255}?)(b*)(c){0}`,
+		`(?i)([ks]{500})(\b|$)`,
+		`(?:([^\n]{500})|(文+))`,
+	} {
+		got := mustRXNFA(t, expr)
+		want := regexp.MustCompile(expr)
+		for _, text := range []string{
+			"", "文", "aaabb", "abc", "开头\n" + strings.Repeat("文", 499) + "\xff\n",
+			strings.Repeat("Kſ", 250), strings.Repeat("x", 501), strings.Repeat("a", 256) + "b",
+		} {
+			checkRXNFA(t, got, want, text)
 		}
 	}
 }
@@ -108,9 +132,23 @@ func TestRXNFACharTable(t *testing.T) {
 	}
 	checkRXNFA(t, got, regexp.MustCompile(expr), strings.Repeat("x", 512)+strings.Repeat("世", 1000))
 
-	tooLarge := &syntax.Prog{Inst: []syntax.Inst{{Op: syntax.InstRune, Rune: make([]rune, math.MaxUint16+1)}}}
-	if got.pack(tooLarge) {
-		t.Fatal("字符表长度越界未拒绝")
+	// 互不相邻的字符各占一对区间端点，超过紧凑指令的长度上限。
+	var large strings.Builder
+	large.WriteString("([")
+	for i := 0; i <= math.MaxUint16; i += 2 {
+		large.WriteRune(0x10000 + rune(i))
+	}
+	large.WriteString("]{500})")
+	fallback, err := compileRX(large.String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := fallback.(*regexp.Regexp); !ok {
+		t.Fatal("字符表长度越界时未回退到标准库")
+	}
+	text := strings.Repeat("\U00010000", 500)
+	if idx := fallback.FindStringSubmatchIndex(text); !slices.Equal(idx, []int{0, len(text), 0, len(text)}) {
+		t.Fatalf("超长字符表的捕获下标错误 %v", idx)
 	}
 }
 
