@@ -32,16 +32,24 @@ go test -count=1 ./pkg/waf
 - `internal/collections/field_buffer.go` 为本地新增。`map.go` 和 `named.go` 的内部查询可借用一次变量查询专用的 12 项缓冲，超出容量按原逻辑分配。公开查询始终返回独立快照。
 - `internal/corazawaf/rule.go` 与 `transaction.go` 在同一事务内顺序复用缓冲，重入时独立分配。每个变量处理完即清空，事务关闭时再次清理并断开旧结果引用，调用方持有的匹配结果保持有效。
 - `experimental/plugins/macro/macro.go` 对 2 到 8 段的宏按顺序逐段求值一次，再按实际长度合并。单段和更长的宏沿用上游路径。
+- `internal/operators/rx.go` 在上游 `@rx` 路径选择匹配器。新增的 `rx_nfa.go` 参考 Go 1.27.5 的 `src/regexp/exec.go`，保留 [Go 许可](coraza/internal/operators/LICENSE-Go)。仅当处理后的表达式至少 512 字节且编译后至少 1000 条指令时，使用 12 字节指令和共享字符表。解析、编译与 Unicode 匹配沿用 `regexp/syntax`，小规则或存储字段越界时使用 `regexp.Compile`。字节规则和非 ASCII 重试逻辑不变。
+- 匹配工作区不持有输入或规则。访问标记和两条指令队列的容量合计不超过 32768 项，且两条捕获队列和结果缓冲的容量合计不超过 16384 项时才归还池。返回的捕获下标独立保存。
 - `internal/seclang/directives.go` 仅把含行尾空格的兼容模式日志改为转义字符串，日志字节保持一致。`generator/directivesmap.go.tmpl` 统一一处缩进，生成文件与上游逐字节一致。`LICENSE` 仅将 CRLF 换行为 LF。
 
 在项目根目录核对生效版本，运行本地测试和基准。
 
 ```bash
 go list -m github.com/corazawaf/coraza/v3
-go test -count=1 -race github.com/corazawaf/coraza/v3/internal/corazawaf github.com/corazawaf/coraza/v3/experimental/plugins/macro ./pkg/waf
+go test -count=1 -race github.com/corazawaf/coraza/v3/internal/operators github.com/corazawaf/coraza/v3/internal/corazawaf github.com/corazawaf/coraza/v3/experimental/plugins/macro ./pkg/waf
 go test -run '^$' -bench 'Benchmark(Expand|InspectLogin)$' -benchmem github.com/corazawaf/coraza/v3/experimental/plugins/macro ./pkg/waf
 ```
 
-升级前按根模块 `go.sum` 确认原包，在模块缓存的原版与本地副本间逐文件比较，保存上述改动和两个测试。使用目标版本的同类文件更新副本，检查新构建标签和资源，逐处核实上游是否已包含相同优化，再同步根模块要求、精确替换和 `pkg/waf` 版本断言。若依赖版本已改变而替换项未跟随，Go 会直接使用新上游版本。
+升级前按根模块 `go.sum` 确认原包，在模块缓存的原版与本地副本间逐文件比较，保存上述改动、许可和本地测试。使用目标版本的同类文件更新副本，检查新构建标签和资源，逐处核实上游是否已包含相同优化，再同步根模块要求、精确替换和 `pkg/waf` 版本断言。若依赖版本已改变而替换项未跟随，Go 会直接使用新上游版本。
 
-验证完整上游用例时，在可写的上游临时副本上覆盖本目录的对应文件，保留其他上游测试。宏包直接覆盖同名 `macro_test.go`。本地 `internal/corazawaf/field_buffer_test.go` 从上游的事务、重复请求头和规则测试提取用例，测试名独立。v3.9.0 的 `TestTransactionFieldCount` 在核对新增的 `fields` 与 `fieldsInUse` 两个字段能安全重置后，将临时副本 `transaction_test.go` 中的 `wantFields` 从 36 更新到 38，其他版本按实际字段复核。在该临时副本用 `GOWORK=off` 运行相关包和引擎测试，最后回项目根目录复跑上述命令。
+升级 Go 时复核 `src/regexp` 的 `syntax` 指令、`onepass.go` 和 `backtrack.go` 的选择条件及 `exec.go` 的分支优先级。用 `internal/operators/rx_nfa_test.go` 对照标准库的匹配和全部捕获下标。
+
+验证完整上游用例时，在可写的上游临时副本上覆盖本目录的对应文件，保留其他上游测试。宏包直接覆盖同名 `macro_test.go`。本地 `internal/corazawaf/field_buffer_test.go` 从上游的事务、重复请求头和规则测试提取用例，测试名独立。v3.9.0 的 `TestTransactionFieldCount` 在核对新增的 `fields` 与 `fieldsInUse` 两个字段能安全重置后，将临时副本 `transaction_test.go` 中的 `wantFields` 从 36 更新到 38，其他版本按实际字段复核。在临时副本运行以下命令，最后回项目根目录复跑上述命令。
+
+```bash
+GOWORK=off go test -count=1 . ./internal/operators ./experimental/plugins/macro ./internal/collections ./internal/corazawaf ./internal/corazarules ./internal/seclang ./testing
+```
