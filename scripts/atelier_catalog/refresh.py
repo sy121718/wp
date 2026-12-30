@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import base64
 import hashlib
 import json
 import re
@@ -272,6 +273,30 @@ def redirect_document(target, title):
     )
 
 
+def script_hashes(release, files):
+    """从最终序列化HTML提取原样script.text，不裁剪空白，不改写文档。"""
+    pages = {}
+    hashes = set()
+    for file in files:
+        raw = (release / file).read_bytes()
+        doc = html.fromstring(raw.decode("utf-8"))
+        scripts = []
+        for index, script in enumerate(doc.xpath("//script[not(@src)]")):
+            text = (script.text or "").encode("utf-8")
+            digest = "sha256-" + base64.b64encode(hashlib.sha256(text).digest()).decode("ascii")
+            scripts.append(
+                {
+                    "index": index,
+                    "type": script.get("type", "text/javascript"),
+                    "bytes": len(text),
+                    "hash": digest,
+                }
+            )
+            hashes.add(digest)
+        pages[file] = {"htmlSHA256": hashlib.sha256(raw).hexdigest(), "scripts": scripts}
+    return {"algorithm": "sha256", "pages": pages, "hashes": sorted(hashes)}
+
+
 def assemble(work, root_only=False):
     release = work / "release"
     manifest = json.loads((work / "manifest.json").read_text())
@@ -372,6 +397,8 @@ def assemble(work, root_only=False):
         (release / "sites/index.html").write_text(
             "<!doctype html>\n" + html.tostring(sites, encoding="unicode", method="html")
         )
+    files = ["index.html"] if root_only else ["index.html", "sites/index.html"]
+    save(work / "script-hashes.json", script_hashes(release, files))
     # 只发布当前清单实际引用的内容hash图片，删除本轮早期未完整解码的试截图。
     used = {
         v["url"].split("/")[-1]

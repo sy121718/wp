@@ -13,7 +13,9 @@ from urllib.parse import urlsplit
 
 from lxml import html
 from playwright.sync_api import sync_playwright
-from refresh import DEFAULT, save
+from refresh import DEFAULT, save, script_hashes
+
+CSP_PROBE = """window.__catalogScriptViolations=[];document.addEventListener('securitypolicyviolation',e=>{if(e.disposition==='enforce'&&e.effectiveDirective.startsWith('script-src'))window.__catalogScriptViolations.push({directive:e.effectiveDirective,blockedURI:e.blockedURI,line:e.lineNumber})})"""
 
 
 def request_guard(blocked):
@@ -28,10 +30,32 @@ def request_guard(blocked):
     return guard
 
 
+def strict_catalog_csp(hashes):
+    allowed = " ".join("'" + value + "'" for value in hashes)
+    return (
+        "default-src 'self'; script-src 'self' "
+        + allowed
+        + "; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-src 'self'; frame-ancestors 'self'; object-src 'none'; base-uri 'self'"
+    )
+
+
+def assert_script_policy(page):
+    blocked = page.evaluate("window.__catalogScriptViolations || []")
+    assert not blocked, "CSP拒绝目录脚本：" + json.dumps(blocked, ensure_ascii=False)
+
+
 def verify(work, root_only=False):
     release = work / "release"
     manifest = json.loads((release / "catalog-manifest.json").read_text())
     entries = manifest["entries"]
+    hash_file = work / "script-hashes.json"
+    hashes = json.loads(hash_file.read_text())
+    files = ["index.html"] if root_only else ["index.html", "sites/index.html"]
+    scope = list(hashes["pages"])
+    assert set(files) <= set(scope) <= {"index.html", "sites/index.html"}, "脚本哈希清单未覆盖本次目录"
+    expected_hashes = script_hashes(release, scope)
+    assert hashes == expected_hashes, "最终HTML与script-hashes.json不符，请重新build"
+    csp = strict_catalog_csp(hashes["hashes"])
     aliases = manifest["release"]["legacyAliases"]
     assert len(aliases) == 432
     for file, target in aliases.items():
@@ -57,6 +81,11 @@ def verify(work, root_only=False):
     target = aliases[legacy]
 
     class Handler(SimpleHTTPRequestHandler):
+        def end_headers(self):
+            if urlsplit(self.path).path in {"/", "/index.html", "/sites/", "/sites/index.html"}:
+                self.send_header("Content-Security-Policy", csp)
+            super().end_headers()
+
         def do_GET(self):
             if self.path == "/cached.html":
                 body = (
@@ -86,13 +115,16 @@ def verify(work, root_only=False):
             for width in [390, 1440]:
                 context = browser.new_context(viewport={"width": width, "height": 1000})
                 blocked = []
+                context.add_init_script(CSP_PROBE)
 
                 context.route("**/*", request_guard(blocked))
                 page = context.new_page()
                 page.set_default_timeout(10000)
                 errors = []
                 page.on("pageerror", lambda e, messages=errors: messages.append(str(e)))
-                page.goto(origin + "/", wait_until="domcontentloaded")
+                response = page.goto(origin + "/", wait_until="domcontentloaded")
+                assert response.header_value("content-security-policy") == csp
+                assert_script_policy(page)
                 assert page.locator(".entry").count() == 20
                 page.locator("#query").fill("zzz-no-match")
                 assert page.locator(".empty").is_visible()
@@ -129,8 +161,11 @@ def verify(work, root_only=False):
                 assert page.url == origin + "/"
                 assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
                 page.screenshot(path=str(work / f"catalog-root-{width}.png"), full_page=False)
+                assert_script_policy(page)
                 if not root_only:
-                    page.goto(origin + "/sites/", wait_until="domcontentloaded")
+                    response = page.goto(origin + "/sites/", wait_until="domcontentloaded")
+                    assert response.header_value("content-security-policy") == csp
+                    assert_script_policy(page)
                     assert page.locator("main article").count() == 92
                     page.locator("#query").fill("昼火")
                     page.wait_for_timeout(500)
@@ -140,6 +175,7 @@ def verify(work, root_only=False):
                     assert page.locator("main article:not([hidden])").count() == 92
                     assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
                     page.screenshot(path=str(work / f"catalog-sites-{width}.png"), full_page=False)
+                    assert_script_policy(page)
                 # 模拟缓存旧根页：同源iframe中的兼容页必须将顶层带到真实站点。
                 page.goto(origin + "/cached.html", wait_until="commit")
                 page.wait_for_url(target, wait_until="domcontentloaded", timeout=45000)
@@ -160,7 +196,13 @@ def verify(work, root_only=False):
         server.shutdown()
         server.server_close()
         thread.join()
-    report = {"passed": True, "rootOnly": root_only, "aliases": len(aliases), "results": results}
+    report = {
+        "passed": True,
+        "rootOnly": root_only,
+        "aliases": len(aliases),
+        "results": results,
+        "csp": {"enforced": True, "scriptHashes": hashes["hashes"]},
+    }
     save(work / ("verify-root.json" if root_only else "verify-all.json"), report)
     print(json.dumps(report, ensure_ascii=False))
     return report
