@@ -3,6 +3,7 @@ package icons
 import (
 	"sort"
 	"strings"
+	"sync"
 )
 
 type IconMeta struct {
@@ -1836,8 +1837,16 @@ var iconCatalog = map[string]IconMeta{
 	"zoom-out":                            {Category: "health", Label: "缩小", Keywords: []string{"zoom-out", "magnifying glass", "plus", "缩小"}},
 }
 
-func init() {
-	for name := range builtinIconSet {
+// 只有查询目录元数据时才补齐实心图标。仅渲染 SVG 的服务可由链接器裁掉整个目录。
+var catalogOnce sync.Once
+
+func catalog() map[string]IconMeta {
+	catalogOnce.Do(completeCatalog)
+	return iconCatalog
+}
+
+func completeCatalog() {
+	for name := range builtinIcons() {
 		if !strings.HasSuffix(name, "-fill") {
 			continue
 		}
@@ -1909,8 +1918,9 @@ func CategoryLabels() map[string]string {
 // 供构建期生成前端数据模块使用：前端图标库的分类/标签/关键词必须与这里
 // 同一份，不能各存一份再靠测试对账。
 func Catalog() map[string]IconMeta {
-	out := make(map[string]IconMeta, len(iconCatalog))
-	for name, meta := range iconCatalog {
+	entries := catalog()
+	out := make(map[string]IconMeta, len(entries))
+	for name, meta := range entries {
 		out[name] = meta
 	}
 	return out
@@ -1931,27 +1941,29 @@ func IconCategories() []string {
 }
 
 func IconCategory(name string) (string, bool) {
-	meta, ok := iconCatalog[name]
+	meta, ok := catalog()[name]
 	return meta.Category, ok
 }
 
 func IconLabel(name string) string {
-	if meta, ok := iconCatalog[name]; ok {
+	if meta, ok := catalog()[name]; ok {
 		return meta.Label
 	}
 	return name
 }
 
 func IconStyle(name string) (string, bool) {
-	meta, ok := iconCatalog[name]
+	meta, ok := catalog()[name]
 	return meta.Style, ok
 }
 
 func FilterIcons(category, style, keyword string) []string {
 	kw := strings.ToLower(strings.TrimSpace(keyword))
-	out := make([]string, 0, len(builtinIconSet))
-	for name := range builtinIconSet {
-		meta, ok := iconCatalog[name]
+	set := builtinIcons()
+	entries := catalog()
+	out := make([]string, 0, len(set))
+	for name := range set {
+		meta, ok := entries[name]
 		if category != "" && (!ok || meta.Category != category) {
 			continue
 		}

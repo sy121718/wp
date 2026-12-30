@@ -1,7 +1,9 @@
 package icons
 
 import (
+	"slices"
 	"strings"
+	"sync"
 	"testing"
 )
 
@@ -97,6 +99,44 @@ func TestIconCatalogComplete(t *testing.T) {
 			t.Fatalf("图标 %q 缺少分类元数据", name)
 		}
 	}
+}
+
+func TestIconSVGExactName(t *testing.T) {
+	names := IconNames()
+	if !slices.IsSorted(names) {
+		t.Fatal("图标名未排序")
+	}
+	for _, name := range []string{"", "Home", "home.svg", " home", "home ", "./home", "../svg/home", "svg/home", "no-such-icon"} {
+		if svg, ok := IconSVG(name); ok || svg != "" {
+			t.Fatalf("接受了非内置图标名 %q", name)
+		}
+	}
+	if !slices.Equal(names, IconNames()) {
+		t.Fatal("查询未知名称后图标索引发生变化")
+	}
+}
+
+func TestIconSVGConcurrent(t *testing.T) {
+	data, err := iconsFS.ReadFile("svg/home.svg")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := strings.TrimSpace(string(data))
+	var wg sync.WaitGroup
+	for range 32 {
+		wg.Go(func() {
+			if svg, ok := IconSVG("home"); !ok || svg != want {
+				t.Error("并发读取的 SVG 与内嵌内容不一致")
+			}
+			if svg, ok := IconSVGClass("home", "nav"); !ok || svg != strings.Replace(want, "<svg", `<svg class="nav" aria-hidden="true"`, 1) {
+				t.Error("图标类名或内容错误")
+			}
+			if inner, ok := IconInner("home"); !ok || inner != strings.TrimSpace(want[strings.Index(want, ">")+1:strings.LastIndex(want, "</svg>")]) {
+				t.Error("图标内部内容错误")
+			}
+		})
+	}
+	wg.Wait()
 }
 
 func TestIconSVGFormat(t *testing.T) {
