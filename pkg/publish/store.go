@@ -2,16 +2,11 @@ package publish
 
 import (
 	"bytes"
-	"compress/gzip"
-	"errors"
 	"fmt"
 	json "go_wp/pkg/jsonx"
-	"io"
 	"os"
 	"path/filepath"
 	"strings"
-
-	"github.com/andybalholm/brotli"
 )
 
 type Locator struct {
@@ -170,10 +165,11 @@ func (s *LocalStore) GetArtifact(loc Locator) (*Artifact, error) {
 		entries[name] = data
 	}
 	// 只检查原始条目的派生文件，避免遍历过程中将压缩字节再次当作输入。
+	var verifier contentVerifier
 	compressed := make(map[string][]byte)
 	for name, data := range entries {
 		gzName := name + PrecompressedSuffix
-		encoded, err := readDerivative(dir, gzName, data, IsPrecompressible(name, len(data)))
+		encoded, err := verifier.readDerivative(dir, gzName, data, IsPrecompressible(name, len(data)))
 		if err != nil {
 			return nil, err
 		}
@@ -181,7 +177,7 @@ func (s *LocalStore) GetArtifact(loc Locator) (*Artifact, error) {
 			compressed[gzName] = encoded
 		}
 	}
-	br, err := readDerivative(dir, htmlBrotliName, html, m.HTMLBrotli)
+	br, err := verifier.readDerivative(dir, htmlBrotliName, html, m.HTMLBrotli)
 	if err != nil {
 		return nil, err
 	}
@@ -199,7 +195,7 @@ func (s *LocalStore) GetArtifact(loc Locator) (*Artifact, error) {
 	}, nil
 }
 
-func readDerivative(dir, name string, plain []byte, required bool) ([]byte, error) {
+func (v *contentVerifier) readDerivative(dir, name string, plain []byte, required bool) ([]byte, error) {
 	file := filepath.Join(dir, filepath.FromSlash(name))
 	info, err := os.Lstat(file)
 	if os.IsNotExist(err) && !required {
@@ -215,26 +211,15 @@ func readDerivative(dir, name string, plain []byte, required bool) ([]byte, erro
 	if err != nil {
 		return nil, fmt.Errorf("读取预压缩伴生文件 %q 失败: %w", name, err)
 	}
-	var src io.Reader
-	var gz *gzip.Reader
+	suffix := PrecompressedSuffix
 	if name == htmlBrotliName {
-		src = brotli.NewReader(bytes.NewReader(data))
-	} else {
-		gz, err = gzip.NewReader(bytes.NewReader(data))
-		if err != nil {
-			return nil, fmt.Errorf("预压缩伴生文件 %q 头非法: %w", name, err)
-		}
-		src = gz
+		suffix = ".br"
 	}
-	// 最多解压至原文长度加一个字节，既比对全部内容，也检查压缩流尾部。
-	decoded, err := io.ReadAll(io.LimitReader(src, int64(len(plain))+1))
-	if gz != nil {
-		err = errors.Join(err, gz.Close())
-	}
+	matches, err := v.matches(bytes.NewReader(data), suffix, plain)
 	if err != nil {
 		return nil, fmt.Errorf("预压缩伴生文件 %q 解压失败: %w", name, err)
 	}
-	if !bytes.Equal(decoded, plain) {
+	if !matches {
 		return nil, fmt.Errorf("预压缩伴生文件 %q 解压内容与明文不一致", name)
 	}
 	return data, nil

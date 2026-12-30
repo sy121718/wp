@@ -1,16 +1,13 @@
 package publish
 
 import (
-	"bytes"
-	"compress/gzip"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
-	"io"
 	"os"
 	"path/filepath"
 
-	"github.com/andybalholm/brotli"
 	"golang.org/x/sync/singleflight"
 
 	"go_wp/pkg/logger"
@@ -61,9 +58,9 @@ func EnsureRuntimeAsset(script string) (string, error) {
 		if err := os.MkdirAll(filepath.Dir(base), 0755); err != nil {
 			return nil, fmt.Errorf("创建运行时资产目录失败: %w", err)
 		}
-		var decoded bytes.Buffer
+		var verifier contentVerifier
 		for _, suffix := range []string{"", PrecompressedSuffix, ".br"} {
-			if err := ensureRuntimeFile(base+suffix, suffix, data, &decoded); err != nil {
+			if err := verifier.ensureRuntimeFile(base+suffix, suffix, data); err != nil {
 				return nil, fmt.Errorf("运行时资产 %s%s: %w", name, suffix, err)
 			}
 		}
@@ -75,7 +72,7 @@ func EnsureRuntimeAsset(script string) (string, error) {
 	return RuntimeAssetURLDir + "/" + name, nil
 }
 
-func ensureRuntimeFile(path, suffix string, data []byte, decoded *bytes.Buffer) error {
+func (v *contentVerifier) ensureRuntimeFile(path, suffix string, data []byte) error {
 	info, err := os.Lstat(path)
 	if os.IsNotExist(err) {
 		encoded := data
@@ -105,29 +102,11 @@ func ensureRuntimeFile(path, suffix string, data []byte, decoded *bytes.Buffer) 
 	if err != nil {
 		return err
 	}
-	defer f.Close()
-	var src io.Reader = f
-	switch suffix {
-	case PrecompressedSuffix:
-		zr, err := gzip.NewReader(f)
-		if err != nil {
-			return err
-		}
-		defer zr.Close()
-		src = zr
-	case ".br":
-		src = brotli.NewReader(f)
+	matches, err := v.matches(f, suffix, data)
+	if err == nil && !matches {
+		err = fmt.Errorf("已有文件与脚本内容不一致")
 	}
-	// 读到 EOF 才能发现损坏的压缩尾部；最多允许比原文多一个字节。
-	decoded.Reset()
-	decoded.Grow(len(data) + bytes.MinRead + 1)
-	if _, err := decoded.ReadFrom(io.LimitReader(src, int64(len(data))+1)); err != nil {
-		return err
-	}
-	if !bytes.Equal(decoded.Bytes(), data) {
-		return fmt.Errorf("已有文件与脚本内容不一致")
-	}
-	return nil
+	return errors.Join(err, f.Close())
 }
 
 // writeContentAddressed 通过同目录临时文件原子发布，目标已存在时由调用方校验。
@@ -144,8 +123,7 @@ func writeContentAddressed(path string, data []byte) error {
 		}
 	}()
 	if _, err := tmp.Write(data); err != nil {
-		_ = tmp.Close()
-		return err
+		return errors.Join(err, tmp.Close())
 	}
 	if err := tmp.Close(); err != nil {
 		return err

@@ -116,11 +116,12 @@ func SHA256(data []byte) string {
 }
 
 func artifactPayloadHash(mJSON, html []byte) string {
-	payload := make([]byte, 0, len(mJSON)+1+len(html))
-	payload = append(payload, mJSON...)
-	payload = append(payload, '\n')
-	payload = append(payload, html...)
-	return SHA256(payload)
+	// 保持清单、换行、HTML 的原始字节顺序。hash.Hash.Write 总是完整写入且不返回错误。
+	h := sha256.New()
+	h.Write(mJSON)
+	h.Write([]byte{'\n'})
+	h.Write(html)
+	return hex.EncodeToString(h.Sum(nil))
 }
 
 func EncodeManifest(m *Manifest) ([]byte, error) {
