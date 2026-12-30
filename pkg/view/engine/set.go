@@ -17,6 +17,7 @@ import (
 type Set struct {
 	loader          Loader
 	cache           Cache
+	entryCache      Cache                  // 可选的独立入口缓存，避免低频页面挤占共享依赖。
 	loading         sync.Map               // 仅合并同一入口在首次访问时的并发编译。
 	escapee         SafeWriter             // escapee to use at runtime
 	globalsSnap     atomic.Pointer[VarMap] // 不可变全局词表快照：读路径无锁
@@ -67,7 +68,7 @@ func NewSet(loader Loader, opts ...Option) *Set {
 	return s
 }
 
-// WithCache 替换整个模板缓存，容量与淘汰策略由传入的实现决定。
+// WithCache 替换模板缓存，容量与淘汰策略由传入的实现决定。
 // 默认每个 Set 先进先出保留最多 2048 个成功加载的名称。InDevelopmentMode 跳过缓存。
 func WithCache(c Cache) Option {
 	if c == nil {
@@ -75,6 +76,17 @@ func WithCache(c Cache) Option {
 	}
 	return func(s *Set) {
 		s.cache = c
+	}
+}
+
+// WithEntryCache 让 GetTemplate 只把新编译的入口写入 c。
+// 继承、导入和 include 仍写入原缓存。两边都能读取已编译的同名模板。
+func WithEntryCache(c Cache) Option {
+	if c == nil {
+		panic(errors.New("jet: WithEntryCache must not be called with a nil cache"))
+	}
+	return func(s *Set) {
+		s.entryCache = c
 	}
 }
 
@@ -165,6 +177,9 @@ func (s *Set) GetTemplate(templatePath string) (t *Template, err error) {
 	// 不让互相依赖的入口等待彼此的首次加载。
 	load, _ := s.loading.LoadOrStore(name, sync.OnceValues(func() (*Template, error) {
 		defer s.loading.Delete(name)
+		if s.entryCache != nil {
+			return s.loadTemplate(name, true, s.entryCache)
+		}
 		return s.getTemplate(name, true)
 	}))
 	return load.(func() (*Template, error))()
@@ -196,8 +211,12 @@ func siblingPathOf(templatePath, siblingPath string) string {
 	return templatePath
 }
 
-// same as GetTemplate, but doesn't cache a template when found through the loader.
+// 递归加载只复用已编译的模板，不参与入口的并发等待。
 func (s *Set) getTemplate(templatePath string, cacheAfterParsing bool) (t *Template, err error) {
+	return s.loadTemplate(templatePath, cacheAfterParsing, s.cache)
+}
+
+func (s *Set) loadTemplate(templatePath string, cacheAfterParsing bool, target Cache) (t *Template, err error) {
 	if !s.developmentMode {
 		t, found := s.getTemplateFromCache(templatePath)
 		if found {
@@ -207,7 +226,7 @@ func (s *Set) getTemplate(templatePath string, cacheAfterParsing bool) (t *Templ
 
 	t, err = s.getTemplateFromLoader(templatePath, cacheAfterParsing)
 	if err == nil && cacheAfterParsing && !s.developmentMode {
-		s.cache.Put(templatePath, t)
+		target.Put(templatePath, t)
 	}
 	return t, err
 }
@@ -216,6 +235,11 @@ func (s *Set) getTemplateFromCache(templatePath string) (t *Template, ok bool) {
 	// check path with all possible extensions in cache
 	for _, extension := range s.extensions {
 		canonicalPath := templatePath + extension
+		if s.entryCache != nil {
+			if t := s.entryCache.Get(canonicalPath); t != nil {
+				return t, true
+			}
+		}
 		if t := s.cache.Get(canonicalPath); t != nil {
 			return t, true
 		}

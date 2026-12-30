@@ -10,6 +10,7 @@ import (
 	"strings"
 	"sync"
 
+	"go_wp/pkg/cache"
 	"go_wp/pkg/logger"
 
 	jet "go_wp/pkg/view/engine"
@@ -30,6 +31,10 @@ type RequestContextCarrier interface {
 	RequestContext() context.Context
 }
 
+// 305 个页面全部编译后入口额外占用约 21 MiB。按平均大小为常用入口
+// 预留约 3 MiB，用 SIEVE 按访问热度淘汰，实际限制的是模板名数量。
+const pageEntryCapacity = 48
+
 // NewJetHTMLRenderWithSource 接受应用装配好的模板源。
 //
 // 装配方显式给出的 loader（ReleaseLoader）优先：开发期的复合 FS 与生产的 embed
@@ -49,7 +54,12 @@ func NewJetHTMLRenderWithSource(src Source, isDev bool) *HTMLRender {
 		loader = jet.NewOSFileSystemLoader(src.Dir)
 	}
 	// 仅页面渲染器记录次数、慢渲染与最近错误，组件和片段无此开销。
-	set := NewJetSetFromLoader(loader, jet.DevelopmentMode(isDev), jet.WithRenderHooks(pageRenderStats.Hooks()))
+	opts := []jet.Option{jet.DevelopmentMode(isDev), jet.WithRenderHooks(pageRenderStats.Hooks())}
+	if !isDev {
+		entries := cache.NewLocalCache(cache.LocalOptions[string, *jet.Template]{Capacity: pageEntryCapacity})
+		opts = append(opts, jet.WithEntryCache(jet.NewLocalCacheAdapter(entries)))
+	}
+	set := NewJetSetFromLoader(loader, opts...)
 	files, _ := loader.(*FSLoader)
 	return &HTMLRender{set: set, stats: pageRenderStats, files: files}
 }
