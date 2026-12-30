@@ -297,3 +297,24 @@ func TestSpecificProductFieldBindings(t *testing.T) {
 		}
 	}
 }
+
+func TestSharedAttributesOnlyShowValuesUsedByEnabledVariants(t *testing.T) {
+	p := decodePropsOf(t, map[string]any{"swatchStyle": "image"})
+	v, err := buildViewFor(&p, stubResolver{values: map[string]string{
+		"product.options":  `[{"key":"shape","name":"器型","values":[{"key":"cup","label":"陶杯"},{"key":"plate","label":"餐盘"}]},{"key":"glaze","name":"釉色","values":[{"key":"green","label":"苔绿"},{"key":"brown","label":"陶棕"},{"key":"ash","label":"烟灰"},{"key":"cup","label":"其他"}]}]`,
+		"product.variants": `[{"id":"v1","enabled":true,"options":{"shape":"plate","glaze":"brown"}},{"id":"v2","enabled":true,"image":"/storage/green.jpg","options":{"shape":"plate","glaze":"green"}},{"id":"disabled","enabled":false,"options":{"shape":"cup","glaze":"ash"}},{"id":"incomplete","enabled":true,"options":{"glaze":"cup"}}]`,
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !v.HasOptions || len(v.VariantOptions) != 2 || len(v.SwatchGroups) != 2 {
+		t.Fatalf("启用组合或维度发生变化: %+v", v)
+	}
+	shape, glaze := v.SwatchGroups[0], v.SwatchGroups[1]
+	if len(shape.Values) != 1 || shape.Values[0].Key != "plate" || shape.Values[0].SwatchImage != "/storage/green.jpg" {
+		t.Fatalf("餐盘只应显示本商品的器型和首张有效图: %+v", shape)
+	}
+	if len(glaze.Values) != 2 || glaze.Values[0].Key != "green" || glaze.Values[1].Key != "brown" || glaze.Values[1].SwatchImage != "" {
+		t.Fatalf("应按属性顺序仅展示已启用的有效釉色: %+v", glaze)
+	}
+}

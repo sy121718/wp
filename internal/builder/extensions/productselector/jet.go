@@ -84,10 +84,23 @@ func BuildView(p *Props, content core.ContentResolver, projectID, lang string) (
 }
 
 func buildSwatchGroups(groups []productkit.OptionGroup, rows []productkit.VariantOption, style string, colorMap map[string]string) []SwatchGroup {
+	// 属性字典可以跨商品共享。只保留当前商品有效组合用到的值，图片取首张非空图。
+	images := make(map[productkit.VariantChoice]string)
+	for _, row := range rows {
+		for _, choice := range row.Choices {
+			if images[choice] == "" {
+				images[choice] = row.Image
+			}
+		}
+	}
 	out := make([]SwatchGroup, 0, len(groups))
 	for _, g := range groups {
 		sg := SwatchGroup{Key: g.Key, Name: g.Name}
 		for _, v := range g.Values {
+			image, used := images[productkit.VariantChoice{Group: g.Key, Value: v.Key}]
+			if !used {
+				continue
+			}
 			sv := SwatchValue{Key: v.Key, Label: v.Label}
 			if style == SwatchColor {
 				if c, ok := colorMap[g.Key+":"+v.Key]; ok {
@@ -96,27 +109,13 @@ func buildSwatchGroups(groups []productkit.OptionGroup, rows []productkit.Varian
 					sv.SwatchColor = c
 				}
 			} else if style == SwatchImage {
-				sv.SwatchImage = firstVariantImageFor(rows, g.Key, v.Key)
+				sv.SwatchImage = image
 			}
 			sg.Values = append(sg.Values, sv)
 		}
 		out = append(out, sg)
 	}
 	return out
-}
-
-func firstVariantImageFor(rows []productkit.VariantOption, groupKey, valueKey string) string {
-	for _, r := range rows {
-		if r.Image == "" {
-			continue
-		}
-		for _, ch := range r.Choices {
-			if ch.Group == groupKey && ch.Value == valueKey {
-				return r.Image
-			}
-		}
-	}
-	return ""
 }
 
 func (v View) DeclareFeatures() (attrs, classes []string) {
