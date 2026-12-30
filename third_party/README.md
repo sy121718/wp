@@ -33,8 +33,10 @@ go test -count=1 ./pkg/waf
 - `internal/corazawaf/rule.go` 与 `transaction.go` 顺序复用上述查询缓冲，重入时独立分配。每个变量处理完即清空，事务关闭时再次清理。
 - `match_buffer.go` 与 `rule_multiphase.go` 在同一事务内按需复用 96 条命中明细、72 条规则记录，超出后照常分配。未成链且没有重入命中时回退临时槽。日志回调和外部 `MatchRule` 保持独立结果。调用 `MatchedRules()` 取得结果后，事务关闭时放弃已公开的工作区，其他工作区清空后复用。`pkg/waf` 优先以 `MatchedRuleMetadata` 读取规则，原版 Coraza 仍用公开接口。
 - `waf.go` 与 `transaction.go` 复用事务级目标排除表和前 48 个规则各自的首项。关闭时清空引用，超过 64 个规则的表直接丢弃。
-- `experimental/plugins/macro/macro.go` 对 2 到 8 段的宏按顺序逐段求值一次，再按实际长度合并。单段和更长的宏沿用上游路径。
-- `internal/operators/rx.go` 在上游 `@rx` 路径选择匹配器。新增的 `rx_nfa.go` 参考 Go 1.27.5 的 `src/regexp/exec.go`，保留 [Go 许可](coraza/internal/operators/LICENSE-Go)。仅当处理后的表达式至少 512 字节且编译后至少 1000 条指令时，使用 12 字节指令和共享字符表。解析、编译与 Unicode 匹配沿用 `regexp/syntax`，小规则或存储字段越界时使用 `regexp.Compile`。字节规则和非 ASCII 重试逻辑不变。
+- `internal/collections/map.go` 与 `named.go` 使用集合已有的值计数分配查询结果，别名单独计数。规范的小写 ASCII 键直接查询，其他键沿用原始折叠规则。覆盖、删除和重置时清除空出的引用，大键列表不跨事务保留。回归见 `map_values_test.go`。
+- `transaction.go` 仅在有排除项且查到字段时过滤，计数仍在过滤后计算。`rule.go` 在没有转换函数时直接使用原值，不改变匹配、日志或动作顺序。
+- `experimental/plugins/macro/macro.go` 直接引用静态文本，包含变量的短宏按顺序逐段求值一次，2 到 4 段直接拼接，5 到 8 段用 `strings.Join`，更长的宏沿用上游路径。
+- `internal/operators/rx.go` 在上游 `@rx` 路径选择匹配器。`rx_nfa.go` 参考 Go 1.27.5 的 `src/regexp/exec.go`，保留 [Go 许可](coraza/internal/operators/LICENSE-Go)。对超过 498 字节或可能含三位及以上重复次数的表达式，按实际编译结果选择。超过 500 条指令且排除了标准库单次匹配候选时，使用 12 字节指令和共享字符表。501 到 999 条指令中以文本开头断言起始的程序留给标准库。解析、编译与 Unicode 匹配沿用 `regexp/syntax`，小规则或存储字段越界时使用 `regexp.Compile`。字节规则和非 ASCII 重试逻辑不变。
 - 正则匹配工作区不持有输入或规则。访问标记和两条指令队列的容量合计不超过 32768 项，且两条捕获队列和结果缓冲的容量合计不超过 16384 项时才归还池。返回的捕获下标独立保存。
 - `internal/seclang/directives.go` 仅把含行尾空格的兼容模式日志改为转义字符串，日志字节保持一致。`generator/directivesmap.go.tmpl` 统一一处缩进，生成文件与上游逐字节一致。`LICENSE` 仅将 CRLF 换行为 LF。
 
