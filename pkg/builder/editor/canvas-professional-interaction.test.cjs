@@ -121,9 +121,26 @@ test("批量显隐/锁定/删除/成组各只产生一次快照", async () => {
   assert.deepEqual(wb.selectedIds, []);
 });
 
-test("嵌套上限与后端 MaxNodeDepth 对齐为 10", async () => {
+test("编辑器层级上限与后端一致，并在拖入或插为同级时拒绝超深子树", async () => {
   const geometry = await import("./src/js/editor/geometry.ts");
-  assert.equal(geometry.MAX_NEST_DEPTH, 10);
+  const {join} = require("node:path");
+  const contract = fs.readFileSync(join(__dirname, "../builder.go"), "utf8");
+  assert.equal(geometry.MAX_NEST_DEPTH, Number(contract.match(/const MaxNodeDepth = (\d+)/)[1]));
+  const wb = await makeEditor();
+  let leaf = wb.doc.root[0];
+  for (let i=2; i<=geometry.MAX_NEST_DEPTH; i++) {
+    const n = { id:"level-"+i, type:"core.container", props:{}, children:[] };
+    leaf.children = [n];
+    leaf = n;
+  }
+  const before = JSON.stringify(wb.doc);
+  wb.moveNode("tabs",leaf.id,"inside");
+  assert.equal(JSON.stringify(wb.doc),before);
+  wb.doc.root[1].children = [{ id:"desc", type:"core.heading", props:{text:"末端"} }];
+  const siblings = JSON.stringify(wb.doc);
+  wb.moveNode("tabs",leaf.id,"after");
+  assert.equal(JSON.stringify(wb.doc),siblings);
+  assert.equal(wb.snapshots,0);
 });
 
 test("拖拽求解保留比例与画布约束，提交值按现有单位规则推导", async () => {

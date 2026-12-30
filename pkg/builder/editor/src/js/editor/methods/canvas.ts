@@ -766,7 +766,9 @@ export const canvasMethods = {
                 var prevSibling: ComponentNode | null = null;
                 // 嵌套深度守卫：按「目标深度 + 新节点子树深度」判断（与 moveNode 一致）。
                 // 新节点可能自带默认子节点（如页签面板），不能再按叶子估算。
-                if (insideTarget && this.maxDepth(target) + this.maxDepth(node) > MAX_NEST_DEPTH) {
+                const destination = insideTarget ? target : targetLocation?.parent;
+                const parentDepth = destination ? locate(this.doc.root, destination.id)?.depth : 0;
+                if ((parentDepth || 0) + this.maxDepth(node) > MAX_NEST_DEPTH) {
                     this.feedback?.fail('insert', wbText('wbNestLimit', '嵌套层级过多，请将组件移到外层容器。'));
                     return;
                 }

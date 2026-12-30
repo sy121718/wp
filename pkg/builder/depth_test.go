@@ -1,6 +1,7 @@
 package builder
 
 import (
+	"go_wp/internal/templates"
 	json "go_wp/pkg/jsonx"
 	"strings"
 	"testing"
@@ -31,14 +32,25 @@ func itoa(n int) string {
 }
 
 func TestValidatePageDepthWithinLimit(t *testing.T) {
-	for _, depth := range []int{3, 6, MaxNodeDepth} {
+	set, err := templates.NewEmbeddedComponentSet()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, depth := range []int{3, 6, 11, 12, MaxNodeDepth} {
 		p := &Page{
 			Settings: PageSettings{Layout: PageLayout{Mode: LayoutFull}},
 			Root:     []*core.Node{makeDeepChain(depth)},
 		}
 		if err := ValidatePage(p); err != nil {
-
 			t.Fatalf("深度 %d 应通过校验: %v", depth, err)
+		}
+		built, err := Compile(p, WithComponentSet(set))
+		if err != nil {
+			t.Fatalf("深度 %d 编译失败：%v", depth, err)
+		}
+		body, err := RenderDocument(built)
+		if err != nil || !strings.Contains(body, "sky-c-c-"+itoa(depth)) {
+			t.Fatalf("深度 %d 未渲染到末端：%v", depth, err)
 		}
 	}
 }

@@ -186,9 +186,10 @@ export const nodesMethods = {
                 // 但在未锁定父容器内把未锁定兄弟排到锁定节点之前/之后不改动锁定节点本身，应放行。
                 var insideTarget = placement === 'inside' && this.isInsideTarget(targetLocation.node);
                 var destParent = insideTarget ? targetLocation.node : targetLocation.parent;
-                if (locate(this.doc.root, sourceID)?.locked || (destParent && locate(this.doc.root, destParent.id)?.locked)) { this.feedback?.reject('locked'); return; }
-                // 嵌套深度守卫：拖入容器 / 结构型组件前校验，超限拒绝（防止无限嵌套）。
-                if (insideTarget && this.maxDepth(targetLocation.node) + this.maxDepth(source.node) > MAX_NEST_DEPTH) {
+                const destination = destParent ? locate(this.doc.root, destParent.id) : null;
+                if (locate(this.doc.root, sourceID)?.locked || destination?.locked) { this.feedback?.reject('locked'); return; }
+                // 目标父节点到根的层数加上移入子树高度。插到兄弟前后也可能越限。
+                if ((destination?.depth || 0) + this.maxDepth(source.node) > MAX_NEST_DEPTH) {
                     this.feedback?.fail('layout', wbText('wbNestLimit', '嵌套层级过多，请将组件移到外层容器。'));
                     return;
                 }

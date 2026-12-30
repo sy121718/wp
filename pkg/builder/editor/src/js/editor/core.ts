@@ -829,10 +829,3 @@ export function hostCall(name: string, ...args: unknown[]): unknown {
     if (typeof h[name] !== 'function') throw new Error('编辑器宿主未实现操作：' + name);
     return h[name](...args);
 }
-
-    /** 区块预设（预组合的全局 section，一键插入整个容器）。
-     *  结构与 Page Document 一致：JSON AST 片段。 */
-
-    /** 容器嵌套最大深度（含节点自身），超出拒绝拖放/插入，防止无限嵌套。 */
-export const MAX_NEST_DEPTH = 8;
-

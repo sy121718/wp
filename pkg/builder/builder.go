@@ -412,7 +412,8 @@ func resolveCompileI18n(cfg *compileConfig) (string, func(key, fallback string) 
 	return lang, fn
 }
 
-const MaxNodeDepth = 10
+// MaxNodeDepth 含根节点及末端组件。允许页眉、内嵌菜单和组合区块，整页节点预算另行校验。
+const MaxNodeDepth = 16
 
 // ValidatePage 在整页工作副本上做严格校验，不修改调用方持有的文档。
 func ValidatePage(p *Page) error {
