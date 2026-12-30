@@ -146,6 +146,40 @@ class TestPresets(unittest.TestCase):
         self.assertIn("producerFailure", state)
         self.assertEqual(state["producerState"], "failed")
 
+    def test_watch_restart_clears_old_terminal_markers_but_preserves_errors(self):
+        entries = {"previous-source": {"state": "error", "error": "保留来源错误"}}
+        state_file = self.root / "native/state.json"
+        for terminal in ["inactive", "failed"]:
+            with self.subTest(terminal=terminal):
+                presets.save_json(
+                    state_file,
+                    {
+                        "entries": entries,
+                        "producerState": "failed",
+                        "producerFailure": "上轮下载失败",
+                        "sourceFailure": "上轮来源为空",
+                        "finishedAt": "上轮结束时间",
+                    },
+                )
+
+                def assert_current_round_running(_interval):
+                    running = json.loads(state_file.read_text())
+                    self.assertEqual(running["producerState"], "active")
+                    self.assertEqual(running["entries"], entries)
+                    for marker in ["producerFailure", "sourceFailure", "finishedAt"]:
+                        self.assertNotIn(marker, running)
+
+                with (
+                    patch.object(presets, "producer_state", side_effect=["active", terminal]),
+                    patch.object(presets.time, "sleep", side_effect=assert_current_round_running),
+                ):
+                    self.assertEqual(presets.watch(self.root, "producer.service"), 1)
+                state = json.loads(state_file.read_text())
+                self.assertEqual(state["entries"], entries)
+                self.assertNotIn("sourceFailure", state)
+                self.assertEqual("producerFailure" in state, terminal == "failed")
+                self.assertNotEqual(state["finishedAt"], "上轮结束时间")
+
     def test_empty_producer_does_not_look_complete(self):
         with patch.object(presets, "producer_state", return_value="inactive"):
             self.assertEqual(presets.watch(self.root, "producer.service"), 1)

@@ -716,6 +716,9 @@ def watch(work, unit, interval=5):
         ledger = json.loads(state_file.read_text()) if state_file.exists() else {"entries": {}}
         while True:
             ledger["producerState"] = producer_state(unit)
+            if ledger["producerState"] in {"active", "activating"}:
+                for marker in ["producerFailure", "sourceFailure", "finishedAt"]:
+                    ledger.pop(marker, None)
             consume_once(work, ledger)
             save_json(state_file, ledger)
             write_index(work, ledger)
