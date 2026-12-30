@@ -58,7 +58,7 @@ func (s *CaptchaService) imgHeight() int {
 	return defaultImgHeight
 }
 
-// 只复用 PNG 压缩工作区。每次请求仍独立绘制并编码一张新图。
+// 标准库的 PNG 压缩工作区由编码器自行借还。
 type pngBufferPool struct{ buffers sync.Pool }
 
 func (p *pngBufferPool) Get() *png.EncoderBuffer {
@@ -71,9 +71,38 @@ func (p *pngBufferPool) Put(buf *png.EncoderBuffer) {
 
 var codeEncoder = png.Encoder{BufferPool: &pngBufferPool{}}
 
-func renderCodeDataURL(code string, width, height int) (string, error) {
-	img := image.NewRGBA(image.Rect(0, 0, width, height))
+// 仅复用定长字节数组。PNG 和 Base64 超出预留空间时正常扩容，扩容结果不入池。
+type codeWorkspace struct {
+	rgba    [4 * defaultImgWidth * defaultImgHeight]byte
+	indices [defaultImgWidth * defaultImgHeight]byte
+	raw     [1024]byte
+	url     [1536]byte
+}
 
+var codeWorkspaces = sync.Pool{New: func() any { return new(codeWorkspace) }}
+
+func (w *codeWorkspace) release() {
+	*w = codeWorkspace{}
+	codeWorkspaces.Put(w)
+}
+
+func renderCodeDataURL(code string, width, height int) (string, error) {
+	rect := image.Rect(0, 0, width, height)
+	if width != defaultImgWidth || height != defaultImgHeight {
+		img := image.NewRGBA(rect)
+		drawCode(img, code, width, height)
+		return encodeCodeImage(*img)
+	}
+
+	w := codeWorkspaces.Get().(*codeWorkspace)
+	defer w.release()
+	img := image.RGBA{Pix: w.rgba[:], Stride: 4 * width, Rect: rect}
+	drawCode(&img, code, width, height)
+	indexed := &image.Paletted{Pix: w.indices[:], Stride: width, Rect: rect, Palette: make(color.Palette, 0, 16)}
+	return encodeCodePNG(img, fillVisiblePalette(&img, indexed), w.raw[:0], w.url[:0])
+}
+
+func drawCode(img *image.RGBA, code string, width, height int) {
 	bg := color.RGBA{
 		R: uint8(randInt(200, 246)),
 		G: uint8(randInt(200, 246)),
@@ -125,28 +154,36 @@ func renderCodeDataURL(code string, width, height int) (string, error) {
 			drawGlyph(img, digit, cx, cy, scale, thickness, angle, randDeepColor(0, 60))
 		}
 	}
-
-	return encodeCodeImage(*img)
 }
 
 func encodeCodeImage(img image.RGBA) (string, error) {
-	var buf bytes.Buffer
+	return encodeCodePNG(img, visiblePalette(&img), nil, nil)
+}
+
+func encodeCodePNG(img image.RGBA, indexed *image.Paletted, raw, url []byte) (string, error) {
+	encoder := &codeEncoder
+	// 标准库会保留逐行过滤缓冲。超宽图片单独编码，避免把大行缓冲留在池里。
+	if img.Rect.Dx() > 1024 {
+		encoder = &png.Encoder{}
+	}
+	buf := bytes.NewBuffer(raw)
 	var err error
-	if indexed := visiblePalette(&img); indexed != nil {
-		err = codeEncoder.Encode(&buf, indexed)
+	if indexed != nil {
+		err = encoder.Encode(buf, indexed)
 		indexed.Pix = nil
 		indexed.Palette = nil
 	} else {
-		err = codeEncoder.Encode(&buf, &img)
+		err = encoder.Encode(buf, &img)
 	}
 	// 标准库工作区可能持有输入与输出指针。清空局部结构，避免保留上次请求的像素和 PNG。
-	raw := buf.Bytes()
-	buf = bytes.Buffer{}
+	raw = buf.Bytes()
+	*buf = bytes.Buffer{}
 	img.Pix = nil
 	if err != nil {
 		return "", err
 	}
-	return dataURLPrefix + base64.StdEncoding.EncodeToString(raw), nil
+	url = append(url, dataURLPrefix...)
+	return string(base64.StdEncoding.AppendEncode(url, raw)), nil
 }
 
 func drawGlyph(img *image.RGBA, digit, cx, cy, scale, thickness int, angle float64, col color.RGBA) {
@@ -230,7 +267,10 @@ func abs(v int) int {
 // 仅按最终可见像素第一次出现的顺序建立调色板，不携带绘制过程。
 // 超过 PNG 索引色范围或遇到非不透明像素时，保留原图编码。
 func visiblePalette(img *image.RGBA) *image.Paletted {
-	out := image.NewPaletted(img.Rect, make(color.Palette, 0, 16))
+	return fillVisiblePalette(img, image.NewPaletted(img.Rect, make(color.Palette, 0, 16)))
+}
+
+func fillVisiblePalette(img *image.RGBA, out *image.Paletted) *image.Paletted {
 	index := make(map[color.RGBA]uint8, 16)
 	var previous color.RGBA
 	var id uint8
