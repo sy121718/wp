@@ -519,13 +519,7 @@ func bumpRevision(tx *gorm.DB) (int64, error) {
 	}).Create(row).Error; err != nil {
 		return 0, fmt.Errorf("更新词条版本号失败: %w", err)
 	}
-	var rev struct {
-		Revision int64 `gorm:"column:revision"`
-	}
-	if err := tx.Table("sys_i18n_revision").Select("revision").Where("id = 1").Scan(&rev).Error; err != nil {
-		return 0, err
-	}
-	return rev.Revision, nil
+	return readRevision(tx)
 }
 
 func shortDigest(digest string) string {

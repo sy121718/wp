@@ -107,6 +107,10 @@ var langAliases = map[string]string{
 // 这取代了旧实现的 `for availLang := range m`——那是在 map 上取第一个出现的语言，
 // 同一份数据在不同进程/不同次运行可能给出不同结果。
 func fallbackChain(lang string) []string {
+	return fallbackChainWithDefault(lang, GetDefaultLang())
+}
+
+func fallbackChainWithDefault(lang, def string) []string {
 	lang = normalizeLang(lang)
 	chain := make([]string, 0, 4)
 	seen := map[string]struct{}{}
@@ -128,7 +132,7 @@ func fallbackChain(lang string) []string {
 	if base := baseLang(lang); base != "" {
 		add(base)
 	}
-	add(strings.TrimSpace(GetDefaultLang()))
+	add(strings.TrimSpace(def))
 	return chain
 }
 
@@ -176,10 +180,10 @@ func buildByLang(data map[string]map[string]string) map[string]map[string]string
 	return byLang
 }
 
-func buildMerged(byLang map[string]map[string]string) map[string]map[string]string {
+func buildMerged(byLang map[string]map[string]string, def string) map[string]map[string]string {
 	merged := make(map[string]map[string]string, len(byLang)+1)
 	for lang := range byLang {
-		chain := fallbackChain(lang)
+		chain := fallbackChainWithDefault(lang, def)
 		dict := make(map[string]string, 64)
 		// 从链尾（优先级最低）往前覆盖，保证靠前的语言最终生效。
 		for i := len(chain) - 1; i >= 0; i-- {
@@ -190,7 +194,7 @@ func buildMerged(byLang map[string]map[string]string) map[string]map[string]stri
 		merged[lang] = dict
 	}
 	// 未出现过的语言也预置默认语言的词表，避免读路径回落到 nil。
-	if def := strings.TrimSpace(GetDefaultLang()); def != "" {
+	if def != "" {
 		if _, ok := merged[def]; !ok {
 			merged[def] = byLang[def]
 		}

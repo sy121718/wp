@@ -18,9 +18,10 @@ type I18nResult struct {
 // 读路径只做 snap.Load()，因此模板高频取词完全不抢锁、不拷贝 map；
 // 写路径整份替换原子指针，旧快照由 GC 回收。
 type i18nSnapshot struct {
-	data      map[string]map[string]string
-	httpCodes map[string]int
-	version   int64
+	data        map[string]map[string]string
+	httpCodes   map[string]int
+	version     int64
+	defaultLang string
 
 	// byLang 是按语言倒排的词表（lang → key → value），由 data 在发布时构建；
 	// merged 是每个语言的回退链合并结果（lang → key → value），读路径单次哈希。
@@ -29,8 +30,9 @@ type i18nSnapshot struct {
 }
 
 type MemoryCache struct {
-	// writeMu 只保护 version 递增与发布顺序，不参与读路径。
-	writeMu sync.Mutex
+	// writeMu 串行化修订号读取、词库加载与发布，不影响无锁取词。
+	writeMu  sync.Mutex
+	revision int64 // 当前快照对应的数据库修订号，零表示不可复用。
 
 	snap atomic.Pointer[i18nSnapshot]
 }
@@ -94,6 +96,10 @@ func (c *MemoryCache) Update(newData map[string]map[string]string, newHttpCodes 
 	c.writeMu.Lock()
 	defer c.writeMu.Unlock()
 
+	c.replaceLocked(newData, newHttpCodes, 0)
+}
+
+func (c *MemoryCache) replaceLocked(newData map[string]map[string]string, newHttpCodes map[string]int, revision int64) {
 	if newData == nil {
 		newData = map[string]map[string]string{}
 	}
@@ -101,17 +107,20 @@ func (c *MemoryCache) Update(newData map[string]map[string]string, newHttpCodes 
 		newHttpCodes = map[string]int{}
 	}
 	c.snap.Store(newSnapshot(newData, newHttpCodes, c.snapshot().version+1))
+	c.revision = revision
 }
 
 // newSnapshot 构建不可变快照：倒排表与合并词表都在这里一次算好。
 func newSnapshot(data map[string]map[string]string, httpCodes map[string]int, version int64) *i18nSnapshot {
 	byLang := buildByLang(data)
+	def := GetDefaultLang()
 	return &i18nSnapshot{
-		data:      data,
-		httpCodes: httpCodes,
-		version:   version,
-		byLang:    byLang,
-		merged:    buildMerged(byLang),
+		data:        data,
+		httpCodes:   httpCodes,
+		version:     version,
+		byLang:      byLang,
+		defaultLang: def,
+		merged:      buildMerged(byLang, def),
 	}
 }
 

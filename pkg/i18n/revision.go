@@ -6,6 +6,8 @@ import (
 	"time"
 
 	"go_wp/pkg/database"
+
+	"gorm.io/gorm"
 )
 
 func Revision() string {
@@ -13,11 +15,8 @@ func Revision() string {
 	if err != nil || db == nil {
 		return ""
 	}
-	var rev struct {
-		Revision int64 `gorm:"column:revision"`
-	}
-	if err = db.Table("sys_i18n_revision").Select("revision").Where("id = ?", 1).Scan(&rev).Error; err == nil && rev.Revision > 0 {
-		return fmt.Sprintf("i18n-rev-%d", rev.Revision)
+	if revision, err := readRevision(db); err == nil && revision > 0 {
+		return fmt.Sprintf("i18n-rev-%d", revision)
 	}
 
 	var latest sql.NullTime
@@ -25,4 +24,11 @@ func Revision() string {
 		return ""
 	}
 	return "i18n-max-" + latest.Time.UTC().Format(time.RFC3339Nano)
+}
+
+// 未登记版本时返回零，不能用最新更新时间判断删除或停用。
+func readRevision(db *gorm.DB) (int64, error) {
+	var row struct{ Revision int64 }
+	err := db.Table("sys_i18n_revision").Select("revision").Where("id = ?", 1).Scan(&row).Error
+	return row.Revision, err
 }

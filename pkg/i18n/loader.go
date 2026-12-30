@@ -20,11 +20,35 @@ var (
 )
 
 func LoadCache() error {
+	return loadCache(context.Background(), true)
+}
+
+func loadCache(ctx context.Context, force bool) error {
+	cache.writeMu.Lock()
+	defer cache.writeMu.Unlock()
+
 	db, err := database.GetDB()
 	if err != nil {
 		return fmt.Errorf("获取数据库实例失败: %w", err)
 	}
 
+	db = db.WithContext(ctx)
+	// 先读版本再加载。中途有其他实例提交，也只登记旧版本，下一轮仍会刷新。
+	revision, err := readRevision(db)
+	if err != nil {
+		return fmt.Errorf("读取词库修订号失败: %w", err)
+	}
+	if !force && revision > 0 && cache.revision == revision {
+		prev := cache.snapshot()
+		if def := GetDefaultLang(); prev.defaultLang != def {
+			next := *prev
+			next.version++
+			next.defaultLang = def
+			next.merged = buildMerged(next.byLang, def)
+			cache.snap.Store(&next)
+		}
+		return nil
+	}
 	var rows []struct {
 		ItemKey  string `gorm:"column:item_key"`
 		Lang     string
@@ -54,7 +78,7 @@ func LoadCache() error {
 		}
 	}
 
-	cache.Update(newData, newHttpCodes)
+	cache.replaceLocked(newData, newHttpCodes, revision)
 	logger.WithFields(map[string]any{
 		"keys":    len(newData),
 		"records": len(rows),
@@ -65,8 +89,7 @@ func LoadCache() error {
 
 // StartAutoRefresh 用 lifecycle.PeriodicTask 驱动周期刷新。
 //
-// 行为与旧手写 ticker 的差异只有两点，都是修正：首轮立即执行（启动即最新，
-// LoadCache 幂等），以及单轮 panic 被收敛成日志而不是打挂进程。
+// 首轮立即检查修订号，配置源独立刷新。
 func StartAutoRefresh(interval time.Duration) {
 	if interval <= 0 {
 		interval = 20 * time.Second
@@ -82,11 +105,11 @@ func StartAutoRefresh(interval time.Duration) {
 	refreshStop = lifecycle.PeriodicTask{
 		Interval: interval,
 		Round: func(ctx context.Context) {
-			if err := LoadCache(); err != nil {
-				logger.Error(err, "i18n 自动刷新失败")
-			}
 			if err := refreshRuntimeValues(ctx); err != nil && !errors.Is(err, errNoValueLoader) {
 				logger.Error(err, "i18n 全局默认值刷新失败")
+			}
+			if err := loadCache(ctx, false); err != nil {
+				logger.Error(err, "i18n 自动刷新失败")
 			}
 		},
 		OnPanic: func(recovered any) {
