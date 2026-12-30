@@ -391,9 +391,21 @@
 & .sky-product-list-item { flex: 0 0 calc((100% - ({{carouselCols}} - 1) * var(--sky-product-gap)) / {{carouselCols}}); scroll-snap-align: start; }
 @media (max-width: 1024px) {
   & .sky-product-list-item { flex: 0 0 calc((100% - var(--sky-product-gap)) / 2); }
+  @if carouselGapTablet
+  & .sky-product-list-items { --sky-product-gap: {{carouselGapTablet}}; }
+  @endif
+  @if carouselTablet
+  & .sky-product-list-item { flex-basis: calc((100% - ({{carouselTablet}} - 1) * var(--sky-product-gap)) / {{carouselTablet}}); }
+  @endif
 }
 @media (max-width: 767px) {
   & .sky-product-list-item { flex: 0 0 min(78%, 280px); }
+  @if carouselGapMobile
+  & .sky-product-list-items { --sky-product-gap: {{carouselGapMobile}}; }
+  @endif
+  @if carouselMobile
+  & .sky-product-list-item { flex-basis: calc((100% - ({{carouselMobile}} - 1) * var(--sky-product-gap)) / {{carouselMobile}}); }
+  @endif
 }
 @endif
 & .sky-product-list-brand { font-size: var(--sky-fs-xs, 11px); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--sky-c-text-mute, #6b7280); }

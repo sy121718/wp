@@ -163,6 +163,13 @@ type StaticItem struct {
 
 var fieldPathRe = regexp.MustCompile(`^(item|product)\.[a-z][a-zA-Z0-9_]*$`)
 
+// CarouselPerView 可显示下一卡的一部分。未设置的断点保留原轮播的列宽行为。
+type CarouselPerView struct {
+	Desktop float64 `json:"desktop,omitempty" ct:"number,min=0,max=12,sec=layout,label=桌面每屏商品数,showif=layout:carousel,help=填1至12，可含小数，填0使用桌面列数"`
+	Tablet  float64 `json:"tablet,omitempty" ct:"number,min=0,max=12,sec=layout,label=平板每屏商品数,showif=layout:carousel,help=填1至12，可含小数，填0显示两项"`
+	Mobile  float64 `json:"mobile,omitempty" ct:"number,min=0,max=12,sec=layout,label=手机每屏商品数,showif=layout:carousel,help=填1至12，可含小数，填0使用原手机卡宽"`
+}
+
 type Props struct {
 	// DataMode 决定取数路径：static 走手工条目，collection 走集合源。
 	DataMode string `json:"dataMode,omitempty" ct:"select,collection=后台商品,static=手填卡片,default=collection,sec=content,label=来源" l10n:"-"`
@@ -239,7 +246,10 @@ type Props struct {
 	ColumnsTablet string `json:"columnsTablet,omitempty" ct:"select,=继承桌面,1=一列,2=两列,3=三列,4=四列,5=五列,6=六列,7=七列,8=八列,9=九列,10=十列,11=十一列,12=十二列,sec=layout,label=平板列数,showif=layout:grid|pagedGrid" l10n:"-"`
 	ColumnsMobile string `json:"columnsMobile,omitempty" ct:"select,=一列(默认),1=一列,2=两列,3=三列,4=四列,5=五列,6=六列,7=七列,8=八列,9=九列,10=十列,11=十一列,12=十二列,sec=layout,label=手机列数,showif=layout:grid|pagedGrid" l10n:"-"`
 
-	Gap string `json:"gap,omitempty" ct:"dimension,maxlen=20,sec=layout,label=卡片间距" l10n:"-"`
+	Gap               string          `json:"gap,omitempty" ct:"dimension,maxlen=20,sec=layout,label=卡片间距" l10n:"-"`
+	CarouselPerView   CarouselPerView `json:"carouselPerView,omitempty" ct:"group"`
+	CarouselGapTablet string          `json:"carouselGapTablet,omitempty" ct:"dimension,maxlen=20,sec=layout,label=平板轮播间距,showif=layout:carousel" l10n:"-"`
+	CarouselGapMobile string          `json:"carouselGapMobile,omitempty" ct:"dimension,maxlen=20,sec=layout,label=手机轮播间距,showif=layout:carousel" l10n:"-"`
 
 	CardSkin string `json:"cardSkin,omitempty" ct:"select,=现代浅底(默认),bordered=精修描边卡,minimal=极简纯排,compact=侧栏迷你横卡,split=画册图下分栏,centered=品牌居中排列,overlay=海报叠字,inset=悬浮纸签,bar=通栏快览,journal=说明卡,rail=侧签价格,reveal=悬浮摘要,sec=style,label=卡片皮肤" l10n:"-"`
 
@@ -481,8 +491,15 @@ func validateExtra(p *Props, _ string) (err error) {
 	default:
 		return fmt.Errorf("无效的排序 %q", p.OrderBy)
 	}
-	if p.Gap != "" && !core.IsSafeCSSValue(p.Gap) {
-		return fmt.Errorf("无效的卡片间距 %q", p.Gap)
+	for _, gap := range []string{p.Gap, p.CarouselGapTablet, p.CarouselGapMobile} {
+		if gap != "" && !core.IsSafeCSSValue(gap) {
+			return fmt.Errorf("无效的卡片间距 %q", gap)
+		}
+	}
+	for _, value := range []float64{p.CarouselPerView.Desktop, p.CarouselPerView.Tablet, p.CarouselPerView.Mobile} {
+		if value != 0 && !validPerView(value) {
+			return fmt.Errorf("轮播每屏商品数必须在 1~12 之间")
+		}
 	}
 	if p.CardRadius != "" && !core.IsSafeCSSValue(p.CardRadius) {
 		return fmt.Errorf("无效的卡片圆角 %q", p.CardRadius)
@@ -875,6 +892,17 @@ var catalogCSS string
 //go:embed quickview.css
 var quickViewCSS string
 
+func validPerView(value float64) bool {
+	return value >= 1 && value <= 12
+}
+
+func visibleCards(value float64, fallback string) string {
+	if !validPerView(value) {
+		return fallback
+	}
+	return strconv.FormatFloat(value, 'f', -1, 64)
+}
+
 func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	sel := "." + core.NodeClass(id)
 	if p == nil {
@@ -911,6 +939,9 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	if columnCount(p.Columns) > 0 {
 		carouselCols = p.Columns
 	}
+	desktopCount := visibleCards(p.CarouselPerView.Desktop, carouselCols)
+	tabletCount := visibleCards(p.CarouselPerView.Tablet, "")
+	mobileCount := visibleCards(p.CarouselPerView.Mobile, "")
 	pageSize := EffectivePageSize(p)
 	hasPager := pageSize > 0 && strings.TrimSpace(p.PickedIDs) == ""
 	if effectiveDataMode(p) == DataModeStatic {
@@ -923,42 +954,46 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		return strconv.Itoa(max(1, columnCount(cols)))
 	}
 	vars := map[string]string{
-		"hasPager":       core.BoolVar(hasPager),
-		"isList":         core.BoolVar(layout == LayoutList),
-		"isCarousel":     core.BoolVar(layout == LayoutCarousel),
-		"cols":           columnsDecl(layout, effectiveColumns(p)),
-		"carouselCols":   carouselCols,
-		"colsTablet":     columnsDecl(layout, colsTablet),
-		"colsMobile":     columnsDecl(layout, colsMobile),
-		"countDesktop":   effectiveColumns(p),
-		"staggerDesktop": staggerColumns(effectiveColumns(p)),
-		"staggerTablet":  staggerColumns(colsTablet),
-		"staggerMobile":  staggerColumns(colsMobile),
-		"countTablet":    colsTablet,
-		"countMobile":    colsMobile,
-		"gap":            strings.TrimSpace(p.Gap),
-		"imgRatio":       ratio,
-		"objectFit":      fit,
-		"cropImage":      core.BoolVar(fit == "cover"),
-		"whiteImage":     core.BoolVar(p.CardSkin != "minimal" && strings.TrimSpace(p.CardBg) == ""),
-		"titleLines":     lines,
-		"cardBg":         strings.TrimSpace(p.CardBg),
-		"cardRadius":     strings.TrimSpace(p.CardRadius),
-		"priceColor":     strings.TrimSpace(p.PriceColor),
-		"skinBordered":   core.BoolVar(p.CardSkin == "bordered"),
-		"skinMinimal":    core.BoolVar(p.CardSkin == "minimal"),
-		"plainCard":      core.BoolVar(p.CardSkin == "" && p.CardBg == ""),
-		"skinCompact":    core.BoolVar(p.CardSkin == "compact"),
-		"skinOverlay":    core.BoolVar(layout != LayoutList && p.CardSkin == "overlay"),
-		"skinInset":      core.BoolVar(layout != LayoutList && p.CardSkin == "inset"),
-		"skinBar":        core.BoolVar(p.CardSkin == "bar"),
-		"skinJournal":    core.BoolVar(p.CardSkin == "journal"),
-		"skinRail":       core.BoolVar(layout != LayoutList && p.CardSkin == "rail"),
-		"skinReveal":     core.BoolVar(layout != LayoutList && p.CardSkin == "reveal"),
-		"showOptions":    core.BoolVar(p.ShowOptions),
-		"skinSplit":      core.BoolVar(p.CardSkin == "split"),
-		"skinCentered":   core.BoolVar(p.CardSkin == "centered"),
-		"hoverSecond":    core.BoolVar(p.HoverSecondImage),
+		"hasPager":          core.BoolVar(hasPager),
+		"isList":            core.BoolVar(layout == LayoutList),
+		"isCarousel":        core.BoolVar(layout == LayoutCarousel),
+		"cols":              columnsDecl(layout, effectiveColumns(p)),
+		"carouselCols":      desktopCount,
+		"carouselTablet":    tabletCount,
+		"carouselMobile":    mobileCount,
+		"carouselGapTablet": p.CarouselGapTablet,
+		"carouselGapMobile": p.CarouselGapMobile,
+		"colsTablet":        columnsDecl(layout, colsTablet),
+		"colsMobile":        columnsDecl(layout, colsMobile),
+		"countDesktop":      effectiveColumns(p),
+		"staggerDesktop":    staggerColumns(effectiveColumns(p)),
+		"staggerTablet":     staggerColumns(colsTablet),
+		"staggerMobile":     staggerColumns(colsMobile),
+		"countTablet":       colsTablet,
+		"countMobile":       colsMobile,
+		"gap":               strings.TrimSpace(p.Gap),
+		"imgRatio":          ratio,
+		"objectFit":         fit,
+		"cropImage":         core.BoolVar(fit == "cover"),
+		"whiteImage":        core.BoolVar(p.CardSkin != "minimal" && strings.TrimSpace(p.CardBg) == ""),
+		"titleLines":        lines,
+		"cardBg":            strings.TrimSpace(p.CardBg),
+		"cardRadius":        strings.TrimSpace(p.CardRadius),
+		"priceColor":        strings.TrimSpace(p.PriceColor),
+		"skinBordered":      core.BoolVar(p.CardSkin == "bordered"),
+		"skinMinimal":       core.BoolVar(p.CardSkin == "minimal"),
+		"plainCard":         core.BoolVar(p.CardSkin == "" && p.CardBg == ""),
+		"skinCompact":       core.BoolVar(p.CardSkin == "compact"),
+		"skinOverlay":       core.BoolVar(layout != LayoutList && p.CardSkin == "overlay"),
+		"skinInset":         core.BoolVar(layout != LayoutList && p.CardSkin == "inset"),
+		"skinBar":           core.BoolVar(p.CardSkin == "bar"),
+		"skinJournal":       core.BoolVar(p.CardSkin == "journal"),
+		"skinRail":          core.BoolVar(layout != LayoutList && p.CardSkin == "rail"),
+		"skinReveal":        core.BoolVar(layout != LayoutList && p.CardSkin == "reveal"),
+		"showOptions":       core.BoolVar(p.ShowOptions),
+		"skinSplit":         core.BoolVar(p.CardSkin == "split"),
+		"skinCentered":      core.BoolVar(p.CardSkin == "centered"),
+		"hoverSecond":       core.BoolVar(p.HoverSecondImage),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, productListCSS, vars); err != nil {
 		core.ReportCSSCompileFailure("productlist", err)
