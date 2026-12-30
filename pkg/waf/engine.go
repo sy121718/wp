@@ -4,8 +4,10 @@ import (
 	"bytes"
 	"fmt"
 	"io"
+	"log"
 	"mime"
 	"net/http"
+	"runtime"
 	"runtime/debug"
 	"sort"
 	"strconv"
@@ -17,6 +19,7 @@ import (
 	"github.com/corazawaf/coraza-coreruleset/crs/v4"
 	"github.com/corazawaf/coraza/v3"
 	"github.com/corazawaf/coraza/v3/debuglog"
+	"github.com/corazawaf/coraza/v3/experimental"
 	"github.com/corazawaf/coraza/v3/types"
 	"github.com/jcchavezs/mergefs"
 )
@@ -30,9 +33,8 @@ const (
 // Prepared 是已验证、编译成功且可直接安装的不可变策略。
 // service 可以先准备，再持久化配置；只有事务提交成功后才安装。
 type Prepared struct {
-	config  Config
-	full    coraza.WAF
-	headers coraza.WAF
+	config Config
+	rules  coraza.WAF
 }
 
 type Engine struct {
@@ -71,30 +73,33 @@ func Prepare(config Config) (*Prepared, error) {
 	if !config.Enabled {
 		return p, nil
 	}
-	var err error
-	p.full, err = build(config, true)
+	rules, err := build(config)
 	if err != nil {
 		return nil, err
 	}
-	p.headers, err = build(config, false)
-	if err != nil {
-		return nil, err
+	p.rules = rules
+	// Coraza 按实例登记共享匹配器的所有者。旧策略及未安装的候选策略
+	// 不再可达时解除登记，不能在切换时关闭仍由其他引擎持有的策略。
+	if closer, ok := rules.(experimental.WAFCloser); ok {
+		runtime.AddCleanup(p, releaseRules, closer)
 	}
 	return p, nil
 }
 
-func build(config Config, body bool) (coraza.WAF, error) {
-	access := "Off"
-	if body {
-		access = "On"
+func releaseRules(closer experimental.WAFCloser) {
+	if err := closer.Close(); err != nil {
+		log.Printf("waf: 释放共享规则缓存失败: %v", err)
 	}
+}
+
+func build(config Config) (coraza.WAF, error) {
 	// 原生审计、错误回调和调试日志均关闭，事件仅通过受限的规则事实返回。
 	// 不装载响应检查阶段，不会包装或缓冲 SSE、下载和 WebSocket。
 	directives := fmt.Sprintf(`Include @coraza.conf-recommended
 SecRuleEngine DetectionOnly
 SecAuditEngine Off
 SecResponseBodyAccess Off
-SecRequestBodyAccess %s
+SecRequestBodyAccess On
 SecRequestBodyLimit %d
 SecRequestBodyInMemoryLimit %d
 SecRequestBodyJsonDepthLimit 64
@@ -102,7 +107,7 @@ SecArgumentsLimit 1000
 Include @crs-setup.conf.example
 SecAction "id:1000001,phase:1,pass,nolog,setvar:tx.blocking_paranoia_level=%d,setvar:tx.detection_paranoia_level=%d"
 Include @owasp_crs/*.conf
-`, access, config.BodyLimit, config.BodyLimit, config.ParanoiaLevel, config.ParanoiaLevel)
+`, config.BodyLimit, config.BodyLimit, config.ParanoiaLevel, config.ParanoiaLevel)
 	engine, err := coraza.NewWAF(coraza.NewWAFConfig().
 		WithRootFS(mergefs.Merge(corazaconf.FS, crs.FS)).
 		WithDebugLogger(debuglog.Noop()).
@@ -202,11 +207,8 @@ func (e *Engine) Inspect(req *http.Request, metadata Metadata) (result Result) {
 			data = nil
 		}
 	}
-	w := p.headers
-	if result.BodyInspection == BodyInspectionFull {
-		w = p.full
-	}
-	tx := w.NewTransaction()
+	defer runtime.KeepAlive(p)
+	tx := p.rules.NewTransaction()
 	defer func() {
 		if err := tx.Close(); err != nil {
 			result.Error = true
@@ -228,7 +230,9 @@ func (e *Engine) Inspect(req *http.Request, metadata Metadata) (result Result) {
 		tx.AddRequestHeader("Content-Length", strconv.FormatInt(req.ContentLength, 10))
 	}
 	tx.ProcessRequestHeaders()
-	if len(data) > 0 {
+	// Coraza 3.9.0 在正文缓冲为空时与关闭正文访问一样，仍执行第二阶段规则。
+	// 只传递已完成检查的有界数据，不把原始请求流交给引擎。
+	if result.BodyInspection == BodyInspectionFull && len(data) > 0 {
 		if _, _, err := tx.WriteRequestBody(data); err != nil {
 			result.Error = true
 		}

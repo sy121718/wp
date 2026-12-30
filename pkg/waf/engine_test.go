@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -106,6 +107,37 @@ func TestMultipartAndUnsupportedBodiesAreNotRead(t *testing.T) {
 		result := engine.Inspect(req, Metadata{Route: "/upload"})
 		if body.reads != 0 || body.closes != 0 || result.BodyInspection != tc.coverage || len(result.Matches) == 0 {
 			t.Fatalf("上传正文不应被观察引擎消费，query仍检查: reads=%d %+v", body.reads, result)
+		}
+	}
+}
+
+func TestSharedRulesKeepBodyScopePerTransaction(t *testing.T) {
+	engine := newTestEngine(t)
+	const payload = "1' OR '1'='1"
+	form := url.Values{"q": {payload}}.Encode()
+	// 同一套规则交替处理完整表单、没有正文和不能读取正文的请求。
+	// 仅检查元数据时仍应运行第二阶段的查询参数规则。
+	for range 3 {
+		for _, tc := range []struct {
+			path, media, coverage string
+			wantMatch             bool
+		}{
+			{"/form", "application/x-www-form-urlencoded", BodyInspectionFull, true},
+			{"/form", "", BodyInspectionNone, false},
+			{"/upload", "application/octet-stream", BodyInspectionUnsupported, false},
+			{"/upload?" + form, "multipart/form-data; boundary=test", BodyInspectionMultipart, true},
+		} {
+			req := httptest.NewRequest(http.MethodPost, tc.path, nil)
+			body := &watchedBody{Reader: strings.NewReader(form)}
+			if tc.media != "" {
+				req.Body, req.ContentLength = body, int64(len(form))
+				req.Header.Set("Content-Type", tc.media)
+			}
+			got := engine.Inspect(req, Metadata{})
+			hit := slices.ContainsFunc(got.Matches, func(m Match) bool { return m.ID == 942100 })
+			if got.Error || got.BodyInspection != tc.coverage || hit != tc.wantMatch || (body.reads > 0) != (tc.coverage == BodyInspectionFull) {
+				t.Fatalf("正文范围 %s，命中 %v，读取 %d 次，结果 %+v", tc.coverage, hit, body.reads, got)
+			}
 		}
 	}
 }

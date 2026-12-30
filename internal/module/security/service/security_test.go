@@ -390,7 +390,7 @@ func TestRefreshReusesIdenticalPolicyAndRetriesFailedVersion(t *testing.T) {
 	s, m := testService(t)
 	ctx := t.Context()
 	before := s.engine.Snapshot().Config
-	// 在内存配置源下，版本递增但规则相同，不应再次构建两套 CRS。
+	// 在内存配置源下，版本递增但规则相同，不应再次编译 CRS。
 	allocs := testing.AllocsPerRun(2, func() {
 		m.row.Version++
 		if err := s.Refresh(ctx); err != nil {
