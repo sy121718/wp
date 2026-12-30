@@ -1,0 +1,157 @@
+package feature
+
+import (
+	"os"
+	"path/filepath"
+	"reflect"
+	"strings"
+	"testing"
+
+	_ "go_wp/internal/builder/extensions"
+	pipeline "go_wp/internal/builder/publish"
+	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
+	pagedto "go_wp/internal/module/page/dto"
+	projectdto "go_wp/internal/module/project/dto"
+	projectservice "go_wp/internal/module/project/service"
+	"go_wp/internal/templates"
+	"go_wp/pkg/builder"
+	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/storage/upload"
+)
+
+// 通过临时 overlay 使用项目现有的隔离库夹具，真实安装草稿并重开，禁止切换站点和发布。
+func TestThe7LibraryImport(t *testing.T) {
+	work := os.Getenv("THE7_OUTPUT")
+	if !filepath.IsAbs(work) {
+		t.Fatal("THE7_OUTPUT 需要绝对路径")
+	}
+	check := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	read := func(file string) []byte { t.Helper(); b, e := os.ReadFile(file); check(e); return b }
+	check(upload.Init(upload.Config{DefaultProvider: "local", LocalDir: t.TempDir(), BaseURL: "https://media.example.test"}))
+	db, pages, pid := newPageService(t)
+	ctx := t.Context()
+	blocks := injectStructureTemplatePort(t, db, pages)
+	projects := projectservice.NewService(db)
+	projects.Link(projectservice.ProjectLinkDeps{TemplateExistence: blocks, StructureTemplates: blocks})
+	sites := projectservice.NewSiteService(db, nil)
+	sites.Link(projectservice.SiteLinkDeps{TemplateExistence: blocks, ThemePages: pages, ThemeTemplates: blocks})
+	sid := defaultSiteIDForProject(t, db, pid)
+	before, err := sites.GetSite(ctx, pid, sid)
+	check(err)
+	var req projectdto.SiteThemeInstallReq
+	check(json.Unmarshal(read(filepath.Join(work, "theme.json")), &req))
+	req.ProjectID = pid
+	req.SiteID = sid
+	for _, pg := range req.Pages {
+		doc, err := builder.ParsePage(pg.DraftDocument)
+		check(err)
+		check(builder.ValidatePage(doc))
+	}
+	for _, tp := range req.Templates {
+		doc, err := builder.ParsePage(tp.DraftDocument)
+		check(err)
+		check(builder.ValidatePage(doc))
+	}
+	_, err = builder.ParseThemeSettings(req.Settings)
+	check(err)
+	result, err := sites.InstallTheme(ctx, &req)
+	check(err)
+	if len(result.Pages) != len(req.Pages) || len(result.Templates) != len(req.Templates) {
+		t.Fatal("回读页面或模板数量发生变化")
+	}
+	set, err := templates.NewEmbeddedComponentSet()
+	check(err)
+	original, err := projects.GetTheme(ctx, result.ID)
+	check(err)
+	appearance, err := builder.ParseThemeSettings(original.Settings)
+	check(err)
+	reopened := map[string]json.RawMessage{}
+	for key, id := range result.Templates {
+		block, err := blocks.Get(ctx, &contenttemplatedto.GetReq{ProjectID: pid, ID: id})
+		check(err)
+		if block.IsDefault {
+			t.Fatal("出现意外的默认绑定", key)
+		}
+		reopened[key] = block.DraftDocument
+	}
+	for key, id := range result.Pages {
+		page, err := pages.Detail(ctx, &pagedto.DetailReq{ProjectID: pid, ID: id})
+		check(err)
+		if page.ActiveArtifactID != nil || page.SiteID != sid || page.DraftVersion != 1 {
+			t.Fatal("页面必须保持未发布首版草稿", key)
+		}
+		reopened[key] = page.DraftDocument
+	}
+	output := filepath.Join(work, "compiled")
+	check(os.MkdirAll(output, 0755))
+	for key, raw := range reopened {
+		if key != filepath.Base(key) || strings.Contains(key, "..") {
+			t.Fatal("不合法的页面键", key)
+		}
+		check(os.WriteFile(filepath.Join(output, key+".json"), raw, 0644))
+		doc, err := builder.ParsePage(raw)
+		check(err)
+		check(builder.ValidatePage(doc))
+		if result.Pages[key] == "" {
+			continue
+		}
+		for _, slot := range []string{"header", "footer"} {
+			if data, ok := reopened[slot]; ok {
+				block, err := builder.ParsePage(data)
+				check(err)
+				if slot == "header" {
+					doc.Root = append(block.Root, doc.Root...)
+				} else {
+					doc.Root = append(doc.Root, block.Root...)
+				}
+			}
+		}
+		check(builder.ValidatePage(doc))
+		opts := append(pipeline.ClientAssetOptions(), builder.WithComponentSet(set), builder.WithCompileMode(builder.CompileModePublish), builder.WithThemeSettings(appearance), builder.WithLanguage("zh-CN"))
+		compiled, err := builder.Compile(doc, opts...)
+		check(err)
+		html, err := builder.RenderDocument(compiled)
+		check(err)
+		if strings.Contains(html, "待完善内容") {
+			t.Fatal("空组件", key)
+		}
+		check(os.WriteFile(filepath.Join(output, key+".html"), []byte(html), 0644))
+	}
+	files, err := filepath.Glob(filepath.Join(work, "presets", "*.json"))
+	check(err)
+	if len(files) == 0 {
+		t.Fatal("未发现原生预设")
+	}
+	for _, file := range files {
+		raw := read(file)
+		want, err := builder.ParseThemeSettings(raw)
+		check(err)
+		updated, err := projects.ImportTheme(ctx, result.ID, raw)
+		if err != nil {
+			t.Fatalf("%s 导入失败 %v", file, err)
+		}
+		for _, id := range result.Templates {
+			if strings.Contains(string(original.Settings), id) && !strings.Contains(string(updated.Settings), id) {
+				t.Fatal("样式覆盖导致结构绑定丢失", file)
+			}
+		}
+		_, actual, err := projects.ExportTheme(ctx, result.ID)
+		check(err)
+		got, err := builder.ParseThemeSettings(actual)
+		check(err)
+		if !reflect.DeepEqual(want, got) {
+			t.Fatal("重开后预设内容变化", file)
+		}
+	}
+	after, err := sites.GetSite(ctx, pid, sid)
+	check(err)
+	if before.ConfigVersion != after.ConfigVersion || !reflect.DeepEqual(before.Appearance, after.Appearance) {
+		t.Fatal("导入修改了站点外观")
+	}
+	t.Log("导入及重开一致", "页面", len(result.Pages), "模板", len(result.Templates), "预设", len(files))
+}
