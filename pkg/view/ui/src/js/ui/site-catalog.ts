@@ -606,6 +606,25 @@ interface CatalogRoot extends HTMLElement {
                 if(!image) {node.parentElement!.remove();return;}
                 node.src=image;node.alt=prior(alt,'img')?.getAttribute('alt') || text(field(item,alt)) || title;
             });
+            const summary=row.querySelector('[data-catalog-summary]');
+            if(summary){
+                summary.textContent=text(item.subtitle);
+                if(!summary.textContent)summary.remove();
+            }
+            // 品牌与规格标签只从同一商品的已发布卡片恢复，不猜测目录响应未给出的值。
+            for(const [marker,selector] of [['data-catalog-brand','.sky-product-list-brand'],['data-catalog-options','.sky-card-options']]){
+                const placeholder=row.querySelector('['+marker+']');
+                if(!placeholder)continue;
+                const part=published?.querySelector(selector);
+                if(part)placeholder.replaceWith(part.cloneNode(true));
+                else placeholder.remove();
+            }
+            const second=row.querySelector<HTMLImageElement>('[data-catalog-second]');
+            if(second){
+                const next=safeURL(item.images?.[1],true);
+                if(next)second.src=next;
+                else second.remove();
+            }
             row.querySelectorAll('[data-catalog-price]').forEach(function(node){
                 var binding=node.getAttribute('data-catalog-price');
                 node.textContent=prior(binding,'.'+node.className)?.textContent || price(text(field(item,binding)),currency);

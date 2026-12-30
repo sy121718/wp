@@ -150,6 +150,7 @@ type StaticItem struct {
 	ID string `json:"id,omitempty" l10n:"-"`
 
 	Title        string `json:"title,omitempty" l10n:"-"`
+	Subtitle     string `json:"subtitle,omitempty" ct:"text,maxlen=240,sec=content,label=商品摘要" l10n:"plain"`
 	Image        string `json:"image,omitempty" ct:"media,maxlen=400,sec=content,label=主图" l10n:"-"`
 	HoverImage   string `json:"hoverImage,omitempty" ct:"media,maxlen=400,sec=content,label=悬停第二图" l10n:"-"`
 	ImageAlt     string `json:"imageAlt,omitempty" ct:"text,maxlen=80,sec=content,label=主图说明" l10n:"-"`
@@ -240,7 +241,7 @@ type Props struct {
 
 	Gap string `json:"gap,omitempty" ct:"dimension,maxlen=20,sec=layout,label=卡片间距" l10n:"-"`
 
-	CardSkin string `json:"cardSkin,omitempty" ct:"select,=现代浅底(默认),bordered=精修描边卡,minimal=极简纯排,compact=侧栏迷你横卡,split=画册图下分栏,centered=品牌居中排列,sec=style,label=卡片皮肤" l10n:"-"`
+	CardSkin string `json:"cardSkin,omitempty" ct:"select,=现代浅底(默认),bordered=精修描边卡,minimal=极简纯排,compact=侧栏迷你横卡,split=画册图下分栏,centered=品牌居中排列,overlay=海报叠字,inset=悬浮纸签,bar=通栏快览,journal=说明卡,rail=侧签价格,reveal=悬浮摘要,sec=style,label=卡片皮肤" l10n:"-"`
 
 	ImageRatio string `json:"imageRatio,omitempty" ct:"select,=4:3(默认),1/1=1:1方形,3/4=3:4服饰竖图,16/9=16:9宽屏,sec=style,label=主图比例" l10n:"-"`
 	ObjectFit  string `json:"objectFit,omitempty" ct:"select,contain=完整,cover=铺满,default=contain,sec=style,label=填充方式" l10n:"-"`
@@ -259,7 +260,8 @@ type Props struct {
 
 	HoverSecondImage bool `json:"hoverSecondImage,omitempty" ct:"bool,sec=content,label=悬停切换第二张附图"`
 
-	ShowBrand bool `json:"showBrand,omitempty" ct:"bool,sec=content,label=显示品牌名"`
+	ShowOptions bool `json:"showOptions,omitempty" ct:"bool,sec=content,label=显示首组规格标签,showif=dataMode:collection"`
+	ShowBrand   bool `json:"showBrand,omitempty" ct:"bool,sec=content,label=显示品牌名"`
 
 	ImageField        string `json:"imageField,omitempty" ct:"bindingfield,prefixes=item|product,maxlen=60,sec=content,label=主图字段" l10n:"-"`
 	ImageAltField     string `json:"imageAltField,omitempty" ct:"bindingfield,prefixes=item|product,maxlen=60,sec=content,label=主图 alt 字段" l10n:"-"`
@@ -379,6 +381,7 @@ func (c *Component) AlignedRepeater() core.AlignedRepeaterSpec {
 			{Key: "image", Label: "主图", Kind: "media"},
 			{Key: "hoverImage", Label: "悬停第二图", Kind: "media"},
 			{Key: "imageAlt", Label: "主图说明", Kind: "text"},
+			{Key: "subtitle", Kind: "text", Label: "商品摘要"},
 			{Key: "brand", Label: "品牌", Kind: "text"},
 			{Key: "price", Label: "价格", Kind: "text"},
 			{Key: "comparePrice", Label: "划线价", Kind: "text"},
@@ -416,6 +419,11 @@ func pickedProductIDs(raw string) ([]string, error) {
 func validateExtra(p *Props, _ string) (err error) {
 	if _, err := pickedProductIDs(p.PickedIDs); err != nil {
 		return err
+	}
+	switch p.CardSkin {
+	case "", "minimal", "compact", "bordered", "split", "centered", "overlay", "inset", "bar", "journal", "rail", "reveal":
+	default:
+		return fmt.Errorf("未知商品卡片样式 %q", p.CardSkin)
 	}
 	switch effectiveDataMode(p) {
 	case DataModeStatic:
@@ -932,6 +940,13 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"skinMinimal":  core.BoolVar(p.CardSkin == "minimal"),
 		"plainCard":    core.BoolVar(p.CardSkin == "" && p.CardBg == ""),
 		"skinCompact":  core.BoolVar(p.CardSkin == "compact"),
+		"skinOverlay":  core.BoolVar(layout != LayoutList && p.CardSkin == "overlay"),
+		"skinInset":    core.BoolVar(layout != LayoutList && p.CardSkin == "inset"),
+		"skinBar":      core.BoolVar(p.CardSkin == "bar"),
+		"skinJournal":  core.BoolVar(p.CardSkin == "journal"),
+		"skinRail":     core.BoolVar(layout != LayoutList && p.CardSkin == "rail"),
+		"skinReveal":   core.BoolVar(layout != LayoutList && p.CardSkin == "reveal"),
+		"showOptions":  core.BoolVar(p.ShowOptions),
 		"skinSplit":    core.BoolVar(p.CardSkin == "split"),
 		"skinCentered": core.BoolVar(p.CardSkin == "centered"),
 		"hoverSecond":  core.BoolVar(p.HoverSecondImage),
@@ -948,7 +963,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 			}
 		}
 	}
-	if p.QuickView {
+	if p.hasQuickView() {
 		if err := core.ApplyComponentCSS(b, sel, quickViewCSS); err != nil {
 			core.ReportCSSCompileFailure("productlist", err)
 		}

@@ -3,11 +3,14 @@
 {{ if len(.V.CardTemplate) }}
     {{ range _, child := .V.CardTemplate }}{{ include "_nodewrap" child }}{{ end }}
 {{ else }}
-<a x-if=".V.ImageField" class="sky-product-list-media" data-catalog-link tabindex="-1" aria-hidden="true"><img data-catalog-image="{{ .V.ImageField }}" data-catalog-alt="{{ .V.ImageAltField }}" loading="lazy" decoding="async"></a>
+<a x-if=".V.ImageField" class="sky-product-list-media" data-catalog-link tabindex="-1" aria-hidden="true"><img class="sky-product-list-img-main" data-catalog-image="{{ .V.ImageField }}" data-catalog-alt="{{ .V.ImageAltField }}" loading="lazy" decoding="async"><img x-if=".V.HoverSecond" class="sky-product-list-img-alt" data-catalog-second alt="" loading="lazy" decoding="async"></a>
 <div class="sky-product-list-body">
+<span x-if=".V.ShowBrand" class="sky-product-list-brand" data-catalog-brand></span>
 {{- if .V.TitleField -}}
     <{{ .V.TitleTag }} class="sky-product-list-title"><a data-catalog-link data-catalog-value="{{ .V.TitleField }}"></a></{{ .V.TitleTag }}>
 {{- end }}
+<p x-if=".V.ShowSummary" class="sky-card-summary" data-catalog-summary></p>
+<div x-if=".V.ShowOptions" class="sky-card-options" data-catalog-options></div>
 {{ if .V.PriceField && !.V.CatalogMode -}}
     <div class="sky-product-list-price-row"><span class="sky-product-list-price" data-catalog-price="{{ .V.PriceField }}"></span>
     {{- if .V.ComparePriceField -}}
@@ -242,6 +245,10 @@
     {{- end -}}
     </{{ card.TitleTag }}>
 {{- end }}
+<p x-if="card.Subtitle" class="sky-card-summary">{{ card.Subtitle }}</p>
+{{ if len(card.OptionLabels) }}
+<div class="sky-card-options">{{ range _, label := card.OptionLabels }}<span>{{ label }}</span>{{ end }}</div>
+{{ end }}
 {{ if card.HasPrice && !.V.CatalogMode -}}
     <div class="sky-product-list-price-row"><span class="sky-product-list-price">{{ card.Price }}</span>
     {{- if card.HasComparePrice -}}

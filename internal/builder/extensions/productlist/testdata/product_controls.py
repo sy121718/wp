@@ -27,7 +27,7 @@ with sync_playwright() as pw:
             elif path == "/api/site/product/catalog":
                 route.fulfill(json={"code": 200, "data": {"items": [{
                     "id": "p1", "name": "亚麻手提包", "price": 19900,
-                    "url": "/shop/bag", "images": ["https://example.test/bag.jpg"],
+                    "url": "/shop/bag", "subtitle":"随身小包", "images": ["https://example.test/bag.jpg", "https://example.test/second.jpg"],
                 }], "total": 1}})
             elif path == "/api/site/product/purchase-options":
                 route.fulfill(content_type="text/html", body='<div data-purchase-facts><input name="quantity" value="2"></div>')
@@ -128,6 +128,13 @@ with sync_playwright() as pw:
         first.locator("[data-cart-add]").click()
         first.locator("[data-cart-receipt=add]").wait_for()
         assert len(writes) == 2 and writes[-1][2]["variantId"] == ["v1"] and page.url == "http://shop.test/"
+        menu.click()
+        page.locator('[data-catalog-sort] a[href*="priceAsc"]').first.click()
+        page.locator('[data-catalog-summary]').wait_for()
+        assert page.locator('.sky-card-summary').inner_text() == "随身小包"
+        assert page.locator('.sky-product-list-brand').inner_text() == "织作"
+        assert page.locator('.sky-card-options').inner_text() == "中号"
+        assert page.locator('.sky-product-list-img-alt').get_attribute("src").endswith("/second.jpg")
         if width == 375:
             panel = page.locator('[data-panel-size="narrow"]')
             panel.click()

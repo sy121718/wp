@@ -758,6 +758,11 @@ export const alignedRepeaters = {
                 "kind": "text"
             },
             {
+                "key": "subtitle",
+                "label": "商品摘要",
+                "kind": "text"
+            },
+            {
                 "key": "brand",
                 "label": "品牌",
                 "kind": "text"

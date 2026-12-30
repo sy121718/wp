@@ -34,13 +34,14 @@ func compileQuickView(t *testing.T, extra ...*core.Node) *builder.CompiledPage {
 		Settings: builder.PageSettings{Layout: builder.PageLayout{Mode: builder.LayoutFull}},
 		Root: []*core.Node{{
 			ID: "pl1", Type: Type,
-			Props: json.RawMessage(`{"dataMode":"collection","collectionSource":"content:product","quickView":true,"quickViewLabel":"快速看看","toolbar":"search,sort,columns","columns":"3","columnsMobile":"2","cardSkin":"minimal"}`),
+			Props: json.RawMessage(`{"dataMode":"collection","collectionSource":"content:product","quickView":true,"quickViewLabel":"快速看看","toolbar":"search,sort,columns","columns":"3","columnsMobile":"2","cardSkin":"journal","showOptions":true,"showBrand":true,"hoverSecondImage":true}`),
 		}},
 	}
 	src := &fakeCollection{items: []map[string]any{{
 		"id":        "p1",
 		"name":      "亚麻手提包",
 		"slug":      "bag",
+		"brandName": "织作", "subtitle": "轻便耐用",
 		"variants":  `[{"id":"v1","enabled":true,"price":"199","options":{"size":"m"}}]`,
 		"options":   `[{"key":"size","name":"尺寸","values":[{"key":"m","label":"中号"}]}]`,
 		"price":     "199.00",

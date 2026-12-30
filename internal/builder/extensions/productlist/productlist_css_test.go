@@ -204,7 +204,7 @@ func TestProductListCSSTmplVariableContract(t *testing.T) {
 		"isList": "", "isCarousel": "", "hasPager": "", "cols": "1fr", "carouselCols": "4",
 		"colsTablet": "", "colsMobile": "1fr", "countMobile": "1", "countTablet": "", "countDesktop": "auto", "gap": "", "imgRatio": "", "objectFit": "contain", "cropImage": "", "whiteImage": "1",
 		"titleLines": "", "cardBg": "", "cardRadius": "", "priceColor": "",
-		"skinBordered": "", "skinMinimal": "", "skinCompact": "", "skinSplit": "", "skinCentered": "", "hoverSecond": "", "plainCard": "",
+		"skinBordered": "", "skinMinimal": "", "skinCompact": "", "skinSplit": "", "skinOverlay": "", "skinInset": "", "skinBar": "", "skinJournal": "", "skinRail": "", "skinReveal": "", "showOptions": "", "skinCentered": "", "hoverSecond": "", "plainCard": "",
 	}
 	bad := []struct {
 		name string
@@ -217,7 +217,7 @@ func TestProductListCSSTmplVariableContract(t *testing.T) {
 			"isList": "", "isCarousel": "", "hasPager": "", "cols": "1fr", "carouselCols": "4",
 			"colsTablet": "", "colsMobile": "1fr", "countMobile": "1", "countTablet": "", "countDesktop": "auto", "gap": "", "imgRatio": "", "objectFit": "contain", "cropImage": "", "whiteImage": "1",
 			"titleLines": "", "cardBg": "", "cardRadius": "", "priceColor": "",
-			"skinBordered": "", "skinMinimal": "", "skinCompact": "", "skinSplit": "", "skinCentered": "", "hoverSecond": "", "plainCard": "",
+			"skinBordered": "", "skinMinimal": "", "skinCompact": "", "skinSplit": "", "skinOverlay": "", "skinInset": "", "skinBar": "", "skinJournal": "", "skinRail": "", "skinReveal": "", "showOptions": "", "skinCentered": "", "hoverSecond": "", "plainCard": "",
 			"extra": "1",
 		}},
 	}
@@ -343,5 +343,26 @@ func TestProductGallerySkins(t *testing.T) {
 				t.Errorf("%s 皮肤的 %s 规则不匹配", skin, mode)
 			}
 		}
+	}
+}
+
+func TestProductCardVariants(t *testing.T) {
+	item := map[string]any{"subtitle": "棉麻混纺", "options": `[{"key":"size","name":"尺寸","values":[{"key":"m","label":"中号"},{"key":"l","label":"大号"}]}]`, "variants": `[{"id":"a","price":"10","options":{"size":"m"},"enabled":true},{"id":"b","price":"20","options":{"size":"l"},"enabled":false}]`}
+	for _, skin := range []string{"inset", "overlay", "bar", "journal", "rail", "reveal"} {
+		props := &Props{CardSkin: skin, ShowOptions: true}
+		card := cardViewOf(props, item, nil)
+		if len(card.OptionLabels) != 1 || card.OptionLabels[0] != "中号" {
+			t.Fatalf("%s 标签不符 %+v", skin, card)
+		}
+		if (skin == "journal" || skin == "reveal") != (card.Subtitle != "") {
+			t.Fatal(skin)
+		}
+		css := listCSSFor(props)
+		if css == "" || strings.Contains(css, ".sky-product-list-quick-dialog") != (skin == "bar") {
+			t.Fatalf("%s 的快览样式错误", skin)
+		}
+	}
+	if err := validateExtra(&Props{CardSkin: "unknown"}, ""); err == nil {
+		t.Fatal("未拒绝未知皮肤")
 	}
 }

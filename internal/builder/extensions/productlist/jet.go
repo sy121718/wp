@@ -35,8 +35,10 @@ type CardView struct {
 	HasSecondImage bool
 	ImageAlt       string
 
-	Brand    string
-	HasBrand bool
+	Subtitle     string
+	OptionLabels []string
+	Brand        string
+	HasBrand     bool
 
 	HasTitle bool
 	Title    string
@@ -151,11 +153,12 @@ type View struct {
 
 	PushQuery string
 
-	HasListPageLink   bool
-	ListPageLinkHref  string
-	ListPageLinkText  string
-	ListPageNewTab    bool
-	ShowDiscountBadge bool
+	HasListPageLink                                  bool
+	ListPageLinkHref                                 string
+	ListPageLinkText                                 string
+	ListPageNewTab                                   bool
+	ShowDiscountBadge                                bool
+	ShowSummary, ShowBrand, ShowOptions, HoverSecond bool
 
 	// QuickView 开启卡片快速预览弹窗；QuickViewLabel 为空时模板取词兜底。
 	QuickView      bool
@@ -442,7 +445,11 @@ func buildCollectionCards(node *core.Node, p *Props, ctx *core.RenderContext, it
 		List:              effectiveLayout(p) == LayoutList,
 		Carousel:          effectiveLayout(p) == LayoutCarousel,
 		ShowDiscountBadge: p != nil && p.ShowDiscountBadge,
-		QuickView:         p != nil && p.QuickView,
+		ShowSummary:       p != nil && p.showsSummary(),
+		ShowBrand:         p != nil && p.ShowBrand,
+		ShowOptions:       p != nil && p.ShowOptions,
+		HoverSecond:       p != nil && p.HoverSecondImage,
+		QuickView:         p.hasQuickView(),
 		QuickViewLabel:    strings.TrimSpace(p.QuickViewLabel),
 		Page:              1,
 		FetchedTotal:      len(items),
@@ -486,7 +493,11 @@ func buildStaticView(node *core.Node, p *Props, ctx *core.RenderContext) (View, 
 		TitleTag:          effectiveTitleTag(p),
 		Carousel:          effectiveLayout(p) == LayoutCarousel,
 		ShowDiscountBadge: p != nil && p.ShowDiscountBadge,
-		QuickView:         p != nil && p.QuickView,
+		ShowSummary:       p != nil && p.showsSummary(),
+		ShowBrand:         p != nil && p.ShowBrand,
+		ShowOptions:       p != nil && p.ShowOptions,
+		HoverSecond:       p != nil && p.HoverSecondImage,
+		QuickView:         p.hasQuickView(),
 		QuickViewLabel:    strings.TrimSpace(p.QuickViewLabel),
 		DataMode:          DataModeStatic,
 	}
@@ -499,6 +510,7 @@ func buildStaticView(node *core.Node, p *Props, ctx *core.RenderContext) (View, 
 		items = append(items, map[string]any{
 			"id":           entry.Link,
 			"name":         entry.Title,
+			"subtitle":     entry.Subtitle,
 			"images":       entry.Image,
 			"hoverImage":   entry.HoverImage,
 			"imageAlt":     entry.ImageAlt,
@@ -582,6 +594,36 @@ func productImageProbe(probe func(string) []core.AssetVariant, url string) (srcs
 	return strings.Join(parts, ", "), "(max-width: 640px) 100vw, 50vw", width, height
 }
 
+func (p *Props) hasQuickView() bool { return p != nil && (p.QuickView || p.CardSkin == "bar") }
+
+func (p *Props) showsSummary() bool {
+	return p.CardSkin == "journal" || p.CardSkin == "reveal"
+}
+
+// 只展示存在启用规格的首组属性值，按属性定义顺序排列。
+func cardOptions(item map[string]any) []string {
+	groups := productkit.ParseOptionGroups(itemField(item, "options"))
+	if len(groups) == 0 {
+		return nil
+	}
+	first := groups[0]
+	enabled := map[string]bool{}
+	for _, v := range productkit.ParseVariantOptions(itemField(item, "variants"), groups, "", "", "") {
+		for _, c := range v.Choices {
+			if c.Group == first.Key {
+				enabled[c.Value] = true
+			}
+		}
+	}
+	var labels []string
+	for _, v := range first.Values {
+		if enabled[v.Key] && v.Label != "" {
+			labels = append(labels, v.Label)
+		}
+	}
+	return labels
+}
+
 func cardViewOf(p *Props, item map[string]any, siteLink func(string) string, probes ...func(string) []core.AssetVariant) CardView {
 	var probe func(string) []core.AssetVariant
 	if len(probes) > 0 {
@@ -637,6 +679,12 @@ func cardViewOf(p *Props, item map[string]any, siteLink func(string) string, pro
 		view.ImageSrcset, view.ImageSizes, view.ImageWidth, view.ImageHeight = productImageProbe(probe, view.ImageURL)
 	}
 
+	if p != nil && p.showsSummary() {
+		view.Subtitle = itemField(item, "subtitle")
+	}
+	if p != nil && p.ShowOptions {
+		view.OptionLabels = cardOptions(item)
+	}
 	if p != nil && p.ShowBrand {
 		if b := strings.TrimSpace(itemField(item, "brandName")); b != "" {
 			view.HasBrand, view.Brand = true, b
