@@ -186,19 +186,10 @@ func (s *Service) effectiveTemplateForSite(ctx context.Context, projectID, siteI
 }
 
 func (s *Service) buildArtifact(ctx context.Context, inst *presentationmodel.InstanceEntity, urlPath, lang string,
-	targetLangs []string, tpl *contenttemplatecontract.ResolvedTemplate) (built builtArtifact, err error) {
+	targetLangs []string, frozen *frozenDetailRender) (built builtArtifact, err error) {
 	entityType, entityID, projectID := inst.EntityType, inst.EntityID, inst.ProjectID
-	site, effectiveTpl, err := s.effectiveTemplateForSite(ctx, projectID, inst.SiteID, tpl)
-	if err != nil {
-		return built, err
-	}
-	docBytes := effectiveTpl.Document
-
-	references, err := s.freezeReferences(ctx, projectID, entityType, entityID, docBytes)
-	if err != nil {
-		return built, err
-	}
-	ctx = pipeline.WithReferenceSnapshot(ctx, references)
+	site, tpl, references := frozen.site, frozen.tpl, frozen.references
+	docBytes := tpl.Document
 	usage := &publish.CompileUsage{}
 
 	diags := builder.NewDegradeCollector()
@@ -211,7 +202,7 @@ func (s *Service) buildArtifact(ctx context.Context, inst *presentationmodel.Ins
 		References: references.Clone().Unwrap(),
 	}
 	routeRef := l10n.EntityRef{Type: l10n.EntityPresentation, ID: inst.ID}
-	html, err := s.renderHTMLForSite(ctx, site, entityType, entityID, routeRef, inst.URLPath, urlPath, projectID, lang, targetLangs, effectiveTpl, usage,
+	html, err := s.renderHTMLForSite(ctx, site, entityType, entityID, routeRef, inst.URLPath, urlPath, projectID, lang, targetLangs, tpl, usage,
 		builder.CompileModePublish, diags, manifest.FormRecorder())
 	if err != nil {
 		return built, err

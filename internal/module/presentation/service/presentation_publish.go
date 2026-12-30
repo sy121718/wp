@@ -97,8 +97,15 @@ type publishIntent struct {
 	mode *instanceModePending
 }
 
-type publishFreeze struct {
+// 各语言共用同一站点外观及其结构引用。实例历史仍保存未合并外观的原始模板。
+type frozenDetailRender struct {
+	site       *projectcontract.SiteResp
+	tpl        *contenttemplatecontract.ResolvedTemplate
 	references *pipeline.ReferenceSnapshot
+}
+
+type publishFreeze struct {
+	render *frozenDetailRender
 
 	langs []string
 
@@ -188,7 +195,7 @@ func (s *Service) freezeDetailInputs(ctx context.Context, inst *presentationmode
 
 		return nil, &publishInputError{err: terr}
 	}
-	references, refErr := s.freezeReferences(ctx, inst.ProjectID, inst.EntityType, inst.EntityID, tpl.Document)
+	render, refErr := s.freezeDetailRender(ctx, inst, tpl)
 	if refErr != nil {
 		return nil, refErr
 	}
@@ -208,7 +215,7 @@ func (s *Service) freezeDetailInputs(ctx context.Context, inst *presentationmode
 		}
 	}
 	return &publishFreeze{
-		references:  references,
+		render:      render,
 		langs:       langs,
 		rule:        pipeline.LangURLRuleForProject(ctx, s.project, inst.ProjectID),
 		logicalPath: logicalPath,
@@ -222,11 +229,23 @@ func (s *Service) freezeDetailInputs(ctx context.Context, inst *presentationmode
 	}, nil
 }
 
+func (s *Service) freezeDetailRender(ctx context.Context, inst *presentationmodel.InstanceEntity, tpl *contenttemplatecontract.ResolvedTemplate) (*frozenDetailRender, error) {
+	site, effective, err := s.effectiveTemplateForSite(ctx, inst.ProjectID, inst.SiteID, tpl)
+	if err != nil {
+		return nil, err
+	}
+	references, err := s.freezeReferences(ctx, inst.ProjectID, inst.EntityType, inst.EntityID, effective.Document)
+	if err != nil {
+		return nil, err
+	}
+	return &frozenDetailRender{site: site, tpl: effective, references: references}, nil
+}
+
 func (s *Service) compileLangs(ctx context.Context, inst *presentationmodel.InstanceEntity,
 	frozen *publishFreeze) (results []langBuildResult, work time.Duration, err error) {
 	start := time.Now()
 	defer func() { work = time.Since(start) }()
-	ctx = pipeline.WithReferenceSnapshot(ctx, frozen.references)
+	ctx = pipeline.WithReferenceSnapshot(ctx, frozen.render.references)
 	if frozen.routes != nil {
 		ctx = withFrozenRouteMap(ctx, frozen.routes)
 	}
@@ -237,7 +256,7 @@ func (s *Service) compileLangs(ctx context.Context, inst *presentationmodel.Inst
 			return nil, work, perr
 		}
 
-		built, berr := s.buildArtifact(ctx, inst, accessPath, lang, frozen.langs, frozen.tpl)
+		built, berr := s.buildArtifact(ctx, inst, accessPath, lang, frozen.langs, frozen.render)
 		if berr != nil {
 			return nil, work, berr
 		}

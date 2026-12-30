@@ -9,11 +9,113 @@ import (
 
 	pipeline "go_wp/internal/builder/publish"
 	blockcontract "go_wp/internal/module/block/contract"
+	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
+	presentationmodel "go_wp/internal/module/presentation/model"
+	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/builder"
 	"go_wp/pkg/builder/core"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/publish"
 )
+
+type detailFreezeSites struct {
+	projectcontract.SiteReader
+	byID map[string]*projectcontract.SiteResp
+}
+
+func (s detailFreezeSites) GetSite(_ context.Context, _, id string) (*projectcontract.SiteResp, error) {
+	return s.byID[id], nil
+}
+
+func TestPresentationFreezeSiteStructure(t *testing.T) {
+	ctx := t.Context()
+	set, err := pipeline.ComponentSet()
+	if err != nil {
+		t.Fatal(err)
+	}
+	const doc = `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"name","type":"core.text","props":{"mode":"plaintext","text":"商品详情"}}]}`
+	tpl := &contenttemplatecontract.ResolvedTemplate{TemplateID: "detail", EntityType: "product", Document: json.RawMessage(doc)}
+	sites := detailFreezeSites{byID: map[string]*projectcontract.SiteResp{
+		"a": {ID: "a", ProjectID: "project", Appearance: json.RawMessage(`{"headerTemplateId":"head-a","footerTemplateId":"foot-a"}`)},
+		"b": {ID: "b", ProjectID: "project", Appearance: json.RawMessage(`{"headerTemplateId":"head-b"}`)},
+	}}
+	templates := &recordingTemplateService{byID: map[string]*contenttemplatecontract.ResolvedTemplate{
+		"head-a": {Document: json.RawMessage(`{"root":[{"id":"nav","type":"core.globalref","props":{"blockId":"inner"}}]}`)},
+		"foot-a": {Document: json.RawMessage(`{"root":[{"id":"foot","type":"core.text","props":{"mode":"plaintext","text":"甲站页脚"}}]}`)},
+		"head-b": {Document: json.RawMessage(`{"root":[{"id":"head","type":"core.text","props":{"mode":"plaintext","text":"乙站页眉"}}]}`)},
+	}}
+	blocks := &articleRefBlocks{rows: []blockcontract.BlockResp{
+		{ID: "inner", ProjectID: "project", ReuseMode: "global", Version: 2, Document: json.RawMessage(`{"root":[{"id":"copy","type":"core.text","props":{"mode":"plaintext","text":"甲站页眉"}}]}`)},
+	}}
+	s := &Service{sites: sites, templates: templates, blocks: blocks}
+	inst := &presentationmodel.InstanceEntity{ProjectID: "project", SiteID: "a", EntityType: "product", EntityID: "p"}
+	a, err := s.freezeDetailRender(ctx, inst, tpl)
+	if err != nil {
+		t.Fatal(err)
+	}
+	inst.SiteID = "b"
+	b, err := s.freezeDetailRender(ctx, inst, tpl)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(tpl.Document) != doc || a.site.ID != "a" || b.site.ID != "b" || len(a.references.Templates) != 2 || len(b.references.Templates) != 1 || len(b.references.Blocks) != 0 {
+		t.Fatal("同一详情模板应保留原文，两个站点的外观、结构模板和区块应独立冻结")
+	}
+	templates.byID, blocks.rows = nil, nil
+	for _, frozen := range []*frozenDetailRender{a, b} {
+		page, err := builder.ParsePage(frozen.tpl.Document)
+		if err != nil {
+			t.Fatal(err)
+		}
+		slots, err := pipeline.BuildStructureSlots(ctx, pipeline.StructureSlotInput{
+			Port: frozen.references, ProjectID: "project", Structure: page.Settings.Structure,
+			Inner: frozen.references, Mode: builder.CompileModePublish,
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, lang := range []string{"zh-CN", "en-US"} {
+			out, err := builder.Compile(page, builder.WithComponentSet(set), builder.WithStructureSlots(slots.Slots...),
+				builder.WithBlockResolver(slots.Resolver), builder.WithLanguage(lang), builder.WithCompileMode(builder.CompileModePublish))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !strings.Contains(out.HTML, "商品详情") || strings.Contains(out.HTML, "甲站页眉") != (frozen == a) ||
+				strings.Contains(out.HTML, "甲站页脚") != (frozen == a) || strings.Contains(out.HTML, "乙站页眉") != (frozen == b) {
+				t.Fatalf("站点 %s 语言 %s 未按冻结输入输出页眉页脚", frozen.site.ID, lang)
+			}
+		}
+	}
+}
+
+func TestPresentationFreezeSiteOverrideAndScope(t *testing.T) {
+	site := &projectcontract.SiteResp{ID: "a", ProjectID: "project", Appearance: json.RawMessage(`{"headerTemplateId":"missing","footerTemplateId":"missing"}`)}
+	templates := &recordingTemplateService{byID: map[string]*contenttemplatecontract.ResolvedTemplate{
+		"custom": {Document: json.RawMessage(`{"root":[{"id":"foot","type":"core.text","props":{"mode":"plaintext","text":"指定页脚"}}]}`)},
+	}}
+	s := &Service{sites: detailFreezeSites{byID: map[string]*projectcontract.SiteResp{"a": site, "b": site}}, templates: templates}
+	inst := &presentationmodel.InstanceEntity{ProjectID: "project", SiteID: "a", EntityType: "product", EntityID: "p"}
+	tpl := &contenttemplatecontract.ResolvedTemplate{Document: json.RawMessage(`{"root":[]}`)}
+	if _, err := s.freezeDetailRender(t.Context(), inst, tpl); err == nil {
+		t.Fatal("站点默认模板缺失须拒绝冻结")
+	}
+	tpl.Document = json.RawMessage(`{"settings":{"structureOverride":{"headerTemplateId":"none","footerTemplateId":"custom"}},"root":[]}`)
+	frozen, err := s.freezeDetailRender(t.Context(), inst, tpl)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := frozen.references.Templates["custom"]; !ok || len(frozen.references.Templates) != 1 {
+		t.Fatal("隐藏页眉并指定页脚时只应冻结指定页脚")
+	}
+	inst.SiteID = "b"
+	if _, err := s.freezeDetailRender(t.Context(), inst, tpl); err == nil {
+		t.Fatal("同工程不同站点不得复用外观")
+	}
+	inst.SiteID, inst.ProjectID = "a", "other"
+	if _, err := s.freezeDetailRender(t.Context(), inst, tpl); err == nil {
+		t.Fatal("不得跨工程加载站点外观")
+	}
+}
 
 type articleRefRegistry struct {
 	core.EntitySourceRegistry
