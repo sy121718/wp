@@ -33,7 +33,11 @@ func AdvancedClasses[P any](node *Node, p *P, ctx *RenderContext, compileCSS fun
 	if compileCSS != nil {
 		compileCSS(node.ID, p, ctx.CSS)
 	}
-	if adv := AdvancedOf(p); adv != nil {
+	return compileAdvancedClasses(node, AdvancedOf(p), ctx, classes)
+}
+
+func compileAdvancedClasses(node *Node, adv *AdvancedProps, ctx *RenderContext, classes []string) []string {
+	if adv != nil {
 		ctx.ApplyScrollReveal(&adv.Interaction)
 		CompileAdvanced(node.ID, adv, ctx.CSS)
 		compileMotionParts(node, adv.Interaction, ctx.CSS)

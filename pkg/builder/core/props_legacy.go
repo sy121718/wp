@@ -102,29 +102,31 @@ type LegacyPreDecoder interface {
 
 func DecodeProps[P any](raw json.RawMessage) (P, error) {
 	var p P
+	err := decodePropsInto(raw, &p)
+	return p, err
+}
+
+func decodePropsInto(raw json.RawMessage, dst any) error {
 	if len(raw) == 0 {
-		return p, nil
+		return nil
 	}
-	if d, ok := any(&p).(LegacyPreDecoder); ok {
+	if d, ok := dst.(LegacyPreDecoder); ok {
 		patched, err := d.PreDecodeLegacy(raw)
 		if err != nil {
-			return p, err
+			return err
 		}
 		raw = patched
 	}
-	if err := json.Unmarshal(raw, &p); err != nil {
-		return p, err
+	if err := json.Unmarshal(raw, dst); err != nil {
+		return err
 	}
-	if n, ok := any(&p).(LegacyNormalizer); ok {
+	if n, ok := dst.(LegacyNormalizer); ok {
 		if err := n.NormalizeLegacy(raw); err != nil {
-			return p, err
+			return err
 		}
 	}
-	if err := normalizeMediaProps(&p); err != nil {
-		return p, err
+	if err := normalizeMediaProps(dst); err != nil {
+		return err
 	}
-	if err := NormalizeRichMediaProps(&p); err != nil {
-		return p, err
-	}
-	return p, nil
+	return NormalizeRichMediaProps(dst)
 }

@@ -62,36 +62,43 @@ func (a Atom[P]) Palette() PaletteMeta {
 	}
 }
 
-func (a Atom[P]) Validate(node *Node, ids map[string]bool) (err error) {
-	if err = ValidateNodeID(node.ID, node.Name, ids); err != nil {
+func (a Atom[P]) Validate(node *Node, ids map[string]bool) error {
+	var p P
+	if err := validateAtomProps(node, ids, &p); err != nil {
 		return err
-	}
-	if len(node.Children) > 0 {
-		return fmt.Errorf("节点 %s: 原子组件为叶子节点，不允许子节点", node.ID)
-	}
-
-	p, derr := DecodeProps[P](node.Props)
-	if derr != nil {
-		return fmt.Errorf("节点 %s props 反序列化失败: %w", node.ID, derr)
-	}
-	if err = ValidateSpec(&p, node.ID); err != nil {
-		return err
-	}
-
-	if adv := AdvancedOf(&p); adv != nil {
-		if err = ValidateAdvanced(adv, node.ID, ids); err != nil {
-			return err
-		}
 	}
 	if a.Spec.ValidateExtra != nil {
-		if err = a.Spec.ValidateExtra(&p, node.ID); err != nil {
+		if err := a.Spec.ValidateExtra(&p, node.ID); err != nil {
 			return fmt.Errorf("节点 %s: %w", node.ID, err)
 		}
 	}
 	return nil
 }
 
+func validateAtomProps(node *Node, ids map[string]bool, dst any) error {
+	if err := ValidateNodeID(node.ID, node.Name, ids); err != nil {
+		return err
+	}
+	if len(node.Children) > 0 {
+		return fmt.Errorf("节点 %s: 原子组件为叶子节点，不允许子节点", node.ID)
+	}
+	if err := decodePropsInto(node.Props, dst); err != nil {
+		return fmt.Errorf("节点 %s props 反序列化失败: %w", node.ID, err)
+	}
+	if err := ValidateSpec(dst, node.ID); err != nil {
+		return err
+	}
+	if adv := advancedOf(dst); adv != nil {
+		return ValidateAdvanced(adv, node.ID, ids)
+	}
+	return nil
+}
+
 func AdvancedOf[P any](p *P) *AdvancedProps {
+	return advancedOf(p)
+}
+
+func advancedOf(p any) *AdvancedProps {
 	v := reflect.ValueOf(p)
 	if v.Kind() == reflect.Ptr {
 		v = v.Elem()
