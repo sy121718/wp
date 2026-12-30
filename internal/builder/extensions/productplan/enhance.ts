@@ -139,7 +139,14 @@ function initProductplan(): void {
     }
     function activate(el:HTMLElement){
         const picks:PickItem[]=JSON.parse(el.dataset.planItems||'[]')||[]
-        if(!picks.length)return list(true)
+        if(!picks.length){
+            if(el.dataset.productplan==='detail'){
+                const current=byURL.get(location.pathname)
+                const selected=current&&(selections.get(current)||current.variants[0])
+                if(current&&selected)return detail(current,selected)
+            }
+            return list(true)
+        }
         const group=new Map<Product,Variant>()
         for(const pick of picks){
             const p=bySlug.get(pick.slug)
