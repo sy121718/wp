@@ -72,7 +72,7 @@ func BuildView(p *Props, content core.ContentResolver, projectID, lang string) (
 		OptionGroups:   groups,
 		SwatchGroups:   swatchGroups,
 		VariantOptions: rows,
-		HasOptions:     len(groups) > 0 && len(rows) > 1,
+		HasOptions:     len(groups) > 0 && len(rows) > 0,
 		ShowStock:      ShowStock(p),
 		Currency:       EffectiveCurrency(p),
 	}
