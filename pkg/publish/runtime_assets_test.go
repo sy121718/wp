@@ -1,14 +1,41 @@
 package publish
 
 import (
+	"bytes"
 	"os"
 	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
+
+	"github.com/andybalholm/brotli"
 )
 
 const runtimeTestSource = "window.runtimeTest=true;"
+
+func TestRuntimeAssetKeepsExistingBrotli(t *testing.T) {
+	t.Setenv("GO_WP_ARTIFACT_ROOT", t.TempDir())
+	script := strings.Repeat(runtimeTestSource, 2048)
+	url := RuntimeScriptURL(script)
+	path := filepath.Join(SharedAssetRoot(), url+".br")
+	original, err := encodeBrotli([]byte(script), brotli.BestCompression)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, original, 0644); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := EnsureRuntimeAsset(script); err != nil || got != url {
+		t.Fatalf("已有压缩文件应可复用: %q %v", got, err)
+	}
+	got, err := os.ReadFile(path)
+	if err != nil || !bytes.Equal(got, original) {
+		t.Fatalf("不能覆盖已有压缩文件: %v", err)
+	}
+}
 
 func TestRuntimeAssetReuseAndRecovery(t *testing.T) {
 	t.Setenv("GO_WP_ARTIFACT_ROOT", t.TempDir())

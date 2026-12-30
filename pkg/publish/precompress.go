@@ -103,9 +103,10 @@ func AssetContentType(path string) string {
 // GzipOSUnknown 是确定性 gzip 使用的 OS 字节（255）。
 const GzipOSUnknown = gzipOSUnknown
 
-// BrotliDeterministic 用最高压缩级别生成确定性 br 字节流（供 CDN/反代直接下发）。
+// BrotliDeterministic 为共享运行时脚本生成确定性 br 文件。
+// 中等压缩级别避免为几十 KiB 的脚本分配最高级别的匹配表。
 func BrotliDeterministic(data []byte) ([]byte, error) {
-	return encodeBrotli(data, brotli.BestCompression)
+	return encodeBrotli(data, 5)
 }
 
 // BrotliHTML 在每页构建和隔离检测中使用相同的中等压缩级别，控制批量发布耗时。
