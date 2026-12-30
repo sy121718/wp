@@ -1,13 +1,17 @@
 """原生转换回归，不读取真实主题、站点数据库或网络。"""
 
 import json
+from collections import Counter
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 from unittest import TestCase
-from unittest.mock import patch
 
 import motion
 from convert import Theme
 from layout import Layout, color, nodes
-from sections import SourceSections, clean
+from sections import SourceSections
+from source_layout import dim, index_source, responsive, text
 
 
 def page(origin, slug):
@@ -72,61 +76,173 @@ def layout(cls=Layout, n=4):
 
 
 class LayoutTest(TestCase):
-    def test_non_store_home_uses_own_service_menu(self):
-        data = scene("barbershop")
-        data["base"] = "base"
-        data["records"][1]["meta"]["_elementor_data"] = json.dumps(
-            [
-                {
-                    "id": "menu",
-                    "elements": [
-                        {"widgetType": "wd_menu_price", "settings": {"title": "Haircut", "price": "$48.00"}}
-                    ],
-                },
-                {"id": "catalog", "elements": [{"widgetType": "wd_products", "settings": {}}]},
-            ]
-        )
-        data["records"].append({"kind": "post", "origin": "base", "name": "Chairs"})
-        with patch.object(SourceSections, "asset", return_value="/storage/atelier/logo.png"):
-            src = SourceSections(data, layout())
-            home = src.home()
-        self.assertEqual([p["name"] for p in src.posts], ["Haircut"])
-        self.assertIn("$48.00", json.dumps(home))
-        self.assertNotIn("core.productList", json.dumps(home))
-        self.assertNotIn("Chairs", json.dumps(home))
-        self.assertNotIn("/products/", json.dumps(home))
+    def test_unsupported_or_missing_source_has_no_generic_home(self):
+        with self.assertRaisesRegex(ValueError, "结构待适配"):
+            index_source(scene("barbershop"))
+        with self.assertRaisesRegex(ValueError, "旧来源"):
+            index_source(scene("keyboards"))
 
-    def test_local_home_and_source_images(self):
-        src = SourceSections(scene(), None)
-        self.assertEqual(src.home_record["origin"], "sample")
-        self.assertIsNone(src.image_id({"id": 2}))
-        self.assertIsNone(src.image_id({"id": 3}))
-        self.assertEqual(src.images([{"settings": {"ids": [{"id": 1}, {"id": 5}]}}]), ["1", "5"])
+    def test_source_selected_before_structural_render(self):
+        data = scene("furniture2")
+        data["records"][1]["name"] = "Home Furniture2"
+        data["records"].append(page("furniture2", "not-the-home"))
+        options = {
+            "default_header": "real",
+            "footer_content_type": "html_block",
+            "disable_footer": "1",
+            "footer_html_block": "688",
+        }
+        with TemporaryDirectory() as d:
+            data.update(data=d, options=options)
+            root = Path(d)
+            for name in (data["base"], data["slug"]):
+                folder = root / name
+                folder.mkdir()
+                (folder / "content-elementor.xml").write_text(
+                    "<rss><channel><item><post_id>9</post_id><menu_order>2</menu_order></item><item><post_id>10</post_id><menu_order>1</menu_order></item></channel></rss>"
+                )
+            (folder / "options-elementor.json").write_text(json.dumps(options))
+            for i, h in enumerate(("checkout", "real"), 1):
+                (folder / f"header-{i}-elementor.json").write_text(json.dumps({"id": h}))
+            data["records"] += [{"kind": "cms_block", "id": "688", "origin": "furniture2"}]
+            data["records"] += [
+                {
+                    "kind": "nav_menu_item",
+                    "origin": "furniture2",
+                    "id": i,
+                    "taxonomy": [["nav_menu", "shop", ""]],
+                }
+                for i in ["9", "10"]
+            ]
+            header, home, footer, menus, _, sources = index_source(data)
+            self.assertEqual(("real", "home-furniture2", "688"), (header["id"], home["slug"], footer["id"]))
+            self.assertIn("furniture2/header-2-elementor.json", sources)
+            self.assertEqual(["10", "9"], [x["id"] for x in menus["shop"]])
+            data["records"][1]["meta"]["_woodmart_whb_header"] = "checkout"
+            self.assertEqual(index_source(data)[0]["id"], "checkout")
+            data["records"][1]["meta"]["_woodmart_whb_header"] = "none"
+            self.assertEqual(index_source(data)[0]["id"], "real")
+            data["records"][1]["meta"]["_woodmart_whb_header"] = "missing"
+            with self.assertRaisesRegex(ValueError, "无法唯一定位"):
+                index_source(data)
+
+    def test_unmapped_widget_fails_at_actual_node(self):
+        adapter = SourceSections.__new__(SourceSections)
+        adapter.context = "home"
+        adapter.dark = False
+        adapter.surface = "#FFFFFF"
+        with self.assertRaisesRegex(ValueError, "home/a132/unknown"):
+            adapter.element({"id": "a132", "elType": "widget", "widgetType": "unknown", "settings": {}})
 
     def test_no_external_code_in_text_or_colors(self):
-        self.assertEqual(clean("<script>alert(1)</script><p>See <b>this</b></p>"), "See this")
-        self.assertEqual(clean("WoodMart Home"), "")
-        self.assertEqual(clean("Semper vulputate aliquam curae."), "")
-        self.assertEqual(color("url(https://example.test/a)"), "#FFFFFF")
+        self.assertEqual(text("<script>alert(1)</script><p>See <b>this</b></p>"), "See this")
+        self.assertEqual(text("<p>Source <br>caption</p>"), "Source caption")
+        self.assertEqual(color("url(https://external.test)"), "#FFFFFF")
 
-    def test_slide_prefers_page_background_and_recovers_words_from_sticker(self):
-        src = SourceSections(scene("pets"), layout())
-        blocks = [{"widgetType": "wd_title", "settings": {"title": v}} for v in ("Food for Large", "Breed")]
-        blocks.append({"widgetType": "wd_image_or_svg", "settings": {"image": {"id": 4}}})
-        record = {
-            "origin": "pets",
-            "id": "7",
-            "meta": {
-                "image": 's:2:"id";i:5;',
-                "_elementor_page_settings": 's:2:"id";i:1;',
-                "_elementor_data": json.dumps(blocks),
+    def test_device_values_and_first_slide_count(self):
+        self.assertEqual(
+            responsive({"height": 600, "height_mobile": 500}, "height"), {"desktop": "600px", "mobile": "500px"}
+        )
+        with self.assertRaises(ValueError):
+            dim({"size": "5", "unit": "px;display:none"})
+        adapter = SourceSections.__new__(SourceSections)
+        adapter.l = layout()
+        cards = [adapter.l.text("sample") for _ in range(3)]
+        self.assertEqual(adapter.carousel(cards, {"slides_per_view": 1})["props"]["perView"]["desktop"], 1)
+        self.assertEqual(
+            adapter.carousel(cards, {"slides_per_view_tablet": 2})["props"]["perView"],
+            {"desktop": 3, "tablet": 2, "mobile": 1},
+        )
+
+    def test_fractional_shelves_inherit_product_breakpoints_and_keep_scope(self):
+        adapter = SourceSections.__new__(SourceSections)
+        adapter.l = layout(n=14)
+        adapter.options = {}
+        adapter.report = {"downgrades": []}
+        node = adapter.map_wd_products(
+            {"id": "shelf"}, {"layout": "carousel", "slides_per_view": {"size": 3.7}, "spacing": "20"}
+        )
+        props = node["props"]
+        self.assertEqual(props["carouselPerView"], {"desktop": 3.7, "tablet": 3, "mobile": 2})
+        self.assertEqual(
+            (props["gap"], props["carouselGapTablet"], props["carouselGapMobile"]), ("20px", "20px", "10px")
+        )
+        self.assertNotIn("filterOptions", props)
+        self.assertEqual(props["collectionLimit"], 12)
+
+    def test_surface_and_text_scheme_inheritance_stay_local(self):
+        adapter = SourceSections.__new__(SourceSections)
+        adapter.l = layout()
+        adapter.context = "home"
+        adapter.surface = "#FFFFFF"
+        adapter.ink = "#242424"
+        adapter.dark = False
+        adapter.body = {"font-size": 16, "color": "#242424"}
+        adapter.heading = {"font-weight": 700}
+        adapter.report = {"nodes": [], "sourceWidgetCounts": Counter(), "downgrades": []}
+        widget = {
+            "elType": "widget",
+            "id": "copy",
+            "widgetType": "wd_text_block",
+            "settings": {"text": "<p>Test</p>"},
+        }
+        parent = {
+            "elType": "container",
+            "id": "promo",
+            "settings": {"wd_color_scheme": "light", "background_color": "#242424"},
+            "elements": [widget],
+        }
+        output = adapter.element(parent)
+        self.assertEqual(output["children"][0]["props"]["advanced"]["color"]["desktop"], "#FFFFFF")
+        self.assertEqual(adapter.surface, "#FFFFFF")
+        self.assertFalse(adapter.dark)
+        self.assertEqual(adapter.element(widget)["props"]["advanced"]["color"]["desktop"], "#242424")
+
+    def test_device_only_settings_are_not_dropped(self):
+        adapter = SourceSections.__new__(SourceSections)
+        adapter.l = layout()
+        adapter.asset = lambda _: "/storage/test.jpg"
+        adapter.dark = False
+        adapter.surface = "#FFFFFF"
+        adapter.context = "home"
+        adapter.report = {"nodes": [], "sourceWidgetCounts": Counter()}
+        item = {
+            "id": "empty-banner",
+            "elType": "container",
+            "elements": [],
+            "settings": {
+                "min_height_tablet": {"size": 220, "unit": "px"},
+                "width_mobile": {"size": 85, "unit": "%"},
+                "margin_mobile": {"left": "12", "unit": "px"},
+                "background_image_mobile": {"id": 4},
             },
         }
-        with patch("sections.Image.open") as image, patch.object(src, "wide_banner") as banner:
-            im = image.return_value.__enter__.return_value
-            im.width, im.height = 1900, 500
-            src.slide(record)
-        self.assertEqual(banner.call_args.args[:2], ("1", "Food for Large Breed Dogs"))
+        props = adapter.element(item)["props"]
+        self.assertEqual(props["advanced"]["minHeight"], {"tablet": "220px"})
+        self.assertEqual(props["advanced"]["width"]["mobile"], "85%")
+        self.assertEqual(props["advanced"]["margin"]["mobile"]["left"], "12px")
+        self.assertEqual(props["visual"]["bgImage"], {"mobile": "/storage/test.jpg"})
+        self.assertEqual(props["visual"]["bgType"], {"mobile": "image"})
+
+    def test_button_palette_and_responsive_source_size(self):
+        adapter = SourceSections.__new__(SourceSections)
+        adapter.l = layout()
+        adapter.primary = "#fa7516"
+        adapter.heading = {"font-family": "Urbanist"}
+        adapter.options = {
+            "secondary-color": {"idle": "rgb(101,89,245)"},
+            "advanced_typography_button": {"0": {"selector": ["all_buttons"], "text-transform": "none"}},
+        }
+        adapter.resolve = lambda *_: "/shop"
+        props = adapter.map_wd_button(
+            {"id": "test"}, {"text": "View all", "style": "bordered", "color": "black", "size": "large"}
+        )["props"]
+        self.assertEqual((props["size"], props["variant"]), ("lg", "outline"))
+        self.assertEqual(props["advanced"]["backgroundColor"]["desktop"], "transparent")
+        self.assertEqual(props["advanced"]["minHeight"], {"desktop": "48px", "tablet": "42px"})
+        self.assertEqual(props["advanced"]["fontFamily"], "body")
+        props = adapter.map_wd_button({"id": "alt"}, {"text": "Buy Now", "color": "alt"})["props"]
+        self.assertEqual(props["advanced"]["backgroundColor"]["desktop"], "#6559F5")
 
     def test_lists_are_not_truncated_and_animate_on_scroll(self):
         for n in (4, 48, 60, 72, 100):
@@ -157,7 +273,7 @@ class LayoutTest(TestCase):
                 "children": ["product-0", "product-1", "product-2"],
             }
         ]
-        theme.sections = SourceSections(scene(), theme)
+        theme.sections = SimpleNamespace(report={})
         theme.collections()
         elements = list(nodes(theme.pages["collections"]["draftDocument"]))
         self.assertFalse(any(n["type"] == "core.addToCart" for n in elements))

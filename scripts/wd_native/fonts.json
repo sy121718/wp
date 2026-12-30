@@ -1,0 +1,62 @@
+[
+  {
+    "fonts": [
+      {
+        "name": "Work Sans",
+        "weight": "400 800",
+        "url": "https://fonts.gstatic.com/s/worksans/v24/QGYsz_wNahGAdqQ43Rh_fKDp.woff2",
+        "css": "https://fonts.googleapis.com/css2?family=Work+Sans:wght@400..800&display=swap",
+        "file": "worksans-400-800.woff2",
+        "sha256": "1dd49afc07fb2231b2ff686cbf007725fb2742271bb1f28ebd98f22a0d817343"
+      }
+    ],
+    "license": "https://raw.githubusercontent.com/google/fonts/main/ofl/worksans/OFL.txt",
+    "licenseSHA256": "749aca05078664ce682dce1b1b10096ac397cb088c1a6df4e1bb56f0092a9272",
+    "licenseFile": "worksans-OFL.txt"
+  },
+  {
+    "fonts": [
+      {
+        "name": "Urbanist",
+        "weight": "400 800",
+        "url": "https://fonts.gstatic.com/s/urbanist/v18/L0x-DF02iFML4hGCyMqlbS0.woff2",
+        "css": "https://fonts.googleapis.com/css2?family=Urbanist:wght@400..800&display=swap",
+        "file": "urbanist-400-800.woff2",
+        "sha256": "7981ef90c246352c7c217081b8d9337b9c95e9d17ae126bf56b0d3753d1e5ffb"
+      }
+    ],
+    "license": "https://raw.githubusercontent.com/google/fonts/main/ofl/urbanist/OFL.txt",
+    "licenseSHA256": "ee1221b1c2d08920e5f9ca764eb228dafa5c8090df9cf665373c2287b9cb8f49",
+    "licenseFile": "urbanist-OFL.txt"
+  },
+  {
+    "fonts": [
+      {
+        "name": "Albert Sans",
+        "weight": "400 800",
+        "url": "https://fonts.gstatic.com/s/albertsans/v4/i7dOIFdwYjGaAMFtZd_QA1ZbYFc.woff2",
+        "css": "https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400..800&display=swap",
+        "file": "albertsans-400-800.woff2",
+        "sha256": "c2fb6fda415c7bf5926c15aa98f759da45cdc5ac4ac6925a72a84db4eb3862a3"
+      }
+    ],
+    "license": "https://raw.githubusercontent.com/google/fonts/main/ofl/albertsans/OFL.txt",
+    "licenseSHA256": "5c856c086e8743b84932aae46ced424729a703932b601e9eb8aaeac15a617ec6",
+    "licenseFile": "albertsans-OFL.txt"
+  },
+  {
+    "fonts": [
+      {
+        "name": "Tiny5",
+        "weight": "400",
+        "url": "https://fonts.gstatic.com/s/tiny5/v4/KFPmCnmCvdGT7gY17YjFsqU5P8HylYh0cHNgqfzNZyHYWuYMFEKbbJNjBFkz328200F85S8o1EvtViA7-Im-3J_pQp09C2aSrrZT8wI5Bw.woff2",
+        "css": "https://fonts.googleapis.com/css2?family=Tiny5&display=swap",
+        "file": "tiny5-400.woff2",
+        "sha256": "d504150ce1ccb5df356609a2bbba16254b7a28f2e41634f792bb2b369f459514"
+      }
+    ],
+    "license": "https://raw.githubusercontent.com/google/fonts/main/ofl/tiny5/OFL.txt",
+    "licenseSHA256": "690fda321d0ebce403249c8d61dadddcee09dc8813424cc5a8f982efcff9a9a3",
+    "licenseFile": "tiny5-OFL.txt"
+  }
+]

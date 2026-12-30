@@ -19,11 +19,12 @@ from pathlib import Path
 from branding import render
 from playwright.sync_api import sync_playwright
 from report import report as write_report
+from source_layout import ADAPTERS
 from sources import read, save, settings, sha, supplement
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
-ORDER = ("keyboards", "perfumes", "pets", "vegetables", "furniture2")
+ORDER = ("furniture2", "keyboards")
 
 
 WRITE_LOCK = threading.Lock()
@@ -167,6 +168,8 @@ def execute(work, stage, attempt):
 
 def process(root, config, versions, slug, iteration):
     work = root / "work" / slug
+    if slug not in ADAPTERS or not read(work / "raw.json").get("data"):
+        raise ValueError(f"{slug} 结构待适配或未重新采集来源，请使用独立工作目录")
     state = work / "status.json"
     row = {"attempt": iteration}
 
@@ -217,11 +220,13 @@ def run(config_path, requested, retry, force, workers):
     root = config_path.parent
     accepted = config.get("accepted", {})
     work = root / "work"
-    selected = [k for k in dict.fromkeys([*ORDER, *versions]) if k in versions and k not in accepted]
+    selected = [
+        k for k in dict.fromkeys([*ORDER, *versions]) if k in ADAPTERS and k in versions and k not in accepted
+    ]
     if requested:
         invalid = set(requested) - set(selected)
         if invalid:
-            raise ValueError("未知主题或受保护样本 " + str(sorted(invalid)))
+            raise ValueError("未知主题、受保护样本或结构待适配 " + str(sorted(invalid)))
         selected = list(dict.fromkeys(requested))
     report(root, config, versions)
     processed = set()

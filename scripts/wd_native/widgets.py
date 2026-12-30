@@ -1,0 +1,886 @@
+"""把白名单 WD 小部件转换为可编辑节点。来源指定的商品按原顺序逐项解析。"""
+
+import re
+from html import escape
+
+from layout import WHITE, color, contrast, desk, inset, style
+from lxml import html
+from source_layout import DEVICES, dim, edges, number, responsive, text
+
+
+class Widgets:
+    def product(self, key):
+        record = self.lookup["product", str(key)]
+        slug = "wd-" + self.slug + "-" + record["slug"]
+        item = next((v for v in self.l.products if v["slug"] == slug), None)
+        if not item:
+            raise ValueError(f"指定商品 {key} {slug} 不在导入目录")
+        return {
+            "title": item["name"],
+            "image": item["defaultImage"],
+            "hoverImage": next((s for s in item["images"] if s != item["defaultImage"]), ""),
+            "price": str(item["defaultPrice"]),
+            "link": "/products/" + slug,
+        }
+
+    def map_wd_products(self, item, p):
+        columns = "slides_per_view" if p.get("layout") == "carousel" else "columns"
+        cols = responsive(p, columns, lambda v: int(number(v, 0)) or None)
+        limit = int(p.get("items_per_page", 12))
+        include = p.get("include")
+        selected = p.get("taxonomies")
+        index = None
+        if selected:
+            if len(selected) != 1:
+                raise ValueError("组合分类需独立映射")
+            index = self.l.category(self.terms["product_cat"][str(selected[0])]["name"])
+            if index is None:
+                raise ValueError(f"分类 {selected} 不在可售目录")
+        node = self.l.listing(
+            index,
+            home=True,
+            carousel=columns == "slides_per_view",
+            columns=cols.get("desktop", min(limit, self.l.cols)),
+            amount=limit,
+        )
+        props = node["props"]
+        if include:
+            if len(include) > 12:
+                raise ValueError("指定商品超过原生手填卡片容量")
+            advanced = props["advanced"]
+            props.clear()
+            props.update(
+                dataMode="static",
+                staticItems=[self.product(key) for key in include],
+                advanced=advanced,
+                currency="$",
+                layout=p.get("layout", "grid"),
+                cardSkin=self.l.card_skin,
+                hoverSecondImage=True,
+            )
+            self.report["sourceBindings"].append(
+                {
+                    "field": "pickedIds",
+                    "source": item["id"],
+                    "native": node["id"],
+                    "sourceIDs": include,
+                    "slugs": [i["link"].split("/")[-1] for i in props["staticItems"]],
+                    "binding": "static-snapshot",
+                }
+            )
+            self.note(
+                item["id"],
+                "指定商品按来源顺序写入原生静态卡片和详情链接。跨工程导入禁止 pickedIds，价格及主图为转换快照。",
+            )
+        elif p.get("post_type") == "ids":
+            raise ValueError("缺少指定商品 ID")
+        props.update(
+            columns=str(cols.get("desktop", min(limit, self.l.cols))),
+            columnsTablet=str(cols.get("tablet", min(limit, 3))),
+            columnsMobile=str(cols.get("mobile", 2)),
+            gap="20px",
+            cardBg=p.get("products_background") or WHITE,
+            cardRadius=self.l.radius,
+        )
+        if columns == "slides_per_view":
+            # inc/functions.php woodmart_get_col_sizes 与 template-tags.php 中的断点、商品间距默认值。
+            counts = responsive(p, columns, number, 3)
+            desktop = int(counts["desktop"])
+            counts.setdefault("tablet", min(desktop, 4))
+            counts.setdefault("mobile", min(desktop, 2))
+            gaps = {
+                device: number(p.get("spacing" + suffix), number(self.options.get("products_spacing" + suffix)))
+                for device, suffix in DEVICES
+            }
+            gap = gaps["desktop"] if gaps["desktop"] is not None else 20
+            tablet = gaps["tablet"] if gaps["tablet"] is not None else gap
+            mobile = gaps["mobile"] if gaps["mobile"] is not None else (10 if gap in (20, 30) else tablet)
+            for key in ("columns", "columnsTablet", "columnsMobile"):
+                props.pop(key, None)
+            props.update(
+                carouselPerView=counts,
+                gap=dim(gap),
+                carouselGapTablet=dim(tablet),
+                carouselGapMobile=dim(mobile),
+            )
+            if p.get("disable_overflow_carousel"):
+                self.note(item["id"], "按源每屏可见数量构建，横向滚动限在原生组件内部。")
+        self.report.setdefault("shelves", []).append(
+            {"id": item["id"], "native": node["id"], "include": include, "taxonomies": selected}
+        )
+        return node
+
+    def map_wd_products_tabs(self, item, p):
+        children = []
+        tabs = []
+        for tab in p["tabs_items"]:
+            tabs.append({"label": tab["title"], "id": tab["_id"]})
+            children.append(self.map_wd_products(item, {**p, **tab}))
+        label = self.label(
+            p["title"], responsive(p, "tabs_heading_typography_font_size", default="32px"), tag="h2", weight=700
+        )
+        panel = self.l.node(
+            "tabs",
+            {
+                "tabs": tabs,
+                "navStyle": "underline",
+                "navAlign": "right",
+                "panelBg": "transparent",
+                "panelPadding": "0px",
+                "activeColor": p["color"],
+            },
+            children,
+        )
+        return self.l.group([label, panel], gap=0)
+
+    def map_wd_product_categories(self, item, p):
+        categories = self.terms["product_cat"]
+        ids = p.get("ids") or list(categories)
+        if p.get("orderby") == "id":
+            ids = sorted(ids, key=int)
+        cards = []
+        design = p.get("categories_design")
+        if design in (None, "", "inherit"):
+            design = self.options.get("categories_design") or "default"
+        if design not in ("zoom-out", "default"):
+            raise ValueError("暂未适配的分类样式 " + design)
+        counts = p.get("grid_product_count")
+        show_count = counts != "disable" if counts else not self.options.get("hide_categories_product_count")
+        for key in ids:
+            cat = categories[str(key)]
+            name = cat["name"]
+            image = cat["meta"]["thumbnail_id"]
+            pic = self.l.pic(self.asset(image), name, ratio="1/1")
+            radius = dim(p.get("custom_rounding_size")) or self.l.radius
+            style(pic, customCss="border-radius:" + radius + ";overflow:hidden")
+            title = self.label(name, responsive(p, "title_typography_font_size", default="18px"), weight=700)
+            details = [title]
+            if show_count:
+                source_ids = [
+                    record["id"]
+                    for record in self.products.values()
+                    if any(t[0] == "product_cat" and t[1] == cat["slug"] for t in record["taxonomy"])
+                ]
+                self.report.setdefault("categoryCountSnapshots", []).append(
+                    {"source": item["id"], "category": key, "products": source_ids}
+                )
+                details.append(
+                    self.label(
+                        str(len(source_ids)) + (" product" if len(source_ids) == 1 else " products"),
+                        14,
+                        fg=color(self.body.get("color"), self.ink),
+                    )
+                )
+            if design == "default":
+                label = self.l.group(details, gap=3, align="flex-start")
+                style(label, padding={"desktop": inset(16, 22), "mobile": inset(10, 12)})
+                style(pic, aspectRatio=desk("4/3"))
+                pic["props"]["objectFit"] = "contain"
+                card = self.l.group([pic, label], gap=0, bg=WHITE)
+                style(card, customCss="overflow:hidden;border-radius:" + radius)
+            else:
+                label = self.l.group(details, gap=0, align="center")
+                style(
+                    label,
+                    width=desk("auto"),
+                    padding=desk(inset(5, 14)),
+                    backgroundColor=desk(WHITE),
+                    customCss="border-radius:30px;white-space:nowrap",
+                    position=desk("absolute"),
+                    offsetYDir=desk("top"),
+                    offsetY=desk("43%"),
+                )
+                card = self.l.group([pic, label], gap=0, align="center")
+            card["props"].update(linkUrl=self.category_url(key), linkLabel=name)
+            cards.append(style(card, position=desk("relative")))
+        if p.get("layout") == "carousel":
+            return self.carousel(cards, p)
+        return self.l.grid(
+            cards,
+            int(number(p.get("columns"), 4)),
+            int(number(p.get("columns_mobile"), 2)),
+            int(number(p.get("columns_tablet"), 3)),
+            gap=20,
+        )
+
+    def carousel(self, items, p):
+        if not items:
+            raise ValueError("空轮播")
+        node = self.l.slider(items)
+        if len(items) > 1:
+            per = responsive(p, "slides_per_view", lambda v: int(number(v, 1)), min(3, len(items)))
+            per.setdefault("mobile", 1)
+            node["props"].update(
+                perView=per,
+                gap=dim(p.get("slider_spacing") or p.get("blog_spacing") or 0),
+                arrowPosition="inside",
+                showDots=not p.get("hide_pagination_control"),
+                showArrows=not p.get("hide_prev_next_buttons"),
+                dotStyle="dot",
+                dotSize=9,
+                dotGap=8,
+            )
+        return node
+
+    def map_wd_nested_carousel(self, item, p):
+        return self.carousel([self.element(x) for x in item["elements"]], p)
+
+    def map_wd_slider(self, item, p):
+        slug = p["slider"]
+        meta = self.terms["woodmart_slider"][slug]["meta"]
+        records = [
+            r
+            for r in self.records
+            if r["kind"] == "woodmart_slide"
+            and any(t[0] == "woodmart_slider" and t[1] == slug for t in r["taxonomy"])
+        ]
+        slides = []
+        for r in records:
+            m = r["meta"]
+            ref = re.search(r's:8:"wd_image".{1,400}?s:2:"id";i:(\d+)', m["_elementor_page_settings"])
+            if not ref:
+                raise ValueError("幻灯片缺少主图 " + r["id"])
+            image = self.asset(ref[1])
+            h = responsive(meta, "height")
+            layers = []
+            for device, suffix in [("desktop", "_desktop"), ("tablet", "_tablet"), ("mobile", "_mobile")]:
+                position = m["bg_image_position" + suffix]
+                layer = self.l.group([], gap=0)
+                style(
+                    layer,
+                    height=desk("100%"),
+                    position=desk("absolute"),
+                    offsetX=desk("0px"),
+                    offsetY=desk("0px"),
+                    hideOn={k: True for k, _ in DEVICES if k != device},
+                )
+                visual = {
+                    "bgType": desk("image"),
+                    "bgImage": desk(image),
+                    "bgSize": m["bg_image_size_desktop"],
+                    "bgPosition": position.replace("center center", "center"),
+                    "bgRepeat": "no-repeat",
+                }
+                if position == "custom":
+                    visual["bgPositionXY"] = (
+                        m["bg_image_position_x" + suffix] + " " + m["bg_image_position_y" + suffix]
+                    )
+                layer["props"]["visual"] = visual
+                layers.append(layer)
+            align = {"left": "flex-start", "center": "center", "right": "flex-end"}[m["horizontal_align"]]
+            vertical = {"top": "flex-start", "middle": "center", "bottom": "flex-end"}[m["vertical_align"]]
+            content = self.l.group(self.contents(r, "slide:" + r["id"]), gap=0, align=align)
+            style(content, maxWidth=responsive(m, "content_width"), position=desk("relative"))
+            inner = self.l.group([content], width=self.l.frame, pad=(0, 15, 0, 0), gap=0, align=align)
+            slide = self.l.group([*layers, inner], bg=color(m["bg_color"]), gap=0, justify=vertical)
+            slides.append(style(slide, position=desk("relative"), minHeight=h))
+            self.report.setdefault("slides", []).append(
+                {
+                    "id": r["id"],
+                    "image": ref[1],
+                    "native": slide["id"],
+                    "height": h,
+                    "positions": [x["props"]["visual"] for x in layers],
+                }
+            )
+        result = self.carousel(slides, {"slides_per_view": 1})
+        if meta.get("pagination_style") == "3":
+            result["props"].update(
+                dotPosition="inside",
+                dotContainerBg=WHITE,
+                dotContainerPadding="7px 10px",
+                dotContainerRadius="15px",
+                dotOffset="15px",
+                dotSize=10,
+                dotGap=7,
+                dotColor="#d6d6d6",
+            )
+        result["props"].update(showArrows=meta.get("arrows_style") != "0", hideArrowsMobile=True)
+        self.note(item["id"], "移动端隐藏左右叠加箭头以免遮住标题，保留手势和轮播圆点。此处是可用性调整。")
+        result["props"].update(
+            autoplay=int(meta["autoplay_speed"]) / 1000 if meta.get("autoplay") == "on" else 0,
+            arrowStyle="solid",
+            arrowBg=WHITE,
+            arrowColor=self.ink,
+            arrowSize=48,
+            dotActiveColor=self.ink,
+        )
+        return result
+
+    def emphasis(self, item, p, font, align):
+        # WD 以 <u> 标识强调词，原生富文本不允许内联颜色，改用逐词可编辑文本。
+        parts = re.fullmatch(r"<u>([^<]+)</u>(.*)", p["title"], re.DOTALL)
+        if not parts or "<" in parts[2]:
+            raise ValueError("未支持的标题强调结构")
+        raw = p["title_color"]
+        accent = color(p.get("title_decoration_color"))
+        if contrast(self.surface) == WHITE:
+            secondary = raw[:7] + "B3" if len(raw) == 9 and int(raw[7:], 16) < 179 else raw
+        else:
+            accent = contrast(self.surface)
+            secondary = self.ink + "CC"
+        self.report.setdefault("contrastAdjustments", []).append(
+            {
+                "source": item["id"],
+                "original": raw,
+                "background": self.surface,
+                "foreground": secondary,
+                "accent": accent,
+            }
+        )
+        words = []
+        punctuation = re.match(r"^[.,:!?]+", parts[2])
+        cut = len(punctuation[0]) if punctuation else 0
+        for part, fg in [(parts[1] + parts[2][:cut], accent), (parts[2][cut:], secondary)]:
+            for word in part.split():
+                n = self.label(
+                    word,
+                    font,
+                    fg=fg,
+                    weight=p.get("title_typography_font_weight") or self.heading["font-weight"],
+                )
+                style(n, lineHeight=desk("1.2"), fontFamily="heading")
+                words.append(n)
+        group = self.l.group(
+            words,
+            row=True,
+            gap=0,
+            justify={"left": "flex-start", "center": "center", "right": "flex-end"}[align],
+        )
+        group["props"]["layout"]["flex"]["gap"] = {
+            d: dim(float(size.removesuffix("px")) * 0.24) for d, size in font.items()
+        }
+        return style(group, customCss="row-gap:0")
+
+    def map_wd_title(self, item, p):
+        nodes = []
+        align = p.get("align", "center")
+        foreground = p.get("title_color") or (WHITE if p.get("color") == "white" else None)
+        if p.get("subtitle"):
+            nodes.append(
+                self.label(
+                    p["subtitle"],
+                    responsive(p, "subtitle_typography_font_size", default="14px"),
+                    fg=p.get("subtitle_color") or foreground,
+                    align=align,
+                )
+            )
+        title = p["title"]
+        font = responsive(p, "title_typography_font_size", default="26px")
+        heading = (
+            self.emphasis(item, p, font, align)
+            if "<u>" in title and p.get("title_decoration_color")
+            else self.label(
+                title,
+                font,
+                tag="h2",
+                weight=p.get("title_typography_font_weight") or self.heading["font-weight"],
+                fg=foreground,
+                align=align,
+            )
+        )
+        if "<u>" in title and not p.get("title_decoration_color"):
+            # 只重建纯文字与原生富文本支持的强调标签，不透传源站 HTML。
+            parts = re.fullmatch(r"([^<>]*)<u>([^<>]+)</u>([^<>]*)", title)
+            if not parts:
+                raise ValueError("不支持的行内下划线")
+            first, word, last = map(escape, parts.groups())
+            rich = self.l.node(
+                "text",
+                {
+                    "mode": "richtext",
+                    "text": f"<p>{first}<u>{word}</u>{last}</p>",
+                    "advanced": heading["props"]["advanced"],
+                },
+            )
+            heading = rich
+        nodes.append(heading)
+        if p.get("after_title"):
+            nodes.append(
+                self.label(p["after_title"], 16, fg=color(self.body.get("color"), self.ink), align=align)
+            )
+        g = self.l.group(nodes, gap=12, align={"left": "flex-start", "right": "flex-end"}.get(align, "center"))
+        if limits := responsive(p, "width"):
+            style(g, maxWidth=limits)
+        return g
+
+    def map_wd_text_block(self, item, p):
+        sizes = responsive(p, "typography_font_size", default=dim(self.body["font-size"]))
+        content = p["text"]
+        doc = html.fragment_fromstring(content, create_parent="div")
+        if doc.xpath("./p/img"):
+            return self.inline_images(doc, p, sizes)
+        blocks = []
+        for child in doc.xpath("./h2|./h3|./h4|./p|./ul/li|./ol/li"):
+            value = text(html.tostring(child, encoding="unicode", with_tail=False))
+            if not value:
+                continue
+            tag = child.tag if child.tag in ("h2", "h3", "h4") else ""
+            weight = p.get("typography_font_weight") or ("700" if tag else "400")
+            fg = p.get("custom_text_color") or (
+                WHITE
+                if self.dark
+                else self.ink
+                if tag or p.get("text_color") == "title"
+                else color(self.body["color"])
+            )
+            if p.get("text_color") == "primary":
+                fg = self.primary
+            elif (
+                self.dark
+                and fg == WHITE
+                and contrast(self.surface) != WHITE
+                and self.surface not in (WHITE, "#ffffff")
+                and not p.get("_background_color")
+            ):
+                fg = self.ink
+                self.note(item["id"], "亮色背景上的白色小字改用主题墨色以保持可读性。")
+            block = self.label(value, 24 if tag else sizes, tag=tag, weight=weight, fg=fg, align=p.get("align"))
+            if p.get("typography_line_height", {}).get("size"):
+                style(block, lineHeight=desk(str(p["typography_line_height"]["size"])))
+            blocks.append(block)
+        if not blocks:
+            return self.label(
+                content, sizes, weight=p.get("typography_font_weight") or "400", fg=p.get("custom_text_color")
+            )
+        return blocks[0] if len(blocks) == 1 else self.l.group(blocks, gap=14)
+
+    def map_wd_button(self, item, p):
+        label = p["text"]
+        target = self.resolve(p.get("link"), label)
+        if target == "#":
+            if p.get("button_collapsible_content"):
+                return self.label(label)
+            if "blog" in label.lower():
+                target = self.l.url("articles")
+            elif "contact" in label.lower():
+                target = self.l.url("contact-us")
+            else:
+                target = self.l.url("products")
+            self.note(item["id"], "来源按钮未给出可导入的地址，站内目标为 " + target)
+        kind = p.get("style") or "default"
+        variant = {"bordered": "outline", "link": "ghost", "default": "solid"}[kind]
+        size = p.get("size") or "default"
+        # 主题 base.css 和 el-button.css 的常规按钮尺寸，大号只在宽屏生效。
+        native, x, height, fs = {
+            "default": ("md", 20, 42, 13),
+            "large": ("lg", 28, 48, 14),
+            "small": ("sm", 14, 36, 12),
+            "extra-small": ("xs", 10, 28, 11),
+        }[size]
+        tone = p.get("color") or "default"
+        palette = {
+            "primary": self.primary,
+            "alt": color((self.options.get("secondary-color") or {}).get("idle"), self.primary),
+            "black": "#212121",
+            "white": WHITE,
+            "default": color((self.options.get("btns_default_bg") or {}).get("idle"), "#f3f3f3"),
+        }
+        fill = color(p.get("bg_color"), palette[tone])
+        fg = (
+            ("#333333" if tone == "black" else fill)
+            if variant != "solid"
+            else ("#333333" if tone in ("white", "default") else WHITE)
+        )
+        font = self.typography("advanced_typography_button", "all_buttons")
+        button = self.l.button(label, "products", fill == WHITE)
+        button["props"].update(value=target, size=native, variant=variant)
+        css = []
+        if (p.get("shape") or self.options.get("btns_default_style")) in ("round", "rounded"):
+            css.append("border-radius:40px")
+        if variant == "outline":
+            css.append("border:2px solid " + fill)
+            button["props"].update(hoverBg=fill, hoverColor=contrast(fill))
+        if font.get("text-transform") == "none":
+            css.append("text-transform:none")
+        padding = desk(inset(5, x))
+        heights = desk(dim(height))
+        sizes = desk(dim(font.get("font-size") or fs))
+        if size == "large":
+            padding["tablet"] = inset(5, 20)
+            heights["tablet"] = "42px"
+            sizes["tablet"] = "13px"
+        return style(
+            button,
+            width=desk("auto"),
+            alignSelf={"left": "start", "right": "end", "center": "center"}.get(p.get("align"), "start"),
+            backgroundColor=desk(fill if variant == "solid" else "transparent"),
+            color=desk(fg),
+            padding=padding,
+            minHeight=heights,
+            fontSize=sizes,
+            fontWeight=desk(font.get("font-weight") or "600"),
+            fontFamily="heading" if font.get("font-family") == self.heading["font-family"] else "body",
+            customCss=";".join(css),
+        )
+
+    def map_wd_image_or_svg(self, item, p):
+        image = p["image"]
+        is_logo = self.context == "footer" and "logo" in image.get("url", "").lower()
+        limits = p.get("image_custom_dimension") or {}
+        key = image
+        if is_logo:
+            w = number(limits.get("width"), 0)
+            h = number(limits.get("height"), 0)
+            key = (
+                "mark"
+                if w and h and 0.75 <= w / h <= 1.3
+                else ("logo-light" if self.dark or "white" in image.get("url", "").lower() else "logo")
+            )
+            self.report.setdefault("brandRoles", []).append(
+                {"source": item["id"], "role": key, "width": w, "height": h}
+            )
+        alt = self.l.brand if is_logo else image.get("alt") or "Image"
+        node = self.l.pic(self.asset(key), alt, fit="contain", zoom=False)
+        if limits.get("width"):
+            style(node, maxWidth=desk(dim(limits["width"])))
+        if is_logo:
+            if w and h:
+                style(node, width=desk(dim(w)), height=desk(dim(h)))
+            node["props"].update(clickAction="link", link=self.l.url("home"), linkTarget="self")
+        return node
+
+    def map_wd_image_hotspot(self, item, p):
+        spots = []
+        for spot in p["items"]:
+            product = self.product(spot["product_id"])
+            self.report["sourceBindings"].append(
+                {
+                    "field": "productId",
+                    "source": item["id"],
+                    "spot": spot["_id"],
+                    "sourceIDs": [spot["product_id"]],
+                    "slugs": [product["link"].split("/")[-1]],
+                    "binding": "static-snapshot",
+                }
+            )
+            spots.append(
+                {
+                    "id": spot["_id"],
+                    "title": product["title"],
+                    "image": product["image"],
+                    "price": product["price"],
+                    "url": product["link"],
+                    "x": number(spot["hotspot_position_horizontal"]),
+                    "y": number(spot["hotspot_position_vertical"]),
+                }
+            )
+        return self.l.node(
+            "productHotspot",
+            {
+                "sceneImage": self.asset(p["image"]),
+                "sceneAlt": " / ".join(s["title"] for s in spots)[:95],
+                "currency": "$",
+                "spots": spots,
+                "openFirst": False,
+                "aspectRatio": "auto",
+                "triggerType": "hover",
+                "radius": self.l.radius,
+                "dotColor": p.get("primary_color") or WHITE,
+            },
+        )
+
+    def map_wd_infobox(self, item, p):
+        pic = self.map_wd_image_or_svg(item, p)
+        if p.get("icon_style") == "with-bg":
+            pic = self.l.group([pic], bg=p["icon_bg_color"], pad=(20, 20, 20, 20), align="center")
+            style(pic, width=desk("74px"), minWidth=desk("74px"), customCss="border-radius:50%")
+        if not p.get("title"):
+            return pic
+        label = self.label(
+            p["title"], responsive(p, "title_typography_font_size", default="22px"), fg=WHITE, weight=700
+        )
+        sub = self.label(p["content"], 14, fg=WHITE)
+        panel = self.l.group([pic, self.l.group([label, sub], gap=3)], row=True, gap=12)
+        panel["props"]["layout"]["flex"].update(wrap=desk("nowrap"), align=desk("flex-start"))
+        panel["props"]["visual"] = {
+            "bgType": desk("image"),
+            "bgImage": desk(self.asset(p["box_bg_image_image"])),
+            "bgSize": p["box_bg_image_size"],
+            "bgPosition": p["box_bg_image_position"].replace("center center", "center"),
+        }
+        panel["props"].update(linkUrl=self.resolve(p["link"]), linkLabel=p["title"])
+        return style(
+            panel,
+            padding=responsive(p, "padding", edges),
+            customCss="border-radius:" + self.l.radius + ";overflow:hidden",
+        )
+
+    def map_wd_banner(self, item, p):
+        fg = WHITE if p.get("woodmart_color_scheme") == "light" else self.ink
+        content = []
+        if p.get("subtitle"):
+            subtitle = self.label(p["subtitle"], 14, fg=WHITE)
+            content.append(
+                style(
+                    subtitle,
+                    fontFamily="accent" if p.get("subtitle_typography_font_family") == "Tiny5" else "body",
+                    padding=desk(inset(4, 10)),
+                    customCss="border-radius:32px",
+                    backgroundColor=desk(
+                        self.primary
+                        if p.get("subtitle_color") == "primary"
+                        else color((self.options.get("secondary-color") or {}).get("idle"), self.primary)
+                    ),
+                )
+            )
+        content.append(
+            self.label(
+                p["title"],
+                responsive(p, "title_typography_font_size", default="32px"),
+                weight=p.get("title_typography_font_weight") or "700",
+                fg=fg,
+            )
+        )
+        if p.get("content"):
+            content.append(
+                self.label(
+                    p["content"],
+                    responsive(p, "text_typography_font_size", default="16px"),
+                    fg=p.get("custom_text_color") or fg,
+                )
+            )
+        if p.get("btn_text"):
+            content.append(
+                self.map_wd_button(
+                    item,
+                    {
+                        **p,
+                        "text": p["btn_text"],
+                        "color": p.get("btn_color"),
+                        "shape": p.get("btn_shape"),
+                        "style": p.get("btn_style"),
+                        "size": p.get("btn_size"),
+                    },
+                )
+            )
+        justify = {"bottom": "flex-end", "middle": "center", "top": "flex-start"}[
+            p.get("vertical_alignment", "middle")
+        ]
+        result = self.l.group(content, pad=(30, 30, 20, 20), gap=14, align="flex-start", justify=justify)
+        result["props"]["visual"] = {
+            "bgType": desk("image"),
+            "bgImage": desk(self.asset(p["image"])),
+            "bgSize": "cover",
+            "bgPosition": "center",
+        }
+        return style(
+            result,
+            minHeight=responsive(p, "image_height", default="260px"),
+            customCss="border-radius:" + self.l.radius + ";overflow:hidden",
+        )
+
+    def map_wd_list(self, item, p):
+        rows = []
+        for row in p["list_items"]:
+            icon = self.map_wd_image_or_svg(item, p)
+            style(icon, width=desk("6px"))
+            rows.append(self.inline([icon, self.label(row["list_content"])], 12))
+        return self.l.group(rows, gap=9)
+
+    def map_wd_video(self, item, p):
+        self.note(item["id"], "未获取或执行外站视频，保留父级来源背景及视频标题。")
+        return self.label(p.get("text") or "Video", 18, fg=WHITE, weight=600, align="center")
+
+    def map_wd_extra_menu_list(self, item, p):
+        items = [
+            {"label": row["title"], "url": self.resolve(row["link"], row["title"])}
+            for row in p["menu_items_repeater"]
+        ]
+        return self.menu(
+            item["id"],
+            items,
+            vertical=True,
+            fg="#ffffffaa" if self.dark else self.ink,
+            size=dim(p.get("item_typography_font_size")) or "16px",
+            gap="12px",
+        )
+
+    def map_wd_social_buttons(self, item, p):
+        icons = []
+        for key, platform in [
+            ("fb", "facebook"),
+            ("twitter", "x"),
+            ("isntagram", "instagram"),
+            ("pinterest", "pinterest"),
+            ("youtube", "youtube"),
+        ]:
+            if p.get(key + "_link"):
+                icons.append({"platform": platform, "url": "#"})
+        self.note(item["id"], "社交平台仅保留图标，原版未给出本地账号链接。")
+        output = [
+            self.l.node(
+                "social_buttons",
+                {
+                    "items": icons,
+                    "shape": "circle",
+                    "size": "32px",
+                    "color": "brand",
+                    "variant": "solid",
+                    "orientation": "horizontal",
+                },
+            )
+        ]
+        if p.get("show_label"):
+            output.insert(
+                0,
+                self.label(
+                    p["label_text"], responsive(p, "title_typography_font_size", default="18px"), weight=600
+                ),
+            )
+        return self.l.group(output, row=p.get("layout") == "inline")
+
+    def map_wd_blog(self, item, p):
+        cards = []
+        for r in self.posts[: int(p["items_per_page"])]:
+            url = self.asset(r["meta"]["_thumbnail_id"])
+            key = "post-" + r["id"]
+            card = self.l.group(
+                [self.l.pic(url, r["name"], key, "4/3"), self.label(r["name"], 22, tag="h3", weight=700)]
+            )
+            cards.append(card)
+        return self.carousel(cards, p)
+
+    def map_wd_images_gallery(self, item, p):
+        pics = [self.l.pic(self.asset(a), a.get("alt") or "Image") for a in p["ids"]]
+        if p.get("view") == "carousel":
+            return self.carousel(pics, p)
+        return self.l.grid(
+            pics,
+            int(number(p.get("columns"), 3)),
+            int(number(p.get("columns_mobile"), 1)),
+            int(number(p.get("columns_tablet"), 2)),
+        )
+
+    def map_wd_team_member(self, item, p):
+        return self.l.group(
+            [
+                self.map_wd_image_or_svg(item, p),
+                self.label(p["name"], 21, weight=600),
+                self.label(p["position"]),
+            ],
+            gap=8,
+        )
+
+    def map_wd_accordion(self, item, p):
+        return self.l.node(
+            "accordion",
+            {"items": [{"id": "a" + str(i), "title": x["item_title"]} for i, x in enumerate(p["items"])]},
+            [self.l.group([self.label(x["item_content"])]) for x in p["items"]],
+        )
+
+    def map_wd_contact_form_7(self, item, p):
+        form = self.lookup["wpcf7_contact_form", str(p["form_id"])]["desc"]
+        fields = [
+            {
+                "name": re.sub(r"[- ]", "_", name),
+                "label": label,
+                "placeholder": label,
+                "type": kind,
+                "required": bool(required),
+            }
+            for kind, required, name, label in re.findall(
+                r'\[(text|textarea|email)(\*?) ([\w -]+) placeholder\s*=\s*"([^"]+)"', form
+            )
+        ]
+        submit = re.search(r'\[submit [^"]*"([^"]+)"', form)
+        if not fields or not submit:
+            raise ValueError("来源表单字段不全")
+        self.note(item["id"], "仅映射来源表单字段，未连接原站邮件接口。")
+        return self.l.node("form", {"fields": fields, "submitLabel": submit[1]})
+
+    def map_wd_wishlist(self, item, p):
+        return self.l.node(
+            "productplan", {"mode": "list", "limit": 100, "text": "Wishlist", "currency": "$", "items": []}
+        )
+
+    def map_wd_compare(self, item, p):
+        self.note(item["id"], "使用原生购物车的商品对比视图。")
+        return self.l.node("cartIcon", {"mode": "inline", "showCompare": True, "showWishlist": True})
+
+    def map_wd_mailchimp(self, item, p):
+        form = next(r for r in self.records if r["kind"] == "mc4wp-form")
+        content = html.fragment_fromstring(form["desc"], create_parent="div")
+        email = content.xpath('.//input[@type="email"]')[0]
+        submit = content.xpath('.//input[@type="submit"]')[0]
+        self.note(item["id"], "保留订阅字段，未绑定外站营销账号。")
+        return self.l.node(
+            "form",
+            {
+                "fields": [
+                    {
+                        "name": email.get("name"),
+                        "label": email.get("placeholder"),
+                        "type": "email",
+                        "placeholder": email.get("placeholder"),
+                        "required": "required" in email.attrib,
+                    }
+                ],
+                "submitLabel": submit.get("value"),
+                "inlineSubmit": True,
+            },
+        )
+
+    def map_wd_marquee(self, item, p):
+        children = []
+        for row in p["marquee_contents"]:
+            if row.get("text"):
+                children.append(
+                    self.label(
+                        row["text"],
+                        responsive(p, "marquee_typography_font_size", default="30px"),
+                        weight=p.get("marquee_typography_font_weight") or 600,
+                        fg=p.get("marquee_color"),
+                    )
+                )
+            elif row.get("image"):
+                children.append(
+                    style(
+                        self.map_wd_image_or_svg(item, row),
+                        width=desk(dim(row.get("image_custom_dimension", {}).get("width") or 44)),
+                    )
+                )
+            else:
+                raise ValueError("无法解析跑马灯项")
+        return self.l.node(
+            "marquee",
+            {"speed": float(p["speed"]), "direction": "left", "pauseOnHover": True, "gap": "24px"},
+            children,
+        )
+
+    def map_wd_infobox_carousel(self, item, p):
+        cards = []
+        for row in p["content_repeater"]:
+            children = [self.map_wd_image_or_svg(item, row), self.label(row["title"], 20, tag="h3", weight=700)]
+            if row.get("content"):
+                children.append(self.label(row["content"]))
+            cards.append(self.l.group(children, gap=15))
+        return self.carousel(cards, p)
+
+    def inline_images(self, doc, p, sizes):
+        children = []
+
+        def words(value):
+            for word in (value or "").split():
+                node = self.label(word, sizes, weight=p.get("typography_font_weight") or "400")
+                if p.get("typography_line_height"):
+                    style(node, lineHeight=desk(str(number(p["typography_line_height"]))))
+                children.append(node)
+
+        for para in doc.xpath("./p"):
+            words(para.text)
+            for img in para:
+                if img.tag != "img":
+                    raise ValueError("标题内嵌标签未映射")
+                original = img.get("src").split("/")[-1]
+                ids = [key for key, file in self.src["files"].items() if file.endswith("-" + original)]
+                if len(ids) != 1:
+                    raise ValueError(f"内联图片来源不唯一 {original}")
+                pic = self.l.pic(self.asset(ids[0]), img.get("alt") or original, fit="contain", zoom=False)
+                children.append(
+                    style(pic, width=desk(dim(img.get("width"))), height=desk(dim(img.get("height"))))
+                )
+                words(img.tail)
+        result = self.l.group(children, row=True, align="center", gap=14)
+        result["props"]["layout"]["flex"].update(gap={"desktop": "14px", "mobile": "8px"})
+        return style(result, customCss="row-gap:0")

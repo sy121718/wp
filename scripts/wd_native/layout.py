@@ -1,5 +1,7 @@
 """整站主题原生节点工厂。只生成构建器数据，站点逻辑由构建器交互与发布层提供。"""
 
+import base64
+import json
 import re
 from copy import deepcopy
 from itertools import count
@@ -95,7 +97,14 @@ class Layout:
             WHITE,
         )
         self.radius = str(options.get("custom_rounding_size") or "0").removesuffix("px")
-        self.radius = str(min(28, int(self.radius))) + "px" if self.radius.isdigit() else "0px"
+        if options.get("rounding_size") == "custom" and not self.radius.isdigit():
+            rounding = json.loads(base64.b64decode(self.radius, validate=True))["devices"]["desktop"]
+            if rounding["unit"] != "px":
+                raise ValueError("不支持的主题圆角单位")
+            self.radius = str(rounding["value"])
+        if not self.radius.isdigit():
+            raise ValueError("无效的主题圆角")
+        self.radius += "px"
         self.groups = catalog.get("groups") or []
         self.maxprice = max(1, max(float(p.get("defaultPrice") or 0) for p in self.products))
         frame = str(options.get("site_custom_width") or 1420)
@@ -144,9 +153,7 @@ class Layout:
 
     def button(self, label, key, light=False):
         bg = WHITE if light else self.primary
-        node = self.node(
-            "button", {"text": label, "action": "internal", "value": self.url(key), "size": "md"}
-        )
+        node = self.node("button", {"text": label, "action": "internal", "value": self.url(key), "size": "md"})
         return motion.button(
             style(
                 node,

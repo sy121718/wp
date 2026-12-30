@@ -40,7 +40,7 @@ try:
         browser = pw.chromium.launch(executable_path=os.getenv("GOWP_CHROME", "/usr/bin/google-chrome"))
         for width in result["widths"]:
             page = browser.new_page(
-                viewport={"width": width, "height": 950}, has_touch=width < 500, reduced_motion="reduce"
+                viewport={"width": width, "height": 1000}, has_touch=width < 500, reduced_motion="reduce"
             )
             page.set_default_timeout(8000)
             errors = []
@@ -73,9 +73,23 @@ try:
             page.screenshot(path=str(work / f"home-{width}.jpg"), quality=82, full_page=False)
             result["screenshots"].append(f"home-{width}.jpg")
             slider = page.locator("[data-slider]").first
-            if slider.count() and slider.locator("button").count() > 1:
-                slider.locator("button").nth(1).click()
-                record("首页轮播切换", width)
+            if slider.count():
+                viewport = slider.locator("[data-viewport]").first
+                if viewport.evaluate("el=>el.scrollWidth-el.clientWidth>1"):
+                    arrow = slider.locator("[data-next]:visible").first
+                    dots = slider.locator(".sky-slider-dot:visible")
+                    if arrow.count():
+                        arrow.click()
+                    else:
+                        assert dots.count() > 1, "滚动区没有可见的轮播控制"
+                        dots.nth(1).click()
+                    page.wait_for_function("el=>el.scrollLeft>1", arg=viewport.element_handle())
+                    record("首页轮播切换", width)
+                else:
+                    assert not slider.locator(
+                        "[data-next]:visible,[data-prev]:visible,.sky-slider-dot:visible"
+                    ).count(), "无溢出时应隐藏轮播控制"
+                    record("所有项已可见，轮播控件收起", width)
             if width < 500:
                 burger = page.locator(".sky-nav-burger:visible").first
                 if burger.count():
@@ -197,9 +211,7 @@ try:
             normal = motion_item.evaluate(
                 "e=>({duration:getComputedStyle(e).animationDuration,timeline:getComputedStyle(e).animationTimeline,name:getComputedStyle(e).animationName,opacity:getComputedStyle(e).opacity,visibility:getComputedStyle(e).visibility})"
             )
-            assert float(normal["opacity"]) > 0 and normal["visibility"] == "visible", (
-                "正常动效模式商品不可读"
-            )
+            assert float(normal["opacity"]) > 0 and normal["visibility"] == "visible", "正常动效模式商品不可读"
             assert normal["name"] != "none" and normal["timeline"] != "auto", "商品入场缺少CSS视口时间线"
             assert normal["duration"] != reduced["duration"], "减少动效模式未改变入场动画"
             result.setdefault("motion", []).append({"width": width, "normal": normal, "reduced": reduced})
@@ -261,9 +273,7 @@ try:
                     ready()
                     overflow = page.evaluate("document.documentElement.scrollWidth")
                     assert overflow <= width, f"{file.name} y={y} 横向溢出 {overflow}>{width}"
-                result["overflow"].append(
-                    {"file": file.name, "width": width, "height": height, "passed": True}
-                )
+                result["overflow"].append({"file": file.name, "width": width, "height": height, "passed": True})
             assert not errors, errors
             page.close()
         browser.close()

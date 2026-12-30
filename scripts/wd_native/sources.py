@@ -124,9 +124,7 @@ def fill_missing(data, records, refs):
                     (
                         p
                         for p in collection
-                        if p["kind"] == "product"
-                        and p["id"] == row["parent"]
-                        and p["origin"] == row["origin"]
+                        if p["kind"] == "product" and p["id"] == row["parent"] and p["origin"] == row["origin"]
                     ),
                     None,
                 )
@@ -219,9 +217,7 @@ class Store:
         for attempt in range(3):
             try:
                 if not path.exists():
-                    with LOCAL.client.get(
-                        url, timeout=(8, 35), allow_redirects=False, stream=True
-                    ) as response:
+                    with LOCAL.client.get(url, timeout=(8, 35), allow_redirects=False, stream=True) as response:
                         if response.status_code != 200:
                             raise ValueError(f"HTTP {response.status_code}")
                         with part.open("wb") as f:
@@ -343,6 +339,7 @@ def collect(work, opts, slug, version, store, pool):
             "title": version["title"],
             "base": base,
             "seed": opts["seed"],
+            "data": str(data.resolve()),
             "options": optional_json(data / slug / "options-elementor.json"),
             "images": images,
             "files": files,

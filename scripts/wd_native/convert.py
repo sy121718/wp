@@ -5,7 +5,7 @@ import json
 from copy import deepcopy
 from pathlib import Path
 
-from layout import INK, WHITE, Layout, contrast, desk, find, inset, nodes, style
+from layout import INK, WHITE, Layout, color, contrast, desk, find, inset, nodes, style
 from sections import SourceSections
 
 
@@ -24,7 +24,35 @@ class Theme(Layout):
         super().__init__(source, catalog, seed)
         self.source = source
         self.media = {m["url"]: m for m in catalog["media"]}
-        self.pack = {k: seed[k] for k in ("format", "settings", "templates", "pages")}
+        self.pack = {
+            "format": seed["format"],
+            "pages": [
+                x
+                for x in seed["pages"]
+                if x["key"]
+                in {
+                    "cart",
+                    "checkout",
+                    "login",
+                    "register",
+                    "forgot",
+                    "reset",
+                    "account",
+                    "orders",
+                    "404",
+                    "search",
+                    "faq",
+                    "privacy",
+                    "terms",
+                    "shipping",
+                    "returns",
+                }
+            ],
+            "templates": [x for x in seed["templates"] if x["key"] not in ("header", "footer")],
+        }
+        for key in ("header", "footer"):
+            self.pack["templates"].append({"key": key, "entityType": key, "templateRole": "detail"})
+        self.seed_pages = [p["key"] for p in self.pack["pages"]]
         self.pack.update(
             name=self.brand + " · 演示商店",
             currency=catalog["currency"],
@@ -35,12 +63,24 @@ class Theme(Layout):
         self.pages = {p["key"]: p for p in self.pack["pages"]}
         self.templates = {t["key"]: t for t in self.pack["templates"]}
         self.sections = SourceSections(source, self)
-        self.pack["settings"]["typography"]["heading"].update(fontWeight="600", fontFamily=self.sections.font)
+        self.pack["settings"] = self.sections.settings()
+        self.sections.report["supportPages"] = self.seed_pages
+        self.sections.report["supportTemplates"] = [k for k in self.templates if k not in ("header", "footer")]
+        self.sections.report["additionalPages"] = [
+            "guide",
+            "products",
+            "collection-*",
+            "category-*",
+            "articles",
+            "post-*",
+        ]
 
     def replace_seed(self):
         brand = self.source["brand"]
         accent = self.primary if contrast(self.primary) == WHITE else INK
         changes = [
+            ("/atelier-shop-chair/contact", self.base + "/contact-us"),
+            ("/atelier-shop-chair/about", self.base + "/about-us"),
             ("/atelier-shop-chair", self.base),
             ("#715135", accent),
             ("#30261E", INK),
@@ -76,12 +116,16 @@ class Theme(Layout):
                 value = value.replace(old, new)
             return value
 
-        for key in ("settings", "pages", "templates"):
+        for key in ("pages", "templates"):
             self.pack[key] = update(self.pack[key])
 
     def page(self, key, title, body):
         if key not in self.pages:
-            self.pages[key] = {"key": key, "kind": "archive", "draftPath": self.url(key)}
+            self.pages[key] = {
+                "key": key,
+                "kind": "home" if key == "home" else "archive",
+                "draftPath": self.url(key),
+            }
             self.pack["pages"].append(self.pages[key])
         self.pages[key]["draftDocument"] = {
             "root": body,
@@ -95,113 +139,22 @@ class Theme(Layout):
             },
         }
 
-    def header_footer(self):
-        header = self.templates["header"]["draftDocument"]
-        plan = find(header, "productplan")
-        plan["props"].update(limit=100, compact=True, text="我的收藏", advanced={"color": desk(INK)})
-        cart = find(header, "cartIcon")
-        cart["props"].update(color=INK, showCount=False, advanced={"hideOn": {"mobile": True}})
-        notice = style(
-            self.text(self.source["brand"]["latin"] + "　·　演示商店，暂不发货", 13, fg=WHITE, mobile=12),
-            customCss="text-align:center",
+    def source_documents(self):
+        for key, body in [("header", self.sections.whb()), ("footer", self.sections.footer())]:
+            self.templates[key]["draftDocument"] = {"settings": {"layout": {"mode": "full"}}, "root": body}
+            self.templates[key]["name"] = self.brand + " · " + key
+        self.page("home", self.sections.home_record["name"], self.sections.home())
+        self.pages["home"]["draftDocument"]["settings"]["base"]["backgroundColor"] = color(
+            self.sections.bg["color"]
         )
-        menu = self.nav(
-            [
-                ("首页", "home"),
-                ("商店", "products"),
-                ("选购", "guide"),
-                ("故事", "articles"),
-                ("关于", "about"),
-            ],
-            True,
-        )
-        if self.sections.studio:
-            notice["props"]["text"] = self.source["brand"]["latin"] + "　·　演示站点"
-            menu = self.nav(
-                [
-                    ("首页", "home"),
-                    ("关于", "about"),
-                    ("故事", "articles"),
-                    ("联系", "contact"),
-                    ("商店", "products"),
-                ],
-                True,
-            )
-            self.pack["settings"]["mobileToolbar"]["custom"] = [
-                {"icon": icon, "label": label, "url": self.url(key)}
-                for icon, label, key in [
-                    ("compass", "首页", "home"),
-                    ("tag", "关于", "about"),
-                    ("user", "联系", "contact"),
-                    ("shopping-bag", "商店", "products"),
-                ]
-            ]
-        logo = style(
-            self.pic(self.sections.asset("logo"), self.brand + " 首页", "home", "54/11", "contain", False),
-            width={"desktop": "212px", "tablet": "154px", "mobile": "118px"},
-        )
-        right = self.group(
-            [
-                style(
-                    self.nav([("账户", "account"), ("搜索", "search")]),
-                    hideOn={"mobile": True, "tablet": True},
-                ),
-                plan,
-                cart,
-            ],
-            row=True,
-            justify="flex-end",
-        )
-        right["props"]["layout"]["flex"].update(wrap=desk("nowrap"), gap={"desktop": "14px", "mobile": "3px"})
-        mast = self.grid(
-            [menu, self.group([logo], align="center"), right],
-            3,
-            3,
-            gap=0,
-            tracks={
-                "desktop": "1fr 226px 1fr",
-                "tablet": "1fr 166px 1fr",
-                "mobile": "minmax(0,1fr) 122px minmax(0,1fr)",
-            },
-        )
-        header["root"] = [
-            self.group([notice], bg=INK, align="center", pad=(8, 10, 7, 8)),
-            style(
-                mast,
-                padding={"desktop": inset(18, 28), "tablet": inset(14, 17), "mobile": inset(11, 10)},
-                customCss="border-bottom:1px solid #DDD",
-            ),
-        ]
-        mark = style(
-            self.pic(self.sections.asset("mark"), self.brand, "home", "1/1", "contain", False),
-            width=desk("58px"),
-        )
-        area = self.grid(
-            [
-                mark,
-                self.nav([("商店", "products"), ("指南", "guide"), ("故事", "articles")]),
-                self.nav([("品牌", "about"), ("联系", "contact"), ("帮助", "faq")]),
-                self.nav([("配送", "shipping"), ("退换", "returns"), ("订单", "orders")]),
-            ],
-            4,
-            1,
-            tablet=2,
-        )
-        credit = self.group(
-            [self.text(self.brand + "　/　演示商店", 14), self.nav([("隐私", "privacy"), ("条款", "terms")])],
-            row=True,
-            justify="space-between",
-        )
-        self.templates["footer"]["draftDocument"]["root"] = [
-            style(self.section([area, credit], 36), customCss="border-top:1px solid #DDD")
-        ]
+        self.sections.support()
 
     def product_detail(self):
         doc = self.templates["product-detail"]["draftDocument"]
         doc["root"][0]["children"][3] = self.group(
             [
                 self.text("选购与服务", 24, "h2"),
-                self.nav([("查看选购指南", "guide"), ("联系商店", "contact"), ("常见问题", "faq")]),
+                self.nav([("查看选购指南", "guide"), ("联系商店", "contact-us"), ("常见问题", "faq")]),
             ]
         )
         for n in nodes(doc):
@@ -229,9 +182,7 @@ class Theme(Layout):
                         ),
                     )
                 if key == "pd-detail-card":
-                    n["children"] = [
-                        c for c in n["children"] if c["id"] not in ("pd-specs-title", "pd-specs")
-                    ]
+                    n["children"] = [c for c in n["children"] if c["id"] not in ("pd-specs-title", "pd-specs")]
                 if key == "pd-main-grid":
                     n["props"]["layout"]["grid"].update(columnGap=desk("48px"), rowGap=desk("15px"))
             if key == "pd-title":
@@ -276,13 +227,8 @@ class Theme(Layout):
         self.page("collections", "搭配合集", [self.section(contents)])
 
     def build(self):
-        self.header_footer()
+        self.source_documents()
         self.product_detail()
-        self.page(
-            "home",
-            self.source["brand"]["name"] + ("主页" if self.sections.studio else "商店"),
-            self.sections.home(),
-        )
         title = self.text("全部商品", 44, "h1", weight=600)
         if self.groups:
             self.collections()
@@ -313,12 +259,11 @@ class Theme(Layout):
                     [
                         self.text("按系列选购", 44, "h1"),
                         self.categories_grid(reveal=True),
-                        self.nav([("浏览全部", "products"), ("联系商店", "contact")]),
+                        self.nav([("浏览全部", "products"), ("联系商店", "contact-us")]),
                     ]
                 )
             ],
         )
-        self.sections.editorial()
         faq = find(self.pages["faq"]["draftDocument"], "faq")["props"]
         faq["items"] = [
             {"id": "question-" + str(i), "open": i == 0, "question": q, "answer": a}
@@ -348,6 +293,7 @@ def main():
     parser.add_argument("directory", type=Path)
     work = parser.parse_args().directory
     source = load(work / "source.json")
+    source.setdefault("fontDirectory", str(work.parents[1] / "fonts"))
     catalog = load(work / "catalog.json")
     theme, report = Theme(source, catalog, load(source["seed"])).build()
     save(work / "theme.json", theme)

@@ -163,7 +163,8 @@ def render(work, page):
     )
     out = work / "branding"
     out.mkdir(exist_ok=True)
-    for key, artwork in [("logo", logo), ("mark", mark)]:
+    light = logo.replace('fill="#191e23"', 'fill="#ffffff"').replace('fill="' + color + '"', 'fill="#ffffff"')
+    for key, artwork in [("logo", logo), ("mark", mark), ("logo-light", light)]:
         (out / (key + ".svg")).write_text(artwork, encoding="utf8")
         page.set_content("<style>body{margin:0}svg{display:block}</style>" + artwork)
         page.evaluate("document.fonts.ready")
@@ -174,5 +175,6 @@ def render(work, page):
         "color": color,
         "logo": str(out / "logo.png"),
         "mark": str(out / "mark.png"),
+        "logo-light": str(out / "logo-light.png"),
     }
     save(work / "source.json", src)

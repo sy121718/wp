@@ -193,9 +193,7 @@ def prepare(work, pack):
     filenames = set()
 
     def add(key, file, doc, slug=""):
-        assert re.fullmatch(r"[A-Za-z0-9_-]+", file) and file not in filenames, (
-            f"不安全或重复输出文件名 {file}"
-        )
+        assert re.fullmatch(r"[A-Za-z0-9_-]+", file) and file not in filenames, f"不安全或重复输出文件名 {file}"
         filenames.add(file)
         d = deepcopy(doc)
         head = deepcopy(reopened["template-header"]["root"])
@@ -243,8 +241,15 @@ def export(work, pack, entries, routes):
             assert target.read_bytes() == raw, f"同名媒体冲突 {filename}"
         target.write_bytes(raw)
         media_bytes += len(raw)
+        if m.get("mimeType") == "font/woff2":
+            assert raw.startswith(b"wOF2"), f"未知字体格式 {filename}"
+            # file:// 下的同目录字体也受跨源策略限制，离线副本直接内联同一份字体。
+            filename = "data:font/woff2;base64," + m["base64"]
         media[m["url"]] = filename
         media["https://media.example.test" + m["url"]] = filename
+    for name, license_text in pack.get("fontLicenses", {}).items():
+        assert re.fullmatch(r"[a-z0-9-]+-OFL\.txt", name), "字体许可文件名称非法"
+        (site / name).write_text(license_text)
     # 编译 HTML 中同时含编码URL和data-plan-items中的JSON，统一按最长路径替换。
     replacements = {**routes, **media}
     replacements.update({k.replace("/", "\\/"): v for k, v in list(replacements.items())})
@@ -372,9 +377,7 @@ def main():
         assert "--- PASS: TestWDNativeTheme" in (work / "import.log").read_text(), "隔离导入测试未实际通过"
         # 即使底层测试因PG缺失跳过，回读证据不存在也必须失败。
         entries, routes = stage("readback", lambda: prepare(work, pack))
-        stage(
-            "publishCompile", lambda: run([str(work / ".verify/compiler"), str(work)], work, "compile", env)
-        )
+        stage("publishCompile", lambda: run([str(work / ".verify/compiler"), str(work)], work, "compile", env))
         proof["offline"] = stage("offlineExport", lambda: export(work, pack, entries, routes))
         stage("browser", lambda: run_browser(work, env))
         proof["browser"] = json.loads((work / ".verify/browser.json").read_text())
