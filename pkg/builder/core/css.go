@@ -197,6 +197,30 @@ func (b *CSSBuckets) AddLocal(breakpoint, selector string, decls []string) {
 	b.addToLayer(&b.local, "local\x00", breakpoint, selector, decls)
 }
 
+// addLocalViewportOnly 用于独立设备开关；不让桌面或平板隐藏沿默认样式向小屏继承。
+// 平板仍留在原 tablet 桶中，以保持与同节点断点 display 声明的先后顺序及缓存回放。
+func (b *CSSBuckets) addLocalViewportOnly(breakpoint, selector string, decls []string) {
+	if b.discardCSS() {
+		return
+	}
+	var condition, kind string
+	switch breakpoint {
+	case BreakpointDesktop:
+		condition, kind = "(width > 1024px)", CSSKindLocalDesktop
+	case BreakpointTablet:
+		condition, kind = "(width > 767px)", CSSKindLocalTablet
+	default:
+		b.AddLocal(breakpoint, selector, decls)
+		return
+	}
+	filtered := filterNonEmpty(decls)
+	if len(filtered) == 0 {
+		return
+	}
+	rule := "@media " + condition + " {\n" + selector + " {\n" + indentDecl(filtered) + "}\n}"
+	b.AddRule(CSSRule{Kind: kind, Rule: rule})
+}
+
 func (b *CSSBuckets) addToLayer(lb *layerBuckets, prefix, breakpoint, selector string, decls []string) {
 	if b.discardCSS() {
 		return

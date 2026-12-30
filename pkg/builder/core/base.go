@@ -734,13 +734,13 @@ func CompileAdvanced(nodeID string, a *AdvancedProps, b *CSSBuckets) {
 	b.AddLocal(BreakpointMobile, sel, mobile)
 
 	if a.HideOn.Desktop {
-		b.AddLocal(BreakpointDesktop, sel, []string{"display: none"})
+		b.addLocalViewportOnly(BreakpointDesktop, sel, []string{"display: none"})
 	}
 	if a.HideOn.Tablet {
-		b.AddLocal(BreakpointTablet, sel, []string{"display: none"})
+		b.addLocalViewportOnly(BreakpointTablet, sel, []string{"display: none"})
 	}
 	if a.HideOn.Mobile {
-		b.AddLocal(BreakpointMobile, sel, []string{"display: none"})
+		b.addLocalViewportOnly(BreakpointMobile, sel, []string{"display: none"})
 	}
 
 }
