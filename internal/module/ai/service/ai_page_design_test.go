@@ -178,3 +178,79 @@ func TestThemeDesignSources(t *testing.T) {
 		t.Fatal(keys)
 	}
 }
+
+func TestThemeDesignMigrationSources(t *testing.T) {
+	for _, tc := range []struct {
+		input string
+		want  bool
+	}{
+		{"按授权源制作家居首页", true},
+		{"按源模板做官网", true},
+		{"做网页预设迁移并保留原布局", true},
+		{"做网站模板迁移", true},
+		{"制作结构还原页面", true},
+		{"按原站还原要求制作首页", true},
+		{"做原版复刻网站", true},
+		{"按授权源模板迁移制作家居首页，检查结构还原", true},
+		{"设计数据库迁移指南页面", false},
+		{"设计新品牌官网", false},
+	} {
+		t.Run(tc.input, func(t *testing.T) {
+			if !isPageBrief(tc.input) {
+				t.Fatal("页面请求未识别")
+			}
+			count := 0
+			for _, source := range designSources(inferIndustry(tc.input), tc.input) {
+				if source.key == "distinction" {
+					count++
+				}
+			}
+			want := 0
+			if tc.want {
+				want = 1
+			}
+			if count != want {
+				t.Fatalf("源迁移经验召回次数=%d，期望%d", count, want)
+			}
+		})
+	}
+}
+
+func TestThemeConversionBriefSources(t *testing.T) {
+	for _, tc := range []struct {
+		input string
+		want  bool
+	}{
+		{"把WD主题转化成原生组件", true},
+		{"The7预设转换", true},
+		{"进行主题转换", true},
+		{"继续主题复刻", true},
+		{"给主题做适配转化", true},
+		{"将预设适配转化成原生组件", true},
+		{"保留原生组件布局进行适配转化", true},
+		{"把WD主题转化成原生组件，继续主题转换、预设转换和适配转化", true},
+		{"数据库迁移", false},
+		{"把数据格式转换成JSON", false},
+		{"给数据库做适配转化", false},
+		{"预设数据格式转换规则", false},
+	} {
+		t.Run(tc.input, func(t *testing.T) {
+			if got := isPageBrief(tc.input); got != tc.want {
+				t.Errorf("页面意图=%v，期望%v", got, tc.want)
+			}
+			count := 0
+			for _, source := range designSources(inferIndustry(tc.input), tc.input) {
+				if source.key == "distinction" {
+					count++
+				}
+			}
+			want := 0
+			if tc.want {
+				want = 1
+			}
+			if count != want {
+				t.Fatalf("主题转化经验召回次数=%d，期望%d", count, want)
+			}
+		})
+	}
+}

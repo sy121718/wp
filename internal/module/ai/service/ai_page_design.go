@@ -13,6 +13,9 @@ import (
 
 func isPageBrief(text string) bool {
 	text = strings.ToLower(text)
+	if isThemeConversionBrief(text) {
+		return true
+	}
 	write := false
 	for _, verb := range []string{"做", "建", "生成", "写", "设计", "改版", "改成", "修改", "编辑成", "搭", "重构", "优化", "制作", "添加", "排版", "create", "design", "build", "make", "generate", "update", "redesign"} {
 		if strings.Contains(text, verb) {
@@ -26,6 +29,23 @@ func isPageBrief(text string) bool {
 	for _, word := range []string{"网站主题", "主题首页", "站点主题", "电商主题", "主题包", "一页", "做个网页", "网页", "页面", "落地页", "首页", "专题页", "详情页", "活动页", "官网", "网站", "建站", "画布", "landing page", "homepage", "website", "web page"} {
 		if strings.Contains(text, word) {
 			return true
+		}
+	}
+	return false
+}
+
+// 转换任务需带主题语义，普通数据格式转换和数据库迁移不属于页面制作。
+func isThemeConversionBrief(text string) bool {
+	for _, term := range []string{"主题转化", "主题转换", "预设转换", "主题复刻"} {
+		if strings.Contains(text, term) {
+			return true
+		}
+	}
+	if strings.Contains(text, "适配转化") {
+		for _, context := range []string{"主题", "预设", "原生组件"} {
+			if strings.Contains(text, context) {
+				return true
+			}
 		}
 	}
 	return false
@@ -155,13 +175,17 @@ func designSources(topic industryTopic, input string) []industryTopic {
 		{"motion", "design-motion", "滚动 微交互 动效 动画 入场 视差 错峰 悬停 motion animation"},
 		{"navigation", "design-navigation", "导航 弹窗 蓝框 选中框 焦点 遮罩层 抽屉 dialog"},
 		{"catalog", "design-catalog", "商品列表 商品目录 选品 筛选 搜索框 规格 catalog"},
-		{"distinction", "design-distinction", "同质 平铺 普通 demo 千篇一律 差异化 批量 主题包"},
+		{"distinction", "design-distinction", "同质 平铺 普通 demo 千篇一律 差异化 批量 主题包 授权源 源模板 预设迁移 模板迁移 结构还原 原站还原 原版复刻"},
 	} {
+		matched := extra.key == "distinction" && isThemeConversionBrief(input)
 		for _, term := range strings.Fields(extra.terms) {
 			if strings.Contains(input, term) {
-				sources = append(sources, extra)
+				matched = true
 				break
 			}
+		}
+		if matched {
+			sources = append(sources, extra)
 		}
 	}
 	return sources
