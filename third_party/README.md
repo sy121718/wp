@@ -16,9 +16,9 @@
 
 `aho-corasick/` 来自 `github.com/petar-dambovaliev/aho-corasick v0.0.0-20250424160509-463d218d4745`，保留上游 [MIT 许可](aho-corasick/LICENSE)、模块声明和全部 Go 测试。根模块的 `replace` 只匹配这一版。升级间接依赖后，用 `go list -m github.com/petar-dambovaliev/aho-corasick` 核实生效的版本和路径。
 
-Coraza 的文件词表使用非确定有限自动机（NFA）。本仓在 `ahocorasick.go` 的非 DFA 分支构造结束时调用 `freeze`，将状态、转移和匹配结果连续存储，释放构造期对象。`frozen.go` 使用 32 位索引，状态表、哨兵或偏移超出可表示范围时沿用原表示。`nfa.go` 按实际存储读取，两种表示使用相同的状态编号、失败转移和输出顺序。DFA 构造与匹配路径保持上游实现。
+Coraza 的文件词表使用非确定有限自动机（NFA）。本仓在 `ahocorasick.go` 的非 DFA 分支构造结束时调用 `freeze`，将状态、转移和匹配结果连续存储，释放构造期对象。起始状态保留 256 项直查表，其他稠密状态按构造器的字节等价类存储。忽略 ASCII 大小写时，稀疏状态仅存每对字母的小写边，查询时通过字节映射折叠。`frozen.go` 使用 32 位索引，状态表、哨兵或偏移超出可表示范围时沿用原表示。`nfa.go` 按实际存储读取，两种表示使用相同的状态编号、失败转移和输出顺序。DFA 构造与匹配路径保持上游实现。
 
-升级时先将当前目录与上述版本的 Go 模块缓存逐文件比对，保存对 `ahocorasick.go`、`nfa.go` 的改动及新增的 `frozen.go`、`frozen_test.go`。用目标版本的源码、测试、模块声明与许可更新副本，对照新的构造流程、稀疏表排序和状态编号重新应用补丁，再同步根模块依赖与精确版本替换项。运行以下命令检查原有用例、所有字节的状态转移、匹配结果顺序及 WAF 集成。
+升级时先将当前目录与上述版本的 Go 模块缓存逐文件比对，保存对 `ahocorasick.go`、`nfa.go` 的改动及新增的 `frozen.go`、`frozen_test.go`。用目标版本的源码、测试、模块声明与许可更新副本，对照新的构造流程、字节等价类、大小写成对转移、稀疏表排序和状态编号重新应用补丁，再同步根模块依赖与精确版本替换项。运行以下命令检查原有用例、所有字节的状态转移、匹配结果顺序及 WAF 集成。
 
 ```bash
 go test -count=1 -race github.com/petar-dambovaliev/aho-corasick
