@@ -1,9 +1,12 @@
 package captcha
 
 import (
+	"container/heap"
 	"crypto/rand"
+	"encoding/hex"
 	"fmt"
 	"math/big"
+	"strings"
 	"sync"
 	"time"
 )
@@ -28,7 +31,7 @@ type Store interface {
 
 type MemoryStore struct {
 	mu         sync.Mutex
-	captchas   map[string]*Captcha
+	entries    expiryHeap
 	maxEntries int
 	stopCh     chan struct{}
 	stopOnce   sync.Once
@@ -36,9 +39,121 @@ type MemoryStore struct {
 
 const defaultMaxEntries = 10000
 
+// 常用的 16 字节随机 ID 和短答案随堆节点一起保存，不让每个验证码单独持有多个小对象。
+// 带前缀的 ID、自定义键和长答案按原值保存，没有长度限制。
+type captchaEntry struct {
+	expires time.Time
+	custom  *customEntry
+	key     [16]byte
+	code    [7]byte
+	size    uint8
+}
+
+type customEntry struct {
+	id    string
+	value *Captcha
+}
+
+// 仅压缩 newCaptchaID 使用的小写十六进制，防止不同大小写的 ID 相互覆盖。
+func compactKey(id string) (key [16]byte, ok bool) {
+	if len(id) != 2*len(key) || strings.ContainsAny(id, "ABCDEF") {
+		return key, false
+	}
+	_, err := hex.Decode(key[:], []byte(id))
+	return key, err == nil
+}
+
+type expiryHeap struct {
+	items     []captchaEntry
+	positions map[[16]byte]int
+	custom    map[string]int
+}
+
+func (h *expiryHeap) find(id string, key [16]byte, compact bool) (int, bool) {
+	if compact {
+		if i, ok := h.positions[key]; ok {
+			return i, true
+		}
+	}
+	i, ok := h.custom[id]
+	return i, ok
+}
+
+func (h *expiryHeap) Len() int           { return len(h.items) }
+func (h *expiryHeap) Less(i, j int) bool { return h.items[i].expires.Before(h.items[j].expires) }
+func (h *expiryHeap) Swap(i, j int) {
+	h.items[i], h.items[j] = h.items[j], h.items[i]
+	h.index(i)
+	h.index(j)
+}
+
+func (h *expiryHeap) index(i int) {
+	e := &h.items[i]
+	if e.custom != nil {
+		h.custom[e.custom.id] = i
+	} else {
+		h.positions[e.key] = i
+	}
+}
+
+func (h *expiryHeap) Push(v any) {
+	entry := v.(captchaEntry)
+	if entry.custom != nil {
+		if h.custom == nil {
+			h.custom = make(map[string]int)
+		}
+	} else if h.positions == nil {
+		h.positions = make(map[[16]byte]int)
+	}
+	h.items = append(h.items, entry)
+	h.index(len(h.items) - 1)
+}
+
+func (h *expiryHeap) Pop() any {
+	last := len(h.items) - 1
+	entry := h.items[last]
+	h.unindex(entry)
+	h.items[last] = captchaEntry{}
+	h.items = h.items[:last]
+	return entry
+}
+
+func (h *expiryHeap) unindex(entry captchaEntry) {
+	if entry.custom != nil {
+		delete(h.custom, entry.custom.id)
+	} else {
+		delete(h.positions, entry.key)
+	}
+}
+
+// 零星到期只处理堆顶。集中到期时改用原地过滤和线性建堆，避免持锁逐项调整整棵堆。
+func (h *expiryHeap) expire(now time.Time) {
+	const individualLimit = 32
+	for removed := 0; h.Len() > 0 && h.items[0].expires.Before(now); removed++ {
+		if removed == individualLimit {
+			kept := 0
+			for i := range h.items {
+				if h.items[i].expires.Before(now) {
+					h.unindex(h.items[i])
+					continue
+				}
+				if i != kept {
+					h.items[kept] = h.items[i]
+					h.index(kept)
+				}
+				kept++
+			}
+			clear(h.items[kept:])
+			h.items = h.items[:kept]
+			heap.Init(h)
+			return
+		}
+		heap.Pop(h)
+	}
+}
+
 func NewMemoryStore() *MemoryStore {
 	store := &MemoryStore{
-		captchas:   make(map[string]*Captcha),
 		maxEntries: defaultMaxEntries,
 		stopCh:     make(chan struct{}),
 	}
@@ -46,44 +161,45 @@ func NewMemoryStore() *MemoryStore {
 	return store
 }
 
+// Set 保留调用方传入的指针，只有服务内部生成且未借出的答案可以内联。
 func (s *MemoryStore) Set(id string, captcha *Captcha) {
+	entry := captchaEntry{custom: &customEntry{id, captcha}}
+	if captcha != nil {
+		entry.expires = captcha.ExpiresAt
+	}
+	key, compact := compactKey(id)
+	s.put(id, key, compact, entry)
+}
+
+func (s *MemoryStore) put(id string, key [16]byte, compact bool, entry captchaEntry) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-
-	if _, exists := s.captchas[id]; !exists && len(s.captchas) >= s.maxEntries {
-		now := time.Now()
-		for k, v := range s.captchas {
-			if v.ExpiresAt.Before(now) {
-				delete(s.captchas, k)
-			}
-		}
-		if len(s.captchas) >= s.maxEntries && s.maxEntries > 0 {
-			// 清理过期条目后仍满表时淘汰最早过期的条目，避免静默丢弃新验证码导致返回无效 ID。
-			var oldestKey string
-			var oldestExp time.Time
-			first := true
-			for k, v := range s.captchas {
-				if first || v.ExpiresAt.Before(oldestExp) {
-					oldestKey = k
-					oldestExp = v.ExpiresAt
-					first = false
-				}
-			}
-			if !first {
-				delete(s.captchas, oldestKey)
-			}
+	h := &s.entries
+	if i, found := h.find(id, key, compact); found {
+		heap.Remove(h, i)
+	} else if h.Len() >= s.maxEntries {
+		h.expire(time.Now())
+		if s.maxEntries > 0 && h.Len() >= s.maxEntries {
+			heap.Pop(h)
 		}
 	}
-	s.captchas[id] = captcha
+	heap.Push(h, entry)
 }
 
 // Take 在同一临界区取走验证码，答错和过期也只允许这一次尝试。
 func (s *MemoryStore) Take(id string) *Captcha {
+	key, compact := compactKey(id)
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	entry := s.captchas[id]
-	delete(s.captchas, id)
-	return entry
+	i, found := s.entries.find(id, key, compact)
+	if !found {
+		return nil
+	}
+	entry := heap.Remove(&s.entries, i).(captchaEntry)
+	if entry.custom != nil {
+		return entry.custom.value
+	}
+	return &Captcha{Code: string(entry.code[:entry.size]), ExpiresAt: entry.expires}
 }
 
 func (s *MemoryStore) cleanup() {
@@ -95,12 +211,7 @@ func (s *MemoryStore) cleanup() {
 			return
 		case <-ticker.C:
 			s.mu.Lock()
-			now := time.Now()
-			for id, captcha := range s.captchas {
-				if captcha.ExpiresAt.Before(now) {
-					delete(s.captchas, id)
-				}
-			}
+			s.entries.expire(time.Now())
 			s.mu.Unlock()
 		}
 	}
@@ -185,15 +296,26 @@ func (s *CaptchaService) GenerateByType(captchaType CaptchaType) (id, display, a
 	}
 }
 
+func (s *CaptchaService) save(id, code string) {
+	expires := time.Now().Add(s.config.ExpireTime)
+	if store, ok := s.store.(*MemoryStore); ok {
+		entry := captchaEntry{expires: expires}
+		if key, compact := compactKey(id); compact && len(code) <= len(entry.code) {
+			entry.key = key
+			entry.size = uint8(copy(entry.code[:], code))
+			store.put(id, key, compact, entry)
+			return
+		}
+	}
+	s.store.Set(id, &Captcha{Code: code, ExpiresAt: expires})
+}
+
 func (s *CaptchaService) Generate() (id string, code string) {
 	id = newCaptchaID()
 
 	code = s.generateDigitCode(s.config.Length)
 
-	s.store.Set(id, &Captcha{
-		Code:      code,
-		ExpiresAt: time.Now().Add(s.config.ExpireTime),
-	})
+	s.save(id, code)
 
 	return id, code
 }
@@ -203,10 +325,7 @@ func (s *CaptchaService) GenerateWithPrefix(prefix string) (id string, code stri
 
 	code = s.generateDigitCode(s.config.Length)
 
-	s.store.Set(id, &Captcha{
-		Code:      code,
-		ExpiresAt: time.Now().Add(s.config.ExpireTime),
-	})
+	s.save(id, code)
 
 	return id, code
 }
@@ -221,10 +340,7 @@ func (s *CaptchaService) GenerateAlphanumeric() (id string, code string) {
 	}
 	code = string(codeBytes)
 
-	s.store.Set(id, &Captcha{
-		Code:      code,
-		ExpiresAt: time.Now().Add(s.config.ExpireTime),
-	})
+	s.save(id, code)
 
 	return id, code
 }
@@ -257,10 +373,7 @@ func (s *CaptchaService) GenerateMath() (id, expression, answer string) {
 	expression = fmt.Sprintf("%d %s %d = ?", a, op, b)
 	answer = fmt.Sprintf("%d", result)
 
-	s.store.Set(id, &Captcha{
-		Code:      answer,
-		ExpiresAt: time.Now().Add(s.config.ExpireTime),
-	})
+	s.save(id, answer)
 
 	return id, expression, answer
 }
