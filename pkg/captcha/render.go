@@ -4,10 +4,12 @@ import (
 	"bytes"
 	"context"
 	"encoding/base64"
+	"fmt"
 	"image"
 	"image/color"
 	"image/png"
 	"math"
+	"sync"
 )
 
 const (
@@ -35,7 +37,11 @@ func (s *CaptchaService) GenerateImage(ctx context.Context) (id, image string, e
 	if err != nil {
 		return "", "", err
 	}
-	return id, renderCodeDataURL(code, s.imgWidth(), s.imgHeight()), nil
+	image, err = renderCodeDataURL(code, s.imgWidth(), s.imgHeight())
+	if err != nil {
+		return "", "", fmt.Errorf("验证码 PNG 编码失败: %w", err)
+	}
+	return id, image, nil
 }
 
 func (s *CaptchaService) imgWidth() int {
@@ -52,7 +58,20 @@ func (s *CaptchaService) imgHeight() int {
 	return defaultImgHeight
 }
 
-func renderCodeDataURL(code string, width, height int) string {
+// 只复用 PNG 压缩工作区。每次请求仍独立绘制并编码一张新图。
+type pngBufferPool struct{ buffers sync.Pool }
+
+func (p *pngBufferPool) Get() *png.EncoderBuffer {
+	buf, _ := p.buffers.Get().(*png.EncoderBuffer)
+	return buf
+}
+func (p *pngBufferPool) Put(buf *png.EncoderBuffer) {
+	p.buffers.Put(buf)
+}
+
+var codeEncoder = png.Encoder{BufferPool: &pngBufferPool{}}
+
+func renderCodeDataURL(code string, width, height int) (string, error) {
 	img := image.NewRGBA(image.Rect(0, 0, width, height))
 
 	bg := color.RGBA{
@@ -61,10 +80,11 @@ func renderCodeDataURL(code string, width, height int) string {
 		B: uint8(randInt(200, 246)),
 		A: 255,
 	}
-	for y := 0; y < height; y++ {
-		for x := 0; x < width; x++ {
-			img.Set(x, y, bg)
-		}
+	for x := 0; x < width; x++ {
+		img.SetRGBA(x, 0, bg)
+	}
+	for y := 1; y < height; y++ {
+		copy(img.Pix[y*img.Stride:], img.Pix[:img.Stride])
 	}
 
 	lineCount := 2 + randInt(0, 2)
@@ -106,11 +126,27 @@ func renderCodeDataURL(code string, width, height int) string {
 		}
 	}
 
+	return encodeCodeImage(*img)
+}
+
+func encodeCodeImage(img image.RGBA) (string, error) {
 	var buf bytes.Buffer
-	if err := png.Encode(&buf, img); err != nil {
-		return ""
+	var err error
+	if indexed := visiblePalette(&img); indexed != nil {
+		err = codeEncoder.Encode(&buf, indexed)
+		indexed.Pix = nil
+		indexed.Palette = nil
+	} else {
+		err = codeEncoder.Encode(&buf, &img)
 	}
-	return dataURLPrefix + base64.StdEncoding.EncodeToString(buf.Bytes())
+	// 标准库工作区可能持有输入与输出指针。清空局部结构，避免保留上次请求的像素和 PNG。
+	raw := buf.Bytes()
+	buf = bytes.Buffer{}
+	img.Pix = nil
+	if err != nil {
+		return "", err
+	}
+	return dataURLPrefix + base64.StdEncoding.EncodeToString(raw), nil
 }
 
 func drawGlyph(img *image.RGBA, digit, cx, cy, scale, thickness int, angle float64, col color.RGBA) {
@@ -139,7 +175,7 @@ func drawBlock(img *image.RGBA, x, y, size int, col color.RGBA) {
 			if px < 0 || py < 0 || px >= img.Bounds().Dx() || py >= img.Bounds().Dy() {
 				continue
 			}
-			img.Set(px, py, col)
+			img.SetRGBA(px, py, col)
 		}
 	}
 }
@@ -158,7 +194,7 @@ func drawLine(img *image.RGBA, x0, y0, x1, y1 int, col color.RGBA) {
 	bounds := img.Bounds()
 	for {
 		if x0 >= 0 && y0 >= 0 && x0 < bounds.Dx() && y0 < bounds.Dy() {
-			img.Set(x0, y0, col)
+			img.SetRGBA(x0, y0, col)
 		}
 		if x0 == x1 && y0 == y1 {
 			return
@@ -189,4 +225,39 @@ func abs(v int) int {
 		return -v
 	}
 	return v
+}
+
+// 仅按最终可见像素第一次出现的顺序建立调色板，不携带绘制过程。
+// 超过 PNG 索引色范围或遇到非不透明像素时，保留原图编码。
+func visiblePalette(img *image.RGBA) *image.Paletted {
+	out := image.NewPaletted(img.Rect, make(color.Palette, 0, 16))
+	index := make(map[color.RGBA]uint8, 16)
+	var previous color.RGBA
+	var id uint8
+	for y := 0; y < img.Rect.Dy(); y++ {
+		row := img.Pix[y*img.Stride : y*img.Stride+img.Rect.Dx()*4]
+		dst := out.Pix[y*out.Stride : y*out.Stride+out.Stride]
+		for x := range dst {
+			p := row[4*x : 4*x+4]
+			c := color.RGBA{R: p[0], G: p[1], B: p[2], A: p[3]}
+			if c.A != 255 {
+				return nil
+			}
+			if c != previous {
+				var ok bool
+				id, ok = index[c]
+				if !ok {
+					if len(out.Palette) == 256 {
+						return nil
+					}
+					id = uint8(len(out.Palette))
+					index[c] = id
+					out.Palette = append(out.Palette, c)
+				}
+				previous = c
+			}
+			dst[x] = id
+		}
+	}
+	return out
 }
