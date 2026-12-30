@@ -191,7 +191,7 @@ func (s *Service) Initiate(ctx context.Context, in *paymentdto.InitiateReq) (*pa
 	}
 	if channel.Driver == "mock" {
 		if flow, _ := channel.PublicConfig["flow"].(string); flow == "instant" {
-			if _, err := s.completeMockInternal(ctx, row.ProjectID, row.ChannelCode, row.ID, "paid", "", true); err != nil {
+			if _, err := s.completeMockInternal(ctx, nil, row.ProjectID, row.ChannelCode, row.ID, "paid", ""); err != nil {
 				return nil, err
 			}
 		}

@@ -16,6 +16,15 @@ import (
 	"go_wp/pkg/rls"
 )
 
+// PaymentOrderAtSite 只确认订单来源，不向收银台返回买家信息。没有来源站点的订单不可在访客端支付。
+func (s *Service) PaymentOrderAtSite(ctx context.Context, projectID, siteID string, orderID uint64) (bool, error) {
+	head, err := s.orders.GetByID(ctx, orderID, projectID)
+	if err != nil {
+		return false, err
+	}
+	return siteID != "" && head != nil && head.SourceSiteID != nil && *head.SourceSiteID == siteID, nil
+}
+
 // 订单支付：支付落账、支付回调结果应用与支付后事件派发。
 func (s *Service) PayOrder(ctx context.Context, req *orderdto.PayOrderReq) (res *orderdto.PayOrderResp, err error) {
 	if req == nil || req.OrderID == 0 || giftMethod(req.PaymentMethod) {

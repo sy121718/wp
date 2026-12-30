@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	orderservice "go_wp/internal/module/order/service"
 	paymentdto "go_wp/internal/module/payment/dto"
 	"go_wp/internal/module/payment/model"
 	"go_wp/internal/module/payment/outbound"
@@ -46,7 +47,8 @@ func TestPaymentInitiateRetryAfterFailedAndCancelled(t *testing.T) {
 		t.Fatal("missing mock gateway driver")
 	}
 	spy := &retrySpyGateway{Gateway: baseMock}
-	s := paymentservice.NewService(db, nil, map[string]outbound.Gateway{"mock": spy}, "cipher-test-key")
+	ledger := orderservice.NewService(orderservice.ServiceDeps{DB: db})
+	s := paymentservice.NewService(db, ledger, map[string]outbound.Gateway{"mock": spy}, "cipher-test-key")
 
 	for _, ch := range []*paymentdto.ChannelWriteReq{
 		{
@@ -63,9 +65,7 @@ func TestPaymentInitiateRetryAfterFailedAndCancelled(t *testing.T) {
 		}
 	}
 
-	if err := db.Exec("INSERT INTO orders (id, project_id, order_no, currency, total) VALUES (77, ?, 'PAY-RETRY-77', 'USD', 5000)", project).Error; err != nil {
-		t.Fatal(err)
-	}
+	host := seedCashierOrder(t, db, project, 77, "PAY-RETRY-77", 5000)
 
 	act1, err := s.Initiate(t.Context(), &paymentdto.InitiateReq{
 		ProjectID: project, ChannelCode: "mock_a", OrderID: 77, OrderNo: "PAY-RETRY-77", Currency: "USD", AmountMinor: 5000,
@@ -109,7 +109,7 @@ func TestPaymentInitiateRetryAfterFailedAndCancelled(t *testing.T) {
 		if perr != nil || u.Query().Get("ref") != tx.ID {
 			t.Fatalf("重试模拟支付 RedirectURL 的 ref 应保持交易主键 %q，得到 %q (%v)", tx.ID, act2.RedirectURL, perr)
 		}
-		if _, cerr := s.MockCashier(t.Context(), project, "mock_b", u.Query().Get("ref")); cerr != nil {
+		if _, cerr := s.MockCashier(t.Context(), host, project, "mock_b", u.Query().Get("ref")); cerr != nil {
 			t.Fatalf("重试后的模拟收银台应可正常打开: %v", cerr)
 		}
 	}
@@ -165,9 +165,11 @@ func TestInitiateKnownFailureAndUnknownOutcome(t *testing.T) {
 	db := support.NewMigratedPGTestDB(t)
 	const project = "7a63c5db-9804-4264-aa34-9987b66a2856"
 	support.SeedProjectRow(t, db, project, "支付发起失败")
+	host := seedCashierOrder(t, db, project, 80, "ORD80", 500)
+	ledger := orderservice.NewService(orderservice.ServiceDeps{DB: db})
 	spy := &uncertainInitiator{Gateway: drivers.All()["mock"]}
 	gateways := map[string]outbound.Gateway{"mock": spy}
-	s := paymentservice.NewService(db, nil, gateways, "test-cipher")
+	s := paymentservice.NewService(db, ledger, gateways, "test-cipher")
 	if err := s.SaveChannel(t.Context(), &paymentdto.ChannelWriteReq{ProjectID: project, Code: "mock", Driver: "mock", Title: "Mock", Mode: "sandbox", Enabled: true}); err != nil {
 		t.Fatal(err)
 	}
@@ -193,7 +195,7 @@ func TestInitiateKnownFailureAndUnknownOutcome(t *testing.T) {
 	if err := db.Model(&model.Channel{}).Where("project_id=?", project).Update("encrypted_secrets", "bad").Error; err != nil {
 		t.Fatal(err)
 	}
-	s = paymentservice.NewService(db, nil, gateways, "test-cipher")
+	s = paymentservice.NewService(db, ledger, gateways, "test-cipher")
 	if _, err := s.Initiate(ctx, req); err == nil {
 		t.Fatal("错误配置不得外发")
 	}
@@ -201,7 +203,7 @@ func TestInitiateKnownFailureAndUnknownOutcome(t *testing.T) {
 	if err := db.Model(&model.Channel{}).Where("project_id=?", project).Update("encrypted_secrets", saved[0].EncryptedSecrets).Error; err != nil {
 		t.Fatal(err)
 	}
-	s = paymentservice.NewService(db, nil, gateways, "test-cipher")
+	s = paymentservice.NewService(db, ledger, gateways, "test-cipher")
 	act, err := s.Initiate(ctx, req)
 	if err != nil {
 		t.Fatal(err)
@@ -211,7 +213,7 @@ func TestInitiateKnownFailureAndUnknownOutcome(t *testing.T) {
 		t.Fatalf("本地失败重试不得更换原交易标识 %v", err)
 	}
 	assertState("requires_action", "", 1)
-	if _, err := s.MockCashier(ctx, project, "mock", before.ID); err != nil {
+	if _, err := s.MockCashier(ctx, host, project, "mock", before.ID); err != nil {
 		t.Fatal(err)
 	}
 	for _, test := range []struct {

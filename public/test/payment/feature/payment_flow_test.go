@@ -8,8 +8,10 @@ import (
 	"encoding/hex"
 	"errors"
 	"github.com/google/uuid"
+	"go_wp/internal/middleware/builtin"
 	orderdto "go_wp/internal/module/order/dto"
 	paymenthttp "go_wp/internal/module/payment/http"
+	projectcontract "go_wp/internal/module/project/contract"
 	projectservice "go_wp/internal/module/project/service"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/platform"
@@ -414,6 +416,17 @@ func TestOriginalRefundWaitsForConfirmationAndSettlesOnce(t *testing.T) {
 
 }
 
+func seedCashierOrder(t *testing.T, db *gorm.DB, project string, id uint64, no string, amount int64) projectcontract.HostBinding {
+	t.Helper()
+	site := support.SeedDefaultSiteRow(t, db, project)
+	if err := db.Table("orders").Create(map[string]any{
+		"id": id, "project_id": project, "source_site_id": site, "order_no": no, "currency": "USD", "total": amount,
+	}).Error; err != nil {
+		t.Fatal(err)
+	}
+	return projectcontract.HostBinding{ProjectID: project, SiteID: site}
+}
+
 func TestPaymentMockCashierInstantAndRefundFlow(t *testing.T) {
 	db := support.NewMigratedPGTestDB(t)
 	const project = "29bb3118-3f8d-490b-93a2-1eb93409741f"
@@ -444,9 +457,7 @@ func TestPaymentMockCashierInstantAndRefundFlow(t *testing.T) {
 	}
 
 	// 2. Cashier 模式：发起支付返回站内模拟收银台跳转路径。
-	if err := db.Exec("INSERT INTO orders (id, project_id, order_no, currency, total) VALUES (201, ?, 'MOCK-201', 'USD', 2000)", project).Error; err != nil {
-		t.Fatal(err)
-	}
+	host := seedCashierOrder(t, db, project, 201, "MOCK-201", 2000)
 	action, err := s.Initiate(t.Context(), &paymentdto.InitiateReq{
 		ProjectID: project, ChannelCode: "mock", OrderID: 201, OrderNo: "MOCK-201", Currency: "USD", AmountMinor: 2000,
 	})
@@ -458,7 +469,7 @@ func TestPaymentMockCashierInstantAndRefundFlow(t *testing.T) {
 		t.Fatal(err)
 	}
 	ref := parsedURL.Query().Get("ref")
-	cashier, err := s.MockCashier(t.Context(), project, "mock", ref)
+	cashier, err := s.MockCashier(t.Context(), host, project, "mock", ref)
 	if err != nil || cashier.OrderNo != "MOCK-201" || cashier.ConfirmSig == "" || cashier.AlreadySettled {
 		t.Fatalf("读取模拟收银台失败: %+v err=%v", cashier, err)
 	}
@@ -473,32 +484,59 @@ func TestPaymentMockCashierInstantAndRefundFlow(t *testing.T) {
 	engine.SetRenderer(viewjet.NewJetHTMLRenderWithSet(set))
 	view.InstallOnRouter(engine)
 	engine.Use(func(c *web.Ctx) { viewjet.AttachScope(c); c.Next() })
-	module := paymenthttp.PaymentModule{Service: s, Deps: paymenthttp.PaymentDeps{Platform: &platform.Platform{Router: engine}}}
+	hosts := map[string]projectcontract.HostBinding{
+		"store.test":         host,
+		"other-site.test":    {ProjectID: project, SiteID: uuid.NewString()},
+		"other-project.test": {ProjectID: uuid.NewString(), SiteID: host.SiteID},
+	}
+	scope := func(c *web.Ctx) {
+		if b, ok := hosts[c.Request().Host]; ok {
+			c.Set(builtin.SiteProjectIDKey, b.ProjectID)
+			c.Set(builtin.SiteIDKey, b.SiteID)
+		}
+		c.Next()
+	}
+	module := paymenthttp.PaymentModule{Service: s, Deps: paymenthttp.PaymentDeps{
+		Platform: &platform.Platform{Router: engine}, PublicMiddleware: []web.Middleware{scope},
+	}}
 	module.Setup()
 
-	getReq := httptest.NewRequest(http.MethodGet, action.RedirectURL, nil)
+	getReq := httptest.NewRequest(http.MethodGet, "https://store.test"+action.RedirectURL, nil)
 	getRec := httptest.NewRecorder()
 	engine.ServeHTTP(getRec, getReq)
 	if getRec.Code != http.StatusOK || !strings.Contains(getRec.Body.String(), "MOCK-201") || !strings.Contains(getRec.Body.String(), cashier.ConfirmSig) {
 		t.Fatalf("GET 模拟收银台异常: %d %s", getRec.Code, getRec.Body.String())
 	}
 
-	postForm := func(values url.Values) *httptest.ResponseRecorder {
+	postForm := func(domain string, values url.Values) *httptest.ResponseRecorder {
 		values.Set("projectId", project)
 		values.Set("channelCode", "mock")
-		r := httptest.NewRequest(http.MethodPost, "/api/site/payments/mock/complete", strings.NewReader(values.Encode()))
+		r := httptest.NewRequest(http.MethodPost, "https://"+domain+"/api/site/payments/mock/complete", strings.NewReader(values.Encode()))
 		r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 		rec := httptest.NewRecorder()
 		engine.ServeHTTP(rec, r)
 		return rec
 	}
 
-	badRec := postForm(url.Values{"ref": {ref}, "outcome": {"paid"}, "confirmSig": {"tampered"}})
+	for _, domain := range []string{"unknown.test", "other-site.test", "other-project.test"} {
+		rec := httptest.NewRecorder()
+		engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "https://"+domain+action.RedirectURL, nil))
+		denied := postForm(domain, url.Values{"ref": {ref}, "outcome": {"paid"}, "confirmSig": {cashier.ConfirmSig}})
+		for _, resp := range []*httptest.ResponseRecorder{rec, denied} {
+			if resp.Code != http.StatusNotFound || strings.Contains(resp.Body.String(), "MOCK-201") || strings.Contains(resp.Body.String(), cashier.ConfirmSig) {
+				t.Fatalf("%s 不应查看或提交其他站点收银台，实际状态 %d", domain, resp.Code)
+			}
+		}
+	}
+	if check, err := s.MockCashier(t.Context(), host, project, "mock", ref); err != nil || check.Status != "requires_action" {
+		t.Fatalf("拒绝的支付不应落账：%v %v", check, err)
+	}
+	badRec := postForm("store.test", url.Values{"ref": {ref}, "outcome": {"paid"}, "confirmSig": {"tampered"}})
 	if badRec.Code != http.StatusUnauthorized {
 		t.Fatalf("伪造 confirmSig 应返回 401，实际 %d", badRec.Code)
 	}
 
-	okRec := postForm(url.Values{"ref": {ref}, "outcome": {"paid"}, "confirmSig": {cashier.ConfirmSig}})
+	okRec := postForm("store.test", url.Values{"ref": {ref}, "outcome": {"paid"}, "confirmSig": {cashier.ConfirmSig}})
 	if okRec.Code != http.StatusOK || !strings.Contains(okRec.Body.String(), "MOCK-201") || !strings.Contains(okRec.Body.String(), "succeeded") {
 		t.Fatalf("模拟支付成功提交异常: %d %s", okRec.Code, okRec.Body.String())
 	}
@@ -573,7 +611,7 @@ func TestPaymentMockCashierInstantAndRefundFlow(t *testing.T) {
 	if err := s.SaveChannel(t.Context(), req); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.MockCashier(t.Context(), project, "mock", ref); err == nil {
+	if _, err := s.MockCashier(t.Context(), host, project, "mock", ref); err == nil {
 		t.Fatal("关闭模拟支付后应拒绝访问模拟收银台")
 	}
 }

@@ -27,6 +27,7 @@ type PaymentSettlementResult struct {
 
 // PaymentLedger 供支付模块在同一工程事务内落账和记费。
 type PaymentLedger interface {
+	PaymentOrderAtSite(ctx context.Context, projectID, siteID string, orderID uint64) (bool, error)
 	ApplyPaymentTx(context.Context, *gorm.DB, *PaymentSettlement) (*PaymentSettlementResult, error)
 	DispatchOrderPaid(context.Context, *PaymentSettlementResult)
 	ReserveRefundTx(context.Context, *gorm.DB, *RefundRequest) error

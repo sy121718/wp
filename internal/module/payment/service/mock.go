@@ -16,6 +16,7 @@ import (
 	"go_wp/internal/module/payment/model"
 	"go_wp/internal/module/payment/outbound"
 	mockdriver "go_wp/internal/module/payment/outbound/drivers/mock"
+	projectcontract "go_wp/internal/module/project/contract"
 	json "go_wp/pkg/jsonx"
 )
 
@@ -32,9 +33,13 @@ func (s *Service) signMockAction(c model.Channel, row model.Transaction) string 
 	return mockdriver.Sign(s.mockSigningKey(c), []byte(msg))
 }
 
-func (s *Service) loadMockTx(ctx context.Context, project, code, ref string) (model.Channel, model.Transaction, error) {
+func (s *Service) loadMockTx(ctx context.Context, host *projectcontract.HostBinding, project, code, ref string) (model.Channel, model.Transaction, error) {
 	var channel model.Channel
 	var row model.Transaction
+	// 只有服务内部的即时模拟支付无需访客 Host，公开入口始终按值传入归属。
+	if host != nil && (host.ProjectID != project || host.SiteID == "" || s.ledger == nil) {
+		return channel, row, paymentenums.Err(paymentenums.Missing)
+	}
 	if _, err := uuid.Parse(project); err != nil {
 		return channel, row, paymentenums.Err(paymentenums.Invalid)
 	}
@@ -54,7 +59,17 @@ func (s *Service) loadMockTx(ctx context.Context, project, code, ref string) (mo
 			return gorm.ErrRecordNotFound
 		}
 		row, err = s.store.ReturnTransactionTx(tx, project, code, ref)
-		return err
+		if err != nil || host == nil {
+			return err
+		}
+		match, err := s.ledger.PaymentOrderAtSite(tx.Statement.Context, project, host.SiteID, row.OrderID)
+		if err != nil {
+			return err
+		}
+		if !match {
+			return gorm.ErrRecordNotFound
+		}
+		return nil
 	})
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return channel, row, paymentenums.Err(paymentenums.Missing)
@@ -66,8 +81,8 @@ func (s *Service) loadMockTx(ctx context.Context, project, code, ref string) (mo
 }
 
 // MockCashier 读取站内模拟收银台展示信息（仅 mock 驱动且已启用时可读）。
-func (s *Service) MockCashier(ctx context.Context, project, code, ref string) (*paymentdto.MockCashierResp, error) {
-	channel, row, err := s.loadMockTx(ctx, project, code, ref)
+func (s *Service) MockCashier(ctx context.Context, host projectcontract.HostBinding, project, code, ref string) (*paymentdto.MockCashierResp, error) {
+	channel, row, err := s.loadMockTx(ctx, &host, project, code, ref)
 	if err != nil {
 		return nil, err
 	}
@@ -93,19 +108,19 @@ func (s *Service) MockCashier(ctx context.Context, project, code, ref string) (*
 }
 
 // CompleteMockPayment 校验站内模拟收银台提交并通过标准 HandleWebhook 通道落账。
-func (s *Service) CompleteMockPayment(ctx context.Context, in *paymentdto.MockCompleteReq) (*paymentdto.ReturnReceipt, error) {
+func (s *Service) CompleteMockPayment(ctx context.Context, host projectcontract.HostBinding, in *paymentdto.MockCompleteReq) (*paymentdto.ReturnReceipt, error) {
 	if in == nil {
 		return nil, paymentenums.Err(paymentenums.Invalid)
 	}
-	return s.completeMockInternal(ctx, in.ProjectID, in.ChannelCode, in.Ref, in.Outcome, in.ConfirmSig, false)
+	return s.completeMockInternal(ctx, &host, in.ProjectID, in.ChannelCode, in.Ref, in.Outcome, in.ConfirmSig)
 }
 
-func (s *Service) completeMockInternal(ctx context.Context, project, code, ref, outcome, sig string, internal bool) (*paymentdto.ReturnReceipt, error) {
-	channel, row, err := s.loadMockTx(ctx, project, code, ref)
+func (s *Service) completeMockInternal(ctx context.Context, host *projectcontract.HostBinding, project, code, ref, outcome, sig string) (*paymentdto.ReturnReceipt, error) {
+	channel, row, err := s.loadMockTx(ctx, host, project, code, ref)
 	if err != nil {
 		return nil, err
 	}
-	if !internal {
+	if host != nil {
 		want := s.signMockAction(channel, row)
 		if sig == "" || !hmac.Equal([]byte(strings.ToLower(strings.TrimSpace(sig))), []byte(want)) {
 			return nil, paymentenums.Err(paymentenums.Unauthorized)
@@ -137,7 +152,7 @@ func (s *Service) completeMockInternal(ctx context.Context, project, code, ref, 
 	}); err != nil {
 		return nil, err
 	}
-	_, updated, err := s.loadMockTx(ctx, project, code, ref)
+	_, updated, err := s.loadMockTx(ctx, host, project, code, ref)
 	if err != nil {
 		return nil, err
 	}

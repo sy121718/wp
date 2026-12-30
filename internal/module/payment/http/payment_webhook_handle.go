@@ -10,6 +10,7 @@ import (
 	paymentdto "go_wp/internal/module/payment/dto"
 	"go_wp/internal/module/payment/enums"
 	"go_wp/internal/module/payment/outbound"
+	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/web"
@@ -88,12 +89,17 @@ func (h *paymentHandle) Return(c *web.Ctx) (web.Result, error) {
 	return c.BareView("site/payment_return.html", result), nil
 }
 
+func mockHost(c *web.Ctx) projectcontract.HostBinding {
+	project, site, _, _, _ := builtin.SiteScopeFromCtx(c)
+	return projectcontract.HostBinding{ProjectID: project, SiteID: site}
+}
+
 func (h *paymentHandle) MockCashier(c *web.Ctx) (web.Result, error) {
 	query, err := binding.Query[paymentdto.ReturnQuery](c)
 	if err != nil {
 		return nil, err
 	}
-	result, err := h.service.MockCashier(c.Context(), c.Param("projectId"), c.Param("channelCode"), query.Ref)
+	result, err := h.service.MockCashier(c.Context(), mockHost(c), c.Param("projectId"), c.Param("channelCode"), query.Ref)
 	if err != nil {
 		return nil, err
 	}
@@ -105,7 +111,7 @@ func (h *paymentHandle) MockComplete(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	result, err := h.service.CompleteMockPayment(c.Context(), form)
+	result, err := h.service.CompleteMockPayment(c.Context(), mockHost(c), form)
 	if err != nil {
 		return nil, err
 	}
