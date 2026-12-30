@@ -20,9 +20,9 @@
       </svg>
       <span class="sky-gp-readout"><strong data-gp-cur>01</strong> / {{ .V.TotalText }}</span>
     </div>
-    <div class="sky-gp-dots" role="tablist" t:aria-label="gpDots|选择页卡">
+    <div class="sky-gp-dots" role="group" t:aria-label="gpDots|选择页卡">
       {{ range .V.Items }}
-      <button type="button" :class='classList("sky-gp-dot", "is-active", .Index == 0)' data-gp-dot="{{ .Index }}" :aria-pressed=".Index == 0"></button>
+      <button type="button" :class='classList("sky-gp-dot", "is-active", .Index == 0)' data-gp-dot="{{ .Index }}" aria-label="{{ if .Title }}{{ .Title }}{{ else }}{{ t("gpDots", "选择页卡") }} {{ .Index + 1 }}{{ end }}" :aria-pressed=".Index == 0"></button>
       {{ end }}
     </div>
     <div class="sky-gp-nav">

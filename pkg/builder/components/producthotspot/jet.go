@@ -8,26 +8,29 @@ import (
 )
 
 type SpotView struct {
-	ID        string
-	Title     string
-	X         string
-	Y         string
-	Price     string
-	Badge     string
-	Image     string
-	Href      string
-	FlipLeft  bool
-	CenterMob bool
-	FlipUp    bool
-	Initial   bool
+	ID         string
+	Title      string
+	X          string
+	Y          string
+	Price      string
+	Badge      string
+	Image      string
+	Candidates core.ImageCandidates
+	Href       string
+	FlipLeft   bool
+	CenterMob  bool
+	FlipUp     bool
+	Initial    bool
 }
 
 type View struct {
-	Empty       bool
-	SceneImage  string
-	SceneAlt    string
-	TriggerType string
-	Spots       []SpotView
+	Empty           bool
+	SceneImage      string
+	SceneAlt        string
+	SceneCandidates core.ImageCandidates
+	Eager           bool
+	TriggerType     string
+	Spots           []SpotView
 }
 
 func BuildView(p *Props) View {
@@ -117,5 +120,36 @@ func (v View) DeclareFeatures() (attrs, classes []string) {
 }
 
 func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.NodeView, error) {
-	return core.AtomViewOf(node, topLevel, ctx, Type, "product_hotspot", CompileCSS, BuildView)
+	p, err := core.DecodeProps[Props](node.Props)
+	if err != nil {
+		return nil, err
+	}
+	view := BuildView(&p)
+	if !view.Empty {
+		urls := []string{view.SceneImage}
+		for _, spot := range view.Spots {
+			if spot.Image != "" {
+				urls = append(urls, spot.Image)
+			}
+		}
+		candidates := map[string]core.ImageCandidates{}
+		if ctx.AssetBatchProbe != nil {
+			candidates, err = ctx.AssetBatchProbe(urls)
+			if err != nil {
+				return nil, fmt.Errorf("场景热点候选图片读取失败: %w", err)
+			}
+		} else {
+			for _, url := range urls {
+				candidates[url] = core.ProbeImage(ctx.AssetProbe, url)
+			}
+		}
+		view.SceneCandidates = candidates[view.SceneImage]
+		view.Eager = ctx.ClaimHeroImage(p.Advanced.HideOn)
+		for i := range view.Spots {
+			view.Spots[i].Candidates = candidates[view.Spots[i].Image]
+		}
+	}
+	classes := core.AdvancedClasses(node, &p, ctx, CompileCSS)
+	core.DeclareViewFeatures(&view, ctx)
+	return &core.NodeView{Type: Type, Template: "product_hotspot", NodeID: node.ID, Classes: strings.Join(classes, " "), TopLevel: topLevel, Props: p, V: view}, nil
 }

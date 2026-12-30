@@ -102,17 +102,26 @@
   align-items: center;
   gap: 6px;
 }
+/* 按钮命中区域保持至少 24px，视觉圆点仍为 7px。 */
 & .sky-gp-dot {
-  width: 7px;
-  height: 7px;
+  width: 24px;
+  height: 30px;
   padding: 0;
   border: 0;
+  background: transparent;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+& .sky-gp-dot::before {
+  content: "";
+  width: 7px;
+  height: 7px;
   border-radius: 999px;
   background: var(--sky-c-border-strong, #d1d5db);
-  cursor: pointer;
   transition: width .28s var(--sky-ease-spring, cubic-bezier(0.34, 1.56, 0.64, 1)), background-color .18s ease;
 }
-& .sky-gp-dot.is-active {
+& .sky-gp-dot.is-active::before {
   width: 20px;
   background: var(--gp-accent);
 }

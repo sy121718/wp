@@ -194,3 +194,5 @@
 }
 & .sky-ph-stage:has([aria-expanded=true]) .sky-ph-dot::after {display:none}
 @endif
+
+& picture { display: contents; }
