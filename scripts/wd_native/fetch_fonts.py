@@ -247,7 +247,7 @@ def google_record(requirement, directory):
     css = request_bytes(url, {"fonts.googleapis.com"}).decode("utf8")
     license_raw, license_url = None, None
     directory_name = re.sub("[^a-z0-9]", "", family.casefold())
-    for folder, filename in [("ofl", "OFL.txt"), ("apache", "LICENSE.txt"), ("ufl", "LICENSE.txt")]:
+    for folder, filename in [("ofl", "OFL.txt"), ("apache", "LICENSE.txt"), ("ufl", "UFL.txt"), ("ufl", "LICENSE.txt")]:
         candidate = (
             f"https://raw.githubusercontent.com/google/fonts/main/{folder}/{directory_name}/{filename}"
         )
