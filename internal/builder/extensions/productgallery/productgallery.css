@@ -11,7 +11,7 @@
 }
 
 @if thumbLeft
-& {
+&:where(:has(> .sky-pg-thumbs.is-left)) {
   display: grid;
   grid-template-columns: {{thumbSize}} minmax(0, 1fr);
   align-items: start;
@@ -223,6 +223,12 @@
   background: var(--sky-c-surface-muted, #f3f4f6);
   aspect-ratio: {{ratio}};
   cursor: pointer;
+}
+
+& .sky-pg-wall.is-grid2 .sky-pg-wall-item:only-child {
+  grid-column: 1 / -1;
+  width: min(100%, 640px);
+  justify-self: center;
 }
 
 & .sky-pg-wall.is-combined .sky-pg-wall-item:first-child {

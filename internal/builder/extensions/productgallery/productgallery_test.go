@@ -56,7 +56,7 @@ func TestCompileCSSLeftLayoutAndMobileFallback(t *testing.T) {
 	var b core.CSSBuckets
 	CompileCSS("g1", &Props{ThumbPos: ThumbLeft, AccentColor: "#e11d48"}, &b)
 	css := b.String()
-	for _, want := range []string{".sky-c-g1", "grid-template-columns:", "#e11d48", ".sky-pg-thumbs.is-left"} {
+	for _, want := range []string{".sky-c-g1:where(:has(> .sky-pg-thumbs.is-left))", ".sky-pg-wall.is-grid2 .sky-pg-wall-item:only-child", "grid-template-columns:", "#e11d48", ".sky-pg-thumbs.is-left"} {
 		if !strings.Contains(css, want) {
 			t.Fatalf("样式缺失 %q\n%s", want, css)
 		}
