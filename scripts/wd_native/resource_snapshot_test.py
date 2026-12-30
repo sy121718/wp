@@ -84,6 +84,23 @@ class ResourceSnapshotTest(unittest.TestCase):
         changed = resource_snapshot(work, read(work / "analysis.json"))
         self.assertNotEqual(snapshot["sha256"], changed["sha256"])
 
+    def test_font_axis_tuples_survive_json_round_trip(self):
+        work = self.root / "work/axes"
+        save(work / "source.json", {"brand": {}})
+        save(work / "media.json", {})
+        save(work / "analysis.json", {"requirements": {"fonts": []}})
+        fonts = {
+            "format": "wd-font-snapshot-v1",
+            "families": ["Axis font"],
+            "faces": [{"axes": ("wght", "ital"), "weight": (400, 800)}],
+            "files": {},
+        }
+        with patch("fetch_fonts.font_snapshot", return_value=fonts):
+            snapshot = resource_snapshot(work, read(work / "analysis.json"))
+            save(work / "resources.json", snapshot)
+            self.assertNotEqual(snapshot, read(work / "resources.json"))
+            self.assertTrue(resources_current(work))
+
     def test_license_names_accept_checked_new_format_but_reject_traversal(self):
         for name in ("urbanist-OFL.txt", "font-" + "a" * 20 + "-LICENSE.txt"):
             self.assertTrue(valid_license_name(name), name)

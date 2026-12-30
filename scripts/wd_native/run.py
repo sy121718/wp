@@ -39,16 +39,31 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 WRITE_LOCK = threading.Lock()
 REPORT_AT = {}
+CODE_CHECK_LOCK = threading.Lock()
+CODE_CHECK_RESULT = {"started": -1.0, "value": ""}
+
+
+def checked_code_fingerprint():
+    # 只能复用在本次请求之后开始的计算；先前结果不能掩盖刚发生的源码修改。
+    requested = time.monotonic()
+    with CODE_CHECK_LOCK:
+        if CODE_CHECK_RESULT["started"] >= requested:
+            return CODE_CHECK_RESULT["value"]
+        started = time.monotonic()
+        value = code_fingerprint()
+        CODE_CHECK_RESULT.update(started=started, value=value)
+        return value
 
 
 def report(*args, force=False):
     with WRITE_LOCK:
         key = str(args[0])
         now = time.monotonic()
-        if not force and now - REPORT_AT.get(key, -1) < 0.3:
+        if not force and now - REPORT_AT.get(key, -1) < 15:
             return None
-        REPORT_AT[key] = now
-        return write_report(*args)
+        result = write_report(*args)
+        REPORT_AT[key] = time.monotonic()
+        return result
 
 
 def check_theme(work, scope="full"):
@@ -348,7 +363,7 @@ def process(root, config, versions, theme, analysis, code_sha, phase, scope, sto
     }
 
     def check_inputs(resources=False):
-        observed_code = code_fingerprint()
+        observed_code = checked_code_fingerprint()
         if observed_code != code_sha:
             row["observedCodeSHA256"] = observed_code
             raise StaleInputError("阶段执行期间源码内容指纹已变化，请重试当前版本")

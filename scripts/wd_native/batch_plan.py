@@ -404,6 +404,6 @@ def resources_current(work):
     if not path.is_file() or not (work / "analysis.json").is_file():
         return False
     try:
-        return resource_snapshot(work, read(work / "analysis.json")) == read(path)
+        return digest(resource_snapshot(work, read(work / "analysis.json"))) == digest(read(path))
     except (ValueError, OSError, KeyError):
         return False
