@@ -61,3 +61,60 @@ class ReportTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class UniversalReportTest(unittest.TestCase):
+    def test_three_axes_and_source_fingerprint_staleness(self):
+        from batch_plan import digest
+        from sources import save
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            work = root / "work/plants"
+            output = root / "output"
+            config = {"pipeline": "wd-universal-v1", "sourceVersion": "test Elementor", "output": str(output)}
+            versions = {"plants": {"title": "Plants <native>", "base": "plants_base"}}
+            save(
+                root / "plan.json",
+                {
+                    "codeSHA256": "code1",
+                    "themes": [{"slug": "plants", "inputSHA256": "source1", "blockers": [], "partial": []}],
+                },
+            )
+            save(
+                work / "status.json",
+                {
+                    "state": "passed",
+                    "scope": "full",
+                    "sourceFingerprint": digest({"input": "source1", "scope": "full"}),
+                    "fingerprint": digest({"input": "source1", "scope": "full"}),
+                    "codeSHA256": "code1",
+                    "technicalState": "passed",
+                    "structureState": "pending-review",
+                    "bindingsState": "pending",
+                    "structurePassed": True,
+                    "bindingsPassed": True,
+                    "folder": "candidate",
+                },
+            )
+            (output / "candidate").mkdir(parents=True)
+            (output / "candidate/index.html").write_text("candidate")
+            original = (work / "status.json").read_bytes()
+            report(root, config, versions)
+            state = json.loads((output / "进度.json").read_text())
+            item = state["items"][0]
+            self.assertEqual(item["technicalState"], "passed")
+            self.assertFalse(item["structurePassed"])
+            self.assertFalse(item["bindingsPassed"])
+            self.assertEqual(item["structureState"], "pending-review")
+            self.assertEqual(item["bindingsState"], "pending")
+            self.assertEqual(original, (work / "status.json").read_bytes())
+            save(
+                root / "plan.json",
+                {"codeSHA256": "code2", "themes": [{"slug": "plants", "inputSHA256": "source2"}]},
+            )
+            report(root, config, versions)
+            item = json.loads((output / "进度.json").read_text())["items"][0]
+            self.assertEqual(item["technicalState"], "stale")
+            self.assertNotIn("candidate.zip", (output / "index.html").read_text())
+            self.assertIn("Plants &lt;native&gt;", (output / "index.html").read_text())

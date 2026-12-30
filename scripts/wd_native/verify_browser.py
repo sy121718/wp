@@ -1,4 +1,4 @@
-"""真实Chromium验证，全部页面两种宽度扫描，抽查原生目录和商品主任务。"""
+"""真实Chromium验证，全部页面三种宽度扫描，抽查原生目录和商品主任务。"""
 
 import fcntl
 import json
@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 from urllib.parse import parse_qs
 
+from batch_plan import WIDTHS
 from playwright.sync_api import sync_playwright
 
 if not __debug__:
@@ -28,7 +29,7 @@ for filename in (
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except BlockingIOError:
         raise SystemExit("该工作目录正在验收，禁止并发浏览器写入")
-result = {"widths": [1440, 390], "interactions": [], "overflow": [], "errors": [], "screenshots": []}
+result = {"widths": list(WIDTHS), "interactions": [], "overflow": [], "errors": [], "screenshots": []}
 
 
 def record(name, width):
@@ -211,7 +212,9 @@ try:
             normal = motion_item.evaluate(
                 "e=>({duration:getComputedStyle(e).animationDuration,timeline:getComputedStyle(e).animationTimeline,name:getComputedStyle(e).animationName,opacity:getComputedStyle(e).opacity,visibility:getComputedStyle(e).visibility})"
             )
-            assert float(normal["opacity"]) > 0 and normal["visibility"] == "visible", "正常动效模式商品不可读"
+            assert float(normal["opacity"]) > 0 and normal["visibility"] == "visible", (
+                "正常动效模式商品不可读"
+            )
             assert normal["name"] != "none" and normal["timeline"] != "auto", "商品入场缺少CSS视口时间线"
             assert normal["duration"] != reduced["duration"], "减少动效模式未改变入场动画"
             result.setdefault("motion", []).append({"width": width, "normal": normal, "reduced": reduced})
@@ -273,7 +276,9 @@ try:
                     ready()
                     overflow = page.evaluate("document.documentElement.scrollWidth")
                     assert overflow <= width, f"{file.name} y={y} 横向溢出 {overflow}>{width}"
-                result["overflow"].append({"file": file.name, "width": width, "height": height, "passed": True})
+                result["overflow"].append(
+                    {"file": file.name, "width": width, "height": height, "passed": True}
+                )
             assert not errors, errors
             page.close()
         browser.close()

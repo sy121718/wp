@@ -19,7 +19,14 @@ func TestWDNativePackage(t *testing.T) {
 	if work == "" {
 		t.Fatal("缺少WD_NATIVE_WORK")
 	}
-	paths := []string{filepath.Join(work, "theme.json")}
+	filename := os.Getenv("WD_NATIVE_PACKAGE")
+	if filename == "" {
+		filename = "theme.json"
+	}
+	if filename != "theme.json" && filename != "layout-candidate.json" {
+		t.Fatal("不允许的验证文件名", filename)
+	}
+	paths := []string{filepath.Join(work, filename)}
 	count := 0
 	for _, s := range paths {
 		raw, e := os.ReadFile(s)

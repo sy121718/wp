@@ -13,7 +13,7 @@ import sources
 import verify
 from branding import BRANDS, SYMBOLS
 from report import report
-from sources import fill_missing, media_kind, name_ok, read, save, sha, slide_refs
+from sources import fill_missing, media_kind, name_ok, save, sha, slide_refs
 
 
 class TestPipeline(unittest.TestCase):
@@ -62,6 +62,30 @@ class TestPipeline(unittest.TestCase):
         log = self.work / "browser.log"
         self.assertTrue(log.exists())
         self.assertFalse(Path(json.loads(log.read_text())["tmpdir"]).exists())
+
+    def test_document_validator_is_built_once_per_code_for_sibling_workers(self):
+        calls = []
+
+        def build(cmd, work, name, *args, **kwargs):
+            calls.append(cmd)
+            target = Path(cmd[cmd.index("-o") + 1])
+            target.write_bytes(b"isolated-validator")
+            log = work / (name + ".log")
+            log.write_text("built")
+            return log
+
+        other = self.root / "work/another"
+        other.mkdir(parents=True)
+        with (
+            patch.object(verify, "code_fingerprint", return_value="same-code"),
+            patch.object(verify, "run", side_effect=build),
+        ):
+            first, info = verify.validation_binary(self.work)
+            second, again = verify.validation_binary(other)
+        self.assertEqual(first, second)
+        self.assertEqual(info, again)
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(info["sha256"], sha(first))
 
     def test_empty_optional_media_map(self):
         with TemporaryDirectory() as folder:
@@ -146,28 +170,9 @@ class TestPipeline(unittest.TestCase):
                 fill_missing(self.root, [parent, red], refs)
                 self.assertEqual("402" in refs, expected)
 
-    def test_dedup_after_verification_and_no_accepted_overwrite(self):
-        calls = []
-
-        def fake(root, config, versions, slug, attempt):
-            calls.append((slug, attempt))
-            dest = self.out / "example"
-            dest.mkdir(parents=True, exist_ok=True)
-            (dest / "index.html").write_text("ok")
-            save(self.work / "status.json", {"state": "passed", "folder": "example", "attempt": attempt})
-
-        save(self.work / "status.json", {"state": "failed", "attempt": 1})
-        with patch.object(run, "process", side_effect=fake), patch.object(run.time, "sleep"):
-            self.assertEqual(1, run.run(self.config, [], False, False, 1))
-            self.assertEqual([], calls)
-            self.assertEqual(0, run.run(self.config, [], True, False, 2))
-            self.assertEqual(0, run.run(self.config, [], True, False, 1))
-            self.assertEqual([("keyboards", 2)], calls)
-            config = read(self.config)
-            config["accepted"] = {"keyboards": str(self.config)}
-            save(self.config, config)
-            with self.assertRaises(ValueError):
-                run.run(self.config, ["keyboards"], True, True, 1)
+    def test_old_queue_configuration_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "旧批次"):
+            run.run(self.config)
 
     def test_pending_not_shipped_and_escaped_report(self):
         report(self.root, *sources.settings(self.config))
@@ -181,11 +186,25 @@ class TestPipeline(unittest.TestCase):
         (self.work / "branding").mkdir()
         for filename in ["index.html", "products.html"]:
             (site / filename).write_text("ok")
-        save(self.work / "theme.json", {"pages": [{}, {}], "products": []})
+        save(self.work / "theme.json", {"pages": [{}, {}], "products": [], "templates": [], "media": []})
         save(self.work / "mapping.json", {})
-        for width in (390, 1440):
+        for width in (390, 768, 1440):
             (self.work / f"home-{width}.jpg").touch()
+        save(
+            self.work / "status.json",
+            {"pipeline": "wd-universal-v1", "scope": "full", "fingerprint": "current", "codeSHA256": "code"},
+        )
+        save(self.work / "catalog.json", {"groups": []})
+        save(
+            self.work / "catalog-report.json",
+            {
+                "coverage": {"sourceProducts": 0, "sourceVariations": 0, "convertedSourceVariations": 0},
+                "errors": [],
+            },
+        )
         proof = {
+            "fingerprint": "current",
+            "codeSHA256": "code",
             "status": "passed",
             "sha256": "other",
             "browser": {"passed": True, "overflow": []},
@@ -205,7 +224,7 @@ class TestPipeline(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "验收"):
             run.publish(self.work, self.out)
         proof["sha256"] = sha(self.work / "theme.json")
-        for width in (390, 1440):
+        for width in (390, 768, 1440):
             save(self.work / "proof.json", proof)
             with self.assertRaisesRegex(ValueError, "漏检"):
                 run.publish(self.work, self.out)
@@ -214,7 +233,7 @@ class TestPipeline(unittest.TestCase):
             )
         save(self.work / "proof.json", proof)
         path = run.publish(self.work, self.out)
-        with ZipFile(self.out / path / "theme.zip") as z:
+        with ZipFile(self.out / path / "candidate.zip") as z:
             self.assertEqual(z.read("theme.json"), (self.work / "theme.json").read_bytes())
 
 

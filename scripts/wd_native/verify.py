@@ -17,6 +17,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from urllib.parse import urlsplit
 
+from batch_plan import PIPELINE, WIDTHS, StaleInputError, code_fingerprint
+
 ROOT = Path(__file__).resolve().parents[2]
 TOOLS = Path(__file__).resolve().parent
 
@@ -54,6 +56,110 @@ def run_browser(work, env):
         )
 
 
+def validation_binary(work):
+    """同一编译输入只构建一次无数据库文档校验器，兄弟worker共享锁和只读二进制。"""
+    from sources import sha
+
+    stamp = code_fingerprint()
+    tools = work.parents[1] / "tools"
+    tools.mkdir(parents=True, exist_ok=True)
+    cache = tools / stamp
+    with (tools / ".validation-build.lock").open("a") as guard:
+        fcntl.flock(guard, fcntl.LOCK_EX)
+        executable = cache / "validation.test"
+        metadata = cache / "validation.json"
+        if executable.is_file() and metadata.is_file():
+            info = json.loads(metadata.read_text())
+            if info.get("codeSHA256") == stamp and info.get("sha256") == sha(executable):
+                return executable, info
+        cache.mkdir(exist_ok=True)
+        overlay = cache / "overlay.json"
+        save(
+            overlay,
+            {
+                "Replace": {
+                    str(ROOT / "internal/module/project/service/temp_wd_native_test.go"): str(
+                        TOOLS / "validation.gotxt"
+                    )
+                }
+            },
+        )
+        temporary = cache / "validation.part"
+        run(
+            [
+                "go",
+                "test",
+                "-c",
+                "-overlay=" + str(overlay),
+                "-o",
+                str(temporary),
+                "./internal/module/project/service",
+            ],
+            work,
+            "build-layout-validator",
+        )
+        if code_fingerprint() != stamp:
+            temporary.unlink(missing_ok=True)
+            raise StaleInputError("构建文档校验器期间代码变化，工具缓存未授予通过")
+        temporary.replace(executable)
+        info = {"codeSHA256": stamp, "sha256": sha(executable)}
+        save(metadata, info)
+        return executable, info
+
+
+def validate_layout(work):
+    from sources import sha
+
+    state = json.loads((work / "status.json").read_text())
+    if state.get("pipeline") != PIPELINE or state.get("scope") != "structure":
+        raise ValueError("布局文档校验只接受本轮structure候选，不改历史目录")
+    candidate = work / "layout-candidate.json"
+    before = sha(candidate)
+    report = {
+        "passed": False,
+        "status": "running",
+        "input": "layout-candidate.json",
+        "sha256": before,
+        "scope": "documents-only",
+        "technicalPassed": False,
+        "structurePassed": False,
+        "bindingsPassed": False,
+    }
+    save(work / "layout-validation.json", report)
+    try:
+        executable, info = validation_binary(work)
+        log = run(
+            [str(executable), "-test.run=^TestWDNativePackage$", "-test.v"],
+            work,
+            state["fingerprint"][:12] + "-layout-validation",
+            dict(os.environ, WD_NATIVE_WORK=str(work), WD_NATIVE_PACKAGE="layout-candidate.json"),
+        )
+        if "--- PASS: TestWDNativePackage" not in log.read_text():
+            raise RuntimeError("布局原生文档校验未实际执行通过")
+        if before != sha(candidate) or info["codeSHA256"] != code_fingerprint():
+            raise StaleInputError("布局文档校验期间输入或源码变化")
+        report.update(
+            passed=True,
+            status="passed",
+            codeSHA256=info["codeSHA256"],
+            validatorSHA256=info["sha256"],
+            log=log.name,
+        )
+    except Exception as error:
+        report.update(status="stale" if isinstance(error, StaleInputError) else "failed", error=str(error))
+        raise
+    finally:
+        save(work / "layout-validation.json", report)
+    return ["layout-validation.json"]
+
+
+def valid_license_name(name):
+    return (
+        Path(name).name == name
+        and re.fullmatch(r"(?:[a-z0-9-]+-OFL\.txt|font-[a-f0-9]{20}-LICENSE\.txt)", name) is not None
+    )
+
+
 def binaries(work):
     with (work.parent / ".build.lock").open("a") as build_lock:
         fcntl.flock(build_lock, fcntl.LOCK_EX)
@@ -62,15 +168,8 @@ def binaries(work):
 
 def _binaries_unlocked(work):
     # 二进制只在输入工作目录保存；同批兄弟目录通过硬链接复用同版构建。
-    digest = hashlib.sha256()
-    for tree in ["pkg", "internal", "public/test", "public/lang", "scripts/wd_native"]:
-        for p in sorted((ROOT / tree).rglob("*")):
-            if p.is_file() and p.suffix in (".go", ".gotxt", ".html", ".js", ".css", ".json"):
-                stat = p.stat()
-                digest.update(f"{p.relative_to(ROOT)}:{stat.st_mtime_ns}:{stat.st_size}".encode())
-    for p in [ROOT / "go.mod", ROOT / "go.sum"]:
-        digest.update(p.read_bytes())
-    stamp = digest.hexdigest()
+    # 按内容而非mtime判定构建版本；同版产物只在本轮兄弟目录复用。
+    stamp = code_fingerprint()
     dest = work / ".verify"
     for other in sorted(work.parent.glob("*/.verify/build-stamp")):
         if other.parent == dest or other.read_text() != stamp:
@@ -89,18 +188,14 @@ def _binaries_unlocked(work):
         return
     for filename in ["import.test", "validation.test", "compiler"]:
         (dest / filename).unlink(missing_ok=True)
+    executable, _ = validation_binary(work)
+    os.link(executable, dest / "validation.test")
     for name, package, overlay_target, src in [
         (
             "import",
             "./public/test/product/feature",
             "public/test/product/feature/temp_wd_native_test.go",
             "import.gotxt",
-        ),
-        (
-            "validation",
-            "./internal/module/project/service",
-            "internal/module/project/service/temp_wd_native_test.go",
-            "validation.gotxt",
         ),
     ]:
         overlay = dest / (name + "-overlay.json")
@@ -193,7 +288,9 @@ def prepare(work, pack):
     filenames = set()
 
     def add(key, file, doc, slug=""):
-        assert re.fullmatch(r"[A-Za-z0-9_-]+", file) and file not in filenames, f"不安全或重复输出文件名 {file}"
+        assert re.fullmatch(r"[A-Za-z0-9_-]+", file) and file not in filenames, (
+            f"不安全或重复输出文件名 {file}"
+        )
         filenames.add(file)
         d = deepcopy(doc)
         head = deepcopy(reopened["template-header"]["root"])
@@ -248,7 +345,7 @@ def export(work, pack, entries, routes):
         media[m["url"]] = filename
         media["https://media.example.test" + m["url"]] = filename
     for name, license_text in pack.get("fontLicenses", {}).items():
-        assert re.fullmatch(r"[a-z0-9-]+-OFL\.txt", name), "字体许可文件名称非法"
+        assert valid_license_name(name), "字体许可文件名称非法"
         (site / name).write_text(license_text)
     # 编译 HTML 中同时含编码URL和data-plan-items中的JSON，统一按最长路径替换。
     replacements = {**routes, **media}
@@ -312,8 +409,17 @@ def export(work, pack, entries, routes):
 def main():
     if not __debug__:
         raise SystemExit("禁止使用 python -O：验收断言必须启用")
+    if len(sys.argv) == 3 and sys.argv[1] == "--candidate":
+        work = Path(sys.argv[2]).resolve()
+        result = validate_layout(work)
+        print(
+            json.dumps(
+                {"scope": "documents-only", "outputs": result, "technicalPassed": False}, ensure_ascii=False
+            )
+        )
+        return 0
     if len(sys.argv) != 2:
-        raise SystemExit("用法：python3 scripts/wd_native/verify.py <工作目录绝对路径>")
+        raise SystemExit("用法：python3 scripts/wd_native/verify.py [--candidate] <工作目录绝对路径>")
     work = Path(sys.argv[1])
     assert work.is_absolute(), "工作目录必须为绝对路径"
     work.mkdir(parents=True, exist_ok=True)
@@ -322,7 +428,17 @@ def main():
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except BlockingIOError:
         raise SystemExit("该工作目录正在验收，禁止并发写入")
+    state = json.loads((work / "status.json").read_text()) if (work / "status.json").is_file() else {}
+    if state.get("pipeline") != PIPELINE or state.get("scope") != "full":
+        raise SystemExit("只验收本轮通用full工作目录；布局候选和历史目录不能冒充完整隔离导入")
     proof = {
+        "pipeline": PIPELINE,
+        "fingerprint": state["fingerprint"],
+        "codeSHA256": code_fingerprint(),
+        "sourceVersion": state["sourceVersion"],
+        "structurePassed": False,
+        "bindingsPassed": False,
+        "widths": list(WIDTHS),
         "status": "running",
         "input": "theme.json",
         "started": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
@@ -377,13 +493,16 @@ def main():
         assert "--- PASS: TestWDNativeTheme" in (work / "import.log").read_text(), "隔离导入测试未实际通过"
         # 即使底层测试因PG缺失跳过，回读证据不存在也必须失败。
         entries, routes = stage("readback", lambda: prepare(work, pack))
-        stage("publishCompile", lambda: run([str(work / ".verify/compiler"), str(work)], work, "compile", env))
+        stage(
+            "publishCompile", lambda: run([str(work / ".verify/compiler"), str(work)], work, "compile", env)
+        )
         proof["offline"] = stage("offlineExport", lambda: export(work, pack, entries, routes))
         stage("browser", lambda: run_browser(work, env))
         proof["browser"] = json.loads((work / ".verify/browser.json").read_text())
         assert proof["sha256"] == hashlib.sha256((work / "theme.json").read_bytes()).hexdigest(), (
             "验收期间theme.json发生变化"
         )
+        assert proof["codeSHA256"] == code_fingerprint(), "验收期间源码内容发生变化"
         proof["status"] = "passed"
     except Exception as error:
         proof["status"] = "failed"
