@@ -89,7 +89,33 @@
                 if (item && !item.contains(target)) closePanel(item, false);
             });
         }
+        // 子菜单的 visibility:hidden 仍参与滚动宽度。先清旧偏移，再按字体加载后的真实位置校正。
+        function fitSubmenu(sub: HTMLElement) {
+            sub.style.removeProperty('translate');
+            if (sub.style.maxWidth) {
+                sub.style.removeProperty('max-width');
+                sub.querySelectorAll<HTMLElement>(':scope > li > a').forEach(function (link) {
+                    link.style.removeProperty('white-space');
+                    link.style.removeProperty('overflow-wrap');
+                });
+            }
+            if (getComputedStyle(sub).position !== 'absolute') return;
+            var limit = document.documentElement.clientWidth;
+            var rect = sub.getBoundingClientRect();
+            if (!rect.width) return;
+            if (rect.width > limit - 32) {
+                sub.style.maxWidth = 'calc(100vw - 32px)';
+                sub.querySelectorAll<HTMLElement>(':scope > li > a').forEach(function (link) {
+                    link.style.whiteSpace = 'normal';
+                    link.style.overflowWrap = 'anywhere';
+                });
+                rect = sub.getBoundingClientRect();
+            }
+            var delta = Math.max(16 - rect.left, Math.min(0, limit - 16 - rect.right));
+            if (Math.abs(delta) > 0.5) sub.style.translate = delta.toFixed(1) + 'px 0';
+        }
         function syncAllOpen() {
+            document.querySelectorAll<HTMLElement>('[data-nav-submenu] > .sky-nav-list > li > .sky-nav-sub').forEach(fitSubmenu);
             document.querySelectorAll('[data-nav-inline] > .sky-nav-list > .sky-nav-item[data-panel-key]').forEach(fitPanel);
             document.querySelectorAll<HTMLInputElement>('.sky-nav-toggle:checked').forEach(function (inp) {
                 var nav = inp.closest<HTMLElement>('.sky-nav');
@@ -99,6 +125,7 @@
         }
 
         syncAllOpen();
+        if (document.fonts?.status === 'loading') document.fonts.ready.then(syncAllOpen);
         if (document.documentElement.dataset.skyNavBound !== '1') {
             document.documentElement.dataset.skyNavBound = '1';
             document.addEventListener('change', function (e: Event) {
@@ -128,6 +155,11 @@
             function enterPanel(e: FocusEvent | PointerEvent) {
                 var target = e.target;
                 if (!(target instanceof Element)) return;
+                var owner = target.closest('.sky-nav-item.has-children');
+                if (owner && !(e.relatedTarget instanceof Node && owner.contains(e.relatedTarget))) {
+                    var sub = owner.querySelector<HTMLElement>(':scope > .sky-nav-sub');
+                    if (sub) fitSubmenu(sub);
+                }
                 var item = target.closest<HTMLElement>('.sky-nav-item[data-panel-key]');
                 if (!item || (e.relatedTarget instanceof Node && item.contains(e.relatedTarget))) return;
                 delete item.dataset.panelClosed;

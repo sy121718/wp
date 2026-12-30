@@ -26,7 +26,13 @@ const panelDoc = `{"settings":{"layout":{"mode":"full"}},"root":[
 {"id":"deep","type":"core.heading","props":{"text":"产品明细"}}]}]}
 ]}`
 
-func compiledPanels(t *testing.T) string {
+const edgeDoc = `{"settings":{"layout":{"mode":"full"}},"root":[
+{"id":"edge","type":"core.nav","props":{"mobileCollapse":false,"align":"right","items":[
+{"label":"EN","url":"/en","children":[{"label":"International shopping and product support","url":"/help"}]},
+{"label":"CN","url":"/cn"}]}}
+]}`
+
+func compiledPanels(t *testing.T, rawDoc string, expected ...string) string {
 	t.Helper()
 	set, err := templates.NewEmbeddedComponentSet()
 	if err != nil {
@@ -36,7 +42,7 @@ func compiledPanels(t *testing.T) string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	doc, err := builder.ParsePage([]byte(panelDoc))
+	doc, err := builder.ParsePage([]byte(rawDoc))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -62,7 +68,7 @@ func compiledPanels(t *testing.T) string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, part := range []string{"产品明细", "品牌介绍", "sky-c-brand2", "sky-c-inside2", "640px", "data-nav-inline"} {
+	for _, part := range expected {
 		if !strings.Contains(html, part) {
 			t.Fatalf("缺少 %q，编译结果开头 %.700s", part, html)
 		}
@@ -71,7 +77,8 @@ func compiledPanels(t *testing.T) string {
 }
 
 func TestNavInlinePanelsBrowser(t *testing.T) {
-	html := compiledPanels(t)
+	html := compiledPanels(t, panelDoc, "产品明细", "品牌介绍", "sky-c-brand2", "sky-c-inside2", "640px", "data-nav-inline")
+	edge := compiledPanels(t, edgeDoc, "data-nav-submenu", "sky-c-edge", "sky-nav-sub")
 	if _, err := exec.LookPath("node"); err != nil {
 		t.Skip("未安装浏览器驱动")
 	}
@@ -82,7 +89,11 @@ func TestNavInlinePanelsBrowser(t *testing.T) {
 	mux.Handle("/js/", http.FileServerFS(editor.AssetsFS()))
 	mux.Handle("/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		if _, err := fmt.Fprint(w, html); err != nil {
+		content := html
+		if r.URL.Path == "/edge" {
+			content = edge
+		}
+		if _, err := fmt.Fprint(w, content); err != nil {
 			t.Error(err)
 		}
 	}))

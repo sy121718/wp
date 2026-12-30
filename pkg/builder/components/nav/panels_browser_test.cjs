@@ -94,6 +94,32 @@ async function check(browser, mobile, js) {
     assert.ok((await box(panel(second)))[2]>640,'通栏按父容器展开');
   }
   if(js || mobile) assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'无整页横向滚动');
+  if(js) {
+    await page.goto(process.argv[2]+'/edge');
+    await page.waitForFunction(()=>document.documentElement.dataset.skyNavBound === '1');
+    const sub = '.sky-c-edge .sky-nav-sub';
+    const parent = '.sky-c-edge .sky-nav-item.has-children > a';
+    const inside = async stage => {
+      const rect = await box(sub);
+      const width = await page.evaluate(()=>document.documentElement.clientWidth);
+      assert.ok(rect[0]>=15 && rect[1]<=width-15,stage+':'+JSON.stringify(rect));
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,stage);
+    };
+    assert.equal(await page.$eval('.sky-c-edge',el=>el.hasAttribute('data-nav-submenu')),true);
+    await inside('未展开的二级菜单不撑开页面');
+    if(mobile) await page.tap('.sky-c-edge .sky-nav-sub-chevron');
+    else await page.hover(parent);
+    await page.waitForFunction(sel=>getComputedStyle(document.querySelector(sel)).visibility==='visible',{},sub);
+    await inside('展开后子项完整落在视口');
+    if(!mobile) {
+      await page.setViewport({width:210,height:900});
+      await page.waitForFunction(sel=>document.querySelector(sel).style.whiteSpace==='normal',{},sub+' a');
+      await inside('窄端长文本换行');
+      await page.setViewport({width:1440,height:900});
+      await page.waitForFunction(sel=>!document.querySelector(sel).style.whiteSpace,{},sub+' a');
+      await inside('变宽后恢复原宽度');
+    }
+  }
   console.log(JSON.stringify({mobile,js,ok:true}));
   await page.close();
 }
@@ -177,7 +203,7 @@ async function inspector(browser) {
 }
 
 (async()=>{
-  const browser = await puppeteer.launch({executablePath:process.env.GOWP_CHROME||'/usr/bin/google-chrome',headless:!process.env.WB_NAV_XVFB,args:['--no-sandbox']});
+  const browser = await puppeteer.launch({executablePath:process.env.GOWP_CHROME||'/usr/bin/google-chrome',headless:!process.env.WB_NAV_XVFB,args:['--no-sandbox',...(process.env.WB_NAV_XVFB ? ['--ozone-platform=x11','--force-device-scale-factor=1','--window-size=1520,1024','--disable-gpu'] : [])]});
   try {
     for(const js of [true,false]) for(const mobile of [false,true]) await check(browser,mobile,js);
     await inspector(browser);

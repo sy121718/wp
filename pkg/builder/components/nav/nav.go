@@ -20,7 +20,7 @@ func init() {
 	core.RegisterTemplate("nav", navTemplate)
 	core.RegisterEnhanceBlock(core.EnhanceBlock{
 		Fns:    []string{"initNavMenus", "skyInitThemeToggle"},
-		Feats:  []string{"data-nav-collapse", "data-sky-theme-toggle", "data-nav-scrollspy", "data-nav-inline"},
+		Feats:  []string{"data-nav-collapse", "data-sky-theme-toggle", "data-nav-scrollspy", "data-nav-inline", "data-nav-submenu"},
 		Source: navEnhanceJS,
 	})
 }

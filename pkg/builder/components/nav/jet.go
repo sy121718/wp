@@ -41,6 +41,7 @@ type View struct {
 	ShowThemeToggle bool
 	ScrollSpy       bool
 	HasInline       bool
+	HasSubmenu      bool
 }
 
 // BuildView 组织导航展示事实，开关身份由当前模板实例生成。
@@ -53,6 +54,12 @@ func BuildView(p *Props) View {
 		ShowThemeToggle: p.ShowThemeToggle,
 		ScrollSpy:       p.ScrollSpy,
 		HasInline:       len(p.Panels) > 0,
+	}
+	for _, item := range view.Items {
+		if item.HasChildren {
+			view.HasSubmenu = true
+			break
+		}
 	}
 	if svg, ok := core.IconSVGClass("menu", "sky-nav-burger-icon"); ok {
 		view.ToggleIcon = svg
@@ -133,6 +140,9 @@ func (v View) DeclareFeatures() (attrs, classes []string) {
 	}
 	if v.HasInline {
 		attrs = append(attrs, "data-nav-inline")
+	}
+	if v.HasSubmenu {
+		attrs = append(attrs, "data-nav-submenu")
 	}
 	if v.ScrollSpy {
 		attrs = append(attrs, "data-nav-scrollspy")
