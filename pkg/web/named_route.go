@@ -3,6 +3,7 @@ package web
 import (
 	"fmt"
 	"net/url"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -127,49 +128,88 @@ func (r *Router) URL(name string, kv ...string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	params, err := pairsToParams(name, kv)
-	if err != nil {
-		return "", err
+	// 空参数段 "{}" 和 ":" 拆段后都是 "{}"，反查仍须报告缺参。
+	static := rt.isStatic && !strings.HasPrefix(rt.pattern, "//") && !slices.Contains(rt.segments, "{}")
+	if static && len(kv) == 0 {
+		return normalizeStaticKey(rt.pattern), nil
 	}
-	segs := make([]string, 0, len(rt.segments))
-	used := make(map[string]struct{}, len(params))
-	for _, seg := range rt.segments {
-		if isWildcardSegment(seg) {
-			key := wildcardName(seg)
-			v, ok := params[key]
-			if !ok || v == "" {
-				return "", fmt.Errorf("web: 路由 %q 缺少路径参数 %q", name, key)
-			}
-			used[key] = struct{}{}
-			segs = append(segs, escapeWildcardValue(v))
-			continue
+	if len(kv)%2 != 0 {
+		return "", fmt.Errorf("web: 路由 %q 的参数必须成对出现（名字, 值），实际 %d 个", name, len(kv))
+	}
+	// 短参数表留在栈上。先校验所有键，重复键以最后一次为准。
+	params := make(map[string]string, len(kv)/2)
+	for i := 0; i < len(kv); i += 2 {
+		key := strings.TrimSpace(kv[i])
+		if key == "" {
+			return "", fmt.Errorf("web: 路由 %q 的参数名不能为空", name)
 		}
-		if key, ok := segmentParam(seg); ok {
-			v, ok := params[key]
-			if !ok || v == "" {
-				return "", fmt.Errorf("web: 路由 %q 缺少路径参数 %q", name, key)
-			}
-			used[key] = struct{}{}
-			segs = append(segs, url.PathEscape(v))
-			continue
-		}
-		segs = append(segs, seg)
+		params[key] = kv[i+1]
 	}
-	path := "/" + strings.Join(segs, "/")
-	if len(segs) == 0 {
-		path = "/"
-	}
-	query := url.Values{}
+
+	// 按有效参数的原始长度预留，转义膨胀时再按需扩容。
+	size := len(rt.pattern)
 	for k, v := range params {
-		if _, ok := used[k]; ok || v == "" {
+		if v != "" {
+			size += len(k) + len(v) + 2
+		}
+	}
+	var out strings.Builder
+	out.Grow(size)
+	if static {
+		out.WriteString(normalizeStaticKey(rt.pattern))
+	} else {
+		if err := writeRoutePath(&out, rt, name, params); err != nil {
+			return "", err
+		}
+		// 一个键可以填充多段路径，整条路径写完后再移除。
+		for _, key := range rt.paramNames {
+			delete(params, key)
+		}
+	}
+	var local [8]string
+	keys := local[:0]
+	if len(params) > len(local) {
+		keys = make([]string, 0, len(params))
+	}
+	for k, v := range params {
+		if v != "" {
+			keys = append(keys, k)
+		}
+	}
+	sort.Strings(keys)
+	sep := byte('?')
+	for _, k := range keys {
+		out.WriteByte(sep)
+		sep = '&'
+		out.WriteString(url.QueryEscape(k))
+		out.WriteByte('=')
+		out.WriteString(url.QueryEscape(params[k]))
+	}
+	return out.String(), nil
+}
+
+func writeRoutePath(out *strings.Builder, rt *route, name string, params map[string]string) error {
+	if len(rt.segments) == 0 {
+		out.WriteByte('/')
+	}
+	for _, seg := range rt.segments {
+		out.WriteByte('/')
+		if !strings.HasPrefix(seg, "{") || !strings.HasSuffix(seg, "}") {
+			out.WriteString(seg)
 			continue
 		}
-		query.Set(k, v)
+		key, wildcard := strings.CutSuffix(seg[1:len(seg)-1], "...")
+		v := params[key]
+		if v == "" {
+			return fmt.Errorf("web: 路由 %q 缺少路径参数 %q", name, key)
+		}
+		if wildcard {
+			writeWildcardValue(out, v)
+		} else {
+			out.WriteString(url.PathEscape(v))
+		}
 	}
-	if encoded := query.Encode(); encoded != "" {
-		path += "?" + encoded
-	}
-	return path, nil
+	return nil
 }
 
 // RouteNames 返回全部已命名的路由名（升序），供静态检查与诊断页消费。
@@ -200,39 +240,17 @@ func (r *Router) routeByName(name string) (*route, error) {
 	return rt, nil
 }
 
-// pairsToParams 把 `k1, v1, k2, v2, ...` 拆成参数表；键重复取最后一个，与链式调用直觉一致。
-func pairsToParams(routeName string, kv []string) (map[string]string, error) {
-	if len(kv)%2 != 0 {
-		return nil, fmt.Errorf("web: 路由 %q 的参数必须成对出现（名字, 值），实际 %d 个", routeName, len(kv))
-	}
-	params := make(map[string]string, len(kv)/2)
-	for i := 0; i < len(kv); i += 2 {
-		key := strings.TrimSpace(kv[i])
-		if key == "" {
-			return nil, fmt.Errorf("web: 路由 %q 的参数名不能为空", routeName)
-		}
-		params[key] = kv[i+1]
-	}
-	return params, nil
-}
-
-// segmentParam 判断字面段是否是单段参数 `{name}` 并返回参数名。
-func segmentParam(seg string) (string, bool) {
-	if !strings.HasPrefix(seg, "{") || !strings.HasSuffix(seg, "}") || isWildcardSegment(seg) {
-		return "", false
-	}
-	return strings.TrimSuffix(strings.TrimPrefix(seg, "{"), "}"), true
-}
-
-// escapeWildcardValue 把通配参数按 `/` 拆分后逐段转义：段内特殊字符被编码，层级保留。
-func escapeWildcardValue(v string) string {
-	parts := strings.Split(strings.Trim(v, "/"), "/")
-	out := make([]string, 0, len(parts))
-	for _, p := range parts {
-		if p == "" || p == "." || p == ".." {
+// writeWildcardValue 逐段转义并跳过空段和点段，保留有效层级。
+func writeWildcardValue(out *strings.Builder, v string) {
+	first := true
+	for part := range strings.SplitSeq(v, "/") {
+		if part == "" || part == "." || part == ".." {
 			continue
 		}
-		out = append(out, url.PathEscape(p))
+		if !first {
+			out.WriteByte('/')
+		}
+		out.WriteString(url.PathEscape(part))
+		first = false
 	}
-	return strings.Join(out, "/")
 }
