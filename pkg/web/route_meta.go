@@ -30,9 +30,7 @@ func (h *RouteHandle) Use(mws ...Middleware) *RouteHandle {
 	if len(mws) == 0 {
 		return h
 	}
-	chain := h.route.chain
-	last := len(chain.handlers) - 1
-	h.route.chain = extendChain(chain.handlers[:last], chain.names[:last], mws, chain.handlers[last], h.route.handlerName)
+	h.route.local = extendChain(h.route.local, mws, false)
 	return h
 }
 

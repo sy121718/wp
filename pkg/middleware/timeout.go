@@ -5,7 +5,6 @@ import (
 	"net/http"
 	"reflect"
 	"runtime"
-	"slices"
 	"time"
 
 	"go_wp/pkg/web"
@@ -24,16 +23,8 @@ var noWriteTimeoutHandler = runtime.FuncForPC(reflect.ValueOf(NoWriteTimeout).Po
 // 写截止时间，避免误杀大文件下载与 SSE 长连接。
 func RouteWriteDeadlineMiddleware(defaultTimeout time.Duration) web.Middleware {
 	return func(c *web.Ctx) {
-		noTimeout := false
-		for _, name := range slices.Backward(c.HandlerNames()) {
-			if name == noWriteTimeoutHandler {
-				noTimeout = true
-				break
-			}
-		}
-
 		rc := http.NewResponseController(c.Writer())
-		if noTimeout {
+		if c.HasHandler(noWriteTimeoutHandler) {
 			_ = ignoreUnsupported(rc.SetWriteDeadline(time.Time{}))
 		} else if defaultTimeout > 0 {
 			_ = ignoreUnsupported(rc.SetWriteDeadline(time.Now().Add(defaultTimeout)))

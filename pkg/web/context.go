@@ -85,11 +85,9 @@ type Ctx struct {
 	// route 指向注册期绑定的只读路由，避免逐请求复制模板及路径。
 	route *route
 
-	// handlers / result / errs 保持连续指针前缀，减小 GC 扫描跨度。
-	mwNames  []string
-	handlers []Handler
-	result   Result
-	errs     []error
+	chain  *handlerChain
+	result Result
+	errs   []error
 
 	// 标量集中置于结构体尾部并紧凑打包 bool，消除对齐空洞（AGENTS / T67-B）。
 	Protocol         Protocol
@@ -182,8 +180,7 @@ func releaseCtx(pc *pooledCtx) {
 	c.scene = ""
 	c.hooks = nil
 	c.route = nil
-	c.mwNames = nil
-	c.handlers = nil
+	c.chain = nil
 	c.result = nil
 	if len(c.errs) > 0 {
 		clear(c.errs)

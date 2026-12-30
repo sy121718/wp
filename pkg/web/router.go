@@ -68,10 +68,6 @@ type route struct {
 	pattern          string
 	segments         []string
 	protocol         Protocol
-	// handlerName 是注册时刻处理器函数的 runtime 名字。
-	// 执行链末尾可能是包装闭包，闭包名不指向源码方法，
-	// 静态对账工具（cmd/write-contracts）要靠这个名字回映射到真实处理器。
-	handlerName string
 	// name 是链式 .Name(...) 声明的全局唯一路由名，供 URL 反查。
 	name string
 	// declared 区分缺省协议和由组、路由、处理器或模板明确的协议。
@@ -82,8 +78,7 @@ type route struct {
 	apiMeta *APIMeta
 	// meta 是可选的按路由隔离元数据（如鉴权目标声明），Router 本身不解释其语义。
 	meta map[string]any
-	// 路由只保留预编译结果，处理器在链尾，无需再保存原始中间件和处理器。
-	chain      handlerChain
+	handlerChain
 	paramNames []string
 	isStatic   bool
 }
@@ -118,7 +113,7 @@ type Router struct {
 	routes          *[]*route
 	index           *routeIndex
 	middleware      []Middleware
-	prefixChain     handlerChain
+	prefixChain     []chainStep
 	prefix          string
 	renderer        Renderer
 	scene           string
@@ -155,7 +150,7 @@ func New(renderer Renderer) *Router {
 
 func (r *Router) rebuildDefaultFallbacks() {
 	// 分组中间件更新时同步编译一次，同组路由复用已捕获的闭包和名称。
-	r.prefixChain = extendChain(nil, nil, r.middleware, nil, "")
+	r.prefixChain = extendChain(nil, r.middleware, false)
 	r.default404 = chainHandler(r.middleware, func(c *Ctx) Result {
 		writeFallback(c.Writer(), http.StatusNotFound, "not found")
 		return nil
@@ -516,16 +511,15 @@ func (r *Router) register(method, path string, p Protocol, mws []Middleware, h H
 	}
 	rt := &route{
 		kind: kind, explicitProtocol: explicit,
-		method:      method,
-		pattern:     full,
-		segments:    segs,
-		handlerName: name,
-		protocol:    p,
-		declared:    declaredProto,
-		scene:       r.scene,
-		chain:       extendChain(r.prefixChain.handlers, r.prefixChain.names, mws, h, name),
-		paramNames:  paramNames,
-		isStatic:    isStatic,
+		method:       method,
+		pattern:      full,
+		segments:     segs,
+		protocol:     p,
+		declared:     declaredProto,
+		scene:        r.scene,
+		handlerChain: handlerChain{group: r.prefixChain, local: extendChain(nil, mws, false), handler: h, handlerName: name},
+		paramNames:   paramNames,
+		isStatic:     isStatic,
 	}
 	*r.routes = append(*r.routes, rt)
 	if r.index != nil {
@@ -534,29 +528,36 @@ func (r *Router) register(method, path string, p Protocol, mws []Middleware, h H
 	return rt
 }
 
-type handlerChain struct {
-	handlers []Handler
-	names    []string
+type chainStep struct {
+	run  Middleware
+	name string
 }
 
-// 每次追加都分配独立切片，避免路由后续 Use 改写父组或兄弟路由。
-func extendChain(prefix []Handler, names []string, mws []Middleware, h Handler, name string) handlerChain {
-	n := len(prefix) + len(mws)
-	if h != nil {
-		n++
+// 同组路由共享注册时的前缀快照。追加的中间件只属于本条路由。
+type handlerChain struct {
+	group, local []chainStep
+	handler      Handler
+	// handlerName 是注册时刻处理器函数的 runtime 名字。
+	// 执行链末尾可能是包装闭包，闭包名不指向源码方法，
+	// 静态对账工具（cmd/write-contracts）要靠这个名字回映射到真实处理器。
+	handlerName string
+}
+
+func extendChain(prefix []chainStep, mws []Middleware, fallback bool) []chainStep {
+	if len(mws) == 0 {
+		return prefix
 	}
-	chain := handlerChain{handlers: make([]Handler, 0, n), names: make([]string, 0, n)}
-	chain.handlers = append(chain.handlers, prefix...)
-	chain.names = append(chain.names, names...)
+	out := make([]chainStep, len(prefix), len(prefix)+len(mws))
+	copy(out, prefix)
 	for _, mw := range mws {
-		chain.handlers = append(chain.handlers, func(inner *Ctx) Result { mw(inner); return nil })
-		chain.names = append(chain.names, funcName(mw))
+		// 兜底链只暴露适配闭包的名字，不能把放宽限制的路由标记扩展到 404/405。
+		run := mw
+		if fallback {
+			run = func(c *Ctx) { mw(c) }
+		}
+		out = append(out, chainStep{run: run, name: funcName(run)})
 	}
-	if h != nil {
-		chain.handlers = append(chain.handlers, h)
-		chain.names = append(chain.names, name)
-	}
-	return chain
+	return out
 }
 
 func cloneRequestWithPath(req *http.Request, cleaned string) *http.Request {
@@ -845,9 +846,9 @@ func chainHandler(mws []Middleware, h Handler) Handler {
 	if len(mws) == 0 {
 		return h
 	}
-	compiled := extendChain(nil, nil, mws, h, funcName(h)).handlers
+	compiled := handlerChain{group: extendChain(nil, mws, true), handler: h, handlerName: funcName(h)}
 	return func(c *Ctx) Result {
-		c.handlers = compiled
+		c.chain = &compiled
 		c.index = -1
 		c.Next()
 		return nil
@@ -890,8 +891,7 @@ func (r *Router) dispatch(w http.ResponseWriter, req *http.Request, rt *route, r
 	if rt.apiMeta != nil {
 		c.Set(apiMetaCtxKey, *rt.apiMeta)
 	}
-	c.mwNames = rt.chain.names
-	c.handlers = rt.chain.handlers
+	c.chain = &rt.handlerChain
 	c.index = -1
 	c.Next()
 

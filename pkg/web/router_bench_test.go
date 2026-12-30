@@ -124,3 +124,40 @@ func BenchmarkRouter_MethodNotAllowed(b *testing.B) {
 		r.ServeHTTP(w, req)
 	}
 }
+
+func buildSharedChainRouter(patterns []string) *Router {
+	r := New(nil)
+	next := func(c *Ctx) { c.Next() }
+	r.Use(next, next, next, next, next, next, next, next)
+	g := r.Group("/admin", next, next, next, next, next, next, next, next)
+	end := func(c *Ctx) Result { c.WriteHeader(http.StatusOK); return nil }
+	for i, pattern := range patterns {
+		h := g.GET(pattern, end)
+		if i%4 == 0 {
+			h.Use(next)
+		}
+	}
+	return r
+}
+
+func BenchmarkSharedRouteChain(b *testing.B) {
+	patterns := make([]string, 1024)
+	for i := range patterns {
+		patterns[i] = fmt.Sprintf("/page%d", i)
+	}
+	b.Run("register", func(b *testing.B) {
+		b.ReportAllocs()
+		for b.Loop() {
+			buildSharedChainRouter(patterns)
+		}
+	})
+	r := buildSharedChainRouter(patterns)
+	b.Run("dispatch", func(b *testing.B) {
+		req := httptest.NewRequest(http.MethodGet, "/admin/page4", nil)
+		w := httptest.NewRecorder()
+		b.ReportAllocs()
+		for b.Loop() {
+			r.ServeHTTP(w, req)
+		}
+	})
+}

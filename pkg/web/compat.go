@@ -52,19 +52,31 @@ func (c *Ctx) WriteHeader(status int) {
 
 // Next 执行链上的下一道处理（中间件用它表示"继续"）。
 //
-// 顺序模型：链在 dispatch 时拼好，index 指向当前这道；Next 从下一道开始逐道推进。
-// 任一道调用 Abort 后推进立即停止，与 gin 的中止语义一致。
+// 分组、路由中间件和末尾处理器共用一个游标，嵌套 Next 不会重复执行后续处理。
 func (c *Ctx) Next() {
+	chain := c.chain
+	if chain == nil || c.aborted {
+		return
+	}
 	c.index++
-	for c.index < len(c.handlers) {
-		h := c.handlers[c.index]
-		if res := h(c); res != nil {
-			c.result = res
-		}
+	for c.index < len(chain.group) {
+		chain.group[c.index].run(c)
 		if c.aborted {
 			return
 		}
 		c.index++
+	}
+	for c.index-len(chain.group) < len(chain.local) {
+		chain.local[c.index-len(chain.group)].run(c)
+		if c.aborted {
+			return
+		}
+		c.index++
+	}
+	if c.index == len(chain.group)+len(chain.local) {
+		if res := chain.handler(c); res != nil {
+			c.result = res
+		}
 	}
 }
 

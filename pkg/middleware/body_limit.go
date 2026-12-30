@@ -4,7 +4,6 @@ import (
 	"net/http"
 	"reflect"
 	"runtime"
-	"slices"
 
 	"go_wp/pkg/enums"
 	"go_wp/pkg/view"
@@ -14,7 +13,7 @@ import (
 
 // AllowUploadBody 在路由注册处显式声明该端点允许使用上传体积上限（uploadBodyLimit）。
 //
-// 与路由的 `.Fragment()` 同理：通过 c.HandlerNames() 在外层请求体限流中间件执行时即可识别，
+// 与路由的 `.Fragment()` 同理：通过 c.HasHandler() 在外层请求体限流中间件执行时即可识别，
 // 避免根据客户端可伪造的 Content-Type: multipart/form-data 放宽普通表单端点的请求体上限。
 func AllowUploadBody(c *web.Ctx) { c.Next() }
 
@@ -46,10 +45,8 @@ func resolveRequestBodyLimit(c *web.Ctx, requestBodyLimit int64, uploadBodyLimit
 	if c == nil || c.Request() == nil {
 		return requestBodyLimit
 	}
-	for _, name := range slices.Backward(c.HandlerNames()) {
-		if name == allowUploadBodyHandler {
-			return uploadBodyLimit
-		}
+	if c.HasHandler(allowUploadBodyHandler) {
+		return uploadBodyLimit
 	}
 	return requestBodyLimit
 }

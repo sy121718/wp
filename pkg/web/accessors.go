@@ -127,19 +127,42 @@ func (c *Ctx) CookieValue(name string) string {
 	return v
 }
 
-// HandlerNames 返回本次请求处理链上所有处理器的函数全名（含尚未执行的）。
-//
-// 中间件用它识别「这条路由声明了什么协议」——比如失败出口要按 HTML 页面/片段
-// 分别给模板。名字来自 runtime，比较的是函数身份而不是字符串约定。
+// HandlerNames 返回包括未执行处理器在内的名称快照。检查单个标记用 HasHandler。
 func (c *Ctx) HandlerNames() []string {
-	if len(c.mwNames) > 0 {
-		return c.mwNames
+	chain := c.chain
+	if chain == nil {
+		return []string{}
 	}
-	out := make([]string, 0, len(c.handlers))
-	for _, h := range c.handlers {
-		out = append(out, funcName(h))
+	out := make([]string, 0, len(chain.group)+len(chain.local)+1)
+	for _, step := range chain.group {
+		out = append(out, step.name)
 	}
-	return out
+	for _, step := range chain.local {
+		out = append(out, step.name)
+	}
+	return append(out, chain.handlerName)
+}
+
+// HasHandler 按函数全名从链尾查找处理器，不为每个请求拼接完整名称数组。
+func (c *Ctx) HasHandler(name string) bool {
+	chain := c.chain
+	if chain == nil {
+		return false
+	}
+	if chain.handlerName == name {
+		return true
+	}
+	for i := len(chain.local) - 1; i >= 0; i-- {
+		if chain.local[i].name == name {
+			return true
+		}
+	}
+	for i := len(chain.group) - 1; i >= 0; i-- {
+		if chain.group[i].name == name {
+			return true
+		}
+	}
+	return false
 }
 
 // GetBool 读取布尔值，缺失或类型不符时返回 false。
