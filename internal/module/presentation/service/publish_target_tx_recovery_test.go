@@ -199,20 +199,17 @@ func TestWithdrawTargetReceiptRecoveryAndGuards(t *testing.T) {
 		t.Fatalf("前置不成立：未生成物理软链 %s: %v", linkPath, err)
 	}
 
-	// 用非空目录占位制造物理撤链失败。
+	// 子页目录可以合法保留，改用普通文件占据入口，制造物理撤链失败。
 	if err := os.Remove(linkPath); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.MkdirAll(filepath.Join(linkPath, "blocker"), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(linkPath, "blocker", "keep.txt"), []byte("x"), 0o644); err != nil {
+	if err := os.WriteFile(linkPath, []byte("keep"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 
 	// 首次撤回：DB 事务提交但物理清理失败，回执必须保持 pending。
 	if _, err := targets.SetTarget(ctx, proj.ID, siteA.ID, "article", art.ID, false, nil); err == nil {
-		t.Fatalf("物理删除被目录阻塞时 SetTarget(false) 应返回错误")
+		t.Fatalf("激活入口被普通文件占用时 SetTarget(false) 应返回错误")
 	}
 	var pendingCount int64
 	if err := db.Raw(`SELECT COUNT(*) FROM publication_receipts WHERE action = ? AND receipt_state = 'pending' AND receipt_data->>'siteId' = ?`,
@@ -221,7 +218,7 @@ func TestWithdrawTargetReceiptRecoveryAndGuards(t *testing.T) {
 	}
 
 	// 解除阻塞并还原旧软链，模拟进程重启后执行启动恢复 ConvergePendingWithdrawals。
-	if err := os.RemoveAll(linkPath); err != nil {
+	if err := os.Remove(linkPath); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.Symlink(origTarget, linkPath); err != nil {

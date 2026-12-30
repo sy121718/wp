@@ -491,9 +491,9 @@ func TestPublishTargetWithdrawIdempotentRecovery(t *testing.T) {
 	}
 	env.assertSiteBIntact(t)
 
-	// 4. 模拟物理软链删除本身失败（非空目录占位触发 os.Remove 错误），验证 DB 已停用、revision 已递增且 RefreshSiteFiles 仍被执行
-	if err := os.MkdirAll(filepath.Join(linkPath, "stuck"), 0o755); err != nil {
-		t.Fatalf("create blocking dir failed: %v", err)
+	// 4. 用普通文件占据入口，验证物理撤链失败时 DB 已停用、revision 已递增且 RefreshSiteFiles 仍被执行。
+	if err := os.WriteFile(linkPath, []byte("keep"), 0o644); err != nil {
+		t.Fatalf("创建占位文件失败: %v", err)
 	}
 	env.spyPub.resetRefreshedDirs()
 	if err := env.targetSvc.DisableTarget(env.ctx, env.projID, env.siteAID, "product", env.prodID); err == nil {
@@ -511,9 +511,9 @@ func TestPublishTargetWithdrawIdempotentRecovery(t *testing.T) {
 		t.Fatalf("expected RefreshSiteFiles still called for site A %q even when physical deactivate fails, got %v",
 			env.spaceA, refreshedAfterDeactFail)
 	}
-	// 移除阻塞目录并放回残留软链，再用 SetTarget(A, false) 验证幂等恢复
-	if err := os.RemoveAll(linkPath); err != nil {
-		t.Fatalf("remove blocking dir failed: %v", err)
+	// 移除占位文件并放回残留软链，再用 SetTarget(A, false) 验证幂等恢复。
+	if err := os.Remove(linkPath); err != nil {
+		t.Fatalf("移除占位文件失败: %v", err)
 	}
 	if err := os.Symlink(linkTarget, linkPath); err != nil {
 		t.Fatalf("restore residual symlink for SetTarget recovery failed: %v", err)
