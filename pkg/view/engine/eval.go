@@ -193,6 +193,7 @@ func (st *Runtime) releaseScope(local *scope) {
 		local.executeOnly = true
 	}
 	clear(local.variables)
+	local.nameBits = 0
 	local.parent, local.blocks = nil, nil
 	st.spareScopes[st.spareCount] = local
 	st.spareCount++
@@ -203,6 +204,22 @@ type scope struct {
 	variables   VarMap
 	blocks      map[string]*BlockNode
 	executeOnly bool
+	nameBits    uint32
+}
+
+// 局部变量标记只排除一定不在本层的名字，碰撞仍按原键查表。
+// 外部传入的根变量表可以随时修改，不使用标记。
+func variableBit(name string) uint32 {
+	if name == "" {
+		return 1
+	}
+	// 首字节与长度共同选取 32 位中的一位，区分同前缀的局部变量。
+	return uint32(1) << ((int(name[0]) + len(name)*7) & 31)
+}
+
+func (s *scope) bind(name string, value reflect.Value) {
+	s.variables[name] = value
+	s.nameBits |= variableBit(name)
 }
 
 func (s scope) sortedBlocks() []string {
@@ -246,7 +263,7 @@ func (state *Runtime) setValue(name string, val reflect.Value) error {
 	sc := state.scope
 	for sc != nil {
 		if _, ok := sc.variables[name]; ok {
-			sc.variables[name] = val
+			sc.bind(name, val)
 			return nil
 		}
 		sc = sc.parent
@@ -264,7 +281,7 @@ func (state *Runtime) LetGlobal(name string, val any) {
 		sc = sc.parent
 	}
 
-	sc.variables[name] = reflect.ValueOf(val)
+	sc.bind(name, reflect.ValueOf(val))
 }
 
 // Set sets an existing variable in the template scope it lives in.
@@ -274,7 +291,7 @@ func (state *Runtime) Set(name string, val any) error {
 
 // Let initialises a variable in the current template scope (possibly shadowing an existing variable of the same name in a parent scope).
 func (state *Runtime) Let(name string, val any) {
-	state.scope.variables[name] = reflect.ValueOf(val)
+	state.scope.bind(name, reflect.ValueOf(val))
 }
 
 // SetOrLet calls Set() (if a variable with the given name is visible from the current scope) or Let() (if there is no variable with the given name in the current or any parent scope).
@@ -293,14 +310,16 @@ func (state *Runtime) resolve(name string) (reflect.Value, error) {
 		return state.context, nil
 	}
 
-	// try current, then parent variable scopes
-	sc := state.scope
-	for sc != nil {
+	// 从内向外按原作用域顺序查找，标记碰撞不影响局部遮蔽。
+	bit := variableBit(name)
+	for sc := state.scope; sc != nil; sc = sc.parent {
+		if sc.parent != nil && sc.nameBits&bit == 0 {
+			continue
+		}
 		v, ok := sc.variables[name]
 		if ok {
 			return indirectEface(v), nil
 		}
-		sc = sc.parent
 	}
 
 	// try globals（无锁读取不可变快照，消除高并发 RWMutex 竞争）
@@ -471,20 +490,20 @@ func (st *Runtime) executeLetList(set *SetNode) {
 	if set.IndexExprGetLookup {
 		value := st.evalPrimaryExpressionGroup(set.Right[0])
 		if set.Left[0].Type() != NodeUnderscore {
-			st.variables[set.Left[0].(*IdentifierNode).Ident] = value
+			st.bind(set.Left[0].(*IdentifierNode).Ident, value)
 		}
 		if set.Left[1].Type() != NodeUnderscore {
 			if value.IsValid() {
-				st.variables[set.Left[1].(*IdentifierNode).Ident] = valueBoolTRUE
+				st.bind(set.Left[1].(*IdentifierNode).Ident, valueBoolTRUE)
 			} else {
-				st.variables[set.Left[1].(*IdentifierNode).Ident] = valueBoolFALSE
+				st.bind(set.Left[1].(*IdentifierNode).Ident, valueBoolFALSE)
 			}
 		}
 	} else {
 		for i := 0; i < len(set.Left); i++ {
 			value := st.evalPrimaryExpressionGroup(set.Right[i])
 			if set.Left[i].Type() != NodeUnderscore {
-				st.variables[set.Left[i].(*IdentifierNode).Ident] = value
+				st.bind(set.Left[i].(*IdentifierNode).Ident, value)
 			}
 		}
 	}
@@ -510,15 +529,15 @@ func (st *Runtime) executeYieldBlock(block *BlockNode, blockParam, yieldParam *B
 			}
 			value := st.evalPrimaryExpressionGroup(p.Expression)
 			st.scope = local
-			st.variables[p.Identifier] = value
+			st.bind(p.Identifier, value)
 		}
 		for i := 0; i < len(blockParam.List); i++ {
 			p := &blockParam.List[i]
 			if _, found := st.variables[p.Identifier]; !found {
 				if p.Expression == nil {
-					st.variables[p.Identifier] = valueBoolFALSE
+					st.bind(p.Identifier, valueBoolFALSE)
 				} else {
-					st.variables[p.Identifier] = st.evalPrimaryExpressionGroup(p.Expression)
+					st.bind(p.Identifier, st.evalPrimaryExpressionGroup(p.Expression))
 				}
 			}
 		}
@@ -757,7 +776,7 @@ func (st *Runtime) executeTry(try *TryNode) (returnValue reflect.Value) {
 			if try.Catch != nil {
 				if try.Catch.Err != nil {
 					st.newScope()
-					st.scope.variables[try.Catch.Err.Ident] = reflect.ValueOf(r)
+					st.scope.bind(try.Catch.Err.Ident, reflect.ValueOf(r))
 				}
 				if try.Catch.List != nil {
 					returnValue = st.executeList(try.Catch.List)
@@ -1482,16 +1501,58 @@ func (st *Runtime) evalPipeCallExpression(baseExpr reflect.Value, args CallArgs,
 		return reflect.Value{}, fmt.Errorf("call expression: %v", err)
 	}
 
-	// 高频双字符串调用沿用上面的参数校验与转换。与 reflect.Call 一样，
-	// 没有额外实参时传非 nil 空切片；受限字段和 nil 函数仍由反射报错。
-	if len(argValues) == 2 && baseExpr.Type() == reflect.TypeFor[func(string, string, ...any) string]() &&
-		baseExpr.CanInterface() && !baseExpr.IsNil() && argValues[0].CanInterface() && argValues[1].CanInterface() {
-		fn := baseExpr.Interface().(func(string, string, ...any) string)
-		v := fn(argValues[0].String(), argValues[1].String(), []any{}...)
-		st.checkCanceled()
-		return reflect.ValueOf(v), nil
+	// 先用相同的形参、管道与可变参数规则校验，再按完整签名直接调用。
+	// nil 函数和不可导出的实参仍由 reflect.Call 报错。
+	if !baseExpr.CanInterface() || baseExpr.IsNil() {
+		return st.reflectCall(baseExpr, argValues)
+	}
+	for _, arg := range argValues {
+		if !arg.CanInterface() {
+			return st.reflectCall(baseExpr, argValues)
+		}
 	}
 
+	var result string
+	var err error
+	switch fn := baseExpr.Interface().(type) {
+	case func(any) string:
+		result = fn(argValues[0].Interface())
+	case func(string, string) string:
+		result = fn(argValues[0].String(), argValues[1].String())
+	case func(string, ...string) bool:
+		extra := make([]string, len(argValues)-1)
+		for i, arg := range argValues[1:] {
+			extra[i] = arg.String()
+		}
+		ok := fn(argValues[0].String(), extra...)
+		st.checkCanceled()
+		return reflect.ValueOf(ok), nil
+	case func(string, ...any) string:
+		result = fn(argValues[0].String(), callExtras(argValues[1:])...)
+	case func(string, ...any) (string, error):
+		result, err = fn(argValues[0].String(), callExtras(argValues[1:])...)
+	case func(string, string, ...any) string:
+		result = fn(argValues[0].String(), argValues[1].String(), callExtras(argValues[2:])...)
+	default:
+		return st.reflectCall(baseExpr, argValues)
+	}
+	st.checkCanceled()
+	if err != nil {
+		return reflect.Value{}, err
+	}
+	return reflect.ValueOf(result), nil
+}
+
+// 和 reflect.Call 一样，额外实参使用独立、非 nil 的切片，包括没有额外参数的情形。
+func callExtras(values []reflect.Value) []any {
+	extra := make([]any, len(values))
+	for i, v := range values {
+		extra[i] = v.Interface()
+	}
+	return extra
+}
+
+func (st *Runtime) reflectCall(baseExpr reflect.Value, argValues []reflect.Value) (reflect.Value, error) {
 	returns := baseExpr.Call(argValues)
 	st.checkCanceled()
 	if len(returns) == 0 {

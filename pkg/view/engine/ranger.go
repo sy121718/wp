@@ -90,7 +90,7 @@ func (l *rangeLoop) bind(indexed bool) {
 
 func (l *rangeLoop) assign(left Expression, v reflect.Value) {
 	if l.node.Set.Let {
-		l.st.variables[left.String()] = v
+		l.st.bind(left.String(), v)
 	} else {
 		l.st.executeSet(left, v)
 	}
