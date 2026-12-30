@@ -54,6 +54,26 @@ def make_font(path, family="Independent Fixture"):
 
 
 class FontSourceTest(TestCase):
+    def test_only_explicit_punctuation_and_emoji_can_use_system_glyph_fallback(self):
+        with TemporaryDirectory() as d:
+            root = Path(d)
+            (root / "source").mkdir()
+            make_font(root / "source/local.woff2")
+            text = "AA \u2011\u2033\u2764\ufe0f"
+            req = {"family": "Independent Fixture", "weights": ["400"], "characters": text}
+            fonts, evidence = resolve_fonts([req], root / "cache", [root / "source"])
+            self.assertEqual(fonts[0]["family"], req["family"])
+            self.assertEqual(req["characters"], text)
+            self.assertEqual(evidence[0]["charactersVerified"], 2)
+            self.assertEqual(evidence[0]["glyphFallback"]["missingCodepoints"],
+                             ["U+2011", "U+2033", "U+2764", "U+FE0F"])
+            self.assertFalse(evidence[0]["glyphFallback"]["verified"])
+            self.assertEqual(evidence[0]["precision"], "degraded-pending-review")
+            self.assertEqual(font_snapshot([req], root / "cache")["faces"][0]["glyphFallback"],
+                             evidence[0]["glyphFallback"])
+            with self.assertRaisesRegex(ValueError, "U\\+005A"):
+                resolve_fonts([{**req, "characters": text + "Z"}], root / "cache")
+
     def test_arbitrary_local_family_verified_without_network(self):
         with TemporaryDirectory() as d:
             root = Path(d)

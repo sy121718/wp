@@ -175,8 +175,17 @@ def validate_face(directory, record, face, requirement):
         raise ValueError("字体清单宣称的样式与实际文件不符")
     required = {ord(c) for c in requirement.get("characters", "") if ord(c) >= 32}
     missing = required - actual["characters"]
-    if missing:
+    # 标点与 emoji 的字形按浏览器既有系统后备栈处理，不改来源文本或字体文件。
+    allowed_fallback = {0x2011, 0x2033, 0x2764, 0xFE0F}
+    if missing - allowed_fallback:
         raise ValueError("字体缺少来源所用字符：" + ",".join(f"U+{n:04X}" for n in sorted(missing)[:16]))
+    actual["charactersVerified"] = len(required - missing)
+    actual["glyphFallback"] = {
+        "missingCodepoints": [f"U+{n:04X}" for n in sorted(missing)],
+        "status": "system-fallback-pending-review" if missing else "not-needed",
+        "rule": "CSS per-character system font fallback; source text unchanged",
+        "verified": False if missing else True,
+    }
     if record.get("licenseFile"):
         license_file = directory / record["licenseFile"]
         if (
@@ -473,13 +482,14 @@ def resolve_fonts(requirements, directory, roots=(), download=False, files=None)
                     **face,
                     "family": family,
                     "status": "embedded",
-                    "charactersVerified": len(req.get("characters", "")),
+                    "charactersVerified": info["charactersVerified"],
+                    "glyphFallback": info["glyphFallback"],
                     "binaryFamily": info["family"],
                     "binaryWeight": info["weight"],
                     "weightMapping": info.get("weightMapping"),
                     "weightFallbacks": weight_fallbacks,
                     "precision": "degraded-pending-review"
-                    if weight_fallbacks or info.get("weightMapping")
+                    if weight_fallbacks or info.get("weightMapping") or info["glyphFallback"]["missingCodepoints"]
                     else "exact",
                     "axes": info.get("axes", {}),
                     "sources": req.get("sources", []),
