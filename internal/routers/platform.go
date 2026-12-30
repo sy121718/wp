@@ -73,6 +73,10 @@ func (a *assembly) buildPlatform(ready func() error) bool {
 	if err != nil {
 		panic("静态资产源装配失败: " + err.Error())
 	}
+	// 版本哈希会读遍内嵌资产。在启动页回收前完成扫描，避免首个页面请求再次载入这些文件页。
+	if templates.StaticJSVersion() == "0" {
+		logger.Scene("init").Warn("静态资产版本计算失败，继续使用回退版本 0")
+	}
 	router.Group("/static",
 		fontCORSHeadersMiddleware(),
 		// 缓存与条件请求必须先于预压缩：预压缩命中会直接写出并 Abort，放在后面永远执行不到。
