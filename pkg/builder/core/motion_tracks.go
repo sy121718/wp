@@ -156,7 +156,15 @@ func compileTargetTracks(sel, target string, p InteractionProps, base []animEntr
 		b.AddKeyframesDecls(name, frames)
 		entry := trackAnimEntry(name, t)
 		entry.delay = formatTrackNumber(float64(t.DelayMs)/1000) + "s"
-		if t.StaggerMs > 0 {
+		if t.StaggerMs > 0 && target == "item" && t.Scroll != nil && t.Scroll.Once && !t.Scroll.Scrub {
+			// view 时间线按滚动进度推进；按本行列序移动进入区间起点，避免全局延迟累积到后续行。
+			duration := t.DurationMs
+			if duration <= 0 {
+				duration = 600
+			}
+			percent := formatTrackNumber(float64(t.StaggerMs) * 100 / float64(duration))
+			entry.rangeVal = "entry min(60%, calc(mod(var(--sky-item-index, 0), max(1, var(--sky-stagger-columns, 1))) * " + percent + "%)) entry 100%"
+		} else if t.StaggerMs > 0 {
 			step := formatTrackNumber(float64(t.StaggerMs)/1000) + "s"
 			entry.delay = "calc(" + entry.delay + " + min(var(--sky-stagger-cap, 86400s), var(--sky-item-index, var(--sky-track-index, 0)) * " + step + "))"
 		}

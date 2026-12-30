@@ -134,6 +134,8 @@ interface CatalogRoot extends HTMLElement {
             else items.removeAttribute('data-catalog-view');
             if(choice && choice!=='list') items.style.setProperty('--catalog-columns','repeat('+choice+',minmax(0,1fr))');
             else items.style.removeProperty('--catalog-columns');
+            if(choice) items.style.setProperty('--sky-stagger-columns',choice==='list'?'1':choice);
+            else items.style.removeProperty('--sky-stagger-columns');
         }
         const links=root.querySelectorAll('[data-catalog-query*="layout="]');
         if(!links.length) return;

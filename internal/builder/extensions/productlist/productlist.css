@@ -15,6 +15,7 @@
   padding: 0;
   list-style: none;
   --catalog-author-columns: {{countDesktop}};
+  --sky-stagger-columns: {{staggerDesktop}};
   grid-template-columns: var(--catalog-columns, {{cols}});
 }
 
@@ -23,6 +24,7 @@
 @media (max-width: 1024px) {
   & .sky-product-list-items {
     --catalog-author-columns: {{countTablet}};
+    --sky-stagger-columns: {{staggerTablet}};
     grid-template-columns: {{colsTablet}};
   }
 }
@@ -30,6 +32,7 @@
 @media (max-width: 767px) {
   & .sky-product-list-items {
     --catalog-author-columns: {{countMobile}};
+    --sky-stagger-columns: {{staggerMobile}};
     grid-template-columns: {{colsMobile}};
   }
 }
@@ -62,6 +65,7 @@
 }
 
 & .sky-product-list-items[data-catalog-view="list"] {
+  --sky-stagger-columns: 1;
   grid-template-columns: minmax(0, 1fr);
 }
 

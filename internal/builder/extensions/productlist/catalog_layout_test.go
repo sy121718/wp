@@ -70,7 +70,11 @@ func TestCatalogColumnsDeviceContract(t *testing.T) {
 		var b core.CSSBuckets
 		compileCSS("products", &p, &b)
 		css := b.LayeredCSS()
-		if strings.Count(css, "--catalog-author-columns: "+value+";") != 3 || strings.Contains(css, "@container (width < 26rem)") {
+		count := 3
+		if n == 1 {
+			count++
+		} // 列表视图还会覆盖为单列。
+		if strings.Count(css, "--catalog-author-columns: "+value+";") != 3 || strings.Count(css, "--sky-stagger-columns: "+value+";") != count || strings.Contains(css, "@container (width < 26rem)") {
 			t.Fatalf("三端列数未独立生效 %s", value)
 		}
 		want := "repeat(" + value + ", minmax(0, 1fr))"
@@ -135,5 +139,14 @@ func TestCatalogColumnActionsPreserveResponsiveDefaults(t *testing.T) {
 	kv["layout"] = LayoutCarousel
 	if c := buildViewOf(t, itemsColl(), kv, ""); c.ShowColumns || len(c.ColumnOptions) != 0 {
 		t.Fatal("轮播不应显示网格列数切换")
+	}
+}
+
+func TestCatalogStaggerColumnsNeverEmitAuto(t *testing.T) {
+	for _, layout := range []string{LayoutGrid, LayoutList, LayoutCarousel} {
+		css := listCSSFor(&Props{Layout: layout, Columns: "auto", ColumnsTablet: "auto", ColumnsMobile: "auto"})
+		if strings.Contains(css, "--sky-stagger-columns: auto") || !strings.Contains(css, "--sky-stagger-columns: 1;") {
+			t.Fatal("自动列数与单行布局应跳过逐列延迟", css)
+		}
 	}
 }

@@ -202,7 +202,7 @@ func TestProductListCSSScopeIsScoped(t *testing.T) {
 func TestProductListCSSTmplVariableContract(t *testing.T) {
 	fullVars := map[string]string{
 		"isList": "", "isCarousel": "", "hasPager": "", "cols": "1fr", "carouselCols": "4",
-		"colsTablet": "", "colsMobile": "1fr", "countMobile": "1", "countTablet": "", "countDesktop": "auto", "gap": "", "imgRatio": "", "objectFit": "contain", "cropImage": "", "whiteImage": "1",
+		"colsTablet": "", "colsMobile": "1fr", "countMobile": "1", "countTablet": "", "countDesktop": "auto", "staggerDesktop": "1", "staggerTablet": "1", "staggerMobile": "1", "gap": "", "imgRatio": "", "objectFit": "contain", "cropImage": "", "whiteImage": "1",
 		"titleLines": "", "cardBg": "", "cardRadius": "", "priceColor": "",
 		"skinBordered": "", "skinMinimal": "", "skinCompact": "", "skinSplit": "", "skinOverlay": "", "skinInset": "", "skinBar": "", "skinJournal": "", "skinRail": "", "skinReveal": "", "showOptions": "", "skinCentered": "", "hoverSecond": "", "plainCard": "",
 	}
@@ -215,7 +215,7 @@ func TestProductListCSSTmplVariableContract(t *testing.T) {
 		{"两个都缺", map[string]string{}},
 		{"多提供变量", map[string]string{
 			"isList": "", "isCarousel": "", "hasPager": "", "cols": "1fr", "carouselCols": "4",
-			"colsTablet": "", "colsMobile": "1fr", "countMobile": "1", "countTablet": "", "countDesktop": "auto", "gap": "", "imgRatio": "", "objectFit": "contain", "cropImage": "", "whiteImage": "1",
+			"colsTablet": "", "colsMobile": "1fr", "countMobile": "1", "countTablet": "", "countDesktop": "auto", "staggerDesktop": "1", "staggerTablet": "1", "staggerMobile": "1", "gap": "", "imgRatio": "", "objectFit": "contain", "cropImage": "", "whiteImage": "1",
 			"titleLines": "", "cardBg": "", "cardRadius": "", "priceColor": "",
 			"skinBordered": "", "skinMinimal": "", "skinCompact": "", "skinSplit": "", "skinOverlay": "", "skinInset": "", "skinBar": "", "skinJournal": "", "skinRail": "", "skinReveal": "", "showOptions": "", "skinCentered": "", "hoverSecond": "", "plainCard": "",
 			"extra": "1",

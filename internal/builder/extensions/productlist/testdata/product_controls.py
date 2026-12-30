@@ -46,6 +46,8 @@ with sync_playwright() as pw:
 
         page.route("**/*", respond)
         page.goto("http://shop.test/")
+        grid = page.locator('.sky-product-list-items')
+        assert grid.evaluate("el=>el.style.getPropertyValue('--sky-stagger-columns')") == ""
         theme = page.locator("[data-sky-theme-toggle]")
         theme.click()
         assert page.locator("html").get_attribute("data-theme") == "dark"
@@ -142,6 +144,7 @@ with sync_playwright() as pw:
             page.locator('[data-catalog-apply]').click()
             page.locator('[data-catalog-view="list"]').wait_for()
             assert not panel.locator("input").is_checked()
+            assert page.locator('.sky-product-list-items').evaluate("el=>getComputedStyle(el).getPropertyValue('--sky-stagger-columns').trim()") == "1"
         if width == 1440:
             page.locator('[data-view-icon="list"]').click()
             row = page.locator('[data-catalog-view="list"] .sky-product-list-item')
@@ -152,6 +155,12 @@ with sync_playwright() as pw:
             grid = page.locator('[data-catalog-view="grid"]')
             grid.wait_for()
             assert grid.evaluate("el=>getComputedStyle(el).gridTemplateColumns.split(' ').length") == 2
+            assert grid.evaluate("el=>getComputedStyle(el).getPropertyValue('--sky-stagger-columns').trim()") == "2"
+            page.locator('[data-view-icon="4"]').click()
+            assert grid.evaluate("el=>getComputedStyle(el).getPropertyValue('--sky-stagger-columns').trim()") == "4"
+            page.set_viewport_size({"width": 375, "height": 864})
+            assert grid.evaluate("el=>getComputedStyle(el).getPropertyValue('--sky-stagger-columns').trim()") == "4"
+            page.set_viewport_size({"width": width, "height": 864})
         buy.click()
         page.wait_for_url("http://shop.test/checkout?shop=two")
         assert len(writes) == 3 and writes[2] == writes[0]
@@ -171,6 +180,13 @@ with sync_playwright() as pw:
         plan.locator(".sky-plan-action").click()
         assert page.locator("[data-plan-count]").inner_text() == "1"
         page.keyboard.press("Escape")
+        page.goto("http://shop.test/")
+        grid = page.locator('.sky-product-list-items')
+        for viewport, expected in ((375, "2"), (1440, "3"), (width, "2" if width == 375 else "3")):
+            page.set_viewport_size({"width": viewport, "height": 864})
+            page.wait_for_timeout(100)
+            assert grid.evaluate("el=>el.style.getPropertyValue('--sky-stagger-columns')") == ""
+            assert grid.evaluate("el=>getComputedStyle(el).getPropertyValue('--sky-stagger-columns').trim()") == expected
         assert not errors, errors
         page.close()
     browser.close()
