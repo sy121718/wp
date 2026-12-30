@@ -695,7 +695,26 @@ func (s *Service) buildOrderItems(ctx context.Context, req *orderdto.CreateOrder
 		}
 		return nil, 0, err
 	}
+	if err := validatePurchaseAvailability(quote); err != nil {
+		return nil, 0, err
+	}
 	return orderItemsFromQuote(quote, now)
+}
+
+// 结账和下单重验均使用最新报价。购物车读取会试算待调整行的优惠，不能在共享金额转换时拒绝。
+func validatePurchaseAvailability(quote *productcontract.PurchaseQuote) error {
+	if quote == nil {
+		return orderenums.Err(orderenums.ErrVariantNotFound)
+	}
+	for _, line := range quote.Lines {
+		if line == nil || line.Variant == nil {
+			return orderenums.Err(orderenums.ErrVariantNotFound)
+		}
+		if line.Available != nil && line.Quantity > *line.Available {
+			return orderenums.Err(orderenums.ErrStockInsufficient)
+		}
+	}
+	return nil
 }
 func purchaseLinesOf(items []orderdto.OrderItemReq) []productcontract.PurchaseLineReq {
 	out := make([]productcontract.PurchaseLineReq, 0, len(items))
@@ -728,6 +747,9 @@ func (s *Service) verifyPurchaseDraftTx(ctx context.Context, tx *gorm.DB, req *o
 		if facing.KeyOf(err) == productenums.ErrNotFound {
 			return orderenums.Err(orderenums.ErrPurchaseChanged)
 		}
+		return err
+	}
+	if err := validatePurchaseAvailability(quote); err != nil {
 		return err
 	}
 	if len(quote.Lines) != len(items) {
