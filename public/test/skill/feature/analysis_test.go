@@ -33,8 +33,14 @@ func TestNativeAnalysisSnapshots(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	version := func(key string) string {
+		if key == "page_design" {
+			return "2.1.0"
+		}
+		return "2.0.0"
+	}
 	var versions int64
-	if err := db.Table("skill_versions").Where("version=?", "2.0.0").Count(&versions).Error; err != nil || versions != 7 {
+	if err := db.Table("skill_versions").Where("version IN ?", []string{"2.0.0", "2.1.0"}).Count(&versions).Error; err != nil || versions != 7 {
 		t.Fatalf("版本数 %d %v", versions, err)
 	}
 	p, err := svc.Page(ctx, a)
@@ -46,7 +52,7 @@ func TestNativeAnalysisSnapshots(t *testing.T) {
 		"seo_keyword_research": "intent", "seo_content_gap": "update", "content_brief_writer": "brief", "content_auditor": "absolute", "seo_serp_geo_analyzer": "format",
 	}
 	for _, row := range p.Skills {
-		if keys[row.Key] != "" && (!row.Enabled || row.Version != "2.0.0") {
+		if keys[row.Key] != "" && (!row.Enabled || row.Version != version(row.Key)) {
 			t.Fatalf("默认绑定或版本错误 %+v", row)
 		}
 	}
@@ -99,7 +105,7 @@ func TestNativeAnalysisSnapshots(t *testing.T) {
 			if err = rls.InProjectScope(ctx, db, a, func(tx *gorm.DB) error { return tx.Where("id=? AND project_id=?", job.RunID, a).Take(&row).Error }); err != nil {
 				t.Fatal(err)
 			}
-			if row.SkillVersion != "2.0.0" || row.Status != "completed" || row.FinishedAt == nil || len(row.ParamsHash) != 64 || !bytes.Contains(row.Result, []byte("reportSHA256")) || !bytes.Contains(row.Evidence, []byte("actor")) {
+			if row.SkillVersion != version(key) || row.Status != "completed" || row.FinishedAt == nil || len(row.ParamsHash) != 64 || !bytes.Contains(row.Result, []byte("reportSHA256")) || !bytes.Contains(row.Evidence, []byte("actor")) {
 				t.Fatalf("快照缺失 %+v", row)
 			}
 			for _, secret := range []string{"内部材料", "咖啡机", "内部手册", "example.org", body} {

@@ -73,7 +73,7 @@ func (s *Service) EnsureBuiltins(ctx context.Context) error {
 		{skillKnowledgeSearch, "知识检索", skillVersion, knowledgeSearchManifest},
 	}
 	for _, a := range analyses {
-		builtins = append(builtins, builtin{a.key, a.name, analysisVersion, map[string]any{
+		builtins = append(builtins, builtin{a.key, a.name, a.version, map[string]any{
 			"description": a.description, "executor": a.key, "input": "supplied", "params": []string{"query", "text", "keywords", "pages", "sources", "serp", "metrics", "market", "audience", "limit"},
 		}})
 	}
@@ -345,7 +345,7 @@ func (s *Service) execute(ctx context.Context, k skillScope, skillKey, paramsTex
 			}
 		}
 
-		if version == "" || analysis != nil && version != analysisVersion || analysis == nil && skillKey != skillKnowledgeSearch {
+		if version == "" || analysis != nil && version != analysis.version || analysis == nil && skillKey != skillKnowledgeSearch {
 			return nil, skillenums.Err(skillenums.ErrSkillMissing)
 		}
 		if !skillEnabled(bindings, skillKey, k.OwnerID > 0) {
@@ -537,19 +537,25 @@ func skillEnabled(bindings map[string]skillmodel.Binding, key string, personal b
 	return lookupAnalysis(key) != nil || personal && key == skillKnowledgeSearch
 }
 
-// RecallDesign 只返回工程级行业规范，不把某个站点的资料用于其他站点。
+// RecallDesign 优先选取与问题相关的片段，再按文档键查找当前空间的规范或预设。
 func (s *Service) RecallDesign(ctx context.Context, projectID, topic, query string) (string, error) {
-	if s.knowledge == nil || projectID == "" || topic == "" || query == "" {
+	if s.knowledge == nil || topic == "" || query == "" {
 		return "", nil
 	}
-	hits, err := s.knowledge.Search(ctx, knowledgecontract.SearchReq{ProjectID: projectID, Query: query, Limit: 12})
-	if err != nil {
-		return "", err
-	}
-	for _, h := range hits {
-		if h.DocKey == "design-"+topic && h.SiteID == "" {
-			return h.Snippet, nil
+	key := "design-" + topic
+	for {
+		hits, err := s.knowledge.Search(ctx, knowledgecontract.SearchReq{ProjectID: projectID, Query: query, Limit: 12})
+		if err != nil {
+			return "", err
 		}
+		for _, h := range hits {
+			if h.DocKey == key && h.SiteID == "" && h.Scope != "site" && strings.TrimSpace(h.Snippet) != "" {
+				return h.Snippet, nil
+			}
+		}
+		if query == key {
+			return "", nil
+		}
+		query = key
 	}
-	return "", nil
 }

@@ -196,3 +196,26 @@ func TestAnalysisAuditOrderedList(t *testing.T) {
 		t.Fatal("去掉序号后仍应能匹配原句证据")
 	}
 }
+
+func TestDesignPageIndustryReview(t *testing.T) {
+	for _, tc := range []struct{ brief, component, task string }{
+		{"咖啡豆系列首页", "tabs", "冲煮器具"},
+		{"音频产品对比", "table", "输入输出接口"},
+		{"家具图片", "gallery", "净空量法"},
+		{"工业设备规格", "table", "工作环境"},
+		{"旅游行程", "timeline", "换乘"},
+	} {
+		t.Run(tc.brief, func(t *testing.T) {
+			r := nativeReport(t, "page_design", tc.brief)
+			if len(r.Outline) != 2 || len(r.Findings) != 5 || r.Findings[1].Kind != tc.component || !strings.Contains(r.Findings[1].Detail, tc.task) {
+				t.Fatalf("行业任务与提纲不符 %+v", r)
+			}
+			for i, want := range []string{"品牌名", "减弱动态效果", "焦点回到触发项"} {
+				f := r.Findings[i+2]
+				if !strings.Contains(f.Detail+f.Action, want) {
+					t.Fatalf("缺少评审步骤 %s %+v", want, f)
+				}
+			}
+		})
+	}
+}

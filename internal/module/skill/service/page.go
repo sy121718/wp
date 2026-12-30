@@ -16,6 +16,11 @@ var sectionChoices = []struct {
 	match                  *regexp.Regexp
 	title, component, task string
 }{
+	{regexp.MustCompile(`(?i)咖啡(?:$|[^机])|选豆|手冲|冲煮|奶咖|\b(coffee|espresso)\b`), "按喝法选豆", "tabs", "先选黑咖啡或奶咖，再按冲煮器具选豆。切换后核对豆袋图、风味说明和商品去向是否一致"},
+	{regexp.MustCompile(`(?i)音频|耳机|音响|音箱|声卡|功放|\b(audio|headphones?|speakers?)\b`), "音频设备搭配", "table", "从声源和使用环境出发，按监听、外放或录音核对输入输出接口与配件。静音声场动画标明示意，不能充当试听"},
+	{regexp.MustCompile(`(?i)家具|家居|沙发|扶手椅|软装|\b(furniture|sofas?)\b`), "家具摆位与材质", "gallery", "从坐下、取物等日常动作展示完整空间，再放大材质并说明净空量法。窄屏核对热点仍指向对应商品，保留文字入口"},
+	{regexp.MustCompile(`(?i)工况|工业设备|工业选型|机械设备|\bindustrial\b`), "按工况选型", "table", "先列工作环境与限制，再用统一单位比较材料、型号和性能。缺失参数标待核实，询价前列明所需资料"},
+	{regexp.MustCompile(`(?i)目的地|旅游|旅行路线|\b(travel|tourism)\b`), "目的地与行程", "timeline", "从一段真实旅途开始，把换乘、步行距离与开放限制放在对应站点。关闭图片后也能读懂起终点与预约条件"},
 	{regexp.MustCompile(`(?i)菜单|餐厅|分类|多组|品类|菜品|系列|\b(menu|category|categories)\b`), "分类浏览", "tabs", "按使用场景或真实分类分组，切换时保持分组标题可见"},
 	{regexp.MustCompile(`(?i)作品|相册|图片|画廊|摄影|案例|\b(photos?|gallery|portfolio)\b`), "主视觉与实例", "gallery", "展示经授权的原图与真实图注；无素材时用说明文字，不引入占位外链"},
 	{regexp.MustCompile(`(?i)规格|参数|型号|产品|商品|对比|比较|选型|尺寸|容量|[0-9]\s*(cm|mm|kg|ml|瓦|升)|\b(specs?|products?|compare|vs)\b`), "规格与选择依据", "table", "以核实的规格和一致的单位逐行对照，未提供的数据留空"},
@@ -44,8 +49,10 @@ func designPage(in skilldto.AnalysisInput) skilldto.SkillReport {
 		r.Findings = append(r.Findings, skilldto.SkillFinding{Kind: component, Title: section, Detail: task, Action: "原生组件 " + component, Evidence: refs})
 	}
 	add("heading", "首屏与读者任务", fmt.Sprintf("围绕“%s”，用唯一 H1 说明%s能完成什么。用简短正文说明适用范围，先给结果再解释。", title, reader), nil)
+	chosen := make(map[string]bool)
 	for _, s := range sectionChoices {
-		if s.match.MatchString(brief) {
+		if !chosen[s.component] && s.match.MatchString(brief) {
+			chosen[s.component] = true
 			add(s.component, s.title, s.task, refs)
 		}
 	}
@@ -64,6 +71,12 @@ func designPage(in skilldto.AnalysisInput) skilldto.SkillReport {
 	} else {
 		r.Limitations = append(r.Limitations, "未提供目标页面，不生成未知链接。上线前确认主按钮或表单的实际去向。")
 	}
+	// 评审步骤不计入页面内容区，也不声称已执行浏览器验证。
+	r.Findings = append(r.Findings,
+		skilldto.SkillFinding{Kind: "distinction", Title: "行业差异化评审", Detail: "遮住品牌名和配色，对照同行的首屏构图、内容顺序与关键动作。", Action: "若替换图文就能套用另一行业，围绕读者的第一项选择重排页面。"},
+		skilldto.SkillFinding{Kind: "motion", Title: "滚动动效评审", Detail: "只在有助理解的段落设计进入、中段、离开三个状态，优先用位移与透明度，避免前后景文字重叠。", Action: "正向滚动、回滚和快速跳过，减弱动态效果或不支持时间线时检查全文按序可见。"},
+		skilldto.SkillFinding{Kind: "interaction", Title: "操作评审", Detail: "用键盘和触屏走完主要任务，核对结果内容与所选状态一致，返回时保留选择。", Action: "检查 Tab 焦点可见、弹窗 Esc 关闭后焦点回到触发项，手机底栏和软键盘不遮挡操作。"},
+	)
 	r.Summary = fmt.Sprintf("为%s规划 %d 个内容区，优先呈现能完成主要任务的信息。", reader, len(r.Outline))
 	r.Limitations = append(r.Limitations, "每个组件只承载一个信息层次。窄屏改为单列，表格允许横向滚动，切换和展开控件可用键盘操作。不要虚构价格、评价、服务承诺或地址。")
 	return r

@@ -13,21 +13,19 @@ import (
 	"go_wp/pkg/web/safepath"
 )
 
-const analysisVersion = "2.0.0"
-
 type analysisSkill struct {
-	key, name, description string
-	analyze                func(skilldto.AnalysisInput) skilldto.SkillReport
+	key, version, name, description string
+	analyze                         func(skilldto.AnalysisInput) skilldto.SkillReport
 }
 
 var analyses = []analysisSkill{
-	{"page_design", "行业页面设计", "从读者任务、可用素材和业务条件推导页面结构、组件和待补信息。", designPage},
-	{"on_page_seo_checker", "页面 SEO 规则检查", "离线检查所给 HTML 的索引、元数据、标题与图片，缺少 HTML 时仅提供检查清单。", checkPage},
-	{"seo_keyword_research", "关键词与意图研究", "对提供的关键词做意图归类、同义合并、需求证据与承接页匹配。", researchKeywords},
-	{"seo_content_gap", "内容缺口分析", "对照站内页面标题和覆盖内容，区分补充、合并、待核实的新选题。", analyzeGaps},
-	{"content_brief_writer", "内容简报与起草", "根据读者、意图与现有摘录组织内容简报、提纲和初稿。", writeBrief},
-	{"content_auditor", "独立只读内容审核", "逐句定位来源缺口、绝对承诺、时效性与需人工复核的断言。", auditContent},
-	{"seo_serp_geo_analyzer", "SERP 与可引用性分析", "根据提供的搜索样本分析页面类型和内容差异，核对正文是否便于引用。", analyzeSERP},
+	{"page_design", "2.1.0", "行业页面设计", "从行业任务和可用素材规划页面结构与组件，给出差异化、滚动动效和操作评审步骤。", designPage},
+	{"on_page_seo_checker", "2.0.0", "页面 SEO 规则检查", "离线检查所给 HTML 的索引、元数据、标题与图片，缺少 HTML 时仅提供检查清单。", checkPage},
+	{"seo_keyword_research", "2.0.0", "关键词与意图研究", "对提供的关键词做意图归类、同义合并、需求证据与承接页匹配。", researchKeywords},
+	{"seo_content_gap", "2.0.0", "内容缺口分析", "对照站内页面标题和覆盖内容，区分补充、合并、待核实的新选题。", analyzeGaps},
+	{"content_brief_writer", "2.0.0", "内容简报与起草", "根据读者、意图与现有摘录组织内容简报、提纲和初稿。", writeBrief},
+	{"content_auditor", "2.0.0", "独立只读内容审核", "逐句定位来源缺口、绝对承诺、时效性与需人工复核的断言。", auditContent},
+	{"seo_serp_geo_analyzer", "2.0.0", "SERP 与可引用性分析", "根据提供的搜索样本分析页面类型和内容差异，核对正文是否便于引用。", analyzeSERP},
 }
 
 func lookupAnalysis(key string) *analysisSkill {
