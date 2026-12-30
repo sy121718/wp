@@ -343,13 +343,16 @@ func (s *Service) Search(ctx context.Context, req knowledgecontract.SearchReq) (
 	if limit > searchMax {
 		limit = searchMax
 	}
+	preset, err := designPreset(query, siteID)
+	if err != nil {
+		return nil, err
+	}
 	var terms []string
-	if req.NaturalLanguage {
+	if req.NaturalLanguage && preset == nil {
 		terms = chinesePhrases(query)
 	}
-	search := knowledgemodel.ChunkQuery{Text: query, Limit: limit, IncludeTitle: req.NaturalLanguage, Phrases: terms}
+	search := knowledgemodel.ChunkQuery{Text: query, Limit: limit, ExactDocKey: preset != nil, IncludeTitle: req.NaturalLanguage, Phrases: terms}
 	var rows []knowledgemodel.SearchHit
-	var err error
 	if projectID == "" {
 		rows, err = accountTx(ctx, s, false, func(tx *gorm.DB, uid int64) ([]knowledgemodel.SearchHit, error) {
 			return knowledgemodel.SearchAccountTx(tx, uid, search)
@@ -359,6 +362,9 @@ func (s *Service) Search(ctx context.Context, req knowledgecontract.SearchReq) (
 	}
 	if err != nil {
 		return nil, err
+	}
+	if len(rows) == 0 && preset != nil {
+		return []knowledgecontract.Hit{*preset}, nil
 	}
 	hits := make([]knowledgecontract.Hit, 0, len(rows))
 	for _, row := range rows {

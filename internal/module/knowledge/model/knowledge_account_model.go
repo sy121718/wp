@@ -66,6 +66,10 @@ func SearchAccountTx(tx *gorm.DB, uid int64, search ChunkQuery) ([]SearchHit, er
 	q := tx.Table("kb_account_chunks AS c").
 		Joins("JOIN kb_account_documents d ON d.owner_id=c.owner_id AND d.id=c.document_version_id AND d.is_current AND d.deleted_at IS NULL").
 		Where("c.owner_id IN (?,0)", uid)
+	if search.ExactDocKey {
+		// 同键时优先当前账号，平台文档的 owner_id 为零。
+		q = q.Order(clause.OrderByColumn{Column: clause.Column{Table: "d", Name: "owner_id"}, Desc: true})
+	}
 	err := searchChunkHits(tx, q, fields, search, &rows)
 	return rows, err
 }

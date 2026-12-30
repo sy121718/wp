@@ -257,6 +257,7 @@ func (m *Model) SoftDelete(ctx context.Context, projectID, documentID string) (b
 
 // ChunkQuery 提供检索原文及业务层筛出的短语。
 type ChunkQuery struct {
+	ExactDocKey  bool
 	Text         string
 	Limit        int
 	IncludeTitle bool
@@ -286,6 +287,11 @@ func (m *Model) SearchChunksScoped(ctx context.Context, projectID, siteID string
 }
 
 func searchChunkHits(tx, q *gorm.DB, fields string, search ChunkQuery, rows *[]SearchHit) error {
+	if search.ExactDocKey {
+		return q.Select(fields).Where(map[string]any{"d.doc_key": search.Text}).
+			Order(clause.OrderByColumn{Column: clause.Column{Table: "c", Name: "chunk_no"}}).
+			Limit(1).Scan(rows).Error
+	}
 	pattern := "%" + database.EscapeLikePattern(search.Text) + "%"
 	if !search.IncludeTitle {
 		return q.Select(fields).Where(`(c.content ILIKE ? ESCAPE '\' OR c.tsv @@ websearch_to_tsquery('simple', ?))`, pattern, search.Text).
