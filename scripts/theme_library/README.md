@@ -10,9 +10,9 @@ python3 scripts/theme_library/fetch.py download --inventory-first --exclude-cate
 python3 scripts/theme_library/fetch.py inspect --archive /绝对路径/theme.zip --extract
 ```
 
-索引从 h5ai 无 JavaScript 回落表读取主题、修改时间与来源大小，优先选择数字版本最高的版本目录或 ZIP；没有版本号时按索引修改时间选择。只递归所选版本及其插件子目录，不下载历史版本、独立音乐或视频。两个线程下载，网络失败单次任务最多尝试三次，最终失败明确记录；之后可重新运行相同命令续传，成功文件重新验证 SHA-256 和 ZIP CRC 后跳过。已有原件摘要变化会报错并保留文件，不覆盖。服务没有配置自动重启。
+索引从 h5ai 无 JavaScript 回落表读取主题、修改时间与来源大小，优先选择数字版本最高的版本目录或 ZIP；没有版本号时按索引修改时间选择。只递归所选版本及其插件子目录，不下载历史版本、独立音乐或视频。两个线程下载，网络失败单次任务最多尝试三次，最终失败明确记录；之后可重新运行相同命令续传，成功文件重新验证 SHA-256 和 ZIP CRC 后跳过。已有原件摘要变化会报错并保留文件，不覆盖。以上三次尝试属于 CLI 单次执行的网络重试策略。
 
-本批后台单元名为 `atelier-theme-library.service`，与 WD 批次独立。The7 首包起初单独下载，其间后台排除了 The7 防止重复请求。首包现已校验、收编并完成静态检查，后台使用 `download` 统一处理 27 类索引，已完成包校验后跳过。核心主题按来源大小升序优先，能识别的插件或子主题附件后排。
+本批下载后台单元名为 `atelier-theme-library.service`，与 WD 批次独立。本轮下载与转换两个临时 systemd 单元另配 `Restart=on-failure`、`RestartSec=5min`：批次进程失败退出后，五分钟后重新启动，已成功的包重新校验后跳过。这些临时单元不会跨电脑重启保留，重启电脑后需重新创建和启动；自动重试不代表下载或转换已经全部完成。The7 首包起初单独下载，其间后台排除了 The7 防止重复请求。首包现已校验、收编并完成静态检查，后台使用 `download` 统一处理 27 类索引，已完成包校验后跳过。核心主题按来源大小升序优先，能识别的插件或子主题附件后排。
 
 ```bash
 systemctl --user status atelier-theme-library
