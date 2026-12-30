@@ -137,12 +137,51 @@ function initProductplan(): void {
         })
         show()
     }
+    function currentVariant(p:Product,trigger:HTMLElement):Variant|undefined{
+        const variants=new Map(p.variants.map(v=>[v.id,v]))
+        const project=(hub!.dataset.planHub||'').split('/')[0]
+        const candidates=Array.from(document.querySelectorAll<HTMLElement>('[data-variant-picker="selector"]')).filter(selector=>{
+            if(selector.closest('dialog')||selector.dataset.projectId!==project)return false
+            const rows=Array.from(selector.querySelectorAll<HTMLElement>('[data-variant-row]'))
+            return rows.length>0&&rows.every(row=>variants.has(row.dataset.variantRow||''))
+        })
+        // 使用入口最近的共同布局；同商品的另一组选择器不能替当前区域补齐选项。
+        let scoped=candidates
+        for(let area=trigger.parentElement;area;area=area.parentElement){
+            const scope=area
+            const local=candidates.filter(selector=>scope.contains(selector))
+            if(local.length){scoped=local;break}
+        }
+        let result:Variant|undefined
+        for(const selector of scoped){
+            const groups=Array.from(selector.querySelectorAll<HTMLElement>('[data-variant-group]'))
+            const options:Options={}
+            for(const group of groups){
+                const key=group.dataset.variantGroup||''
+                const checked=group.querySelectorAll<HTMLInputElement>('input[type=radio]:checked')
+                if(!key||key in options||checked.length!==1)return
+                options[key]=checked[0].value
+            }
+            if(!groups.length)return
+            const rows=Array.from(selector.querySelectorAll<HTMLElement>('[data-variant-row]')).filter(row=>{
+                const v=variants.get(row.dataset.variantRow||'')
+                if(!v||row.hasAttribute('data-variant-blocked')||Object.keys(v.options).length!==groups.length)return false
+                const choices=Array.from(row.querySelectorAll<HTMLElement>('[data-variant-dimension]'))
+                return choices.length===groups.length&&choices.every(choice=>options[choice.dataset.variantDimension||'']===choice.dataset.variantValue)&&Object.keys(options).every(key=>v.options[key]===options[key])
+            })
+            if(rows.length!==1)return
+            const selected=variants.get(rows[0].dataset.variantRow||'')!
+            if(result&&result.id!==selected.id)return
+            result=selected
+        }
+        return result
+    }
     function activate(el:HTMLElement){
         const picks:PickItem[]=JSON.parse(el.dataset.planItems||'[]')||[]
         if(!picks.length){
             if(el.dataset.productplan==='detail'){
                 const current=byURL.get(location.pathname)
-                const selected=current&&(selections.get(current)||current.variants[0])
+                const selected=current&&(currentVariant(current,el)||selections.get(current)||current.variants[0])
                 if(current&&selected)return detail(current,selected)
             }
             return list(true)
