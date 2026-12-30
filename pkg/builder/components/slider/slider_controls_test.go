@@ -37,7 +37,7 @@ func TestSliderPaginationControls(t *testing.T) {
 	}
 	var b core.CSSBuckets
 	compileCSS("pager", &Props{DotPosition: "inside", DotContainerBg: "#fff", DotContainerRadius: "999px", DotContainerPadding: "7px 10px", DotOffset: "15px", HideArrowsMobile: true}, &b)
-	for _, want := range []string{"position: absolute;", "background: #fff;", "border-radius: 999px;", "padding: 7px 10px;", "--sky-slider-dot-offset: 15px;", "@media (max-width: 767px)", ".sky-slider-static > .sky-slider-controls"} {
+	for _, want := range []string{"position: absolute;", "background: #fff;", "border-radius: 999px;", "padding: 7px 10px;", "--sky-slider-dot-offset: 15px;", "@media (max-width: 767px)"} {
 		if !strings.Contains(b.String(), want) {
 			t.Errorf("产物缺少 %q", want)
 		}

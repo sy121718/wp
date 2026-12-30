@@ -17,9 +17,9 @@ const puppeteer = require(process.env.GOWP_PUPPETEER_MODULE || '/home/sky/.dsh/p
   assert.equal(geometry.inside.bg,'rgb(255, 255, 255)');assert.equal(geometry.inside.padding,'7px 10px');assert.equal(geometry.inside.radius,'999px');
   assert.equal(geometry.outside.height,618,'默认外部圆点沿用10px间隔+8px尺寸');
   assert.equal(geometry.outside.position,'static');assert.equal(geometry.bottominside.position,'absolute');assert.equal(geometry.bottominside.viewportBottom,15,'内部进度条贴内容底部，不贴外部箭头栏');assert.equal(geometry.dotonly.height,600,'内部圆点没有空外部控制栏');
-  assert.ok(await page.$eval(root('bottom'),el=>el.classList.contains('sky-slider-static')&&el.tabIndex===-1&&[...el.querySelectorAll('button,a,.sky-slider-controls')].every(n=>n.getClientRects().length===0)),'无溢出整组导航退出布局和焦点');
+  assert.ok(await page.$eval(root('bottom'),el=>el.querySelector('.sky-slider-controls').hidden&&el.tabIndex===-1&&[...el.querySelectorAll('button,a,.sky-slider-controls')].every(n=>n.getClientRects().length===0)),'无溢出整组导航退出布局和焦点');
   await page.setViewport({width:390,height:900});
-  await page.waitForFunction(()=>!document.querySelector('[data-slider="bottom"]').classList.contains('sky-slider-static'));
+  await page.waitForFunction(()=>!document.querySelector('[data-slider="bottom"] .sky-slider-controls').hidden);
   assert.ok(await page.$eval(root('bottom'),el=>el.tabIndex===0&&el.querySelector('[data-next]').getClientRects().length>0&&el.querySelector('[data-progress]').getClientRects().length>0),'窄屏恢复底部箭头与进度条');
   assert.ok(await page.$eval(root('inside'),el=>[...el.querySelectorAll('.sky-slider-arrow')].every(n=>getComputedStyle(n).display==='none')&&el.querySelector('.sky-slider-dots').getClientRects().length>0),'可选手机隐藏箭头保留圆点');
   assert.ok(await page.$eval(root('nestedchild'),el=>getComputedStyle(el.querySelector('[data-next]')).display!=='none'&&getComputedStyle(el.querySelector('.sky-slider-dots')).position==='static'),'手机控件与内部圆点配置不串到嵌套实例');
@@ -28,7 +28,7 @@ const puppeteer = require(process.env.GOWP_PUPPETEER_MODULE || '/home/sky/.dsh/p
   await page.waitForFunction(()=>{const el=document.querySelector('[data-slider="bottom"]'),vp=el.querySelector('[data-viewport]');return Math.abs(vp.scrollLeft-vp.clientWidth)<2;});
   assert.ok(await page.$eval(root('bottom'),el=>el.querySelector('[data-progress-fill]').style.width==='66.67%'),'重复初始化未导致双步跳转');
   await page.setViewport({width:1440,height:900});
-  await page.waitForFunction(()=>document.querySelector('[data-slider="bottom"]').classList.contains('sky-slider-static'));
+  await page.waitForFunction(()=>document.querySelector('[data-slider="bottom"] .sky-slider-controls').hidden);
   assert.deepEqual(errors,[]);
   console.log('PASS 1440/390/1440，600px inside/outside、白胶囊、bottom/progress、无溢出导航隐藏/恢复、手机箭头、重复挂载');
  }finally{await browser.close();}

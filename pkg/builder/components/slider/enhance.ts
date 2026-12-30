@@ -59,7 +59,6 @@
             }
             function updateDots() {
                 var last = lastIndex();
-                root.classList.toggle('sky-slider-static', last === 0);
                 root.tabIndex = last === 0 ? -1 : 0;
                 navigation.forEach(function (nav) {
                     nav.hidden = last === 0;
