@@ -15,19 +15,19 @@
     box-shadow: 0 -4px 18px rgba(0, 0, 0, 0.08);
     -webkit-backdrop-filter: blur(12px);
     backdrop-filter: blur(12px);
-    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease, visibility 0.24s ease;
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
   }
+  /* 保留 Tab 焦点路径，键盘进入底栏时立即恢复显示。 */
   .sky-mobile-bar.is-scroll-hidden {
     transform: translateY(calc(100% + env(safe-area-inset-bottom, 0px) + 12px));
     opacity: 0;
     pointer-events: none;
-    visibility: hidden;
   }
   .sky-mobile-bar.is-scroll-hidden:focus-within {
     transform: none;
     opacity: 1;
     pointer-events: auto;
-    visibility: visible;
+    transition: none;
   }
   .sky-mobile-bar.sky-mobile-bar--dark {
     background: #14161a;
