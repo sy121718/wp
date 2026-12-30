@@ -49,12 +49,7 @@ func loadCache(ctx context.Context, force bool) error {
 		}
 		return nil
 	}
-	var rows []struct {
-		ItemKey  string `gorm:"column:item_key"`
-		Lang     string
-		Value    string
-		HttpCode *int
-	}
+	var rows []translationRow
 
 	err = db.Table("sys_i18n").
 		Select("item_key", "lang", "item_value AS value", "http_code").
@@ -64,33 +59,7 @@ func loadCache(ctx context.Context, force bool) error {
 		return err
 	}
 
-	// 按语言一次建表，避免为每个 key 各分配一张只有两项的小表。
-	counts := make(map[string]int)
-	for _, r := range rows {
-		counts[r.Lang]++
-	}
-	byLang := make(map[string]map[string]string, len(counts))
-	for lang, count := range counts {
-		byLang[lang] = make(map[string]string, count)
-	}
-	seed := CurrentSeed()
-	newHttpCodes := make(map[string]int)
-	for _, r := range rows {
-		// 数据库始终决定词条是否存在及其内容，仅复用字节完全相同的出厂字符串。
-		if seed != nil {
-			if orig := seed.byLang[r.Lang][r.ItemKey]; orig != nil {
-				r.ItemKey = orig.Key
-				if r.Value == orig.Value {
-					r.Value = orig.Value
-				}
-			}
-		}
-		byLang[r.Lang][r.ItemKey] = r.Value
-		if r.HttpCode != nil && newHttpCodes[r.ItemKey] == 0 {
-			newHttpCodes[r.ItemKey] = *r.HttpCode
-		}
-	}
-
+	byLang, newHttpCodes := indexTranslations(rows, CurrentSeed())
 	cache.replaceLocked(byLang, newHttpCodes, revision)
 	logger.WithFields(map[string]any{
 		"languages": len(byLang),
@@ -98,6 +67,47 @@ func loadCache(ctx context.Context, force bool) error {
 		"version":   cache.GetVersion(),
 	}).Info("i18n 缓存加载完成")
 	return nil
+}
+
+type translationRow struct {
+	ItemKey  string `gorm:"column:item_key"`
+	Lang     string
+	Value    string
+	HttpCode *int
+}
+
+func indexTranslations(rows []translationRow, seed *Seed) (map[string]map[string]string, map[string]int) {
+	// 按语言一次建表，避免为每个 key 各分配一张只有两项的小表。
+	counts := make(map[string]int)
+	// Get 缺省返回 200。只为出现过其他状态码的 key 留槽，包含显式的零值。
+	codes := make(map[string]int)
+	for _, r := range rows {
+		counts[r.Lang]++
+		if r.HttpCode != nil && *r.HttpCode != 200 {
+			codes[r.ItemKey] = 0
+		}
+	}
+	byLang := make(map[string]map[string]string, len(counts))
+	for lang, count := range counts {
+		byLang[lang] = make(map[string]string, count)
+	}
+	for _, r := range rows {
+		// 数据库始终决定词条是否存在及其内容，仅复用字节完全相同的出厂字符串。
+		if seed != nil {
+			if orig := seed.entry(r.Lang, r.ItemKey); orig != nil {
+				r.ItemKey = orig.Key
+				if r.Value == orig.Value {
+					r.Value = orig.Value
+				}
+			}
+		}
+		byLang[r.Lang][r.ItemKey] = r.Value
+		// 不同语言状态码冲突时仍取首次非零值，包含先出现的 200。
+		if code, tracked := codes[r.ItemKey]; tracked && r.HttpCode != nil && code == 0 {
+			codes[r.ItemKey] = *r.HttpCode
+		}
+	}
+	return byLang, codes
 }
 
 // StartAutoRefresh 用 lifecycle.PeriodicTask 驱动周期刷新。

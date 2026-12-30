@@ -1,6 +1,7 @@
 package i18n
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
@@ -44,6 +45,9 @@ type SeedFile struct {
 	Entries []SeedEntry `json:"entries"`
 }
 
+// 出厂语言决定索引列数，运行时仍接受数据库中的任意语言。
+var seedLanguages = [...]string{LangZhCN, LangEnUS}
+
 // Seed 是全部内嵌种子的只读视图。
 //
 // 类型与解析归本包而不是 public/lang：依赖方向是 public -> pkg，
@@ -53,8 +57,9 @@ type SeedFile struct {
 type Seed struct {
 	// Files 按「语言/模块」升序排列。
 	Files []SeedFile
-	// byLang[lang][key] 是唯一条目；重复 key 在解析期即报错。
-	byLang map[string]map[string]*SeedEntry
+	// 同一 key 共用一个索引槽，列内直接指向所属分片，缺词保留 nil。
+	column map[string]int
+	words  map[string][len(seedLanguages)]*SeedEntry
 	digest string
 }
 
@@ -126,7 +131,8 @@ func LoadSeed(fsys fs.FS) (*Seed, error) {
 	}
 	seed := &Seed{
 		Files:  make([]SeedFile, 0, len(names)),
-		byLang: make(map[string]map[string]*SeedEntry, 2),
+		column: make(map[string]int, len(seedLanguages)),
+		words:  make(map[string][len(seedLanguages)]*SeedEntry),
 		digest: digest,
 	}
 	// 同一备注、分类和范围会出现在许多条目中，去重表只在本轮装载时存活。
@@ -143,15 +149,19 @@ func LoadSeed(fsys fs.FS) (*Seed, error) {
 		if readErr != nil {
 			return nil, fmt.Errorf("读取词库 %s 失败: %w", name, readErr)
 		}
+		// 仅用字段名估算初始容量，转义键、同名译文等仍由 JSON 解码器处理。
 		var f SeedFile
+		f.Entries = make([]SeedEntry, 0, bytes.Count(data, []byte(`"key"`)))
 		if unmarshalErr := json.Unmarshal(data, &f); unmarshalErr != nil {
 			return nil, fmt.Errorf("解析词库 %s 失败: %w", name, unmarshalErr)
 		}
 		if validateErr := validateSeedFile(name, &f); validateErr != nil {
 			return nil, validateErr
 		}
-		if seed.byLang[f.Lang] == nil {
-			seed.byLang[f.Lang] = make(map[string]*SeedEntry, len(f.Entries))
+		col, ok := seed.column[f.Lang]
+		if !ok {
+			col = len(seed.column)
+			seed.column[f.Lang] = col
 		}
 		// 索引直接指向只读分片中的条目，不再复制一整份结构体。
 		for i := range f.Entries {
@@ -159,10 +169,22 @@ func LoadSeed(fsys fs.FS) (*Seed, error) {
 			e.Scope = share(e.Scope)
 			e.Category = share(e.Category)
 			e.Remark = share(e.Remark)
-			if prev, dup := seed.byLang[f.Lang][e.Key]; dup {
+			row := seed.words[e.Key]
+			if prev := row[col]; prev != nil {
 				return nil, fmt.Errorf("词库 %s：key %q 重复（已存在于模块 %s）", name, e.Key, prev.Remark)
 			}
-			seed.byLang[f.Lang][e.Key] = e
+			// 不要求各语言的分片和词条完全对齐。
+			for _, other := range row {
+				if other != nil {
+					e.Key = other.Key
+					if e.Value == other.Value {
+						e.Value = other.Value
+					}
+					break
+				}
+			}
+			row[col] = e
+			seed.words[e.Key] = row
 		}
 		seed.Files = append(seed.Files, f)
 	}
@@ -171,7 +193,7 @@ func LoadSeed(fsys fs.FS) (*Seed, error) {
 
 func seedFileNames(fsys fs.FS) ([]string, error) {
 	var out []string
-	for _, langCode := range []string{LangZhCN, LangEnUS} {
+	for _, langCode := range seedLanguages {
 		entries, err := fs.ReadDir(fsys, langCode)
 		if err != nil {
 			return nil, fmt.Errorf("词库目录 %s 缺失: %w", langCode, err)
@@ -199,8 +221,8 @@ func (s *Seed) Langs() []string {
 	if s == nil {
 		return nil
 	}
-	out := make([]string, 0, len(s.byLang))
-	for l := range s.byLang {
+	out := make([]string, 0, len(s.column))
+	for l := range s.column {
 		out = append(out, l)
 	}
 	sort.Strings(out)
@@ -212,10 +234,15 @@ func (s *Seed) Entries(langCode string) []SeedEntry {
 	if s == nil {
 		return nil
 	}
-	m := s.byLang[strings.TrimSpace(langCode)]
-	out := make([]SeedEntry, 0, len(m))
-	for _, e := range m {
-		out = append(out, *e)
+	col, ok := s.column[strings.TrimSpace(langCode)]
+	if !ok {
+		return []SeedEntry{}
+	}
+	out := make([]SeedEntry, 0, len(s.words))
+	for _, row := range s.words {
+		if e := row[col]; e != nil {
+			out = append(out, *e)
+		}
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Key < out[j].Key })
 	return out
@@ -226,11 +253,19 @@ func (s *Seed) Lookup(langCode, key string) (SeedEntry, bool) {
 	if s == nil {
 		return SeedEntry{}, false
 	}
-	e, ok := s.byLang[strings.TrimSpace(langCode)][strings.TrimSpace(key)]
-	if !ok {
+	e := s.entry(strings.TrimSpace(langCode), strings.TrimSpace(key))
+	if e == nil {
 		return SeedEntry{}, false
 	}
 	return *e, true
+}
+
+func (s *Seed) entry(langCode, key string) *SeedEntry {
+	col, ok := s.column[langCode]
+	if !ok {
+		return nil
+	}
+	return s.words[key][col]
 }
 
 // Modules 返回种子覆盖的模块分组，按字母序。分组名与 modulekit.Manifest.I18nShards 对齐。

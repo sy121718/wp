@@ -1,0 +1,74 @@
+package i18n
+
+import (
+	"strings"
+	"testing"
+	"testing/fstest"
+)
+
+func TestSeedIndexSparseLanguages(t *testing.T) {
+	files := fstest.MapFS{
+		"zh-CN/a.json": {Data: []byte(`{"module":"a","lang":"zh-CN","entries":[{"key":"a","value":"key","scope":"enum"},{"key":"both","value":"中","scope":"response","httpCode":400}]}`)},
+		"en-US/b.json": {Data: []byte(`{"module":"b","lang":"en-US","entries":[{"ke\u0079":"both","value":"English","scope":"enum","httpCode":401},{"key":"c","value":"last","scope":"enum"}]}`)},
+	}
+	seed, err := LoadSeed(files)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		lang, key, value string
+		code             int
+	}{
+		{"zh-CN", " a ", "key", 0}, {"zh-CN", "both", "中", 400}, {" en-US ", "both", "English", 401}, {"en-US", "c", "last", 0},
+		{"en-US", "a", "", 0}, {"zh-CN", "c", "", 0}, {"fr-FR", "both", "", 0},
+	} {
+		e, ok := seed.Lookup(tc.lang, tc.key)
+		if ok != (tc.value != "") || e.Value != tc.value || e.HTTPCode != tc.code {
+			t.Fatalf("%s/%s 取得 %+v，存在 %t", tc.lang, tc.key, e, ok)
+		}
+	}
+	entries := seed.Entries("en-US")
+	if len(entries) != 2 || entries[0].Key != "both" || entries[1].Key != "c" {
+		t.Fatalf("分片排序或缺词错误 %+v", entries)
+	}
+	entries[0].Value = "changed"
+	words, _ := indexTranslations([]translationRow{
+		{ItemKey: "both", Lang: "en-US", Value: "edited"},
+		{ItemKey: "both", Lang: "fr-FR", Value: "autre"},
+	}, seed)
+	orig, ok := seed.Lookup("en-US", "both")
+	if !ok || orig.Value != "English" || words["en-US"]["both"] != "edited" || words["fr-FR"]["both"] != "autre" || len(words["zh-CN"]) != 0 {
+		t.Fatalf("运营值或出厂值被覆盖 %+v %+v", orig, words)
+	}
+	files["zh-CN/dup.json"] = files["zh-CN/a.json"]
+	if _, err := LoadSeed(files); err == nil || !strings.Contains(err.Error(), "重复") {
+		t.Fatalf("没有拒绝同语言跨分片重复键 %v", err)
+	}
+}
+
+func TestTranslationHTTPCodePriority(t *testing.T) {
+	zero, success, failed := 0, 200, 400
+	codes := []*int{nil, &zero, &success, &failed}
+	for _, a := range codes {
+		for _, b := range codes {
+			for _, c := range codes {
+				rows := []translationRow{{ItemKey: "k", Lang: LangEnUS, HttpCode: a}, {ItemKey: "k", Lang: LangZhCN, HttpCode: b}, {ItemKey: "k", Lang: "fr-FR", HttpCode: c}}
+				want := 200
+				for _, row := range rows {
+					if row.HttpCode != nil {
+						want = *row.HttpCode
+						if want != 0 {
+							break
+						}
+					}
+				}
+				byLang, actual := indexTranslations(rows, nil)
+				cache := newMemoryCache()
+				cache.replaceLocked(byLang, actual, 1)
+				if got := cache.Get("k", "fr-FR").HttpCode; got != want {
+					t.Fatalf("状态码得到 %d，期望 %d", got, want)
+				}
+			}
+		}
+	}
+}
