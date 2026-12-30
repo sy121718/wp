@@ -115,13 +115,11 @@ func (s *Service) Refresh(ctx context.Context) error {
 		s.syncHealthy.Store(true)
 		return nil
 	}
-	prepared, err := waf.Prepare(settingsConfig(row))
-	if err != nil {
+	if err := s.engine.Apply(settingsConfig(row)); err != nil {
 		s.syncHealthy.Store(false)
 		s.syncFailures.Add(1)
 		return err
 	}
-	s.engine.Install(prepared)
 	s.version = row.Version
 	s.syncHealthy.Store(true)
 	return nil

@@ -385,3 +385,29 @@ func TestBoundedReviewQueueAndRetry(t *testing.T) {
 		t.Fatal(state)
 	}
 }
+
+func TestRefreshReusesIdenticalPolicyAndRetriesFailedVersion(t *testing.T) {
+	s, m := testService(t)
+	ctx := t.Context()
+	before := s.engine.Snapshot().Config
+	// 在内存配置源下，版本递增但规则相同，不应再次构建两套 CRS。
+	allocs := testing.AllocsPerRun(2, func() {
+		m.row.Version++
+		if err := s.Refresh(ctx); err != nil {
+			t.Fatal(err)
+		}
+	})
+	if allocs > 100 || s.version != m.row.Version || !s.syncHealthy.Load() {
+		t.Fatalf("同配置刷新分配 %.0f 次，运行版本 %d，配置版本 %d", allocs, s.version, m.row.Version)
+	}
+	m.row.Version++
+	m.row.BodyLimit = waf.MaxBodyLimit + 1
+	if err := s.Refresh(ctx); err == nil || s.version == m.row.Version || s.syncHealthy.Load() || s.engine.Snapshot().Config != before {
+		t.Fatal("无效策略必须保留旧版本并报告失败")
+	}
+	m.row.BodyLimit = before.BodyLimit
+	m.row.Enabled = false
+	if err := s.Refresh(ctx); err != nil || s.version != m.row.Version || !s.syncHealthy.Load() || s.engine.Snapshot().Enabled {
+		t.Fatalf("修正后重试同一版本未生效: %v", err)
+	}
+}
