@@ -163,6 +163,7 @@ class SourceGraph:
                 if rec is not None:
                     rec.update(
                         postDate=row.findtext("{*}post_date") or "",
+                        postModified=row.findtext("{*}post_modified") or "",
                         importOrdinal=len(self.orders),
                         status=row.findtext("{*}status") or rec.get("status", "unknown"),
                         order=int(row.findtext("{*}menu_order") or "0"),
@@ -188,6 +189,23 @@ class SourceGraph:
                     "source": source,
                     "sourceField": f"wp:term[wp:term_id={term.findtext('{*}term_id')}]",
                 }
+            # WXR 的文章分类/标签独立于通用 wp:term，不能把它们当成缺失库存。
+            for kind, element, slug_field, name_field in (
+                ("category", "category", "category_nicename", "cat_name"),
+                ("post_tag", "tag", "tag_slug", "tag_name"),
+            ):
+                for term in channel.findall("{*}" + element):
+                    key = term.findtext("{*}term_id")
+                    if not key:
+                        continue
+                    self.terms.setdefault(kind, {})[key] = {
+                        "name": term.findtext("{*}" + name_field),
+                        "slug": term.findtext("{*}" + slug_field),
+                        "parent": term.findtext("{*}category_parent"),
+                        "meta": {},
+                        "source": source,
+                        "sourceField": f"wp:{element}[wp:term_id={key}]",
+                    }
         for rec in self.records:
             rec.setdefault("source", f"{rec['origin']}/content-elementor.xml")
             rec.setdefault("sourceField", f"item[wp:post_id={rec['id']}]")

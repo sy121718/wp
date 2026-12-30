@@ -112,12 +112,6 @@ class MappingTests(TestCase):
         self.assertEqual(WIDGET_TYPES["wd_products"]["native"], ["core.productList"])
         for domain, name, p, key in (
             ("layout", "container", {"container_type": "grid"}, "container_type"),
-            (
-                "layout",
-                "section",
-                {"background_background": "video"},
-                "background_background",
-            ),
             ("widget", "image", {"__dynamic__": {"image": "external"}}, "__dynamic__"),
             ("widget", "wd_products", {"post_type": "related"}, "post_type"),
             ("widget", "wd_products", {"taxonomies": [3, 5]}, "taxonomies"),

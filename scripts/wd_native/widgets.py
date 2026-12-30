@@ -5,13 +5,27 @@ import json
 import re
 from html import escape
 
-from layout import WHITE, color, contrast, desk, inset, style
+from layout import WHITE, color, contrast, desk, inset, nodes, style
 from lxml import html
 from source_layout import DEVICES, dim, edges, number, responsive, text
 from sources import SLIDE_IMAGE
 
 
 class Widgets:
+    def unresolved_product_list(self, item, field, value, message):
+        self.source_limit(item["id"], field, value, "empty-unresolved-source")
+        self.note(item["id"], message)
+        return self.l.node(
+            "productList",
+            {
+                "dataMode": "static",
+                "staticItems": [],
+                "layout": "grid",
+                "currency": "$",
+                "emptyText": "Source products unavailable.",
+            },
+        )
+
     def product(self, key):
         record = self.lookup["product", str(key)]
         slug = "wd-" + self.slug + "-" + record["slug"]
@@ -27,6 +41,56 @@ class Widgets:
         }
 
     def map_wd_products(self, item, p):
+        query = p.get("post_type")
+        if query in ("featured", "recently_viewed"):
+            if self.scope != "structure":
+                raise ValueError("来源商品查询尚无实时业务绑定 " + query)
+            if query == "recently_viewed":
+                # WXR 不包含当前访客的历史，不得用普通推荐商品冒充。
+                self.source_limit(item["id"], "post_type", query, "empty-visitor-history")
+                return self.l.node(
+                    "productList",
+                    {
+                        "dataMode": "static",
+                        "staticItems": [],
+                        "layout": "grid",
+                        "emptyText": "No recently viewed products.",
+                        "currency": "$",
+                    },
+                )
+            records = [
+                r
+                for r in self.products.values()
+                if any(t[0] == "product_visibility" and t[1] == "featured" for t in r.get("taxonomy", []))
+                or r.get("meta", {}).get("_featured") == "yes"
+            ]
+            limit = int(p.get("items_per_page") or 12)
+            order = p.get("orderby") or "date"
+            if order not in ("date", "modified", "menu_order", "title"):
+                raise ValueError("来源推荐商品排序未映射 " + order)
+            field = {"date": "postDate", "modified": "postModified", "menu_order": "order", "title": "name"}[
+                order
+            ]
+            if field == "postModified" and any(not r.get(field) for r in records):
+                raise ValueError("来源推荐商品缺少修改日期，不能伪造修改时间排序")
+            records.sort(
+                key=lambda r: (r.get(field, "" if field != "order" else 0), str(r["id"])),
+                reverse=p.get("order", "DESC") == "DESC",
+            )
+            ids = [r["id"] for r in records[:limit]]
+            self.source_limit(item["id"], "post_type", query, "source-featured-snapshot")
+            if not ids:
+                return self.l.node(
+                    "productList",
+                    {
+                        "dataMode": "static",
+                        "staticItems": [],
+                        "layout": "grid",
+                        "emptyText": "No featured products.",
+                        "currency": "$",
+                    },
+                )
+            return self.map_wd_products(item, {**p, "post_type": "ids", "include": ids})
         columns = "slides_per_view" if p.get("layout") == "carousel" else "columns"
         cols = responsive(p, columns, lambda v: int(number(v, 0)) or None)
         limit = int(p.get("items_per_page", 12))
@@ -38,10 +102,20 @@ class Widgets:
                 raise ValueError("组合分类需独立映射")
             category = self.terms.get("product_cat", {}).get(str(selected[0]))
             if not category:
-                raise ValueError(f"来源商品分类 {selected} 未在 WXR 中解析，不能改为全部商品")
+                return self.unresolved_product_list(
+                    item,
+                    "taxonomies",
+                    selected,
+                    f"来源分类 {selected} 在 WXR 中缺失，候选仅保留空态，未替换为全部商品。",
+                )
             index = self.l.category(category["name"])
             if index is None:
-                raise ValueError(f"分类 {selected} 不在可售目录")
+                return self.unresolved_product_list(
+                    item,
+                    "taxonomies",
+                    selected,
+                    f"来源分类 {selected} 不在可售目录，候选保留空态，未引入其他分类商品。",
+                )
         node = self.l.listing(
             index,
             home=True,
@@ -51,6 +125,14 @@ class Widgets:
         )
         props = node["props"]
         if include:
+            missing = [key for key in include if ("product", str(key)) not in self.lookup]
+            if missing:
+                return self.unresolved_product_list(
+                    item,
+                    "include",
+                    include,
+                    f"来源指定商品 {missing} 在 WXR 中缺失，候选保留整组空态，未擅自替换或删项。",
+                )
             if len(include) > 12:
                 raise ValueError("指定商品超过原生手填卡片容量")
             advanced = props["advanced"]
@@ -79,7 +161,9 @@ class Widgets:
                 "指定商品按来源顺序写入原生静态卡片和详情链接。跨工程导入禁止 pickedIds，价格及主图为转换快照。",
             )
         elif p.get("post_type") == "ids":
-            raise ValueError("缺少指定商品 ID")
+            return self.unresolved_product_list(
+                item, "include", None, "来源指定商品列表没有ID，候选仅保留空态，待补实际来源引用。"
+            )
         props.update(
             columns=str(cols.get("desktop", min(limit, self.l.cols))),
             columnsTablet=str(cols.get("tablet", min(limit, 3))),
@@ -161,7 +245,7 @@ class Widgets:
         design = p.get("categories_design")
         if design in (None, "", "inherit"):
             design = self.options.get("categories_design") or "default"
-        if design not in ("zoom-out", "default", "side", "center", "alt", "mask-subcat"):
+        if design not in ("zoom-out", "default", "side", "center", "alt", "mask-subcat", "replace-title"):
             raise ValueError("暂未适配的分类样式 " + design)
         counts = p.get("grid_product_count")
         show_count = counts != "disable" if counts else not self.options.get("hide_categories_product_count")
@@ -234,6 +318,15 @@ class Widgets:
                     pic["props"].update(clickAction="link", link=self.category_url(key))
                     cards.append(style(card, position=desk("relative")))
                     continue
+            elif design == "replace-title":
+                # woo-categories-loop-replace-title-old.css：标题置于图中央，悬浮切换计数。
+                # 原生静态候选同时保留两项，不删去计数，也不伪造来源 hover 交互。
+                label = self.l.group(details, gap=3, align="center", bg=self.primary, pad=(12, 25, 12, 25))
+                for child in details:
+                    child["props"]["advanced"]["color"] = desk(WHITE)
+                style(label, position=desk("absolute"), offsetYDir=desk("top"), offsetY=desk("40%"))
+                card = self.l.group([pic, label], gap=0, align="center")
+                self.note(item["id"], "分类中央色块保留标题与数量，原版悬浮替换标题未映射。")
             elif design == "side":
                 style(pic, width=desk("30%"))
                 card = self.l.group(
@@ -778,7 +871,10 @@ class Widgets:
         if (p.get("image") or {}).get("id"):
             icon = self.map_wd_image_or_svg(item, p)
             if p.get("icon_style") == "with-bg":
-                icon = self.l.group([icon], bg=p["icon_bg_color"], pad=(20, 20, 20, 20), align="center")
+                # 来源 info-box.php 默认空底色，未指定时保持透明，不能索引不存在的键。
+                icon = self.l.group(
+                    [icon], bg=p.get("icon_bg_color") or "transparent", pad=(20, 20, 20, 20), align="center"
+                )
                 style(
                     icon,
                     width=desk("74px"),
@@ -847,7 +943,7 @@ class Widgets:
     def map_wd_banner(self, item, p):
         fg = WHITE if p.get("woodmart_color_scheme") == "light" else self.ink
         content = []
-        if p.get("subtitle"):
+        if text(p.get("subtitle")):
             subtitle = self.label(p["subtitle"], 14, fg=WHITE)
             content.append(
                 style(
@@ -902,12 +998,29 @@ class Widgets:
             p.get("vertical_alignment", "middle")
         ]
         result = self.l.group(content, pad=(30, 30, 20, 20), gap=14, align="flex-start", justify=justify)
-        result["props"]["visual"] = {
-            "bgType": desk("image"),
-            "bgImage": desk(self.asset(p["image"])),
-            "bgSize": "cover",
-            "bgPosition": "center",
-        }
+        if p.get("source_type") == "video":
+            self.source_limit(item["id"], "source_type", "video", "source-banner-text-without-video")
+            self.report.setdefault("backgroundSnapshots", []).append(
+                {
+                    "source": item["id"],
+                    "kind": "banner-video",
+                    "videoURL": (p.get("video") or {}).get("url"),
+                    "status": "static-only-pending-review",
+                    "hasSourceImage": False,
+                }
+            )
+            style(result, backgroundColor=desk(self.surface))
+            for n in content:
+                for part in [n, *list(nodes({"root": [n]}))]:
+                    if part.get("type") == "core.text":
+                        style(part, color=desk(contrast(self.surface)))
+        else:
+            result["props"]["visual"] = {
+                "bgType": desk("image"),
+                "bgImage": desk(self.asset(p["image"])),
+                "bgSize": "cover",
+                "bgPosition": "center",
+            }
         return style(
             result,
             minHeight=responsive(p, "image_height", default="260px"),
@@ -1023,7 +1136,8 @@ class Widgets:
         )
 
     def map_wd_contact_form_7(self, item, p):
-        form = self.lookup["wpcf7_contact_form", str(p["form_id"])]["desc"]
+        record = self.lookup["wpcf7_contact_form", str(p["form_id"])]
+        form = record.get("meta", {}).get("_form") or record["desc"]
         submit = re.search(r'\[submit [^"]*"([^"]+)"', form)
         markup = form[: submit.start()] if submit else form
         fields = []
@@ -1060,6 +1174,46 @@ class Widgets:
                     "required": bool(required),
                 }
             )
+        doc = html.fragment_fromstring(markup, create_parent="div")
+        native_fields = doc.xpath(".//input|.//select|.//textarea")
+        if fields and native_fields:
+            raise ValueError("混合短代码和HTML表单字段的来源顺序尚未映射")
+        for i, control in enumerate(native_fields):
+            kind = control.get("type", "text") if control.tag == "input" else control.tag
+            if kind not in ("text", "textarea", "email", "tel", "url", "number", "date", "select"):
+                raise ValueError("未映射的HTML表单字段 " + kind)
+            original_name = control.get("name") or ""
+            name = original_name.replace("-", "_") or "source_field_" + str(i + 1)
+            if not re.fullmatch("[A-Za-z][A-Za-z0-9_]*", name):
+                raise ValueError("来源HTML表单字段名不安全")
+            if name in {v["name"] for v in fields}:
+                raise ValueError("来源HTML表单字段名重复 " + name)
+            field = {
+                "name": name,
+                "type": kind,
+                "label": control.get("aria-label")
+                or control.get("placeholder")
+                or control.get("id")
+                or kind.title(),
+                "required": "required" in control.attrib,
+            }
+            if kind == "select":
+                field["options"] = [
+                    {"value": x.get("value", text(x.text_content())), "label": text(x.text_content())}
+                    for x in control.findall("option")
+                ]
+                selected = next((x for x in control.findall("option") if "selected" in x.attrib), None)
+                if selected is not None:
+                    field["value"] = selected.get("value", text(selected.text_content()))
+            else:
+                field["value"] = control.get("value") or (
+                    control.text_content() if kind == "textarea" else ""
+                )
+            fields.append(field)
+            if not original_name:
+                self.note(
+                    item["id"], f"来源HTML表单字段 {i + 1} 无name，候选明确分配 {name}，业务字段绑定待核对。"
+                )
         if not fields or not submit:
             raise ValueError("来源表单字段不全")
         self.note(item["id"], "仅映射来源表单字段，未连接原站邮件接口。")

@@ -2,11 +2,148 @@
 
 import re
 
-from layout import WHITE, color, desk, style
+from layout import WHITE, color, contrast, desk, style
 from source_layout import DEVICES, dim, number, responsive, text
 
 
 class DisplayWidgets:
+    def map_wd_open_street_map(self, item, p):
+        if self.scope != "structure":
+            raise ValueError("离线位置卡不能代替完整地图业务")
+        markers = p.get("marker_list") or []
+        coordinates = []
+        for marker in markers:
+            value = marker.get("marker_coords")
+            if value:
+                pair = str(value).split(",")
+            else:
+                pair = [marker.get("marker_lat"), marker.get("marker_lon")]
+            if len(pair) != 2:
+                raise ValueError("地图标记坐标不是经纬度对")
+            lat, lon = (number(str(x).strip()) for x in pair)
+            if lat is None or lon is None or not -90 <= lat <= 90 or not -180 <= lon <= 180:
+                raise ValueError("地图标记坐标越界")
+            coordinates.append((str(pair[0]).strip(), str(pair[1]).strip()))
+        if not coordinates:
+            if p.get("lat") and p.get("lon"):
+                return self.map_wd_open_street_map(
+                    item, {**p, "marker_list": [{"marker_lat": p["lat"], "marker_lon": p["lon"]}]}
+                )
+            raise ValueError("地图没有真实来源坐标")
+        children = []
+        if (p.get("marker_icon") or {}).get("id"):
+            icon = self.l.pic(self.asset(p["marker_icon"]), "Location", zoom=False)
+            style(icon, width=desk("50px"))
+            children.append(icon)
+        for lat, lon in coordinates:
+            children.append(self.label(lat + ", " + lon, 16))
+        if p.get("content_type") == "html_block" and p.get("content"):
+            children.append(self.block(p["content"]))
+        elif text(p.get("text")):
+            children.append(self.map_wd_text_block(item, {"text": p["text"]}))
+        self.source_limit(item["id"], "map", item.get("widgetType"), "source-coordinate-card")
+        self.report.setdefault("mapSnapshots", []).append(
+            {"source": item["id"], "coordinates": coordinates, "status": "map-unbound-static-content"}
+        )
+        return style(
+            self.l.group(children, gap=16, align="center", justify="center", bg="#F3F3F3"),
+            minHeight=responsive(p, "height", default="300px"),
+        )
+
+    map_wd_google_map = map_wd_open_street_map
+
+    def map_wd_product_filters(self, item, p):
+        if self.scope != "structure":
+            raise ValueError("独立商品筛选尚未绑定商品归档，不能生成伪提交")
+        titles, children = [], []
+        for i, row in enumerate(p.get("items") or []):
+            kind = row.get("filter_type")
+            key = row.get("_id") or "filter-" + str(i)
+            if kind == "attributes":
+                attribute = row.get("attribute")
+                values = sorted(
+                    {
+                        str(t[2] or t[1])
+                        for r in self.products.values()
+                        for t in r.get("taxonomy", [])
+                        if t[0]
+                        in {
+                            "pa_" + str(attribute),
+                            "product_brand" if attribute == "brand" else "pa_" + str(attribute),
+                        }
+                    }
+                )
+                title = row.get("attributes_title") or attribute
+            elif kind == "price":
+                title = row.get("price_title") or "Price"
+                values = [
+                    "$"
+                    + str(min(float(x.get("defaultPrice") or 0) for x in self.l.products))
+                    + " – $"
+                    + str(self.l.maxprice)
+                ]
+            elif kind == "categories":
+                title = row.get("categories_title") or "Categories"
+                values = [v["name"] for v in self.terms.get("product_cat", {}).values()]
+            else:
+                raise ValueError("未映射的来源独立筛选项 " + str(kind))
+            titles.append({"id": key, "title": text(title)})
+            children.append(
+                self.l.group(
+                    [self.label(v, 14) for v in values] or [self.label("No source values.", 14)], gap=8
+                )
+            )
+        if not titles:
+            raise ValueError("来源独立筛选为空")
+        self.source_limit(item["id"], "items", p.get("items"), "static-filter-values-without-submit")
+        return self.l.node("accordion", {"items": titles}, children)
+
+    def offline_sidebar(self, item, p, kind):
+        if kind == "woodmart-author-information":
+            nodes = []
+            if p.get("image"):
+                image = self.l.pic(
+                    self.asset(p["image"]), text(p.get("author_name")), ratio="1/1", zoom=False
+                )
+                nodes.append(style(image, width=desk("120px")))
+            for key in ("author_name", "content"):
+                if text(p.get(key)):
+                    nodes.append(self.label(p[key], 18 if key == "author_name" else 14))
+            if not nodes:
+                raise ValueError("作者侧栏没有来源内容")
+            return self.l.group(
+                nodes, gap=12, align="center" if p.get("alignment") == "center" else "flex-start"
+            )
+        if kind == "woodmart-instagram":
+            if p.get("data_source") != "images":
+                raise ValueError("来源Instagram没有本地图库")
+            ids = [x.strip() for x in str(p.get("images") or "").split(",") if x.strip()]
+            if not ids:
+                raise ValueError("来源Instagram图库为空")
+            self.note(item["id"], "保留来源图库，不生成动态点赞、评论或社交API请求。")
+            return self.l.grid(
+                [self.l.pic(self.asset(i), "Instagram", ratio="1/1", zoom=False) for i in ids],
+                cols=3,
+                mobile=3,
+                tablet=3,
+                gap=6,
+            )
+        if kind not in ("categories", "tag_cloud"):
+            raise ValueError("未映射的静态侧栏 " + kind)
+        taxonomy = "category" if kind == "categories" else p.get("taxonomy") or "post_tag"
+        terms = self.terms.get(taxonomy, {})
+        values = []
+        for term in terms.values():
+            count = sum(
+                any(t[0] == taxonomy and t[1] == term["slug"] for t in r.get("taxonomy", []))
+                for r in self.posts
+            )
+            values.append(self.label(term["name"] + (" (" + str(count) + ")" if p.get("count") else ""), 14))
+        if self.scope != "structure":
+            raise ValueError("文章分类侧栏的归档链接尚未绑定")
+        self.source_limit(item["id"], "taxonomy", taxonomy, "source-terms-without-archive-links")
+        return self.l.group(values or [self.label("No source terms.", 14)], gap=8)
+
     def map_image(self, item, p):
         image = self.map_wd_image_or_svg(item, p)
         for field in ("width", "height"):
@@ -77,7 +214,7 @@ class DisplayWidgets:
                 "style": p.get("style") or "solid",
                 "weight": dim(p.get("weight")) or "1px",
                 "color": color(p.get("color"), self.ink),
-                "align": p.get("align") or "center",
+                "align": (p.get("align") or "center").removeprefix("align_"),
             },
         )
         return style(
@@ -322,7 +459,10 @@ class DisplayWidgets:
         )
 
     def map_wd_mega_menu(self, item, p):
-        key = self.menu_key(p["nav_menu"])
+        if not p.get("nav_menu"):
+            self.source_limit(item["id"], "nav_menu", p.get("nav_menu"), "unbound-menu")
+            return self.l.group([self.label(p["title"], 20)] if text(p.get("title")) else [], gap=0)
+        key = self.menu_key(p.get("nav_menu"))
         nav = self.menu(
             key,
             self.nav_data(key),
@@ -337,6 +477,9 @@ class DisplayWidgets:
         trigger = text(p["text"])
         if not trigger:
             raise ValueError("弹窗缺少触发文案")
+        if ("cms_block", str(p["content"])) not in self.lookup:
+            self.source_limit(item["id"], "content", p["content"], "missing-popup-content")
+            return self.label(trigger, 16)
         block = self.block(p["content"])
         return self.l.node(
             "dialog",
@@ -444,13 +587,49 @@ class DisplayWidgets:
         return self.l.grid(cards, cols=len(cards), mobile=1, tablet=min(len(cards), 2))
 
     def map_wd_timeline(self, item, p):
+        if any(
+            e.get("item_type") == "breakpoint"
+            or ((e.get("image_primary") or {}).get("id") and (e.get("image_secondary") or {}).get("id"))
+            for e in p["items"]
+        ):
+            pairs = []
+            for entry in p["items"]:
+                if entry.get("item_type") == "breakpoint":
+                    # class-timeline.php 的 breakpoint 分支不显示预置的双图/标题字段。
+                    marker = self.label(
+                        entry["title"],
+                        18,
+                        weight=600,
+                        fg=contrast(color(entry.get("color_bg"), self.primary)),
+                    )
+                    pairs.append(
+                        self.l.group(
+                            [marker], gap=0, align="center", bg=color(entry.get("color_bg"), self.primary)
+                        )
+                    )
+                    continue
+                columns = []
+                for side in ("primary", "secondary"):
+                    content = []
+                    image = entry.get("image_" + side) or {}
+                    if image.get("id"):
+                        content.append(
+                            self.l.pic(self.asset(image), text(entry.get("title_" + side)), zoom=False)
+                        )
+                    if text(entry.get("title_" + side)):
+                        content.append(self.label(entry["title_" + side], 20, tag="h3"))
+                    copy = entry.get("content" if side == "primary" else "content_secondary")
+                    if text(copy):
+                        content.append(self.map_wd_text_block(item, {"text": copy}))
+                    columns.append(self.l.group(content, gap=12))
+                pairs.append(self.l.grid(columns, cols=2, tablet=2, mobile=1, gap=24))
+            self.note(item["id"], "时间线双列独立图文逐行保留，连接线及交错动效待核对。")
+            return self.l.group(pairs, gap=30)
         rows = []
         for entry in p["items"]:
             images = [
                 v for v in [entry.get("image_primary"), entry.get("image_secondary")] if v and v.get("id")
             ]
-            if len(images) > 1:
-                raise ValueError("时间线同一节点有两幅独立图片")
             doc = text(entry.get("content"))
             title = text(entry.get("title_primary") or entry.get("title_secondary"))
             if not title:

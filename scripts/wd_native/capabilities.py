@@ -65,6 +65,10 @@ WIDGET_TYPES = {
     "sidebar:woodmart-recent-posts": rule("container image text", "只支持按日期的文章列表快照。"),
     "sidebar:text": rule("text", "仅保留可编辑内容。"),
     "sidebar:custom_html": rule("text", "只提取安全文字，不执行外部内容。"),
+    "sidebar:woodmart-author-information": rule("container image text", "来源作者资料快照，外链需另验。"),
+    "sidebar:categories": rule("container text", "仅结构候选保留文章分类及数量，归档链接待接入。"),
+    "sidebar:tag_cloud": rule("container text", "仅结构候选保留来源标签，归档链接待接入。"),
+    "sidebar:woodmart-instagram": rule("container image", "仅本地来源图库，不生成社交统计。"),
     "wd_products_widget": rule(
         "productList heading",
         "商品侧列保留动态数据及来源排序。指定商品跨工程引用待核对。",
@@ -73,8 +77,13 @@ WIDGET_TYPES = {
     "wd_pricing_tables": rule("container text button", "保留价格、特性与来源入口，关联商品需额外核实。"),
     "wd_timeline": rule("timeline", "时间线保留顺序及图文，独立两侧内容需另验。"),
     "wd_compare_img": rule("compareimage"),
-    "wd_open_street_map": rule(blocked="缺少离线矢量地图及标记组件，禁止嵌入外站脚本。"),
-    "wd_google_map": rule(blocked="外站地图不可在离线主题中加载。"),
+    "wd_open_street_map": rule(
+        "container image text", "仅结构候选保留真实坐标及来源内容，地图底图、缩放和定位未接入。"
+    ),
+    "wd_google_map": rule("container image text", "仅结构候选保留真实坐标及来源内容，不加载外站地图。"),
+    "wd_product_filters": rule(
+        "accordion text", "仅结构候选保留来源筛选项及本地可核对值，跨页筛选提交尚未绑定。"
+    ),
     "wd_popup": rule("dialog", "手动弹层保留来源内容区块，不执行外部插件。", fields=["content"]),
     "wd_countdown_timer": rule("countdown", "沿用原日期，复核站点时区及过期文案。"),
     "wd_instagram": rule(
@@ -227,7 +236,8 @@ def assess_component(domain, kind, settings=None):
                 "不支持的 Elementor 容器布局 " + str(p["container_type"]),
             )
         if p.get("background_background") in ("video", "slideshow"):
-            reject("background_background", "背景视频或幻灯片无法按静态背景处理。")
+            result["status"] = "partial"
+            result["limits"].append("仅结构候选保留来源静态背景或纯色及正文；视频/背景轮播待接入。")
     elif domain == "header" and kind == "HTMLBlock" and not p.get("block_id"):
         reject("block_id", "未指定来源内容区块。")
     elif domain == "widget":
@@ -241,6 +251,8 @@ def assess_component(domain, kind, settings=None):
             "",
             "ids",
             "products",
+            "featured",
+            "recently_viewed",
         ):
             reject("post_type", "未映射的商品查询 " + str(p["post_type"]))
         if kind == "wd_instagram" and not p.get("images"):

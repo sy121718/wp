@@ -432,6 +432,8 @@ class SourceSections(Assets, Header, Widgets, DisplayWidgets, CommerceWidgets):
                 result = self.menu(key, self.nav_data(key), vertical=True)
             elif kind in ("text", "custom_html"):
                 result = self.map_wd_text_block(widget, {"text": p["text" if kind == "text" else "content"]})
+            elif kind in ("woodmart-author-information", "categories", "woodmart-instagram", "tag_cloud"):
+                result = self.offline_sidebar(widget, p, kind)
             elif kind == "woodmart-recent-posts":
                 if p.get("orderby", "date") != "date" or p.get("category", "all") != "all":
                     raise ValueError("来源侧栏文章含未映射的查询条件")
@@ -696,6 +698,23 @@ class SourceSections(Assets, Header, Widgets, DisplayWidgets, CommerceWidgets):
         if colors:
             style(node, backgroundColor=colors)
         images = responsive(p, "background_image", lambda x: self.asset(x) if x.get("id") else None)
+        background = p.get("background_background")
+        if background in ("video", "slideshow"):
+            self.source_limit(item["id"], "background_background", background, "source-static-background")
+            if background == "video":
+                fallback = p.get("background_video_fallback") or {}
+                if fallback.get("id"):
+                    images.setdefault("desktop", self.asset(fallback))
+            else:
+                slides = p.get("background_slideshow_gallery") or []
+                if slides:
+                    images.setdefault("desktop", self.asset(slides[0]))
+            self.report.setdefault("backgroundSnapshots", []).append({
+                "source": item["id"], "kind": background,
+                "videoURL": p.get("background_video_link") or p.get("video_bg_url"),
+                "slideIDs": [x.get("id") for x in p.get("background_slideshow_gallery", [])],
+                "status": "static-only-pending-review", "hasSourceImage": bool(images),
+            })
         if images:
             node["props"]["visual"] = {
                 "bgType": {device: "image" for device in images},

@@ -83,8 +83,13 @@ class Layout:
             else "",
             WHITE,
         )
-        self.radius = str(options.get("custom_rounding_size") or "0").removesuffix("px")
-        if options.get("rounding_size") == "custom" and not self.radius.isdigit():
+        rounding_mode = str(options.get("rounding_size") or "none")
+        self.radius = (
+            str(options.get("custom_rounding_size") or "0").removesuffix("px")
+            if rounding_mode == "custom"
+            else ("0" if rounding_mode == "none" else rounding_mode)
+        )
+        if rounding_mode == "custom" and not self.radius.isdigit():
             rounding = json.loads(base64.b64decode(self.radius, validate=True))["devices"]["desktop"]
             if rounding["unit"] != "px":
                 raise ValueError("不支持的主题圆角单位")

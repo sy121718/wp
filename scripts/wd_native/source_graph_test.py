@@ -67,6 +67,34 @@ def xml(path, rows, terms=()):
 
 
 class SourceGraphTest(TestCase):
+    def test_wxr_dedicated_post_taxonomies_and_modified_date_are_preserved(self):
+        with TemporaryDirectory() as d:
+            source = self.fixture(Path(d))
+            path = Path(d) / "sample/content-elementor.xml"
+            tree = etree.parse(str(path))
+            channel = tree.find("channel")
+            for element, fields in (
+                (
+                    "category",
+                    {
+                        "term_id": "45",
+                        "category_nicename": "journal",
+                        "cat_name": "Journal",
+                        "category_parent": "",
+                    },
+                ),
+                ("tag", {"term_id": "46", "tag_slug": "design", "tag_name": "Design"}),
+            ):
+                row = etree.SubElement(channel, "{" + WP + "}" + element)
+                for key, value in fields.items():
+                    etree.SubElement(row, "{" + WP + "}" + key).text = value
+            etree.SubElement(channel.find("item"), "{" + WP + "}post_modified").text = "2026-02-03 00:00:00"
+            path.write_bytes(etree.tostring(tree))
+            resolved = index_source(source)
+            self.assertEqual(resolved.terms["category"]["45"]["name"], "Journal")
+            self.assertEqual(resolved.terms["post_tag"]["46"]["slug"], "design")
+            self.assertEqual(resolved.home["postModified"], "2026-02-03 00:00:00")
+
     def fixture(
         self, root, home_nodes=None, footer_mode="html_block", header_nodes=None, extra=(), widgets=None
     ):

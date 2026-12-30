@@ -184,7 +184,7 @@ def validate_face(directory, record, face, requirement):
         "missingCodepoints": [f"U+{n:04X}" for n in sorted(missing)],
         "status": "system-fallback-pending-review" if missing else "not-needed",
         "rule": "CSS per-character system font fallback; source text unchanged",
-        "verified": False if missing else True,
+        "verified": not missing,
     }
     if record.get("licenseFile"):
         license_file = directory / record["licenseFile"]
@@ -256,7 +256,12 @@ def google_record(requirement, directory):
     css = request_bytes(url, {"fonts.googleapis.com"}).decode("utf8")
     license_raw, license_url = None, None
     directory_name = re.sub("[^a-z0-9]", "", family.casefold())
-    for folder, filename in [("ofl", "OFL.txt"), ("apache", "LICENSE.txt"), ("ufl", "UFL.txt"), ("ufl", "LICENSE.txt")]:
+    for folder, filename in [
+        ("ofl", "OFL.txt"),
+        ("apache", "LICENSE.txt"),
+        ("ufl", "UFL.txt"),
+        ("ufl", "LICENSE.txt"),
+    ]:
         candidate = (
             f"https://raw.githubusercontent.com/google/fonts/main/{folder}/{directory_name}/{filename}"
         )
@@ -489,7 +494,9 @@ def resolve_fonts(requirements, directory, roots=(), download=False, files=None)
                     "weightMapping": info.get("weightMapping"),
                     "weightFallbacks": weight_fallbacks,
                     "precision": "degraded-pending-review"
-                    if weight_fallbacks or info.get("weightMapping") or info["glyphFallback"]["missingCodepoints"]
+                    if weight_fallbacks
+                    or info.get("weightMapping")
+                    or info["glyphFallback"]["missingCodepoints"]
                     else "exact",
                     "axes": info.get("axes", {}),
                     "sources": req.get("sources", []),

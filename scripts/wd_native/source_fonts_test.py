@@ -39,7 +39,7 @@ def make_font(path, family="Independent Fixture"):
             "familyName": family,
             "styleName": "Regular",
             "uniqueFontIdentifier": "fixture",
-            "fullName": family+" Regular",
+            "fullName": family + " Regular",
             "psName": "IndependentFixture-Regular",
             "version": "Version 1.0",
             "licenseDescription": "Only this generated test fixture.",
@@ -65,12 +65,15 @@ class FontSourceTest(TestCase):
             self.assertEqual(fonts[0]["family"], req["family"])
             self.assertEqual(req["characters"], text)
             self.assertEqual(evidence[0]["charactersVerified"], 2)
-            self.assertEqual(evidence[0]["glyphFallback"]["missingCodepoints"],
-                             ["U+2011", "U+2033", "U+2764", "U+FE0F"])
+            self.assertEqual(
+                evidence[0]["glyphFallback"]["missingCodepoints"], ["U+2011", "U+2033", "U+2764", "U+FE0F"]
+            )
             self.assertFalse(evidence[0]["glyphFallback"]["verified"])
             self.assertEqual(evidence[0]["precision"], "degraded-pending-review")
-            self.assertEqual(font_snapshot([req], root / "cache")["faces"][0]["glyphFallback"],
-                             evidence[0]["glyphFallback"])
+            self.assertEqual(
+                font_snapshot([req], root / "cache")["faces"][0]["glyphFallback"],
+                evidence[0]["glyphFallback"],
+            )
             with self.assertRaisesRegex(ValueError, "U\\+005A"):
                 resolve_fonts([{**req, "characters": text + "Z"}], root / "cache")
 
@@ -200,7 +203,17 @@ class FontSourceTest(TestCase):
             self.assertEqual(before, font_snapshot(req, root / "cache"))
 
     def test_weight_fallback_does_not_replace_next_family_manifest(self):
-        with TemporaryDirectory()as d:
-            root=Path(d);(root/'source').mkdir();make_font(root/'source/a.woff2');make_font(root/'source/b.woff2','Second Fixture')
-            fonts,_=resolve_fonts([{'family':'Independent Fixture','weights':['600']},{'family':'Second Fixture','weights':['400']}],root/'cache',[root/'source'])
-            self.assertEqual({f['family']for f in fonts},{'Independent Fixture','Second Fixture'})
+        with TemporaryDirectory() as d:
+            root = Path(d)
+            (root / "source").mkdir()
+            make_font(root / "source/a.woff2")
+            make_font(root / "source/b.woff2", "Second Fixture")
+            fonts, _ = resolve_fonts(
+                [
+                    {"family": "Independent Fixture", "weights": ["600"]},
+                    {"family": "Second Fixture", "weights": ["400"]},
+                ],
+                root / "cache",
+                [root / "source"],
+            )
+            self.assertEqual({f["family"] for f in fonts}, {"Independent Fixture", "Second Fixture"})
