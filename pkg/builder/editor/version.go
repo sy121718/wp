@@ -3,6 +3,9 @@ package editor
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
+	"fmt"
+	"io"
 	"io/fs"
 	"sort"
 )
@@ -29,15 +32,29 @@ func Version(fsys fs.FS) (string, error) {
 	}
 	sort.Strings(keys)
 	h := sha256.New()
+	// 复合资产含大文件，所有文件复用同一缓冲区，避免为每份资产分配完整副本。
+	buf := make([]byte, 32*1024)
+	separator := []byte{0}
 	for _, key := range keys {
-		data, err := fs.ReadFile(fsys, key)
+		file, err := fsys.Open(key)
 		if err != nil {
+			return "", fmt.Errorf("打开编辑器资产 %s: %w", key, err)
+		}
+		// hash.Hash.Write 总是完整写入且不返回错误。
+		h.Write([]byte(key))
+		h.Write(separator)
+		_, readErr := io.CopyBuffer(h, file, buf)
+		closeErr := file.Close()
+		if readErr != nil {
+			readErr = fmt.Errorf("读取编辑器资产 %s: %w", key, readErr)
+		}
+		if closeErr != nil {
+			closeErr = fmt.Errorf("关闭编辑器资产 %s: %w", key, closeErr)
+		}
+		if err := errors.Join(readErr, closeErr); err != nil {
 			return "", err
 		}
-		_, _ = h.Write([]byte(key))
-		_, _ = h.Write([]byte{0})
-		_, _ = h.Write(data)
-		_, _ = h.Write([]byte{0})
+		h.Write(separator)
 	}
 	return hex.EncodeToString(h.Sum(nil))[:16], nil
 }
