@@ -363,3 +363,18 @@ func TestMergeCatalogWithSpecsAndRemoteMeta(t *testing.T) {
 		t.Fatalf("parseRemoteModelMeta 解析异常：%+v", parsed)
 	}
 }
+
+func TestBuiltinModelConcurrentCopies(t *testing.T) {
+	for _, id := range []string{"deepseek-flash", "proxy/DEEPSEEK-FLASH"} {
+		t.Run(id, func(t *testing.T) {
+			t.Parallel()
+			for range 64 {
+				got, ok := LookupBuiltinModel("deepseek", id)
+				if !ok || got.ID != id || len(got.InputTypes) != 2 || got.InputTypes[1] != aienums.InputTypeImage {
+					t.Fatalf("并发读取结果异常 %+v", got)
+				}
+				got.InputTypes[1] = "modified"
+			}
+		})
+	}
+}

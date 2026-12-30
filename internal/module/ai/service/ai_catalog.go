@@ -9,6 +9,7 @@ import (
 	"slices"
 	"sort"
 	"strings"
+	"sync"
 	"unicode/utf8"
 
 	aidto "go_wp/internal/module/ai/dto"
@@ -17,21 +18,24 @@ import (
 	"go_wp/pkg/logger"
 )
 
-type builtinProvider struct {
-	BaseURL string
-	Models  []aidto.ModelEntry
-}
-
+// 首次查询时才建索引。四种模型查找都指向同一份只读预设，仅在出参处复制。
 var (
-	builtinProviders       = buildBuiltinProviders()
-	builtinModelExactIndex = buildBuiltinModelIndexes()
+	builtinProviders = sync.OnceValue(func() map[string]*presetProvider {
+		out := make(map[string]*presetProvider, len(presetProviders))
+		for i := range presetProviders {
+			p := &presetProviders[i]
+			out[p.Key] = p
+		}
+		return out
+	})
+	builtinModelIndex = sync.OnceValue(buildBuiltinModelIndexes)
 )
 
 type builtinModelIndexes struct {
-	byProviderExact map[string]map[string]aidto.ModelEntry
-	byProviderShort map[string]map[string]aidto.ModelEntry
-	globalExact     map[string]aidto.ModelEntry
-	globalShort     map[string]aidto.ModelEntry
+	byProviderExact map[string]map[string]*aidto.ModelEntry
+	byProviderShort map[string]map[string]*aidto.ModelEntry
+	globalExact     map[string]*aidto.ModelEntry
+	globalShort     map[string]*aidto.ModelEntry
 }
 
 // 官方直连供应商优先顺序：全局查不到同源时，优先采信厂商一手参数而非聚合站。
@@ -68,52 +72,50 @@ func shortModelKey(raw string) string {
 
 func buildBuiltinModelIndexes() builtinModelIndexes {
 	idx := builtinModelIndexes{
-		byProviderExact: make(map[string]map[string]aidto.ModelEntry, len(presetProviders)),
-		byProviderShort: make(map[string]map[string]aidto.ModelEntry, len(presetProviders)),
-		globalExact:     make(map[string]aidto.ModelEntry, 2048),
-		globalShort:     make(map[string]aidto.ModelEntry, 1024),
+		byProviderExact: make(map[string]map[string]*aidto.ModelEntry, len(presetProviders)),
+		byProviderShort: make(map[string]map[string]*aidto.ModelEntry, len(presetProviders)),
+		globalExact:     make(map[string]*aidto.ModelEntry, 2048),
+		globalShort:     make(map[string]*aidto.ModelEntry, 1024),
 	}
-	register := func(p presetProvider) {
-		exactMap := make(map[string]aidto.ModelEntry, len(p.Models))
-		shortMap := make(map[string]aidto.ModelEntry, len(p.Models))
-		for _, m := range p.Models {
+	register := func(p *presetProvider) {
+		exactMap := make(map[string]*aidto.ModelEntry, len(p.Models))
+		shortMap := make(map[string]*aidto.ModelEntry, len(p.Models))
+		for i := range p.Models {
+			m := &p.Models[i]
 			k := strings.ToLower(strings.TrimSpace(m.ID))
 			if k == "" {
 				continue
 			}
 			sk := shortModelKey(k)
-			cp := cloneModelEntry(m)
+
 			if _, ok := exactMap[k]; !ok {
-				exactMap[k] = cp
+				exactMap[k] = m
 			}
 			if _, ok := shortMap[sk]; !ok {
-				shortMap[sk] = cp
+				shortMap[sk] = m
 			}
 			if _, ok := idx.globalExact[k]; !ok {
-				idx.globalExact[k] = cp
+				idx.globalExact[k] = m
 			}
 			if _, ok := idx.globalShort[sk]; !ok {
-				idx.globalShort[sk] = cp
+				idx.globalShort[sk] = m
 			}
 		}
 		idx.byProviderExact[p.Key] = exactMap
 		idx.byProviderShort[p.Key] = shortMap
 	}
 
-	byKey := make(map[string]presetProvider, len(presetProviders))
+	byKey := builtinProviders()
 	seen := make(map[string]bool, len(presetProviders))
-	for _, p := range presetProviders {
-		byKey[p.Key] = p
-	}
 	for _, k := range officialDirectProviderOrder {
-		if p, ok := byKey[k]; ok {
+		if p := byKey[k]; p != nil {
 			register(p)
 			seen[k] = true
 		}
 	}
-	for _, p := range presetProviders {
-		if !seen[p.Key] {
-			register(p)
+	for i := range presetProviders {
+		if !seen[presetProviders[i].Key] {
+			register(&presetProviders[i])
 		}
 	}
 	return idx
@@ -130,33 +132,31 @@ func LookupBuiltinModel(providerKey, modelID string) (aidto.ModelEntry, bool) {
 	mk := strings.ToLower(origID)
 	sk := shortModelKey(mk)
 
-	found := false
-	var hit aidto.ModelEntry
+	idx := builtinModelIndex()
+	var hit *aidto.ModelEntry
 	if pk != "" {
-		if m, ok := builtinModelExactIndex.byProviderExact[pk][mk]; ok {
-			hit, found = m, true
-		} else if m, ok := builtinModelExactIndex.byProviderShort[pk][sk]; ok {
-			hit, found = m, true
+		hit = idx.byProviderExact[pk][mk]
+		if hit == nil {
+			hit = idx.byProviderShort[pk][sk]
 		}
 	}
-	if !found {
-		if m, ok := builtinModelExactIndex.globalExact[mk]; ok {
-			hit, found = m, true
-		} else if m, ok := builtinModelExactIndex.globalShort[sk]; ok {
-			hit, found = m, true
+	if hit == nil {
+		hit = idx.globalExact[mk]
+	}
+	if hit == nil {
+		hit = idx.globalShort[sk]
+	}
+	if hit == nil {
+		alias, ok := legacyModelSpecAliases[mk]
+		if !ok {
+			alias, ok = legacyModelSpecAliases[sk]
+			if !ok {
+				return aidto.ModelEntry{}, false
+			}
 		}
+		hit = &alias
 	}
-	if !found {
-		if m, ok := legacyModelSpecAliases[mk]; ok {
-			hit, found = m, true
-		} else if m, ok := legacyModelSpecAliases[sk]; ok {
-			hit, found = m, true
-		}
-	}
-	if !found {
-		return aidto.ModelEntry{}, false
-	}
-	out := cloneModelEntry(hit)
+	out := cloneModelEntry(*hit)
 	out.ID = origID
 	return out, true
 }
@@ -211,16 +211,8 @@ func enrichModelEntry(providerKey string, m aidto.ModelEntry, remote *aidto.Mode
 	return m
 }
 
-func buildBuiltinProviders() map[string]builtinProvider {
-	out := make(map[string]builtinProvider, len(presetProviders))
-	for _, p := range presetProviders {
-		out[p.Key] = builtinProvider{BaseURL: p.primaryEndpoint().BaseURL, Models: p.Models}
-	}
-	return out
-}
-
 func BuiltinModels(providerKey string) (models []aidto.ModelEntry, ok bool) {
-	p, found := builtinProviders[strings.ToLower(strings.TrimSpace(providerKey))]
+	p, found := builtinProviders()[strings.ToLower(strings.TrimSpace(providerKey))]
 	if !found || len(p.Models) == 0 {
 		return nil, false
 	}
@@ -240,16 +232,17 @@ func BuiltinModels(providerKey string) (models []aidto.ModelEntry, ok bool) {
 }
 
 func BuiltinBaseURL(providerKey string) string {
-	p, ok := builtinProviders[strings.ToLower(strings.TrimSpace(providerKey))]
+	p, ok := builtinProviders()[strings.ToLower(strings.TrimSpace(providerKey))]
 	if !ok {
 		return ""
 	}
-	return p.BaseURL
+	return p.primaryEndpoint().BaseURL
 }
 
 func BuiltinProviderKeys() []string {
-	keys := make([]string, 0, len(builtinProviders))
-	for k := range builtinProviders {
+	providers := builtinProviders()
+	keys := make([]string, 0, len(providers))
+	for k := range providers {
 		keys = append(keys, k)
 	}
 	sort.Strings(keys)
