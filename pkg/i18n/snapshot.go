@@ -2,46 +2,29 @@ package i18n
 
 import "strings"
 
-type frozenCache struct {
-	data        map[string]map[string]string
-	defaultLang string
-}
-
-// freeze 拿一份不可变快照：Snapshot 之后词库再更新也不会影响已发出的取词闭包。
-func (c *MemoryCache) freeze() *frozenCache {
-	snap := c.snapshot()
-	return &frozenCache{data: snap.data, defaultLang: GetDefaultLang()}
-}
-
-func (f *frozenCache) translate(key, fallback, lang string) string {
-	key = strings.TrimSpace(key)
-	if key == "" {
+// Snapshot 固定当前语言和默认语言的词表，后续刷新不影响已经取得的闭包。
+func Snapshot(lang string) func(key, fallback string) string {
+	snap := cache.snapshot()
+	def := GetDefaultLang()
+	lang = strings.TrimSpace(lang)
+	if lang == "" {
+		lang = def
+	}
+	current, defaults := snap.byLang[lang], snap.byLang[def]
+	return func(key, fallback string) string {
+		key = strings.TrimSpace(key)
+		if key == "" {
+			return fallback
+		}
+		if v := current[key]; v != "" {
+			return v
+		}
+		if v := defaults[key]; v != "" {
+			return v
+		}
 		if fallback != "" {
 			return fallback
 		}
 		return key
-	}
-	if m, ok := f.data[key]; ok {
-		if v, ok := m[lang]; ok && v != "" {
-			return v
-		}
-		if v, ok := m[f.defaultLang]; ok && v != "" {
-			return v
-		}
-	}
-	if fallback != "" {
-		return fallback
-	}
-	return key
-}
-
-func Snapshot(lang string) func(key, fallback string) string {
-	f := cache.freeze()
-	lang = strings.TrimSpace(lang)
-	if lang == "" {
-		lang = f.defaultLang
-	}
-	return func(key, fallback string) string {
-		return f.translate(key, fallback, lang)
 	}
 }

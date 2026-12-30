@@ -25,7 +25,7 @@ func BenchmarkGetDefaultLang(b *testing.B) {
 }
 
 // BenchmarkGetText 测取词命中当前语言（zh-CN）的完整成本：
-// Get → 快照加载 → httpCodes 命中 → data[key] 命中 → 语言直取。
+// Get → 快照加载 → httpCodes 查找 → byLang[lang][key] 命中。
 //
 // 词库用 InjectForTest 注入（256 key × 2 语言，与 cache_test.go 的 buildLangData 同形状），
 // 不走 Init —— Init 会连数据库装载 sys_i18n，基准不依赖 PG。
@@ -89,7 +89,7 @@ func BenchmarkGetTextEmptyLang(b *testing.B) {
 }
 
 // BenchmarkGetTextFallback 测回退链：请求语言 ja-JP 在词库里不存在，
-// 走 fallbackChain 落到默认语言 zh-CN。多语言站点上这是常态路径，成本高于直取。
+// 按回退链取到默认语言 zh-CN。多语言站点上这是常态路径，成本高于直取。
 func BenchmarkGetTextFallback(b *testing.B) {
 	InjectForTest(buildLangData(256), map[string]int{})
 	b.Cleanup(func() { InjectForTest(nil, nil) })

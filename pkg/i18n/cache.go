@@ -18,13 +18,12 @@ type I18nResult struct {
 // 读路径只做 snap.Load()，因此模板高频取词完全不抢锁、不拷贝 map；
 // 写路径整份替换原子指针，旧快照由 GC 回收。
 type i18nSnapshot struct {
-	data        map[string]map[string]string
 	httpCodes   map[string]int
 	version     int64
 	defaultLang string
 
-	// byLang 是按语言倒排的词表（lang → key → value），由 data 在发布时构建；
-	// merged 是每个语言的回退链合并结果（lang → key → value），读路径单次哈希。
+	// byLang 只存按语言分组的原始词表（lang → key → value）。
+	// merged 在无需补词时直接复用原表，取词器读路径保持单次哈希。
 	byLang map[string]map[string]string
 	merged map[string]map[string]string
 }
@@ -53,7 +52,7 @@ func (c *MemoryCache) snapshot() *i18nSnapshot {
 	return newSnapshot(map[string]map[string]string{}, map[string]int{}, 0)
 }
 
-// Get 无锁读取词条：命中当前语言走当前语言，否则回退默认语言，再回退任一可用语言。
+// Get 无锁读取词条：精确语言 → 地区别名 → 主语言 → 默认语言。
 //
 // 按值返回（而不是指针）：这是模板高频取词路径，返回指针会让每次读取多一次堆分配。
 func (c *MemoryCache) Get(key, lang string) I18nResult {
@@ -68,19 +67,14 @@ func (c *MemoryCache) Get(key, lang string) I18nResult {
 		result.HttpCode = code
 	}
 
-	if m, ok := snap.data[key]; ok {
-		if v, ok := m[lang]; ok {
-			result.Value = v
-			result.Lang = lang
-			return result
-		}
-
-		// 确定性回退链：精确语言 → 地区别名 → 主语言 → 默认语言。
-		// 绝不再在 map 上取“第一个出现的语言”，那会让同一份数据输出不稳定。
-		for _, candidate := range fallbackChain(lang) {
-			if v, ok := m[candidate]; ok && v != "" {
-				result.Value = v
-				result.Lang = candidate
+	if v, ok := snap.byLang[lang][key]; ok {
+		result.Value, result.Lang = v, lang
+		return result
+	}
+	for _, candidate := range fallbackChainWithDefault(lang, GetDefaultLang()) {
+		if candidate != "" {
+			if v := snap.byLang[candidate][key]; v != "" {
+				result.Value, result.Lang = v, candidate
 				return result
 			}
 		}
@@ -96,26 +90,30 @@ func (c *MemoryCache) Update(newData map[string]map[string]string, newHttpCodes 
 	c.writeMu.Lock()
 	defer c.writeMu.Unlock()
 
-	c.replaceLocked(newData, newHttpCodes, 0)
+	byLang := make(map[string]map[string]string)
+	for key, langs := range newData {
+		for lang, value := range langs {
+			if byLang[lang] == nil {
+				byLang[lang] = make(map[string]string)
+			}
+			byLang[lang][key] = value
+		}
+	}
+	c.replaceLocked(byLang, newHttpCodes, 0)
 }
 
-func (c *MemoryCache) replaceLocked(newData map[string]map[string]string, newHttpCodes map[string]int, revision int64) {
-	if newData == nil {
-		newData = map[string]map[string]string{}
-	}
+func (c *MemoryCache) replaceLocked(byLang map[string]map[string]string, newHttpCodes map[string]int, revision int64) {
 	if newHttpCodes == nil {
 		newHttpCodes = map[string]int{}
 	}
-	c.snap.Store(newSnapshot(newData, newHttpCodes, c.snapshot().version+1))
+	c.snap.Store(newSnapshot(byLang, newHttpCodes, c.snapshot().version+1))
 	c.revision = revision
 }
 
-// newSnapshot 构建不可变快照：倒排表与合并词表都在这里一次算好。
-func newSnapshot(data map[string]map[string]string, httpCodes map[string]int, version int64) *i18nSnapshot {
-	byLang := buildByLang(data)
+// newSnapshot 构建不可变快照：发布前一次合并各语言的回退译文。
+func newSnapshot(byLang map[string]map[string]string, httpCodes map[string]int, version int64) *i18nSnapshot {
 	def := GetDefaultLang()
 	return &i18nSnapshot{
-		data:        data,
 		httpCodes:   httpCodes,
 		version:     version,
 		byLang:      byLang,
@@ -132,15 +130,13 @@ func (c *MemoryCache) GetVersion() int64 {
 	return c.snapshot().version
 }
 
-// availableLangs 从当前快照收集出现过的语言并去重排序（读取不持锁）。
+// availableLangs 从当前快照收集出现过的语言并去重（读取不持锁）。
 func (c *MemoryCache) availableLangs() []string {
 	snap := c.snapshot()
 	seen := map[string]struct{}{}
-	for _, langs := range snap.data {
-		for lang := range langs {
-			if lang = strings.TrimSpace(lang); lang != "" {
-				seen[lang] = struct{}{}
-			}
+	for lang := range snap.byLang {
+		if lang = strings.TrimSpace(lang); lang != "" {
+			seen[lang] = struct{}{}
 		}
 	}
 	out := make([]string, 0, len(seen))

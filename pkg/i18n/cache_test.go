@@ -145,7 +145,7 @@ func TestMemoryCacheSnapshotIsolationAndNoAllLangs(t *testing.T) {
 		"k": {"zh-CN": "乙", "en-US": "B"},
 	}, map[string]int{})
 
-	if got := snap.data["k"]["zh-CN"]; got != "甲" {
+	if got := snap.byLang["zh-CN"]["k"]; got != "甲" {
 		t.Fatalf("已发布快照不应被后续 Update 改写: %q", got)
 	}
 	if got := c.Get("k", "zh-CN").Value; got != "乙" {
@@ -180,4 +180,37 @@ func BenchmarkMemoryCacheGetParallel(b *testing.B) {
 			}
 		}
 	})
+}
+
+func TestMergedFallbackKeepsRawTranslations(t *testing.T) {
+	withCache(t, map[string]map[string]string{
+		"local": {"en-GB": "colour", "en-US": "color"},
+		"alias": {"en-GB": "", "en-US": "alias value", "en": "base value", "zh-CN": "默认"},
+		"base":  {"en": "base value", "zh-CN": "默认"},
+		"empty": {"en-GB": ""},
+		"extra": {" en-US ": "extra value"},
+	})
+	tr := TranslatorFor("en-GB")
+	for key, want := range map[string]string{"local": "colour", "alias": "alias value", "base": "base value", "extra": "extra value"} {
+		if got := tr.T(key, ""); got != want {
+			t.Errorf("合并词表 %s = %q，期望 %q", key, got, want)
+		}
+	}
+	if tr.Has("empty") || tr.T("empty", "兜底") != "兜底" {
+		t.Fatal("取词器应忽略空译文")
+	}
+	if got := cache.Get("alias", "en-GB"); got.Value != "" || got.Lang != "en-GB" {
+		t.Fatalf("精确查询应保留空串: %+v", got)
+	}
+	if got := cache.Get("base", "en-GB"); got.Lang != "en" {
+		t.Fatalf("回退补词不应写入原表: %+v", got)
+	}
+	frozen := Snapshot("en-GB")
+	InjectForTest(map[string]map[string]string{"alias": {"zh-CN": "新默认"}}, nil)
+	if got := frozen("alias", ""); got != "默认" {
+		t.Fatalf("快照应保持原默认译文，得到 %q", got)
+	}
+	if got := tr.T("alias", ""); got != "alias value" {
+		t.Fatalf("取词器应保持原回退译文，得到 %q", got)
+	}
 }

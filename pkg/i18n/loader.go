@@ -64,25 +64,38 @@ func loadCache(ctx context.Context, force bool) error {
 		return err
 	}
 
-	newData := make(map[string]map[string]string)
-	newHttpCodes := make(map[string]int)
-
+	// 按语言一次建表，避免为每个 key 各分配一张只有两项的小表。
+	counts := make(map[string]int)
 	for _, r := range rows {
-		if newData[r.ItemKey] == nil {
-			newData[r.ItemKey] = make(map[string]string)
+		counts[r.Lang]++
+	}
+	byLang := make(map[string]map[string]string, len(counts))
+	for lang, count := range counts {
+		byLang[lang] = make(map[string]string, count)
+	}
+	seed := CurrentSeed()
+	newHttpCodes := make(map[string]int)
+	for _, r := range rows {
+		// 数据库始终决定词条是否存在及其内容，仅复用字节完全相同的出厂字符串。
+		if seed != nil {
+			if orig := seed.byLang[r.Lang][r.ItemKey]; orig != nil {
+				r.ItemKey = orig.Key
+				if r.Value == orig.Value {
+					r.Value = orig.Value
+				}
+			}
 		}
-		newData[r.ItemKey][r.Lang] = r.Value
-
+		byLang[r.Lang][r.ItemKey] = r.Value
 		if r.HttpCode != nil && newHttpCodes[r.ItemKey] == 0 {
 			newHttpCodes[r.ItemKey] = *r.HttpCode
 		}
 	}
 
-	cache.replaceLocked(newData, newHttpCodes, revision)
+	cache.replaceLocked(byLang, newHttpCodes, revision)
 	logger.WithFields(map[string]any{
-		"keys":    len(newData),
-		"records": len(rows),
-		"version": cache.GetVersion(),
+		"languages": len(byLang),
+		"records":   len(rows),
+		"version":   cache.GetVersion(),
 	}).Info("i18n 缓存加载完成")
 	return nil
 }

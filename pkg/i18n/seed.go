@@ -54,7 +54,7 @@ type Seed struct {
 	// Files 按「语言/模块」升序排列。
 	Files []SeedFile
 	// byLang[lang][key] 是唯一条目；重复 key 在解析期即报错。
-	byLang map[string]map[string]SeedEntry
+	byLang map[string]map[string]*SeedEntry
 	digest string
 }
 
@@ -126,8 +126,17 @@ func LoadSeed(fsys fs.FS) (*Seed, error) {
 	}
 	seed := &Seed{
 		Files:  make([]SeedFile, 0, len(names)),
-		byLang: make(map[string]map[string]SeedEntry, 2),
+		byLang: make(map[string]map[string]*SeedEntry, 2),
 		digest: digest,
+	}
+	// 同一备注、分类和范围会出现在许多条目中，去重表只在本轮装载时存活。
+	metadata := make(map[string]string)
+	share := func(v string) string {
+		if prev, ok := metadata[v]; ok {
+			return prev
+		}
+		metadata[v] = v
+		return v
 	}
 	for _, name := range names {
 		data, readErr := fs.ReadFile(fsys, name)
@@ -142,9 +151,14 @@ func LoadSeed(fsys fs.FS) (*Seed, error) {
 			return nil, validateErr
 		}
 		if seed.byLang[f.Lang] == nil {
-			seed.byLang[f.Lang] = make(map[string]SeedEntry, len(f.Entries))
+			seed.byLang[f.Lang] = make(map[string]*SeedEntry, len(f.Entries))
 		}
-		for _, e := range f.Entries {
+		// 索引直接指向只读分片中的条目，不再复制一整份结构体。
+		for i := range f.Entries {
+			e := &f.Entries[i]
+			e.Scope = share(e.Scope)
+			e.Category = share(e.Category)
+			e.Remark = share(e.Remark)
 			if prev, dup := seed.byLang[f.Lang][e.Key]; dup {
 				return nil, fmt.Errorf("词库 %s：key %q 重复（已存在于模块 %s）", name, e.Key, prev.Remark)
 			}
@@ -201,7 +215,7 @@ func (s *Seed) Entries(langCode string) []SeedEntry {
 	m := s.byLang[strings.TrimSpace(langCode)]
 	out := make([]SeedEntry, 0, len(m))
 	for _, e := range m {
-		out = append(out, e)
+		out = append(out, *e)
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Key < out[j].Key })
 	return out
@@ -213,7 +227,10 @@ func (s *Seed) Lookup(langCode, key string) (SeedEntry, bool) {
 		return SeedEntry{}, false
 	}
 	e, ok := s.byLang[strings.TrimSpace(langCode)][strings.TrimSpace(key)]
-	return e, ok
+	if !ok {
+		return SeedEntry{}, false
+	}
+	return *e, true
 }
 
 // Modules 返回种子覆盖的模块分组，按字母序。分组名与 modulekit.Manifest.I18nShards 对齐。

@@ -1,6 +1,7 @@
 package i18n
 
 import (
+	"maps"
 	"strconv"
 	"strings"
 )
@@ -102,38 +103,10 @@ var langAliases = map[string]string{
 	"pt-PT":   "pt-BR",
 }
 
-// fallbackChain 给出确定性的语言回退链：精确语言 → 地区别名 → 主语言 → 默认语言。
-//
-// 这取代了旧实现的 `for availLang := range m`——那是在 map 上取第一个出现的语言，
-// 同一份数据在不同进程/不同次运行可能给出不同结果。
-func fallbackChain(lang string) []string {
-	return fallbackChainWithDefault(lang, GetDefaultLang())
-}
-
-func fallbackChainWithDefault(lang, def string) []string {
+// 固定长度的回退链保留优先级。空项跳过，缺词时也无需分配切片。
+func fallbackChainWithDefault(lang, def string) [4]string {
 	lang = normalizeLang(lang)
-	chain := make([]string, 0, 4)
-	seen := map[string]struct{}{}
-	add := func(l string) {
-		if l == "" {
-			return
-		}
-		if _, ok := seen[l]; ok {
-			return
-		}
-		seen[l] = struct{}{}
-		chain = append(chain, l)
-	}
-
-	add(lang)
-	if alias, ok := langAliases[lang]; ok {
-		add(alias)
-	}
-	if base := baseLang(lang); base != "" {
-		add(base)
-	}
-	add(strings.TrimSpace(def))
-	return chain
+	return [4]string{lang, langAliases[lang], baseLang(lang), strings.TrimSpace(def)}
 }
 
 // baseLang 返回主语言标签（zh-CN → zh），没有地区部分时返回空串。
@@ -159,45 +132,65 @@ func (s *i18nSnapshot) mergedFor(lang string) map[string]string {
 	return s.merged[strings.TrimSpace(GetDefaultLang())]
 }
 
-// buildByLang 与 buildMerged 在快照发布时把 map[key][lang] 倒排成
-// map[lang][key]，并为每个出现过的语言预先合并好回退链。
-func buildByLang(data map[string]map[string]string) map[string]map[string]string {
-	byLang := make(map[string]map[string]string, 4)
-	for key, langs := range data {
-		for lang, value := range langs {
-			lang = strings.TrimSpace(lang)
-			if lang == "" || value == "" {
-				continue
-			}
-			dict := byLang[lang]
-			if dict == nil {
-				dict = make(map[string]string, 32)
-				byLang[lang] = dict
-			}
-			dict[key] = value
+// 取词器忽略语言标签两端的空白，精确查询仍保留原始标签。
+func normalizedTables(byLang map[string]map[string]string) map[string]map[string]string {
+	tables := maps.Clone(byLang)
+	for name, source := range byLang {
+		lang := strings.TrimSpace(name)
+		if lang == name {
+			continue
 		}
-	}
-	return byLang
-}
-
-func buildMerged(byLang map[string]map[string]string, def string) map[string]map[string]string {
-	merged := make(map[string]map[string]string, len(byLang)+1)
-	for lang := range byLang {
-		chain := fallbackChainWithDefault(lang, def)
-		dict := make(map[string]string, 64)
-		// 从链尾（优先级最低）往前覆盖，保证靠前的语言最终生效。
-		for i := len(chain) - 1; i >= 0; i-- {
-			for key, value := range byLang[chain[i]] {
+		delete(tables, name)
+		dict := maps.Clone(source)
+		for key, value := range tables[lang] {
+			if value != "" {
 				dict[key] = value
 			}
 		}
-		merged[lang] = dict
+		tables[lang] = dict
 	}
-	// 未出现过的语言也预置默认语言的词表，避免读路径回落到 nil。
-	if def != "" {
-		if _, ok := merged[def]; !ok {
-			merged[def] = byLang[def]
+	return tables
+}
+
+// buildMerged 只在删除空译文或从其他语言补词时复制数据。
+// 精确命中空串时 Get 保留原值，取词器则按原规则忽略空译文后再回退。
+func buildMerged(byLang map[string]map[string]string, def string) map[string]map[string]string {
+	byLang = normalizedTables(byLang)
+	merged := make(map[string]map[string]string, len(byLang))
+	for lang, source := range byLang {
+		if lang == "" {
+			continue
 		}
+		dict := source
+		copied := false
+		for key, value := range source {
+			if value == "" {
+				if !copied {
+					dict = maps.Clone(source)
+					copied = true
+				}
+				delete(dict, key)
+			}
+		}
+		if len(dict) == 0 {
+			continue
+		}
+		for _, candidate := range fallbackChainWithDefault(lang, def) {
+			if candidate == "" || candidate == lang {
+				continue
+			}
+			for key, v := range byLang[candidate] {
+				if v == "" || dict[key] != "" {
+					continue
+				}
+				if !copied {
+					dict = maps.Clone(source)
+					copied = true
+				}
+				dict[key] = v
+			}
+		}
+		merged[lang] = dict
 	}
 	return merged
 }
