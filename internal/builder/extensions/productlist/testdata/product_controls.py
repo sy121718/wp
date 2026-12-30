@@ -22,6 +22,11 @@ with sync_playwright() as pw:
                 route.fulfill(json={"code": 200, "data": {"authenticated": False}}, headers={"X-CSRF-Token": "cart-token"})
             elif path == "/api/site/cart/ui/state":
                 route.fulfill(content_type="text/html", body="<div data-cart-state></div>")
+            elif path == "/api/site/product/catalog":
+                route.fulfill(json={"code": 200, "data": {"items": [{
+                    "id": "p1", "name": "亚麻手提包", "price": 19900,
+                    "url": "/shop/bag", "images": ["https://example.test/bag.jpg"],
+                }], "total": 1}})
             elif path == "/api/site/product/purchase-options":
                 route.fulfill(content_type="text/html", body='<div data-purchase-facts><input name="quantity" value="2"></div>')
             elif path == "/api/site/cart/ui/add":
@@ -45,6 +50,22 @@ with sync_playwright() as pw:
         theme.click()
         assert page.locator("html").get_attribute("data-theme") == "light"
         trigger = page.locator("[data-quick-view]")
+        assert trigger.evaluate("""button => {
+            const item = button.closest('.sky-product-list-item');
+            const photo = item.querySelector('.sky-product-list-media').getBoundingClientRect();
+            const title = item.querySelector('.sky-product-list-title').getBoundingClientRect();
+            const box = button.getBoundingClientRect();
+            return box.top >= photo.top && box.bottom <= photo.bottom && box.left >= photo.left &&
+                   box.right <= photo.right && photo.bottom <= title.top && box.width >= 36;
+        }"""), width
+        assert page.locator('[data-sky-product-list]').evaluate(
+            "el => el.scrollWidth <= el.clientWidth + 1"), width
+        menu = page.locator('[data-catalog-sort] summary')
+        menu.click()
+        page.locator('[data-catalog-sort] a').first.wait_for(state='visible')
+        page.keyboard.press('Escape')
+        page.locator('[data-catalog-sort] a').first.wait_for(state='hidden')
+        assert menu.evaluate("el=>el===document.activeElement")
         trigger.click()
         dialog = page.locator("dialog[data-quick-view-dialog]:modal")
         assert dialog.locator("[data-quick-view-title]").inner_text() == "亚麻手提包"
@@ -92,6 +113,23 @@ with sync_playwright() as pw:
         first.locator("[data-cart-add]").click()
         first.locator("[data-cart-receipt=add]").wait_for()
         assert len(writes) == 2 and writes[-1][2]["variantId"] == ["v1"] and page.url == "http://shop.test/"
+        if width == 375:
+            panel = page.locator('[data-panel-size="narrow"]')
+            panel.click()
+            page.locator('[data-view-icon="list"]').click()
+            page.locator('[data-catalog-apply]').click()
+            page.locator('[data-catalog-view="list"]').wait_for()
+            assert not panel.locator("input").is_checked()
+        if width == 1440:
+            page.locator('[data-view-icon="list"]').click()
+            row = page.locator('[data-catalog-view="list"] .sky-product-list-item')
+            row.wait_for()
+            assert row.evaluate("""el => el.querySelector('.sky-product-list-media').getBoundingClientRect().right
+                <= el.querySelector('.sky-product-list-title').getBoundingClientRect().left""")
+            page.locator('[data-view-icon="2"]').click()
+            grid = page.locator('[data-catalog-view="grid"]')
+            grid.wait_for()
+            assert grid.evaluate("el=>getComputedStyle(el).gridTemplateColumns.split(' ').length") == 2
         buy.click()
         page.wait_for_url("http://shop.test/checkout?shop=two")
         assert len(writes) == 3 and writes[2] == writes[0]

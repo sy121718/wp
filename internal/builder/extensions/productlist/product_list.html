@@ -18,13 +18,14 @@
 <ul x-if=".V.TagsField" class="sky-product-list-tags" data-catalog-tags="{{ .V.TagsField }}"></ul><span class="sky-product-list-new" data-catalog-new hidden>{{ t("sitePrdsNew", "新品") }}</span></div>
 {{ end }}
 {{ if .V.QuickView -}}
-    <button type="button" class="sky-product-list-quick btn btn-secondary" data-quick-view t:aria-label="quickview|快速预览">
-    {{- if .V.QuickViewLabel -}}
-        {{ .V.QuickViewLabel }}
-    {{- else -}}
-        {{ t("quickview", "快速预览") }}
-    {{- end -}}
+    {{ block productQuickTrigger() -}}
+    <button type="button" class="sky-product-list-quick btn btn-secondary" data-quick-view title="{{ if .V.QuickViewLabel }}{{ .V.QuickViewLabel }}{{ else }}{{ t("quickview", "快速预览") }}{{ end }}">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>
+        </svg>
+        <span>{{ if .V.QuickViewLabel }}{{ .V.QuickViewLabel }}{{ else }}{{ t("quickview", "快速预览") }}{{ end }}</span>
     </button>
+    {{- end }}
 {{- end -}}
 </li>
 {{- range _, f := .V.CardFields -}}
@@ -73,6 +74,53 @@
     <button type="submit" class="btn btn-primary">{{ t("sitePrdsGo", "搜索") }}</button>
 </form>
 <a data-catalog-reset :href=".V.ResetHref">{{ t("sitePrdsReset", "重置筛选") }}</a>
+{{ if .V.ShowSort || .V.ShowPageSize || .V.ShowColumns || .V.ShowOnSale }}<div class="sky-product-list-toolbar"{{ if .V.DefaultToolbar }} data-catalog-default{{ end }}>{{ end }}
+{{ if len(.V.SortOptions) > 0 -}}
+    <details class="sky-product-list-tool mobile-filter-sticky" data-catalog-sort>
+    <summary t:aria-label="sitePrdsSort|排序">
+        <span class="sky-product-list-tool-label">{{ t("sitePrdsSort", "排序") }}</span>
+        <span data-catalog-sort-current>{{ range _, opt := .V.SortOptions }}{{ if opt.Active }}{{ opt.Label }}{{ end }}{{ end }}</span>
+    </summary>
+    <ul class="sky-product-list-tool-options">
+    {{- range _, opt := .V.SortOptions -}}
+        <li>
+        {{- if opt.Disabled -}}
+            <span class="sky-product-list-tool-option is-disabled" title="{{ opt.DisabledHint }}">{{ opt.Label }}</span>
+        {{- else -}}
+            <a :class='classList("sky-product-list-tool-option", "is-active", opt.Active)' :href="opt.Href" data-catalog-query="{{ opt.ActionQuery }}"{{ if opt.Active }} aria-current="true"{{ end }}>{{ opt.Label }}</a>
+        {{- end -}}
+        </li>
+    {{- end -}}
+    </ul></details>
+    <button type="button" class="mobile-filter-sticky btn btn-ghost" data-catalog-price-sort hidden>
+        {{ t("sitePrdsPrice", "价格") }}<span aria-hidden="true"></span>
+    </button>
+{{- end }}
+{{ if len(.V.PageSizeOptions) > 0 -}}
+    <div class="sky-product-list-tool"><span class="sky-product-list-tool-label">{{ t("sitePrdsPgSize", "每页") }}</span><ul class="sky-product-list-tool-options">
+    {{- range _, opt := .V.PageSizeOptions -}}
+        <li><a :class='classList("sky-product-list-tool-option", "is-active", opt.Active)' :href="opt.Href" data-catalog-query="{{ opt.ActionQuery }}"{{ if opt.Active }} aria-current="true"{{ end }}>{{ opt.Label }}</a></li>
+    {{- end -}}
+    </ul></div>
+{{- end }}
+{{ if len(.V.ColumnOptions) > 0 -}}
+    <div class="sky-product-list-tool" data-catalog-views><span class="sky-product-list-tool-label">{{ t("sitePrdsView", "视图") }}</span><ul class="sky-product-list-tool-options">
+    {{- range _, opt := .V.ColumnOptions -}}
+        <li><a :class='classList("sky-product-list-tool-option", "is-active", opt.Active)' :href="opt.Href" data-catalog-query="{{ opt.ActionQuery }}"{{ if opt.Active }} aria-current="true"{{ end }} data-view-icon="{{ opt.Label }}"
+            title="{{ if opt.Label == "list" }}{{ t("sitePrdsList", "列表") }}{{ else }}{{ sprintf(t("sitePrdsCols", "%s 列"), opt.Label) }}{{ end }}">
+            <span>{{ if opt.Label == "list" }}{{ t("sitePrdsList", "列表") }}{{ else }}{{ sprintf(t("sitePrdsCols", "%s 列"), opt.Label) }}{{ end }}</span>
+        </a></li>
+    {{- end -}}
+    </ul></div>
+{{- end }}
+{{ if len(.V.OnSaleOptions) > 0 -}}
+    <div class="sky-product-list-tool"><span class="sky-product-list-tool-label">{{ t("sitePrdsOnSale", "在售") }}</span><ul class="sky-product-list-tool-options">
+    {{- range _, opt := .V.OnSaleOptions -}}
+        <li><a :class='classList("sky-product-list-tool-option", "is-active", opt.Active)' :href="opt.Href" data-catalog-query="{{ opt.ActionQuery }}"{{ if opt.Active }} aria-current="true"{{ end }}>{{ opt.Label }}</a></li>
+    {{- end -}}
+    </ul></div>
+{{- end }}
+{{ if .V.ShowSort || .V.ShowPageSize || .V.ShowColumns || .V.ShowOnSale }}</div>{{ end }}
 </div>
 {{ end }}
 <div class="sky-product-list-layout"{{ if .V.FilterPosition }} data-filter-position="{{ .V.FilterPosition }}"{{ end }}>
@@ -149,50 +197,6 @@
 </form>
 </div></div></div></aside>{{ end }}
 <div class="sky-product-list-main">
-{{ if .V.ShowSort || .V.ShowPageSize || .V.ShowColumns || .V.ShowOnSale }}<div class="sky-product-list-toolbar"{{ if .V.DefaultToolbar }} data-catalog-default{{ end }}>{{ end }}
-{{ if len(.V.SortOptions) > 0 -}}
-    <details class="sky-product-list-tool mobile-filter-sticky" data-catalog-sort>
-    <summary t:aria-label="sitePrdsSort|排序">
-        <span class="sky-product-list-tool-label">{{ t("sitePrdsSort", "排序") }}</span>
-        <span data-catalog-sort-current>{{ range _, opt := .V.SortOptions }}{{ if opt.Active }}{{ opt.Label }}{{ end }}{{ end }}</span>
-    </summary>
-    <ul class="sky-product-list-tool-options">
-    {{- range _, opt := .V.SortOptions -}}
-        <li>
-        {{- if opt.Disabled -}}
-            <span class="sky-product-list-tool-option is-disabled" title="{{ opt.DisabledHint }}">{{ opt.Label }}</span>
-        {{- else -}}
-            <a :class='classList("sky-product-list-tool-option", "is-active", opt.Active)' :href="opt.Href" data-catalog-query="{{ opt.ActionQuery }}"{{ if opt.Active }} aria-current="true"{{ end }}>{{ opt.Label }}</a>
-        {{- end -}}
-        </li>
-    {{- end -}}
-    </ul></details>
-    <button type="button" class="mobile-filter-sticky btn btn-ghost" data-catalog-price-sort hidden>
-        {{ t("sitePrdsPrice", "价格") }}<span aria-hidden="true"></span>
-    </button>
-{{- end }}
-{{ if len(.V.PageSizeOptions) > 0 -}}
-    <div class="sky-product-list-tool"><span class="sky-product-list-tool-label">{{ t("sitePrdsPgSize", "每页") }}</span><ul class="sky-product-list-tool-options">
-    {{- range _, opt := .V.PageSizeOptions -}}
-        <li><a :class='classList("sky-product-list-tool-option", "is-active", opt.Active)' :href="opt.Href" data-catalog-query="{{ opt.ActionQuery }}"{{ if opt.Active }} aria-current="true"{{ end }}>{{ opt.Label }}</a></li>
-    {{- end -}}
-    </ul></div>
-{{- end }}
-{{ if len(.V.ColumnOptions) > 0 -}}
-    <div class="sky-product-list-tool"><span class="sky-product-list-tool-label">{{ t("sitePrdsView", "视图") }}</span><ul class="sky-product-list-tool-options">
-    {{- range _, opt := .V.ColumnOptions -}}
-        <li><a :class='classList("sky-product-list-tool-option", "is-active", opt.Active)' :href="opt.Href" data-catalog-query="{{ opt.ActionQuery }}"{{ if opt.Active }} aria-current="true"{{ end }}>{{ if opt.Label == "list" }}{{ t("sitePrdsList", "列表") }}{{ else }}{{ sprintf(t("sitePrdsCols", "%s 列"), opt.Label) }}{{ end }}</a></li>
-    {{- end -}}
-    </ul></div>
-{{- end }}
-{{ if len(.V.OnSaleOptions) > 0 -}}
-    <div class="sky-product-list-tool"><span class="sky-product-list-tool-label">{{ t("sitePrdsOnSale", "在售") }}</span><ul class="sky-product-list-tool-options">
-    {{- range _, opt := .V.OnSaleOptions -}}
-        <li><a :class='classList("sky-product-list-tool-option", "is-active", opt.Active)' :href="opt.Href" data-catalog-query="{{ opt.ActionQuery }}"{{ if opt.Active }} aria-current="true"{{ end }}>{{ opt.Label }}</a></li>
-    {{- end -}}
-    </ul></div>
-{{- end }}
-{{ if .V.ShowSort || .V.ShowPageSize || .V.ShowColumns || .V.ShowOnSale }}</div>{{ end }}
 <div x-if=".V.DataURL && (.V.FilterPosition || .V.ShowPageSize || .V.ShowColumns || .V.ShowOnSale)" class="mobile-filter-footer" data-catalog-footer hidden>
     <button type="button" class="btn btn-ghost" data-catalog-reset t="sitePrdsReset">重置筛选</button>
     <button type="button" class="btn btn-primary" data-catalog-apply aria-live="polite" t:data-show="filterShowN|查看 {n} 个结果" t="filterApply">应用</button>
@@ -258,13 +262,7 @@
 </div>
 {{ end }}
 {{ if .V.QuickView -}}
-    <button type="button" class="sky-product-list-quick btn btn-secondary" data-quick-view t:aria-label="quickview|快速预览">
-    {{- if .V.QuickViewLabel -}}
-        {{ .V.QuickViewLabel }}
-    {{- else -}}
-        {{ t("quickview", "快速预览") }}
-    {{- end -}}
-    </button>
+    {{ yield productQuickTrigger() }}
 {{- end }}
 </li>{{ end }}
 </ul>

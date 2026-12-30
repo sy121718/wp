@@ -33,7 +33,7 @@ func compileQuickView(t *testing.T, extra ...*core.Node) *builder.CompiledPage {
 		Settings: builder.PageSettings{Layout: builder.PageLayout{Mode: builder.LayoutFull}},
 		Root: []*core.Node{{
 			ID: "pl1", Type: Type,
-			Props: json.RawMessage(`{"dataMode":"collection","collectionSource":"content:product","quickView":true,"quickViewLabel":"快速看看"}`),
+			Props: json.RawMessage(`{"dataMode":"collection","collectionSource":"content:product","quickView":true,"quickViewLabel":"快速看看","toolbar":"search,sort,columns","columns":"3","columnsMobile":"2","cardSkin":"minimal"}`),
 		}},
 	}
 	src := &fakeCollection{items: []map[string]any{{

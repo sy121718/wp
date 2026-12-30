@@ -1,7 +1,7 @@
 & {
   container-type: inline-size;
   --catalog-accent: var(--sky-c-primary, #2563eb);
-  --catalog-paper: var(--sky-c-surface, #fff);
+  --catalog-paper: var(--sky-c-bg, #fff);
   --catalog-line: var(--sky-c-border, #e5e7eb);
   --catalog-tint: color-mix(in srgb, var(--catalog-accent) 6%, var(--catalog-paper));
   --catalog-muted: color-mix(in srgb, currentColor 65%, var(--catalog-paper));
@@ -16,8 +16,10 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 10px 12px;
-  margin-bottom: 18px;
+  gap: 12px 16px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--catalog-line);
+  margin-bottom: clamp(20px, 2.5vw, 34px);
 }
 
 & .sky-product-list-catalog-head > a {
@@ -35,11 +37,11 @@
   border: 1px solid var(--catalog-line);
   border-radius: var(--catalog-button-radius);
   background: var(--catalog-paper);
-  box-shadow: 0 1px 2px rgba(0,0,0,.035);
+
   transition: border-color var(--ui-tr-fast), box-shadow var(--ui-tr-fast);
   flex: 1 1 15rem;
   gap: 9px;
-  max-width: 38rem;
+  max-width: 30rem;
   min-width: 0;
   padding: 4px;
   padding-inline-start: 13px;
@@ -193,21 +195,20 @@
   grid-template-columns: minmax(0, 1fr);
   box-sizing: border-box;
   width: var(--panel-width);
-  padding: 0 16px;
-  border: 1px solid var(--catalog-line);
-  border-radius: var(--sky-radius-xl, 12px);
-  background: var(--catalog-paper);
+  padding: 0 clamp(14px, 1.6vw, 24px);
+  border-radius: var(--sky-radius-lg, 8px);
+  background: var(--catalog-tint);
 }
 
 & .sky-product-list-filter {
   min-width: 0;
-  padding: 16px 0;
+  padding: 20px 0;
   border-top: 1px solid var(--sky-c-border, #e5e7eb);
   overflow-wrap: anywhere;
 }
 
 & .sky-product-list-filter-title {
-  margin: 0 0 10px;
+  margin: 0 0 14px;
   font-size: .875rem;
   font-weight: 600;
 }
@@ -226,17 +227,17 @@
   list-style: none;
 }
 
-/* 选项用胶囊: 鼠标悬停与触屏按压都给反馈, 键盘焦点可见 (链接原生可聚焦). */
+/* 筛选和视图共用选中态。 */
 & .sky-product-list-filter-option, & .sky-product-list-tool-option {
   display: inline-flex;
   align-items: center;
   box-sizing: border-box;
   overflow-wrap: anywhere;
   padding: 5px 11px;
-  min-height: 32px;
+  min-height: 36px;
   border: 1px solid var(--catalog-line);
   transition: border-color .15s, background-color .15s, color .15s;
-  border-radius: var(--sky-radius-pill, 999px);
+  border-radius: var(--catalog-button-radius);
   font-size: .85rem;
   text-decoration: none;
   color: inherit;
@@ -259,30 +260,58 @@
   cursor: not-allowed;
 }
 
-/* 工具栏：源站是**一行**（视图图标 · 只看在售 · 排序▾ · 每页▾），
-   排序与每页靠右。
-
-   原先模板把排序 / 每页 / 视图 / 在售各渲染成一个独立的 .sky-product-list-toolbar，
-   每个都带 margin-bottom —— 于是四条横排叠成四行（实测截图里就是那样）。
-   一个 toolbar 包住四个 tool，再把排序推右。 */
 & .sky-product-list-toolbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px 14px;
-  margin-bottom: 14px;
-  padding-bottom: 14px;
-  border-bottom: 1px solid var(--sky-c-border, #e5e7eb);
+  margin-inline-start: auto;
+  gap: 10px 18px;
+  min-width: 0;
 }
 
-/* 排序工具推右（源站「Sort by」在右侧）；同一行的其余工具留在左边。 */
-& .sky-product-list-tool + .sky-product-list-tool {
-  margin-left: 0;
+& [data-catalog-views] ul {
+  gap: 2px;
+  padding: 3px;
+  background: var(--catalog-tint);
+  border-radius: var(--catalog-button-radius);
 }
 
-& .sky-product-list-toolbar > .sky-product-list-tool:first-child {
-  margin-right: auto;
+& [data-catalog-views] [data-view-icon] {
+  justify-content: center;
+  min-width: 36px;
+  padding: 5px 8px;
+  border-color: transparent;
+  position: relative;
 }
+
+& [data-view-icon]:is([data-view-icon="list"], [data-view-icon="1"], [data-view-icon="2"], [data-view-icon="3"], [data-view-icon="4"]) > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+& [data-view-icon="list"]::before {
+  content: "";
+  width: 16px;
+  height: 2px;
+  background: currentColor;
+  box-shadow: 0 5px, 0 -5px;
+}
+
+& :is([data-view-icon="1"], [data-view-icon="2"], [data-view-icon="3"], [data-view-icon="4"])::before {
+  content: "";
+  width: 16px;
+  height: 14px;
+  background: linear-gradient(to right, currentColor calc(100% - 2px), transparent 0) left / var(--view-column) 100% repeat-x;
+  margin-inline-end: -2px;
+}
+
+& [data-view-icon="1"] { --view-column: 16px; }
+& [data-view-icon="2"] { --view-column: 8px; }
+& [data-view-icon="3"] { --view-column: 5.33px; }
+& [data-view-icon="4"] { --view-column: 4px; }
 
 & .sky-product-list-tool {
   display: flex;
@@ -350,9 +379,13 @@
 }
 
 & .sky-product-list-items[data-catalog-view="list"] > .sky-product-list-item {
+  --product-card-flow: flex;
+  --product-quick-align: center;
   flex-direction: row;
   align-items: center;
-  gap: var(--sky-space-7, 16px);
+  gap: clamp(12px, 3cqi, 32px);
+  padding: 12px 0;
+  border-bottom: 1px solid var(--catalog-line);
 }
 
 & .sky-product-list-items[data-catalog-view="list"] > .sky-product-list-item > .sky-product-list-media {
@@ -472,17 +505,9 @@
   margin-left: auto;
 }
 
-@container (width >= 48rem) & [data-catalog-sort] summary::after {
-  display: none;
-}
-
-/* 桌面保留整行原生链接，窄屏同一组选项用原生折叠菜单。 */
-@container (width >= 48rem) & [data-catalog-sort]::details-content {
-  content-visibility: visible;
-}
-
-@container (width >= 48rem) & [data-catalog-sort] [data-catalog-sort-current] {
-  display: none;
+& .sky-product-list-tool[data-catalog-sort] {
+  display: block;
+  position: relative;
 }
 
 @container (width < 48rem) & .sky-product-list-tool[data-catalog-sort] {
@@ -493,7 +518,7 @@
   margin: 0;
 }
 
-@container (width < 48rem) & [data-catalog-sort] summary {
+& [data-catalog-sort] summary {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -505,23 +530,24 @@
   font-size: .9rem;
 }
 
-@container (width < 48rem) & [data-catalog-sort-current] {
+& [data-catalog-sort-current] {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
-@container (width < 48rem) & [data-catalog-sort]:has([data-catalog-sort-current]:not(:empty)) .sky-product-list-tool-label {
+& [data-catalog-sort]:has([data-catalog-sort-current]:not(:empty)) .sky-product-list-tool-label {
   display: none;
 }
 
-@container (width < 48rem) & [data-catalog-sort] .sky-product-list-tool-options {
+& [data-catalog-sort] .sky-product-list-tool-options {
   position: absolute;
   z-index: 3;
   display: grid;
   gap: 2px;
   top: calc(100% + 4px);
-  width: 100%;
+  width: max(100%, 11rem);
+  left: 0;
   box-sizing: border-box;
   max-height: 50vh;
   overflow-y: auto;
@@ -532,12 +558,21 @@
   box-shadow: 0 8px 24px rgba(0,0,0,.12);
 }
 
-@container (width < 48rem) & [data-catalog-sort] .sky-product-list-tool-option {
+& [data-catalog-sort] .sky-product-list-tool-option {
   width: 100%;
   min-height: 40px;
   padding: 4px 10px;
   border: 0;
   border-radius: var(--catalog-button-radius);
+}
+
+@container (width >= 48rem) & [data-catalog-sort] .sky-product-list-tool-options {
+  left: auto;
+  right: 0;
+}
+
+@container (width < 48rem) & [data-catalog-sort] .sky-product-list-tool-options {
+  max-width: 78cqi;
 }
 
 @container (width < 48rem) & :is(.sky-product-list-filter-toggle, [data-catalog-reset]) {

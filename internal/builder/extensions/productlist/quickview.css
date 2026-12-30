@@ -1,17 +1,133 @@
-/* Quick-View 快速预览：卡片预览按钮 + 原生 dialog 弹窗。 */
-& .sky-product-list-quick { align-self: center; flex-shrink: 0; margin: 10px; max-width: calc(100% - 20px); overflow-wrap: anywhere; white-space: normal; font-size: 12px; font-weight: 600; box-shadow: 0 1px 4px rgba(0,0,0,.15); }
-& .sky-product-list-quick-dialog { width: min(680px, calc(100vw - 32px)); max-width: calc(100vw - 32px); max-height: calc(100dvh - 48px); padding: 0; border: 0; border-radius: var(--sky-radius-lg, 8px); background: var(--sky-c-surface, #fff); color: var(--sky-c-text, #111827); box-shadow: 0 24px 64px rgba(0,0,0,.28); overflow: auto; }
-& .sky-product-list-quick-dialog::backdrop { background: var(--sky-c-overlay, rgba(15,23,42,.46)); }
-& .sky-product-list-quick-panel { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; padding: 24px; }
-& .sky-product-list-quick-close { position: absolute; top: 10px; right: 10px; z-index: 1; background: var(--sky-c-surface-alt, rgba(0,0,0,0.05)); color: inherit; font-size: 22px; line-height: 1; }
-& .sky-product-list-quick-image { display: block; width: 100%; height: auto; max-height: 60vh; object-fit: contain; border-radius: var(--sky-radius-md, 6px); background: var(--sky-c-surface-alt, rgba(0,0,0,0.05)); }
-& .sky-product-list-quick-image[hidden], & .sky-product-list-quick-price[hidden], & .sky-product-list-quick-compare[hidden], & .sky-product-list-quick-link[hidden] { display: none; }
-& .sky-product-list-quick-info { display: flex; flex-direction: column; gap: 10px; padding-right: 24px; overflow-wrap: anywhere; }
-& .sky-product-list-quick-title { margin: 0; font-size: 1.25rem; font-weight: 700; line-height: 1.35; }
-& .sky-product-list-quick-price { margin: 0; font-size: 1.1rem; font-weight: 700; color: var(--sky-c-primary, #2563eb); }
-& .sky-product-list-quick-compare { margin: 0; font-size: 0.9rem; color: var(--sky-c-text-muted, #6b7280); text-decoration: line-through; }
-& .sky-product-list-quick-link { align-self: flex-start; min-height: 40px; border-radius: 10px; color: var(--sky-c-on-primary, #fff); font-weight: 600; }
-@media (max-width: 767px) {
-  & .sky-product-list-quick-panel { grid-template-columns: minmax(0, 1fr); padding: 18px; }
-  & .sky-product-list-quick-info { padding-right: 0; }
+/* 网格用同一个单元放图片与快览，横排或无图时按钮留在自然流中。 */
+& .sky-product-list-item[data-quick-view-card]:has(> .sky-product-list-media) {
+  display: var(--product-card-flow, grid);
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
 }
+
+& [data-quick-view-card] > .sky-product-list-media {
+  grid-area: 1 / 1;
+}
+
+& .sky-product-list-quick {
+  position: relative;
+  align-self: center;
+  flex: none;
+  margin: 10px;
+  max-width: calc(100% - 20px);
+  overflow-wrap: anywhere;
+  white-space: normal;
+  font-size: .8125rem;
+  font-weight: 600;
+}
+
+& .sky-product-list-item:has(> .sky-product-list-media) > .sky-product-list-quick {
+  grid-area: 1 / 1;
+  justify-self: end;
+  align-self: var(--product-quick-align, end);
+  width: 40px;
+  min-width: 0;
+  height: 40px;
+  min-height: 0;
+  padding: 0;
+  margin: clamp(6px, 1vw, 14px);
+  border: 0;
+  border-radius: 50%;
+  color: var(--sky-c-text, #111827);
+  background: var(--sky-c-bg, #fff);
+  box-shadow: 0 1px 8px rgb(0 0 0 / .12);
+}
+
+& .sky-product-list-item:has(> .sky-product-list-media) > .sky-product-list-quick span {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+@hover & .sky-product-list-item:has(> .sky-product-list-media) > .sky-product-list-quick:hover {
+  background: var(--sky-c-primary, #2563eb);
+  color: var(--sky-c-on-primary, #fff);
+}
+
+& .sky-product-list-quick:focus-visible {
+  outline: 2px solid var(--sky-c-primary, #2563eb);
+  outline-offset: 2px;
+}
+
+& .sky-product-list-quick-dialog {
+  width: min(760px, calc(100vw - 32px));
+  max-width: calc(100vw - 32px);
+  max-height: calc(100dvh - 48px);
+  padding: 0;
+  border: 0;
+  border-radius: var(--sky-radius-xl, 12px);
+  background: var(--sky-c-bg, #fff);
+  color: var(--sky-c-text, #111827);
+  box-shadow: 0 24px 64px rgb(0 0 0 / .24);
+  overflow: auto;
+}
+
+& .sky-product-list-quick-dialog::backdrop { background: var(--sky-c-overlay, rgba(15,23,42,.46)); }
+
+& .sky-product-list-quick-panel {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+& .sky-product-list-quick-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 1;
+  background: var(--sky-c-bg, #fff);
+  color: inherit;
+  font-size: 24px;
+  line-height: 1;
+}
+
+& .sky-product-list-quick-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: 1;
+  max-height: 64vh;
+  object-fit: contain;
+  background: var(--sky-c-surface, #fff);
+}
+
+& .sky-product-list-quick-image[hidden], & .sky-product-list-quick-price[hidden], & .sky-product-list-quick-compare[hidden], & .sky-product-list-quick-link[hidden] { display: none; }
+& .sky-product-list-quick-image[hidden] + .sky-product-list-quick-info { grid-column: 1 / -1; padding-top: 56px; }
+
+& .sky-product-list-quick-info {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+  padding: 56px clamp(24px, 3vw, 44px) 40px;
+  overflow-wrap: anywhere;
+}
+
+& .sky-product-list-quick-title { margin: 0; font-size: clamp(1.3rem, 2.2vw, 1.8rem); font-weight: 600; line-height: 1.35; }
+& .sky-product-list-quick-price { margin: 0; font-size: 1.2rem; font-weight: 600; color: var(--sky-c-primary, #2563eb); }
+& .sky-product-list-quick-compare { margin: 0; font-size: .9rem; color: var(--sky-c-text-mute, #6b7280); text-decoration: line-through; }
+& .sky-product-list-quick-link {
+  margin-top: 16px;
+  min-height: 46px;
+  border-radius: var(--sky-btn-radius, 8px);
+  background: var(--sky-btn-bg, var(--sky-c-primary, #2563eb));
+  color: var(--sky-btn-color, var(--sky-c-on-primary, #fff));
+}
+
+@media (max-width: 767px) {
+  & .sky-product-list-quick-panel { grid-template-columns: minmax(0, 1fr); }
+  & .sky-product-list-quick-image { height: auto; max-height: 45dvh; }
+  & .sky-product-list-quick-info { padding: 24px; }
+}
+
+/* 搭配清单与快速预览各占图片的一角，列表模式保持可触达。 */
+& .sky-plan-pick {position:absolute;top:10px;right:10px;z-index:2;display:grid;place-items:center;width:40px;height:40px;border:0;border-radius:50%;font:500 21px/1 system-ui;background:var(--sky-c-bg,#fff);color:var(--sky-c-text,#111827);box-shadow:0 2px 14px #0002;cursor:pointer}
+& .sky-plan-pick[aria-pressed=true] {background:var(--sky-c-primary,#2563eb);color:var(--sky-c-on-primary,#fff)}
+@hover & .sky-plan-pick:hover {transform:translateY(-2px)}

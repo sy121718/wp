@@ -144,8 +144,8 @@ func TestProductListCSSMobileSingleColumn(t *testing.T) {
 
 func TestProductListCSSTouchGovernance(t *testing.T) {
 	out := listCSSFor(&Props{})
-	if !strings.Contains(out, "@media (hover: hover) {\n  .sky-c-t .sky-product-list-item:hover {") || !strings.Contains(out, "box-shadow: 0 14px 32px rgba(0,0,0,.09)") {
-		t.Errorf("卡片悬停抬升未进 (hover: hover) 桶:\n%s", out)
+	if !strings.Contains(out, "@media (hover: hover) {\n  .sky-c-t .sky-product-list-item:hover {") || !strings.Contains(out, "--product-link-decoration: underline;") {
+		t.Errorf("卡片悬停链接反馈未进 (hover: hover) 桶:\n%s", out)
 	}
 	lastHover := strings.LastIndex(out, "@media (hover: hover) {")
 	if lastHover < 0 {
@@ -168,8 +168,8 @@ func TestProductListCSSTouchGovernance(t *testing.T) {
 		t.Fatalf("未找到闭合括号:\n%s", out[lastHover:])
 	}
 	rest := out[end:]
-	if !strings.Contains(rest, "box-shadow: none;") {
-		t.Errorf("按压反馈缺失 (触屏上卡片会一直保持抬升态):\n%s", rest)
+	if !strings.Contains(rest, "opacity: .88;") {
+		t.Errorf("按压反馈缺失:\n%s", rest)
 	}
 	if strings.Contains(rest, "@media") {
 		t.Errorf("按压反馈被包进了媒体查询 (触屏上会失效):\n%s", rest)

@@ -10,6 +10,7 @@
   display: grid;
   --sky-product-gap: var(--sky-space-7, 16px);
   gap: var(--sky-product-gap);
+  row-gap: calc(var(--sky-product-gap) + 10px);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -67,7 +68,7 @@
 @if hasPager
 /* 按钮状态复用公共分页，商品容器只负责间距和数字排版。 */
 & [data-catalog-pager] {
-  margin-top: 18px;
+  margin-top: clamp(24px, 4vw, 52px);
   font-variant-numeric: tabular-nums;
 }
 @endif
@@ -77,16 +78,16 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  position: relative;
+  box-sizing: border-box;
   height: 100%;
   min-width: 0;
   border-radius: var(--sky-radius-xl, 12px);
-  /* 源站的卡片是**无边框、浅灰图区**的形态：图片坐在浅灰底上，
-     卡片本身不加边框与描边 —— 一屏几十张卡时，描边会把版面割碎。 */
   background: var(--sky-c-surface, #fff);
-  transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+  color: var(--sky-c-text, #111827);
 }
 
-/* 折扣角标：蓝色胶囊压在图左上角（白字 / 12px / 圆角 5px）。 */
+/* 折扣标记置于主图左上角。 */
 & .sky-product-list-discount {
   position: absolute;
   z-index: 1;
@@ -97,7 +98,6 @@
   min-height: 24px;
   padding: 0 var(--sky-space-5, 10px);
   border-radius: 5px;
-  /* 底色取主色深一档：白字对比 6.7:1（主色 var(--sky-c-primary, #2563eb) 只有 5.1:1，12px 小字贴边）。 */
   background: var(--sky-c-primary-deep, #1d4ed8);
   color: var(--sky-c-surface, #fff);
   font-size: var(--sky-fs-sm, 12px);
@@ -108,9 +108,12 @@
 /* 横排图片最多占四成，为标题和完整金额留出空间。 */
 @if isList
 & .sky-product-list-items:not([data-catalog-view="grid"]) > .sky-product-list-item {
+  --product-card-flow: flex; --product-quick-align: center;
   flex-direction: row;
   align-items: center;
-  gap: var(--sky-space-7, 16px);
+  gap: clamp(12px, 3cqi, 32px);
+  padding: 12px 0;
+  border-bottom: 1px solid var(--sky-c-border, #e5e7eb);
 }
 
 & .sky-product-list-items:not([data-catalog-view="grid"]) > .sky-product-list-item > .sky-product-list-media {
@@ -162,14 +165,17 @@
 
 & .sky-product-list-title {
   margin: 0;
-  font-size: 1rem;
-  line-height: 1.45;
-  font-weight: 650;
+  color: var(--sky-c-heading, #000);
+  font-size: clamp(.95rem, .85rem + .35vw, 1.2rem);
+  line-height: 1.4;
+  font-weight: 600;
+  text-wrap: pretty;
 }
 
 & .sky-product-list-title a {
   color: inherit;
-  text-decoration: none;
+  text-decoration: var(--product-link-decoration, none);
+  text-underline-offset: .22em;
   transition: color 0.2s ease;
 }
 
@@ -177,14 +183,16 @@
   display: flex;
   align-items: baseline;
   margin-top: auto;
+  padding-top: 2px;
   font-variant-numeric: tabular-nums;
   gap: var(--sky-space-4, 8px);
   flex-wrap: wrap;
 }
 
 & .sky-product-list-price {
-  font-size: 1.075rem;
-  font-weight: 700;
+  font-size: clamp(.94rem, .87rem + .25vw, 1.075rem);
+  line-height: 1.45;
+  font-weight: 600;
   color: var(--sky-c-primary, #2563eb);
 }
 
@@ -228,9 +236,43 @@
 
 & .sky-product-list-empty {
   margin: 0;
-  padding: var(--sky-space-8, 24px) 0;
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+  padding: clamp(48px, 9vw, 112px) 20px;
+  overflow-wrap: anywhere;
+  background: color-mix(in srgb, var(--sky-c-primary, #2563eb) 4%, transparent);
+  border-radius: var(--sky-radius-lg, 8px);
   text-align: center;
   color: var(--sky-c-text-mute, #6b7280);
+}
+
+& .sky-product-list-empty::before {
+  content: "";
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  grid-area: 1 / 1;
+  opacity: .65;
+}
+
+& .sky-product-list-empty::after {
+  content: "";
+  grid-area: 1 / 1;
+  align-self: center;
+  width: 13px;
+  height: 2px;
+  background: currentColor;
+  transform: translate(14px, 14px) rotate(45deg);
+  opacity: .65;
+}
+
+& [data-site-status]:empty { margin: 0; }
+
+& .sky-product-list-title:focus-within {
+  text-decoration: underline;
+  text-underline-offset: .18em;
 }
 
 /* 列表页入口（系统页面槽位 shop，BIZ-2）：槽位没绑 / 那页没发布时模板根本不输出这个节点，
@@ -267,24 +309,24 @@
 }
 
 @hover & .sky-product-list-item:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 14px 32px rgba(0,0,0,.09);
+  --product-link-decoration: underline;
 }
 
 @active & .sky-product-list-item:active {
-  transform: translateY(-1px) scale(0.99);
-  box-shadow: none;
+  opacity: .88;
 }
 
 @if skinBordered
 & .sky-product-list-item { border: 1px solid var(--sky-c-border, #e5e7eb); border-radius: var(--sky-radius-xl, 12px); }
 @endif
 @if skinMinimal
-& .sky-product-list-item { background: transparent; }
-& .sky-product-list-body { padding: 10px 0 0; }
+& .sky-product-list-item { background: transparent; overflow: visible; }
+& .sky-product-list-media { border-radius: inherit; }
+& .sky-product-list-body { padding: clamp(10px, 1.2vw, 18px) 0 0; gap: 4px; }
+& .sky-product-list-body:first-child { padding: 14px; }
 @endif
 @if skinCompact
-& .sky-product-list-item { flex-direction: row; align-items: center; gap: 12px; }
+& .sky-product-list-item { --product-card-flow: flex; --product-quick-align: center; flex-direction: row; align-items: center; gap: 12px; }
 & .sky-product-list-media { flex: 0 0 min(36%, 84px); border-radius: var(--sky-radius-md, 6px); }
 & .sky-product-list-media img { aspect-ratio: 1 / 1; }
 & .sky-product-list-body { padding: 4px 0; }
