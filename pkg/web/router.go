@@ -67,10 +67,9 @@ type route struct {
 	method           string
 	pattern          string
 	segments         []string
-	handler          Handler
 	protocol         Protocol
 	// handlerName 是注册时刻处理器函数的 runtime 名字。
-	// handler 字段可能是包装闭包，闭包名不指向源码方法，
+	// 执行链末尾可能是包装闭包，闭包名不指向源码方法，
 	// 静态对账工具（cmd/write-contracts）要靠这个名字回映射到真实处理器。
 	handlerName string
 	// name 是链式 .Name(...) 声明的全局唯一路由名，供 URL 反查。
@@ -83,14 +82,10 @@ type route struct {
 	apiMeta *APIMeta
 	// meta 是可选的按路由隔离元数据（如鉴权目标声明），Router 本身不解释其语义。
 	meta map[string]any
-	// middleware 是注册时刻的中间件链副本：同一路由表被多个分组共享，
-	// 链必须跟着路由走，不能在 ServeHTTP 里取当前 Router 的全局链。
-	middleware []Middleware
-	// 以下字段在 register 注册期一次性预编译，避免热路径每次请求重复分配与反射：
-	compiledChain []Handler
-	mwNames       []string
-	paramNames    []string
-	isStatic      bool
+	// 路由只保留预编译结果，处理器在链尾，无需再保存原始中间件和处理器。
+	chain      handlerChain
+	paramNames []string
+	isStatic   bool
 }
 
 // Router 是最小路由器：段级匹配 + 方法分发，404/405 都走协议感知输出。
@@ -123,6 +118,7 @@ type Router struct {
 	routes          *[]*route
 	index           *routeIndex
 	middleware      []Middleware
+	prefixChain     handlerChain
 	prefix          string
 	renderer        Renderer
 	scene           string
@@ -158,6 +154,8 @@ func New(renderer Renderer) *Router {
 }
 
 func (r *Router) rebuildDefaultFallbacks() {
+	// 分组中间件更新时同步编译一次，同组路由复用已捕获的闭包和名称。
+	r.prefixChain = extendChain(nil, nil, r.middleware, nil, "")
 	r.default404 = chainHandler(r.middleware, func(c *Ctx) Result {
 		writeFallback(c.Writer(), http.StatusNotFound, "not found")
 		return nil
@@ -484,9 +482,6 @@ func (r *Router) register(method, path string, p Protocol, mws []Middleware, h H
 	if full == "" {
 		full = "/"
 	}
-	chain := make([]Middleware, 0, len(r.middleware)+len(mws))
-	chain = append(chain, r.middleware...)
-	chain = append(chain, mws...)
 	// 先取组级默认，再处理 handleWithProtocol 的显式协议。
 	explicit := p != implicitProtocol
 	declaredProto := explicit || r.hasDefaultProto
@@ -519,28 +514,18 @@ func (r *Router) register(method, path string, p Protocol, mws []Middleware, h H
 			paramNames = append(paramNames, paramSegmentName(seg))
 		}
 	}
-	compiledChain := compileMiddlewareChain(chain, h)
-	mwNames := make([]string, 0, len(chain)+1)
-	for _, mw := range chain {
-		mwNames = append(mwNames, funcName(mw))
-	}
-	mwNames = append(mwNames, name)
-
 	rt := &route{
 		kind: kind, explicitProtocol: explicit,
-		method:        method,
-		pattern:       full,
-		segments:      segs,
-		handler:       h,
-		handlerName:   name,
-		protocol:      p,
-		declared:      declaredProto,
-		scene:         r.scene,
-		middleware:    chain,
-		compiledChain: compiledChain,
-		mwNames:       mwNames,
-		paramNames:    paramNames,
-		isStatic:      isStatic,
+		method:      method,
+		pattern:     full,
+		segments:    segs,
+		handlerName: name,
+		protocol:    p,
+		declared:    declaredProto,
+		scene:       r.scene,
+		chain:       extendChain(r.prefixChain.handlers, r.prefixChain.names, mws, h, name),
+		paramNames:  paramNames,
+		isStatic:    isStatic,
 	}
 	*r.routes = append(*r.routes, rt)
 	if r.index != nil {
@@ -549,18 +534,28 @@ func (r *Router) register(method, path string, p Protocol, mws []Middleware, h H
 	return rt
 }
 
-// compileMiddlewareChain 在注册期把中间件与最终处理器预编译成单条顺序执行链，
-// 请求热路径上直接复用切片，零分配、零闭包构造。
-func compileMiddlewareChain(mws []Middleware, h Handler) []Handler {
-	chain := make([]Handler, 0, len(mws)+1)
-	for _, mw := range mws {
-		m := mw
-		chain = append(chain, func(inner *Ctx) Result {
-			m(inner)
-			return nil
-		})
+type handlerChain struct {
+	handlers []Handler
+	names    []string
+}
+
+// 每次追加都分配独立切片，避免路由后续 Use 改写父组或兄弟路由。
+func extendChain(prefix []Handler, names []string, mws []Middleware, h Handler, name string) handlerChain {
+	n := len(prefix) + len(mws)
+	if h != nil {
+		n++
 	}
-	chain = append(chain, h)
+	chain := handlerChain{handlers: make([]Handler, 0, n), names: make([]string, 0, n)}
+	chain.handlers = append(chain.handlers, prefix...)
+	chain.names = append(chain.names, names...)
+	for _, mw := range mws {
+		chain.handlers = append(chain.handlers, func(inner *Ctx) Result { mw(inner); return nil })
+		chain.names = append(chain.names, funcName(mw))
+	}
+	if h != nil {
+		chain.handlers = append(chain.handlers, h)
+		chain.names = append(chain.names, name)
+	}
 	return chain
 }
 
@@ -850,7 +845,7 @@ func chainHandler(mws []Middleware, h Handler) Handler {
 	if len(mws) == 0 {
 		return h
 	}
-	compiled := compileMiddlewareChain(mws, h)
+	compiled := extendChain(nil, nil, mws, h, funcName(h)).handlers
 	return func(c *Ctx) Result {
 		c.handlers = compiled
 		c.index = -1
@@ -895,8 +890,8 @@ func (r *Router) dispatch(w http.ResponseWriter, req *http.Request, rt *route, r
 	if rt.apiMeta != nil {
 		c.Set(apiMetaCtxKey, *rt.apiMeta)
 	}
-	c.mwNames = rt.mwNames
-	c.handlers = rt.compiledChain
+	c.mwNames = rt.chain.names
+	c.handlers = rt.chain.handlers
 	c.index = -1
 	c.Next()
 

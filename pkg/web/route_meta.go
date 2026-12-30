@@ -30,17 +30,9 @@ func (h *RouteHandle) Use(mws ...Middleware) *RouteHandle {
 	if len(mws) == 0 {
 		return h
 	}
-	chain := make([]Middleware, 0, len(h.route.middleware)+len(mws))
-	chain = append(chain, h.route.middleware...)
-	chain = append(chain, mws...)
-	names := make([]string, 0, len(chain)+1)
-	for _, m := range chain {
-		names = append(names, funcName(m))
-	}
-	names = append(names, h.route.handlerName)
-	h.route.middleware = chain
-	h.route.mwNames = names
-	h.route.compiledChain = compileMiddlewareChain(chain, h.route.handler)
+	chain := h.route.chain
+	last := len(chain.handlers) - 1
+	h.route.chain = extendChain(chain.handlers[:last], chain.names[:last], mws, chain.handlers[last], h.route.handlerName)
 	return h
 }
 
