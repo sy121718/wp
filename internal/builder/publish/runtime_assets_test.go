@@ -91,8 +91,12 @@ func TestRenderCompiledDocumentExternalizesRuntimeScript(t *testing.T) {
 		t.Fatalf("运行时脚本未落盘: %v", err)
 	}
 	script := string(data)
-	if script == "" || !strings.Contains(inline, "<script>"+script+"</script>") || strings.Contains(doc1, script) {
-		t.Fatal("落盘脚本必须等于内联版本正文，且外链文档不再重复内联")
+	if !strings.HasPrefix(script, first.TrackConfig+first.TrackSource) || !strings.Contains(script, first.UISources["site-commerce.js"]) ||
+		!strings.Contains(script, "function initCartIconPanels(") || strings.Contains(script, "function skyCarouselAutoplay(") {
+		t.Fatal("发布必须保留采集、商城和购物车初始化，裁掉未引用的轮播助手")
+	}
+	if !strings.Contains(inline, first.EnhanceSource) || strings.Contains(doc1, "initCartIconPanels") || strings.Contains(doc1, first.UISources["site-commerce.js"]) {
+		t.Fatal("内联渲染保留增强源码，正式文档不重复内联运行时")
 	}
 	if publish.RuntimeScriptURL(script) != url1 {
 		t.Fatal("脚本 URL 与内容摘要不一致")
