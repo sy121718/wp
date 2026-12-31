@@ -14,7 +14,7 @@
     WBUI.controls = WBUI.controls || [];
 
     var DEFAULT_DEBOUNCE_MS = 800;
-    const pendingReads = new WeakMap<HTMLFormElement, { url: string; controller: AbortController | null }>();
+    const pendingReads = new WeakMap<HTMLFormElement, { url: string; controller: AbortController | null; owner: AbortSignal }>();
     var refreshSeq = new WeakMap<HTMLFormElement, number>();
     var lastCommittedUrls = new WeakMap<HTMLFormElement, string>();
 
@@ -84,7 +84,7 @@
         if (global.location) { global.location.assign(url); }
     }
 
-    function liveRefresh(form: HTMLFormElement): void {
+    function liveRefresh(form: HTMLFormElement, owner: AbortSignal): void {
         if (form.dataset.filterDraft || !form.isConnected || !form.reportValidity()) return;
         var url = buildFilterURL(form);
         if (typeof fetch !== 'function' || typeof DOMParser !== 'function') {
@@ -93,7 +93,7 @@
         }
         const seq = invalidateRefresh(form);
         var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
-        pendingReads.set(form, { url, controller: ctrl });
+        pendingReads.set(form, { url, controller: ctrl, owner });
 
         fetch(url, {
             credentials: 'same-origin',
@@ -175,8 +175,7 @@
         });
     }
 
-    function setupSearch(wrap: HTMLElement): void {
-        if (!WBUI.markOnce(wrap, 'SearchField')) { return; }
+    function setupSearch(wrap: HTMLElement, signal: AbortSignal): void {
         var input = wrap.querySelector<HTMLInputElement>('input[type="search"], input[type="text"]');
         var clearBtn = wrap.querySelector<HTMLButtonElement>('[data-wb-search-clear]');
         var form = wrap.closest('form') as HTMLFormElement | null;
@@ -201,7 +200,12 @@
             }
         }
 
-        form?.addEventListener('wb:filter-draft', clearTimer);
+        form?.addEventListener('wb:filter-draft', clearTimer, { signal });
+        signal.addEventListener('abort', () => {
+            clearTimer();
+            // 单独移除搜索框时，只撤销该控件发起的读取。
+            if (form && pendingReads.get(form)?.owner === signal) invalidateRefresh(form);
+        });
 
         function commitNow(useLive: boolean) {
             if (form?.dataset.filterDraft) {
@@ -212,7 +216,7 @@
             clearTimer();
             if (!form) { return; }
             if (useLive) {
-                liveRefresh(form);
+                liveRefresh(form, signal);
             } else {
                 navigate(form);
             }
@@ -228,29 +232,29 @@
                 timer = undefined;
                 if (composing) { return; }
                 if (buildFilterURL(form!) === lastCommittedUrls.get(form!)) return;
-                liveRefresh(form!);
+                liveRefresh(form!, signal);
             }, debounceMs);
         }
 
         input.addEventListener('compositionstart', function () {
             composing = true;
             scheduleDebounce();
-        });
+        }, { signal });
         input.addEventListener('compositionend', function () {
             composing = false;
             syncClear();
             scheduleDebounce();
-        });
+        }, { signal });
         input.addEventListener('input', function () {
             syncClear();
             scheduleDebounce();
-        });
+        }, { signal });
         input.addEventListener('keydown', function (e: KeyboardEvent) {
             if (e.key === 'Enter' && !composing && !e.isComposing) {
                 e.preventDefault();
                 commitNow(false);
             }
-        });
+        }, { signal });
 
         if (clearBtn) {
             clearBtn.addEventListener('click', function (e) {
@@ -259,7 +263,7 @@
                 syncClear();
                 input!.focus();
                 commitNow(true);
-            });
+            }, { signal });
         }
 
         syncClear();
@@ -272,8 +276,7 @@
         }
     }
 
-    function setupAutoFilter(form: HTMLFormElement): void {
-        if (!WBUI.markOnce(form, 'AutoFilter')) { return; }
+    function setupAutoFilter(form: HTMLFormElement, signal: AbortSignal): void {
         const card = form.closest<HTMLElement>('.filter-card');
         if (card) filterCards.set(form, card);
         const scope = form.dataset.filterScope;
@@ -283,7 +286,7 @@
             form.addEventListener('formdata', ({ formData }) => {
                 if (formData.get(scope) === initial) return;
                 for (const name of dependent.split(/\s+/)) formData.delete(name);
-            });
+            }, { signal });
         }
         lastCommittedUrls.set(form, buildFilterURL(form));
 
@@ -295,11 +298,18 @@
             }
         }
 
+        signal.addEventListener('abort', () => {
+            clearMsTimer();
+            invalidateRefresh(form);
+            filterCards.delete(form);
+            lastCommittedUrls.delete(form);
+        });
+
         form.addEventListener('wb:filter-draft', () => {
             clearMsTimer();
             invalidateRefresh(form);
             syncMultiselectSnapshots(form);
-        });
+        }, { signal });
 
         function commitMultiselectNow(useLive: boolean) {
             if (form.dataset.filterDraft) return;
@@ -310,7 +320,7 @@
                 return;
             }
             syncMultiselectSnapshots(form);
-            if (useLive) { liveRefresh(form); }
+            if (useLive) { liveRefresh(form, signal); }
             else { navigate(form); }
         }
 
@@ -329,7 +339,7 @@
             if (source && form.id && source.dataset.readInclude === '#' + form.id && WBUI.readFilter && WBUI.writeBase) {
                 var url = buildFilterURL(form);
                 WBUI.readFilter(source, function () {
-                    if (form.isConnected && url === buildFilterURL(form)) {
+                    if (!signal.aborted && form.isConnected && url === buildFilterURL(form)) {
                         global.history.replaceState(global.history.state, '', url);
                         lastCommittedUrls.set(form, url);
                     }
@@ -337,7 +347,7 @@
                 return;
             }
             navigate(form);
-        });
+        }, { signal });
 
         form.addEventListener('wb:multiselect:change', function (e) {
             if (form.dataset.filterDraft) return;
@@ -350,31 +360,24 @@
             if (ms <= 0) { return; }
             msTimer = global.setTimeout(function () {
                 msTimer = undefined;
-                commitMultiselectNow(true);
+                if (!msRoot || form.contains(msRoot)) commitMultiselectNow(true);
             }, ms);
-        });
+        }, { signal });
 
         form.addEventListener('wb:multiselect:commit', function () {
             commitMultiselectNow(false);
-        });
+        }, { signal });
         form.addEventListener('wb:daterange:commit', function () {
             clearMsTimer();
             navigate(form);
-        });
+        }, { signal });
         form.addEventListener('submit', function (e: SubmitEvent) {
             e.preventDefault();
             clearMsTimer();
             navigate(form, e.submitter as HTMLElement | null);
-        });
+        }, { signal });
     }
 
-    function eachInScope<T extends Element>(scope: ParentNode, sel: string, fn: (el: T) => void) {
-        if (scope instanceof Element && scope.matches(sel)) { fn(scope as unknown as T); }
-        WBUI.each(WBUI.$$<HTMLElement>(sel, scope) as unknown as ArrayLike<T>, fn);
-    }
-
-    WBUI.register(function (scope) {
-        eachInScope<HTMLFormElement>(scope, 'form[data-auto-filter]', setupAutoFilter);
-        eachInScope<HTMLElement>(scope, '[data-wb-search]:not(select):not([data-ui-multiselect])', setupSearch);
-    });
+    WBUI.registerControl<HTMLFormElement>('form[data-auto-filter]', 'AutoFilter', setupAutoFilter);
+    WBUI.registerControl('[data-wb-search]:not(select):not([data-ui-multiselect])', 'SearchField', setupSearch);
 })(window as WBUIGlobalHost);

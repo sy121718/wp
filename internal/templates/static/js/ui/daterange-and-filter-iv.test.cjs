@@ -235,3 +235,101 @@ test('搜索输入立即废弃旧响应，组字、改回原词、清空和回�
         await browser.close();
     }
 });
+
+test('筛选卸载只取消所属请求，重挂和重开抽屉不复用旧响应', async () => {
+    const browser = await puppeteer.launch({
+        executablePath: process.env.GOWP_CHROME || '/usr/bin/google-chrome',
+        headless: true, args: ['--no-sandbox']
+    });
+    try {
+        const page = await browser.newPage();
+        const errors = [];
+        page.on('pageerror', error => errors.push(error.message));
+        await page.setRequestInterception(true);
+        const card = `<section><div class="filter-card"><form data-auto-filter action="/items">
+            <div data-wb-search data-debounce="40"><input type="search" name="q"></div>
+            <div data-ui-multiselect data-debounce="40"><input name="tag"></div>
+            </form></div><output>初始</output></section>`;
+        page.on('request', req => req.respond({ contentType: 'text/html', body: `<!doctype html>
+            <meta charset="utf-8"><main id="adminMainContent">${card.repeat(2)}</main>
+            <button data-drawer-open="#filters">打开</button><template id="filters">${card}</template>
+            <div data-drawer-mask hidden></div><div data-drawer hidden><div data-drawer-body></div></div>` }));
+        await page.goto('http://filter.test/items');
+        for (const file of ['_util', 'auto_filter', 'drawer', 'index']) {
+            await page.addScriptTag({ path: path.join(UI_DIR, file + '.js') });
+        }
+        await page.evaluate(() => {
+            window.calls = [];
+            // 记录两类防抖，防止仅靠节点断开后的请求检查掩盖未清理的定时器。
+            window.timers = new Set();
+            const schedule = window.setTimeout, cancel = window.clearTimeout;
+            window.setTimeout = (fn, delay, ...args) => {
+                if (delay !== 40) return schedule(fn, delay, ...args);
+                const id = schedule(() => { timers.delete(id); fn(...args); }, delay);
+                timers.add(id);
+                return id;
+            };
+            window.clearTimeout = id => { timers.delete(id); cancel(id); };
+            window.fetch = (url, { signal }) => new Promise(resolve => {
+                calls.push({ url, signal, finish() {
+                    resolve({ ok: true, text: async () => '<main id="adminMainContent"><section><div class="filter-card"></div><output>迟到</output></section></main>' });
+                } });
+            });
+            window.typeQuery = (form, q) => {
+                const input = form.querySelector('input');
+                input.value = q;
+                input.dispatchEvent(new Event('input', { bubbles: true }));
+            };
+            window.first = document.forms[0];
+            window.host = first.parentElement;
+            typeQuery(first, 'first');
+            typeQuery(document.forms[1], 'second');
+        });
+        const waitCount = n => page.waitForFunction(count => calls.length === count, { timeout: 3000 }, n);
+        await waitCount(2);
+        await page.evaluate(() => first.remove());
+        await page.waitForFunction(() => calls[0].signal.aborted, { timeout: 2000 });
+        assert.equal(await page.evaluate(() => {
+            host.append(first);
+            WBUI.scan(first);
+            WBUI.scan(first);
+            calls[0].finish();
+            typeQuery(first, 'removed');
+            window.wrap = first.querySelector('[data-wb-search]');
+            wrap.remove();
+            const tags = first.querySelector('[data-ui-multiselect]');
+            tags.querySelector('input').value = 'old';
+            tags.dispatchEvent(new Event('wb:multiselect:change', { bubbles: true }));
+            first.remove();
+            return timers.size;
+        }), 2);
+        assert.equal(await page.evaluate(() => timers.size), 0);
+        await page.evaluate(() => {
+            first.prepend(wrap);
+            host.append(first);
+            WBUI.scan(first);
+            typeQuery(first, 'remount');
+        });
+        await waitCount(3);
+        assert.deepEqual(await page.evaluate(() => [
+            calls.map(c => c.url), calls[1].signal.aborted, document.querySelector('output').textContent
+        ]), [['/items?q=first', '/items?q=second', '/items?q=remount&tag=old'], false, '初始']);
+        await page.click('[data-drawer-open]');
+        await page.evaluate(() => typeQuery(document.querySelector('[data-drawer] form'), 'drawer'));
+        await waitCount(4);
+        await page.evaluate(() => WBUI.closeDrawer({ immediate: true }));
+        await page.waitForFunction(() => calls[3].signal.aborted, { timeout: 2000 });
+        await page.click('[data-drawer-open]');
+        await page.evaluate(() => {
+            calls[3].finish();
+            typeQuery(document.querySelector('[data-drawer] form'), 'new');
+        });
+        await waitCount(5);
+        assert.deepEqual(await page.evaluate(() => [
+            calls.map(c => c.signal.aborted), calls[4].url, document.querySelector('[data-drawer] output').textContent
+        ]), [[true, false, false, true, false], '/items?q=new', '初始']);
+        assert.deepEqual(errors, []);
+    } finally {
+        await browser.close();
+    }
+});
