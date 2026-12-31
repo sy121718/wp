@@ -125,7 +125,7 @@ func (s *Service) UpdateAttribute(ctx context.Context, req *productdto.UpdateAtt
 	}); err != nil {
 		return nil, err
 	}
-	return s.toAttributeDetail(ctx, e)
+	return toAttributeResp(e), nil
 }
 
 func (s *Service) SetAttributeValues(ctx context.Context, req *productdto.SetAttributeValuesReq) (res *productdto.AttributeResp, err error) {
@@ -158,7 +158,7 @@ func (s *Service) SetAttributeValues(ctx context.Context, req *productdto.SetAtt
 	}); err != nil {
 		return nil, err
 	}
-	return s.toAttributeDetail(ctx, e)
+	return toAttributeResp(e), nil
 }
 
 func (s *Service) GetAttribute(ctx context.Context, req *productdto.GetAttributeReq) (res *productdto.AttributeResp, err error) {
@@ -173,7 +173,7 @@ func (s *Service) GetAttribute(ctx context.Context, req *productdto.GetAttribute
 	if err != nil {
 		return nil, mapNotFound(err)
 	}
-	return s.toAttributeDetail(ctx, e)
+	return toAttributeResp(e), nil
 }
 
 func (s *Service) ListAttributes(ctx context.Context, req *productdto.ListAttributeReq) (list []*productdto.AttributeResp, err error) {
@@ -291,11 +291,6 @@ func toAttributeResp(e *productmodel.ProductAttributeEntity) *productdto.Attribu
 		}
 	}
 	return resp
-}
-
-func (s *Service) toAttributeDetail(ctx context.Context, e *productmodel.ProductAttributeEntity) (*productdto.AttributeResp, error) {
-	_ = ctx
-	return toAttributeResp(e), nil
 }
 
 func (s *Service) resolveAttributeIDs(ctx context.Context, projectID string, ids []string) (out []string, err error) {

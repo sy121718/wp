@@ -301,13 +301,6 @@ func (m *Model) DeleteCategoryTx(ctx context.Context, tx *gorm.DB, id string) er
 	return tx.WithContext(ctx).Model(&ProductCategoryEntity{}).Where("id = ?", id).Delete(&ProductCategoryEntity{}).Error
 }
 
-func (m *Model) CountCategoryChildren(ctx context.Context, parentID, projectID string) (n int64, err error) {
-	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return tx.WithContext(ctx).Model(&ProductCategoryEntity{}).Where("parent_id = ?", parentID).Count(&n).Error
-	})
-	return n, err
-}
-
 // CountCategoryChildrenTx 在调用方事务内统计子分类数，供删除前校验复用同一事务句柄。
 func (m *Model) CountCategoryChildrenTx(ctx context.Context, tx *gorm.DB, parentID, projectID string) (n int64, err error) {
 	err = tx.WithContext(ctx).Model(&ProductCategoryEntity{}).

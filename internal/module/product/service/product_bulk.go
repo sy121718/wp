@@ -21,10 +21,6 @@ import (
 	"go_wp/pkg/web/bulkids"
 )
 
-func normalizeBulkIDs(ids []string) ([]string, error) {
-	return bulkids.Normalize(ids)
-}
-
 func bulkIDsErr(err error) error {
 	var tooMany *bulkids.IDsError
 	if errors.As(err, &tooMany) {
@@ -37,7 +33,7 @@ func (s *Service) BulkDeleteProducts(ctx context.Context, req *productdto.BulkDe
 	if req == nil {
 		return nil, productenums.Err(productenums.ErrInvalidParam)
 	}
-	ids, nerr := normalizeBulkIDs(req.IDs)
+	ids, nerr := bulkids.Normalize(req.IDs)
 	if nerr != nil {
 		return nil, bulkIDsErr(nerr)
 	}
@@ -171,7 +167,7 @@ func (s *Service) BulkDeleteProductCategories(ctx context.Context, req *productd
 	if req == nil {
 		return nil, productenums.Err(productenums.ErrInvalidParam)
 	}
-	ids, nerr := normalizeBulkIDs(req.IDs)
+	ids, nerr := bulkids.Normalize(req.IDs)
 	if nerr != nil {
 		return nil, bulkIDsErr(nerr)
 	}
@@ -256,7 +252,7 @@ func (s *Service) BulkDeleteProductBrands(ctx context.Context, req *productdto.B
 	if req == nil {
 		return nil, productenums.Err(productenums.ErrInvalidParam)
 	}
-	ids, nerr := normalizeBulkIDs(req.IDs)
+	ids, nerr := bulkids.Normalize(req.IDs)
 	if nerr != nil {
 		return nil, bulkIDsErr(nerr)
 	}
@@ -326,7 +322,7 @@ func (s *Service) BulkDeleteProductAttributes(ctx context.Context, req *productd
 	if req == nil {
 		return nil, productenums.Err(productenums.ErrInvalidParam)
 	}
-	ids, nerr := normalizeBulkIDs(req.IDs)
+	ids, nerr := bulkids.Normalize(req.IDs)
 	if nerr != nil {
 		return nil, bulkIDsErr(nerr)
 	}
@@ -394,7 +390,7 @@ func (s *Service) BulkDeleteProductTags(ctx context.Context, req *productdto.Bul
 	if req == nil {
 		return nil, productenums.Err(productenums.ErrInvalidParam)
 	}
-	ids, nerr := normalizeBulkIDs(req.IDs)
+	ids, nerr := bulkids.Normalize(req.IDs)
 	if nerr != nil {
 		return nil, bulkIDsErr(nerr)
 	}

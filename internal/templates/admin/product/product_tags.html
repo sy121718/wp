@@ -67,7 +67,7 @@
                             {{range _, tag := .Result.Items}}
                             <tr>
                                 <td x-row-check form="product-tags-bulk-form" :value='tag.ID'></td>
-                                <td t:data-label="tagNameCol|标签">{{if canUpdate}}<a class="row-title-link" href="{{ queryURL("/admin/product-tags", "project", selectedProject, "edit", tag.ID) }}"><strong>{{tag.Name}}</strong></a>{{else}}<strong>{{tag.Name}}</strong>{{end}}</td>
+                                <td t:data-label="tagNameCol|标签">{{if canUpdate}}<a class="row-title-link" href="{{ route("admin.product.tagsEdit", "project", selectedProject, "id", tag.ID) }}"><strong>{{tag.Name}}</strong></a>{{else}}<strong>{{tag.Name}}</strong>{{end}}</td>
                                 <td t:data-label="tagSlugCol|URL 段">{{if tag.Slug != ""}}<code>{{tag.Slug}}</code>{{else}}<span class="text-mute">—</span>{{end}}</td>
                                 <td t:data-label="tagKindCol|类型">
                                     <span :class='classList("badge", (tag.Kind == "rule") ? "badge-info" : "badge-mute")'>

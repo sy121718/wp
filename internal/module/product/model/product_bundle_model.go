@@ -55,30 +55,6 @@ func (m *Model) ReplaceBundleItemsTx(ctx context.Context, tx *gorm.DB, projectID
 	return tx.WithContext(ctx).Create(&rows).Error
 }
 
-// ItemProductRefsTx 返回被套装引用的商品 id 是否指向套装（用于禁嵌套校验）。
-func (m *Model) ProductTypesByNameTx(ctx context.Context, tx *gorm.DB, projectID string, ids []string) (map[string]string, error) {
-	out := make(map[string]string, len(ids))
-	if len(ids) == 0 {
-		return out, nil
-	}
-	if err := rls.ScopeTx(tx, projectID); err != nil {
-		return nil, err
-	}
-	var rows []struct {
-		ID   string `gorm:"column:id"`
-		Type string `gorm:"column:product_type"`
-	}
-	if err := tx.WithContext(ctx).Table("products").
-		Select("id, product_type AS type").
-		Where("project_id = ? AND id IN ?", projectID, ids).Scan(&rows).Error; err != nil {
-		return nil, err
-	}
-	for _, r := range rows {
-		out[r.ID] = r.Type
-	}
-	return out, nil
-}
-
 // HasBundleReferencesTx 一次判断这批商品是否被任何套装作为明细引用（批量删除护栏）。
 func (m *Model) HasBundleReferencesTx(ctx context.Context, tx *gorm.DB, projectID string, itemProductIDs []string) (bool, error) {
 	if tx == nil || len(itemProductIDs) == 0 {

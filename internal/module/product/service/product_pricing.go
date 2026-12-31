@@ -16,6 +16,7 @@ import (
 	"go_wp/pkg/rls"
 	"go_wp/pkg/utils"
 	"go_wp/pkg/utils/money"
+	"go_wp/pkg/web/bulkids"
 	"gorm.io/gorm"
 	"math"
 	"sort"
@@ -1209,7 +1210,7 @@ func (s *Service) BulkApplyPricing(ctx context.Context, req *productdto.BulkPric
 	if req == nil {
 		return nil, productenums.Err(productenums.ErrInvalidParam)
 	}
-	ids, nerr := normalizeBulkIDs(req.IDs)
+	ids, nerr := bulkids.Normalize(req.IDs)
 	if nerr != nil {
 		return nil, bulkIDsErr(nerr)
 	}

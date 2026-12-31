@@ -898,12 +898,6 @@ func (m *Model) GetVariantScoped(ctx context.Context, id, projectID string) (e *
 	return e, err
 }
 
-func (m *Model) GetVariant(ctx context.Context, id string) (e *VariantEntity, err error) {
-	e = &VariantEntity{}
-	err = m.VariantDB(ctx).Where("id = ?", id).First(e).Error
-	return e, err
-}
-
 func (m *Model) GetVariantForUpdateTx(ctx context.Context, tx *gorm.DB, id, productID string) (e *VariantEntity, err error) {
 	e = &VariantEntity{}
 	err = tx.WithContext(ctx).Where("id = ? AND product_id = ?", id, productID).
@@ -942,16 +936,6 @@ func (m *Model) UpdateVariantEnabledTx(ctx context.Context, tx *gorm.DB, product
 
 func (m *Model) UpdateVariantTx(ctx context.Context, tx *gorm.DB, e *VariantEntity) (err error) {
 	return tx.WithContext(ctx).Model(&VariantEntity{}).Where("id = ?", e.ID).Save(e).Error
-}
-
-func (m *Model) UpdateVariantWarehouseSKUsTx(ctx context.Context, tx *gorm.DB, variantID string, refs json.RawMessage, at time.Time) (err error) {
-	db := tx
-	if db == nil {
-		db = m.db
-	}
-	return db.WithContext(ctx).Model(&VariantEntity{}).
-		Where("id = ?", variantID).
-		Updates(map[string]any{"warehouse_skus": refs, "update_time": at}).Error
 }
 
 func (m *Model) DeleteVariantTx(ctx context.Context, tx *gorm.DB, id string) (err error) {
@@ -1003,20 +987,6 @@ func (m *Model) ListByIDsTx(ctx context.Context, tx *gorm.DB, projectID string, 
 		Where("project_id = ? AND id IN ?", projectID, ids).
 		Find(&rows).Error
 	return rows, err
-}
-
-func (m *Model) ListAllColumnsForTranslation(ctx context.Context, projectID string) (list []*ProductEntity, err error) {
-	if strings.TrimSpace(projectID) == "" {
-		return nil, nil
-	}
-	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-
-		return productRows(ctx, tx).
-			Where("project_id = ?", projectID).
-			Order("sort ASC, create_time DESC, id ASC").
-			Find(&list).Error
-	})
-	return list, err
 }
 
 // FindNeighbors 按 create_time 与 id 查同一工程内紧邻的上一件/下一件已上架商品。

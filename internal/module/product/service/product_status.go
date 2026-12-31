@@ -12,6 +12,7 @@ import (
 	productenums "go_wp/internal/module/product/enums"
 	productmodel "go_wp/internal/module/product/model"
 	"go_wp/pkg/facing"
+	"go_wp/pkg/web/bulkids"
 )
 
 // applyStatusTx 在事务内改一个商品的状态：上架必须过可发布校验，并统一写失效通知、
@@ -86,7 +87,7 @@ func (s *Service) BulkUpdateStatus(ctx context.Context, req *productdto.BulkProd
 	if !isProductStatus(status) {
 		return nil, productenums.Err(productenums.ErrInvalidParam)
 	}
-	ids, nerr := normalizeBulkIDs(req.IDs)
+	ids, nerr := bulkids.Normalize(req.IDs)
 	if nerr != nil {
 		return nil, bulkIDsErr(nerr)
 	}
@@ -163,7 +164,7 @@ func (s *Service) BulkUpdateCategory(ctx context.Context, req *productdto.BulkPr
 	if req == nil {
 		return nil, productenums.Err(productenums.ErrInvalidParam)
 	}
-	ids, nerr := normalizeBulkIDs(req.IDs)
+	ids, nerr := bulkids.Normalize(req.IDs)
 	if nerr != nil {
 		return nil, bulkIDsErr(nerr)
 	}

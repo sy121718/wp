@@ -38,11 +38,6 @@ func (m *Model) PatchTx(ctx context.Context, tx *gorm.DB, projectID, id string, 
 		Updates(updates).Error
 }
 
-// ReplaceTx 在调用方事务内全量覆盖单条商品主行。
-func (m *Model) ReplaceTx(ctx context.Context, tx *gorm.DB, e *ProductEntity) error {
-	return m.UpdateTx(ctx, tx, e)
-}
-
 // UpdateBatchTx 在调用方事务内对有序 ID 批次执行统一字段更新（先排序防锁序反转）。
 func (m *Model) UpdateBatchTx(ctx context.Context, tx *gorm.DB, projectID string, ids []string, updates map[string]any) (int64, error) {
 	clean := normalizeBatchStrings(ids)

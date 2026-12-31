@@ -8,11 +8,13 @@ import (
 	"strings"
 	"testing"
 
+	aiservice "go_wp/internal/module/ai/service"
 	productdto "go_wp/internal/module/product/dto"
 	productenums "go_wp/internal/module/product/enums"
 	producthttp "go_wp/internal/module/product/http"
 	productservice "go_wp/internal/module/product/service"
 	"go_wp/internal/templates"
+	mw "go_wp/pkg/middleware"
 	text "go_wp/pkg/view/jet"
 	"go_wp/pkg/web"
 )
@@ -29,6 +31,7 @@ func newCreateFlowEngine(t *testing.T, middleware ...web.Middleware) (*web.Route
 	engine.Use(templates.FailedRenderMiddleware(func(c *web.Ctx, err error) { pageview.FailScene(c, "template", err) }))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	engine.Use(middleware...)
+	engine = engine.WithBeforeHandler(mw.AdminIdempotencyMiddleware(aiservice.NewOpenAPIIdempotencyStore(f.db)))
 	grantProductPerms(engine)
 	handle := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.svc})
 	engine.GET("/admin/products", handle.ProductsPage)

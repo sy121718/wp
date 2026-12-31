@@ -33,7 +33,11 @@ func TestProductHTMLRealBrowser(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = auth.Close() })
-	engine, f := newCreateFlowEngine(t, builtin.CSRFMiddleware(), func(c *web.Ctx) {
+	engine, f := newCreateFlowEngine(t, func(c *web.Ctx) {
+		c.Set("user_id", int64(1))
+		c.Set("username", "product-browser-fixture")
+		c.Next()
+	}, builtin.CSRFMiddleware(), func(c *web.Ctx) {
 		if c.Request().Method == "POST" && c.GetHeader("X-Product-Test-Delay") == "1" {
 			time.Sleep(350 * time.Millisecond)
 		}

@@ -60,7 +60,7 @@
                                 <div class="list-row-media">
                                     {{yield tableThumb(src=b.Logo, alt=b.Name, size="sm")}}
                                     <div class="list-row-media-body">
-                                        {{if canUpdate}}<a class="row-title-link" href="{{ queryURL("/admin/product-brands", "project", selectedProject, "edit", b.ID) }}"><strong>{{b.Name}}</strong></a>{{else}}<strong>{{b.Name}}</strong>{{end}}
+                                        {{if canUpdate}}<a class="row-title-link" href="{{ route("admin.product.brandsEdit", "project", selectedProject, "id", b.ID) }}"><strong>{{b.Name}}</strong></a>{{else}}<strong>{{b.Name}}</strong>{{end}}
                                     </div>
                                 </div>
                             </td>
