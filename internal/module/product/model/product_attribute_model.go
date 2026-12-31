@@ -117,16 +117,6 @@ func (m *Model) CreateAttribute(ctx context.Context, e *ProductAttributeEntity) 
 	})
 }
 
-func (m *Model) UpdateAttribute(ctx context.Context, e *ProductAttributeEntity) (err error) {
-	return rls.InProjectScope(ctx, m.db, e.ProjectID, func(tx *gorm.DB) error {
-		return tx.Model(&ProductAttributeEntity{}).Where("id = ?", e.ID).Save(e).Error
-	})
-}
-
-func (m *Model) DeleteAttribute(ctx context.Context, id string) (err error) {
-	return m.AttributeDB(ctx).Where("id = ?", id).Delete(&ProductAttributeEntity{}).Error
-}
-
 func (m *Model) CreateAttributeTx(ctx context.Context, tx *gorm.DB, e *ProductAttributeEntity) error {
 	return tx.WithContext(ctx).Model(&ProductAttributeEntity{}).Create(e).Error
 }
