@@ -115,18 +115,6 @@ func (m *Model) CreateBrand(ctx context.Context, e *ProductBrandEntity) (err err
 	})
 }
 
-func (m *Model) UpdateBrand(ctx context.Context, e *ProductBrandEntity) (err error) {
-	return rls.InProjectScope(ctx, m.db, e.ProjectID, func(tx *gorm.DB) error {
-		return tx.Model(&ProductBrandEntity{}).Where("id = ?", e.ID).Save(e).Error
-	})
-}
-
-func (m *Model) DeleteBrand(ctx context.Context, id, projectID string) (err error) {
-	return rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return tx.WithContext(ctx).Model(&ProductBrandEntity{}).Where("id = ?", id).Delete(&ProductBrandEntity{}).Error
-	})
-}
-
 func (m *Model) CreateBrandTx(ctx context.Context, tx *gorm.DB, e *ProductBrandEntity) error {
 	return tx.WithContext(ctx).Model(&ProductBrandEntity{}).Create(e).Error
 }
