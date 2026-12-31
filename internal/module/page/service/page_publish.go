@@ -123,7 +123,7 @@ func (s *Service) Build(ctx context.Context, req *pagedto.BuildReq) (res *pagedt
 		StagedHash: hash, DraftPath: page.DraftPath,
 	}
 	if req.Performance {
-		res.Performance, err = s.performance.checkBuild(ctx, performanceKey(page, lang, artifact), artifact.Entries["index.html"])
+		res.Performance, err = s.inspectArtifact(ctx, artifact.CanonicalPath, artifact.Entries["index.html"])
 		if err != nil {
 			return nil, err
 		}
@@ -278,7 +278,7 @@ func (s *Service) publish(ctx context.Context, req *pagedto.PublishReq, refreshP
 	}
 
 	// 在开启回执、事务和路径锁之前核验本次实际产物。未经过画布构建的调用也必须通过。
-	if err := s.performance.require(ctx, performanceKey(page, lang, compiled), compiled.Entries["index.html"]); err != nil {
+	if err := s.requireArtifact(ctx, compiled); err != nil {
 		return nil, err
 	}
 	fromArtifactID := s.publishedArtifactIDOf(ctx, page, lang)

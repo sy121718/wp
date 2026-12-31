@@ -3,6 +3,14 @@
   "lang": "zh-CN",
   "entries": [
     {
+      "key": "ErrAuditAssets",
+      "value": "页面引用的必要资源缺失或无效，无法发布。请检查资源后重试。",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "page",
+      "remark": "internal/module/page/enums/page_enums.go"
+    },
+    {
       "key": "ErrBadDocument",
       "value": "页面草稿文档不合法",
       "scope": "response",
@@ -99,38 +107,6 @@
       "remark": "admin/page_redirects.html"
     },
     {
-      "key": "ErrMobileAssets",
-      "value": "移动端检测未能加载必要资源，已拦截发布。请在画布中检查图片、脚本和样式后重新验证。",
-      "scope": "response",
-      "httpCode": 409,
-      "category": "page",
-      "remark": "internal/module/page/enums/page_enums.go"
-    },
-    {
-      "key": "ErrMobileAudit",
-      "value": "移动端 Lighthouse 检测未完成，暂不能发布。请重试或检查检测环境。",
-      "scope": "response",
-      "httpCode": 503,
-      "category": "page",
-      "remark": "internal/module/page/enums/page_enums.go"
-    },
-    {
-      "key": "ErrMobileBusy",
-      "value": "正在检测其他页面，暂不能发布。请稍后重新验证。",
-      "scope": "response",
-      "httpCode": 503,
-      "category": "page",
-      "remark": "internal/module/page/enums/page_enums.go"
-    },
-    {
-      "key": "ErrMobileScore",
-      "value": "页面体检未通过，已拦截发布。性能需达到 85 分，无障碍和最佳实践各 90 分，SEO 95 分。请在画布中查看问题并重新验证。",
-      "scope": "response",
-      "httpCode": 409,
-      "category": "page",
-      "remark": "internal/module/page/enums/page_enums.go"
-    },
-    {
       "key": "ErrNoStagedArtf",
       "value": "无暂存产物，请先构建",
       "scope": "response",
@@ -160,6 +136,14 @@
       "scope": "response",
       "httpCode": 400,
       "category": "error",
+      "remark": "internal/module/page/enums/page_enums.go"
+    },
+    {
+      "key": "ErrPageAudit",
+      "value": "页面检查未完成，暂不能发布。请稍后重试。",
+      "scope": "response",
+      "httpCode": 503,
+      "category": "page",
       "remark": "internal/module/page/enums/page_enums.go"
     },
     {

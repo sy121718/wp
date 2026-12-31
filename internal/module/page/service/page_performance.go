@@ -2,9 +2,6 @@ package pageservice
 
 import (
 	"context"
-	"errors"
-	"sync"
-	"time"
 
 	pipeline "go_wp/internal/builder/publish"
 	pagedto "go_wp/internal/module/page/dto"
@@ -14,96 +11,31 @@ import (
 
 type Option func(*Service)
 
-func WithPerformanceAudit(audit pipeline.MobileAudit) Option {
-	return func(s *Service) { s.performance.audit = audit }
+func WithPerformanceAudit(audit pipeline.ArtifactAudit) Option {
+	return func(s *Service) { s.performance = audit }
 }
 
-// 只复用一次刚完成的正式构建检测。跨实例、过期、草稿或依赖变化一律现场重测。
-// 缓存不持有页面内容、诊断信息，也不接受客户端提供的分数或凭证。
-type performanceTarget struct {
-	project, site, page, lang, path, hash string
-	draft, input                          int64
-}
-type performanceDecision struct {
-	expires   time.Time
-	rejection error
-}
-type performanceGate struct {
-	audit  pipeline.MobileAudit
-	mu     sync.Mutex
-	recent map[performanceTarget]performanceDecision
-}
-
-func performanceKey(page *pagemodel.PageEntity, lang string, artifact *publish.Artifact) performanceTarget {
-	return performanceTarget{
-		project: page.ProjectID, site: page.SiteID, page: page.ID, lang: lang, path: artifact.CanonicalPath,
-		hash: artifact.Hash, draft: page.DraftVersion, input: page.InputVersion,
-	}
-}
-
-func pageMobileError(err error) error {
-	switch {
-	case err == nil:
-		return nil
-	case errors.Is(err, pipeline.ErrMobileBusy):
-		return ErrMobileBusy
-	case errors.Is(err, pipeline.ErrMobileAssets):
-		return ErrMobileAssets
-	case errors.Is(err, pipeline.ErrMobileScore):
-		return ErrMobileScore
-	default:
-		return ErrMobileAudit
-	}
-}
-
-func (g *performanceGate) inspect(ctx context.Context, path string, html []byte) (*pipeline.MobileReport, error) {
-	report, err := pipeline.InspectMobile(ctx, g.audit, path, html)
-	return report, pageMobileError(err)
-}
-
-func (g *performanceGate) take(key performanceTarget) (error, bool) {
-	g.mu.Lock()
-	defer g.mu.Unlock()
-	decision, ok := g.recent[key]
-	delete(g.recent, key)
-	return decision.rejection, ok && time.Now().Before(decision.expires)
-}
-
-func (g *performanceGate) checkBuild(ctx context.Context, key performanceTarget, html []byte) (*pagedto.PerformanceResp, error) {
-	g.take(key)
-	report, err := g.inspect(ctx, key.path, html)
+func (s *Service) inspectArtifact(ctx context.Context, path string, html []byte) (*pagedto.PerformanceResp, error) {
+	report, err := s.performance.Inspect(ctx, path, html)
 	if err != nil {
-		return nil, err
-	}
-	g.mu.Lock()
-	defer g.mu.Unlock()
-	now := time.Now()
-	if g.recent == nil {
-		g.recent = make(map[performanceTarget]performanceDecision)
-	}
-	for k, v := range g.recent {
-		if !now.Before(v.expires) {
-			delete(g.recent, k)
-		}
-	}
-	if len(g.recent) < 128 {
-		g.recent[key] = performanceDecision{expires: now.Add(time.Minute), rejection: pageMobileError(report.Rejection())}
+		return nil, ErrPageAudit
 	}
 	return (*pagedto.PerformanceResp)(report), nil
 }
 
-func (g *performanceGate) require(ctx context.Context, key performanceTarget, html []byte) error {
-	if ctx.Err() != nil || len(html) == 0 || key.hash == "" {
-		return ErrMobileAudit
+// 本地资源可能在构建后被移走。即使 HTML 哈希相同，激活前也重新检查。
+func (s *Service) requireArtifact(ctx context.Context, artifact *publish.Artifact) error {
+	if artifact == nil || artifact.Hash == "" {
+		return ErrPageAudit
 	}
-	if refusal, ok := g.take(key); ok {
-		return refusal
-	}
-	report, err := g.inspect(ctx, key.path, html)
+	report, err := s.inspectArtifact(ctx, artifact.CanonicalPath, artifact.Entries["index.html"])
 	if err != nil {
 		return err
 	}
-	return pageMobileError(report.Rejection())
+	if !report.Passed {
+		return ErrAuditAssets
+	}
+	return nil
 }
 
 func (s *Service) inspectDraftPerformance(ctx context.Context, page *pagemodel.PageEntity, path, lang string, plan *publish.PublicationPlan) (*pagedto.PublishResp, error) {
@@ -117,9 +49,9 @@ func (s *Service) inspectDraftPerformance(ctx context.Context, page *pagemodel.P
 	if err != nil {
 		return nil, mapPublishError(err)
 	}
-	report, err := s.performance.inspect(ctx, path, html)
+	report, err := s.inspectArtifact(ctx, path, html)
 	if err != nil {
 		return nil, err
 	}
-	return &pagedto.PublishResp{PageID: page.ID, Status: "inspected", DraftPath: page.DraftPath, Performance: (*pagedto.PerformanceResp)(report)}, nil
+	return &pagedto.PublishResp{PageID: page.ID, Status: "inspected", DraftPath: page.DraftPath, Performance: report}, nil
 }

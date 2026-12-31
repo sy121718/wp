@@ -11,22 +11,26 @@ import (
 	pagedto "go_wp/internal/module/page/dto"
 	pageservice "go_wp/internal/module/page/service"
 	json "go_wp/pkg/jsonx"
-	"go_wp/pkg/lighthouse"
+	"go_wp/pkg/pageaudit"
 )
 
-func TestMobileAuditBeforeActivation(t *testing.T) {
+func TestArtifactAuditBeforeActivation(t *testing.T) {
 	ctx := t.Context()
-	scores := map[string]int{"performance": 84, "accessibility": 90, "best-practices": 90, "seo": 95}
+	blocked := true
 	calls := 0
 	var inspected []byte
 	var failure error
-	db, svc, pid := newPageWithAudit(t, func(_ context.Context, path string, html []byte) (lighthouse.Report, error) {
+	db, svc, pid := newPageWithAudit(t, func(_ context.Context, path string, html []byte) (pageaudit.Report, error) {
 		calls++
 		if path != "/audit" {
 			t.Fatalf("检测路径 %q", path)
 		}
 		inspected = bytes.Clone(html)
-		return lighthouse.Report{Scores: scores}, failure
+		r := pageaudit.Report{Passed: !blocked, Checks: 1, HTMLBytes: len(html), Issues: []pageaudit.Issue{}}
+		if blocked {
+			r.Issues = append(r.Issues, pageaudit.Issue{Category: "best-practices", Kind: "network", Blocking: true})
+		}
+		return r, failure
 	})
 	site := defaultSiteIDForProject(t, db, pid)
 	page, err := svc.Create(ctx, &pagedto.CreateReq{ProjectID: pid, SiteID: site, Kind: "home", ContentTargetType: "none", DraftPath: "/audit", DraftDocument: json.RawMessage(docAlpha)})
@@ -43,7 +47,7 @@ func TestMobileAuditBeforeActivation(t *testing.T) {
 	}
 	manual := &pagedto.BuildReq{ID: page.ID, ExpectedVersion: page.DraftVersion, Performance: true, AuditDocument: json.RawMessage(docBeta)}
 	result, err := svc.Build(ctx, manual)
-	if err != nil || result.Performance == nil || result.Performance.Passed || result.Performance.Scores["performance"] != 84 || !bytes.Contains(inspected, []byte("Beta页面")) {
+	if err != nil || result.Performance == nil || result.Performance.Passed || len(result.Performance.Issues) != 1 || !result.Performance.Issues[0].Blocking || !bytes.Contains(inspected, []byte("Beta页面")) {
 		t.Fatalf("手动检测必须使用未保存内容 %v %v", result, err)
 	}
 	after := detail()
@@ -60,18 +64,18 @@ func TestMobileAuditBeforeActivation(t *testing.T) {
 	if err != nil || result.Performance == nil || result.Performance.Passed || !bytes.Contains(inspected, []byte("Alpha页面")) {
 		t.Fatal("正式构建取错文档", err)
 	}
-	if _, err = svc.Publish(ctx, publish); !errors.Is(err, pageservice.ErrMobileScore) || detail().ActiveArtifactID != nil {
-		t.Fatal("84 分必须拦截", err)
+	if _, err = svc.Publish(ctx, publish); !errors.Is(err, pageservice.ErrAuditAssets) || detail().ActiveArtifactID != nil {
+		t.Fatal("缺失资源必须拦截", err)
 	}
-	scores["performance"] = 85
+	blocked = false
 	built, err := svc.Build(ctx, build)
 	if err != nil || built.Performance == nil || !built.Performance.Passed {
-		t.Fatal("85 分应能通过", err)
+		t.Fatal("修复后应能通过", err)
 	}
 	count := calls
 	live, err := svc.Publish(ctx, publish)
-	if err != nil || live.ActiveHash != built.StagedHash || calls != count {
-		t.Fatalf("正式产物应只测一次，调用 %d → %d，%v", count, calls, err)
+	if err != nil || live.ActiveHash != built.StagedHash || calls != count+1 {
+		t.Fatalf("激活前应重新检查，调用 %d → %d，%v", count, calls, err)
 	}
 	file := filepath.Join(activeSpace(t, site), "audit", "index.html")
 	checkLive := func() {
@@ -90,26 +94,22 @@ func TestMobileAuditBeforeActivation(t *testing.T) {
 	if _, err = svc.Build(ctx, &pagedto.BuildReq{ID: page.ID}); err != nil {
 		t.Fatal(err)
 	}
-	for key, limit := range scores {
-		scores[key] = limit - 1
-		if _, err = svc.Publish(ctx, publish); !errors.Is(err, pageservice.ErrMobileScore) {
-			t.Fatalf("绕开画布直接发布时 %s 不合格被放行 %v", key, err)
-		}
-		scores[key] = limit
+	blocked = true
+	if _, err = svc.Publish(ctx, publish); !errors.Is(err, pageservice.ErrAuditAssets) {
+		t.Fatal("绕开画布直接发布时未检查资源", err)
 	}
-	failure = errors.New("检测进程不可用")
-	if _, err = svc.Publish(ctx, publish); !errors.Is(err, pageservice.ErrMobileAudit) {
+	blocked = false
+	failure = errors.New("检查失败")
+	if _, err = svc.Publish(ctx, publish); !errors.Is(err, pageservice.ErrPageAudit) {
 		t.Fatal("检测失败被放行", err)
 	}
 	inspected = original
 	checkLive()
 }
 
-func TestMobileAuditRealLighthouse(t *testing.T) {
-	if os.Getenv("GOWP_LIGHTHOUSE") != "1" {
-		t.Skip("设置 GOWP_LIGHTHOUSE=1 运行移动端 Lighthouse")
-	}
+func TestArtifactAuditRealWithoutExecutables(t *testing.T) {
 	db, svc, pid := newPageWithAudit(t, nil)
+	t.Setenv("PATH", t.TempDir())
 	p, err := svc.Create(t.Context(), &pagedto.CreateReq{ProjectID: pid, SiteID: defaultSiteIDForProject(t, db, pid), Kind: "home", ContentTargetType: "none", DraftPath: "/audit-real", DraftDocument: json.RawMessage(docV2)})
 	if err != nil {
 		t.Fatal(err)
@@ -123,15 +123,11 @@ func TestMobileAuditRealLighthouse(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Log(string(raw))
-	if len(result.Performance.Scores) != 5 || len(result.Performance.Thresholds) != 4 || result.Performance.Incomplete || result.Performance.Metrics.LCP <= 0 || !bytes.Contains(raw, []byte(`"incomplete":false`)) {
-		t.Fatal("实测资源或指标缺失")
+	if !result.Performance.Passed || result.Performance.Checks < 1 || result.Performance.HTMLBytes < 1 || result.Performance.Issues == nil || bytes.Contains(raw, []byte(`"scores"`)) || bytes.Contains(raw, []byte(`"metrics"`)) {
+		t.Fatal("成品检查报告异常", string(raw))
 	}
 	pub, err := svc.Publish(t.Context(), &pagedto.PublishReq{ID: p.ID})
-	if result.Performance.Passed {
-		if err != nil || pub.ActiveHash != result.StagedHash {
-			t.Fatal("实际产物未激活", err)
-		}
-	} else if !errors.Is(err, pageservice.ErrMobileScore) {
-		t.Fatal("分数不合格未拦截", err)
+	if err != nil || pub.ActiveHash != result.StagedHash {
+		t.Fatal("实际产物未激活", err)
 	}
 }

@@ -83,10 +83,14 @@ async function start(t) {
         const nodes = ['hero','ratio','box','dims','hidden','bottom'].map(id => ({id, type:'core.image', name:id, hidden:id==='hidden', props:{}}));
         window.calls = [];
         window.payloads = [];
-        const thresholds = {performance:85,accessibility:90,'best-practices':90,seo:95};
-        window.report = {scores:{...thresholds,performance:84,geo:50},thresholds,passed:false,incomplete:false,metrics:{fcp:1800,lcp:27750,tbt:250,cls:0.1200192,si:3200},
-            issues:[{kind:'image',value:5334016,nodeId:'hero',resource:'<i>hero.png</i>'},{kind:'blocking',resource:'cart.js',value:123},
-                {kind:'lcp',resource:'hero.png',nodeId:'hero',value:27750},{kind:'payload',value:92160}].map(issue=>({...issue,category:'performance'}))};
+        window.report = {passed:false,checks:12,htmlBytes:10240,resources:3,resourceBytes:8388608,geo:50,
+            issues:[
+                {category:'best-practices',kind:'network',blocking:true,nodeId:'hero',resource:'missing.webp'},
+                {category:'performance',kind:'image',blocking:false,value:5334016,resource:'<i>hero.png</i>'},
+                {category:'performance',kind:'blocking',blocking:false,resource:'cart.js'},
+                {category:'best-practices',kind:'external',blocking:false,resource:'cdn.webp'},
+                {category:'performance',kind:'payload',blocking:false,value:8398848},
+            ]};
         const meta = {target:{type:'page'},pageId:'p1',lang:'en-US',projectId:'p +1',siteId:'s&2'};
         const request = async (url,body) => {
             calls.push(url);
@@ -140,17 +144,28 @@ test('辅助检查只读当前隔离画布，逐项定位，设备变化后旧�
     assert.equal(timing.entries['/blocking.js'],0);
     const previous = requests.slice();
     const report = await page.evaluate(()=>window.inspectCanvas());
+    assert.equal(report.viewport,await canvas.evaluate(()=>document.documentElement.clientWidth));
+    assert.equal(report.images,await canvas.evaluate(()=>[...document.images].filter(img=>{
+        const rect=img.getBoundingClientRect();
+        return rect.width>=120 && Math.min(innerHeight-rect.top-scrollY,rect.height)>=80;
+    }).length));
     assert.equal(report.bytes, heroImage.length + image.length);
     assert.equal(report.partial,true, '非图片资源未开放计时，不应声称完整检查');
     assert.deepEqual(report.risks.map(r=>r.kind).sort(), ['lazy','script','shift','size','style']);
     assert.deepEqual(report.risks.filter(r=>r.id).map(r=>r.id), ['hero','hero','hero']);
     assert(!JSON.stringify(report).includes('private'));
     assert.deepEqual(requests,previous);
+    await canvas.evaluate(()=>{ document.querySelector('.sky-c-hero').style.width='calc(100vw + 64px)'; });
+    const overflow = await page.evaluate(()=>window.inspectCanvas());
+    assert.equal(overflow.risks.find(r=>r.kind==='overflow').value,64);
     await page.evaluate(()=>editor.showPanel('diagnostics'));
-    await page.waitForSelector('#wb-perf-list button');
+    await page.waitForSelector('#wb-perf-list button[data-wb-node]');
     assert.equal(await page.evaluate(()=>editor.view), 'diagnostics');
     assert.match(await page.$eval('#wb-perf-list', e=>e.textContent),/blocking.js/);
-    await page.click('#wb-perf-list button');
+    assert.match(await page.$eval('#wb-perf-list', e=>e.textContent),/宽度 64 像素/);
+    assert.match(await page.$eval('#wb-perf-status', e=>e.textContent),new RegExp('预览宽度 '+report.viewport+' 像素，检查了 '+report.images+' 张首屏图片'));
+    assert.deepEqual(requests,previous);
+    await page.click('#wb-perf-list button[data-wb-node]');
     assert.equal(await page.evaluate(()=>editor.selectedId),'hero');
     assert.deepEqual(await page.evaluate(()=>calls), []);
     await page.evaluate(()=>{editor.device='mobile'; editor.syncDiagnostics();});
@@ -202,7 +217,7 @@ test('未知字节数不算通过，真实像素超限与容器预留分开判�
 async function publish(page) {
     await page.evaluate(()=>{ editor.buildAndPublish(); editor.buildAndPublish(); });
     await page.waitForSelector('dialog.wb-confirm[open]');
-    assert.match(await page.$eval('.wb-confirm-msg', e=>e.textContent),/85.*90.*95/);
+    assert.match(await page.$eval('.wb-confirm-msg', e=>e.textContent),/保存草稿.*阻断问题/);
     await page.click('.wb-confirm-ok');
 }
 
@@ -213,18 +228,18 @@ test('手动只提交当前文档，浮层可重开、定位、回退到检查�
     await page.setViewport({width:360,height:740});
     await page.click('#wb-audit');
     await page.waitForSelector('#wb-audit-issues button');
-    assert.match(await status(page),/手机性能未达标/);
-    assert.deepEqual(await page.$$eval('#wb-audit-scores button', buttons=>buttons.map(b=>b.textContent.trim().replace(/\s+/g,''))),
-        ['手机性能84至少85分','无障碍90至少90分','最佳实践90至少90分','SEO95至少95分','GEO50自评']);
+    assert.match(await status(page),/最佳实践存在阻断问题/);
+    assert.deepEqual(await page.$$eval('#wb-audit-categories button', buttons=>buttons.map(b=>b.textContent.trim().replace(/\s+/g,''))),
+        ['资源3提醒','无障碍0未列出','最佳实践2阻断发布','SEO0未列出','GEO0未列出']);
     assert.deepEqual(await page.evaluate(()=>payloads), [{
         id:'p1',lang:'en-US',expectedVersion:2,performance:true,auditDocument:await page.evaluate(()=>editor.doc),
     }]);
     assert.equal(await page.$eval('#wb-audit-panel',e=>e.scrollWidth<=e.clientWidth && e.getBoundingClientRect().left>=0),true);
-    assert.deepEqual(await page.$$eval('#wb-audit-metrics dd',rows=>rows.map(r=>r.textContent)),['1.8 s','27.75 s','250 ms','0.12','3.2 s']);
+    assert.deepEqual(await page.$$eval('#wb-audit-metrics dd',rows=>rows.map(r=>r.textContent)),['12','10 KiB','3','8 MiB','50/100']);
     assert.deepEqual(await page.$$eval('#wb-audit-issues strong', rows=>rows.map(e=>e.textContent)),[
-        '<i>hero.png</i> · 预计可节省 5.09 MiB','cart.js · 预计可节省 123 ms','hero.png · LCP · 27.75 s','总传输量 90 KiB',
+        'missing.webp','<i>hero.png</i> · 5.09 MiB','cart.js','cdn.webp','8.01 MiB',
     ]);
-    assert.match(await page.$eval('#wb-audit-issues li:nth-child(3)',e=>e.textContent),/是否启用了懒加载/);
+    assert.match(await page.$eval('#wb-audit-issues li:nth-child(4)',e=>e.textContent),/未核验外部资源/);
     assert.equal(await page.$('#wb-audit-issues i'),null);
     await page.click('#wb-audit-issues button');
     assert.equal(await page.evaluate(()=>editor.selectedId),'hero');
@@ -236,28 +251,25 @@ test('手动只提交当前文档，浮层可重开、定位、回退到检查�
     assert.match(await status(page), /过期/);
     assert.equal(await page.$('#wb-audit-issues li'),null);
     assert.deepEqual(await page.evaluate(()=>calls),['/api/page/build']);
-    await page.evaluate(()=>Object.assign(report,{scores:{...report.thresholds},passed:true,issues:[],
-        performanceSamples:[87,85],lcpElement:{nodeId:'hero',resource:'mobile.webp',width:412,height:460,transferBytes:337694}}));
+    await page.evaluate(()=>Object.assign(report,{passed:true,issues:[]}));
     await page.click('#wb-audit-retry');
-    assert.match(await status(page),/四项发布检查均达标/);
-    assert.match(await page.$eval('[data-category="geo"] small',e=>e.textContent),/暂不可用/);
+    assert.match(await status(page),/静态检查通过/);
+    assert.match(await page.$eval('[data-category="geo"] small',e=>e.textContent),/未列出/);
     assert.equal(await page.evaluate(()=>payloads[1].lang),'en-US');
     assert.equal(await page.evaluate(()=>payloads[1].auditDocument.root[0].name),'压缩后的主图');
-    assert.match(await page.$eval('[data-category="performance"] small',e=>e.textContent), /87 → 85/);
-    assert.match(await page.$eval('#wb-audit-lcp',e=>e.textContent), /mobile.webp · 412 × 460 px · 330 KiB/);
-    await page.click('#wb-audit-lcp button');
-    assert.equal(await page.evaluate(()=>editor.selectedId),'hero');
+    await page.click('#wb-audit-canvas');
+    assert.equal(await page.evaluate(()=>editor.view),'diagnostics');
+    await page.waitForSelector('#wb-perf-list button[data-wb-node]');
     await page.click('#wb-audit');
     await page.keyboard.press('Escape');
     assert.equal(await page.$eval('#wb-audit-panel',p=>p.hidden),true);
-    await page.evaluate(()=>{ delete report.performanceSamples; delete report.lcpElement; });
-    await page.evaluate(()=>Object.assign(report,{scores:{...report.thresholds,performance:84},passed:false}));
+    await page.evaluate(()=>{report.passed=false;});
     await publish(page);
-    await page.waitForFunction(()=>document.getElementById('wb-audit-status').textContent.includes('未达标'));
+    await page.waitForFunction(()=>document.getElementById('wb-audit-status').textContent.includes('服务端未通过'));
     assert.deepEqual(await page.evaluate(()=>calls),['/api/page/build','/api/page/build','save','/api/page/build']);
     assert.deepEqual(await page.evaluate(()=>payloads[2]),{id:'p1',lang:'en-US',expectedVersion:3,performance:true,documentDigest:''});
     await page.click('#wb-audit-close');
-    await page.evaluate(()=>Object.assign(report,{scores:{...report.thresholds,geo:0},passed:true}));
+    await page.evaluate(()=>Object.assign(report,{geo:0,passed:true}));
     await publish(page);
     await page.waitForFunction(()=>calls.includes('/api/page/publish'));
     assert.deepEqual(await page.evaluate(()=>calls.slice(4)),['save','/api/page/build','/api/page/publish']);
@@ -265,34 +277,35 @@ test('手动只提交当前文档，浮层可重开、定位、回退到检查�
     assert.deepEqual(errors,[]);
 });
 
-test('旧单项报告即使标记通过也不能发布', async t => {
+test('旧报告及阻断项与通过标志矛盾的报告均不能发布', async t => {
     const {page,errors} = await start(t);
-    await page.evaluate(()=>{window.report={threshold:85,score:100,passed:true,metrics:report.metrics,incomplete:false,issues:[]};});
+    await page.evaluate(()=>{report.passed=true;});
     await publish(page);
     await page.waitForFunction(()=>editor.saveState==='error' && !editor.busy);
     assert.match(await status(page),/暂不能发布/);
-    assert.deepEqual(await page.evaluate(()=>calls),['save','/api/page/build']);
+    await page.evaluate(()=>{window.report={scores:{performance:100},passed:true,issues:[]};});
+    await publish(page);
+    await page.waitForFunction(()=>calls.length===4 && editor.saveState==='error' && !editor.busy);
+    assert.match(await status(page),/暂不能发布/);
+    assert.deepEqual(await page.evaluate(()=>calls),['save','/api/page/build','save','/api/page/build']);
     assert.deepEqual(errors,[]);
 });
 
 test('资源缺失、接口失败或报告缺失均阻断，失败可重试，检查中改稿或退出时丢弃迟到结果', async t => {
     const {page,errors} = await start(t);
     await page.evaluate(()=>{
-        report.scores.performance=98;
-        report.passed=true;
-        report.incomplete=true;
-        report.issues.push({category:'performance',kind:'network',resource:'offline.png',value:404});
+        report.issues=[{category:'best-practices',kind:'network',blocking:true,resource:'offline.png'}];
     });
     await publish(page);
     await page.waitForSelector('#wb-audit-issues li');
-    assert.match(await status(page),/暂不能发布.*媒体库/);
-    assert.match(await page.$eval('#wb-audit-issues li', e=>e.textContent), /offline.png.*404/);
+    assert.match(await status(page),/暂不能发布/);
+    assert.match(await page.$eval('#wb-audit-issues li', e=>e.textContent), /offline\.png.*媒体库/s);
     await page.evaluate(()=>{window.rejectBuild=true;});
     await page.click('#wb-audit-retry');
     assert.match(await status(page),/请重试/);
     assert.doesNotMatch(await status(page),/private/);
     assert.equal(await page.$('#wb-audit-issues li'),null);
-    await page.evaluate(()=>{window.rejectBuild=false;window.good={...report,incomplete:false};window.report=null;});
+    await page.evaluate(()=>{window.rejectBuild=false;window.good={...report,passed:true,issues:[]};window.report=null;});
     await publish(page);
     await page.waitForFunction(()=>editor.saveState==='error');
     assert.match(await status(page),/暂不能发布/);
@@ -341,7 +354,7 @@ test('英文报告读取实际词库，在途手动检测可关闭重开，自�
     await page.waitForFunction(()=>!!window.resume);
     await page.click('#wb-audit-close');
     await page.click('#wb-audit');
-    assert.match(await status(page),/Lighthouse is testing/);
+    assert.match(await status(page),/Checking page structure/);
     await page.evaluate(()=>{
         editor.buildAndPublish();
         editor.draftVersion++;
@@ -349,8 +362,8 @@ test('英文报告读取实际词库，在途手动检测可关闭重开，自�
         resume();
     });
     await page.waitForFunction(()=>!document.getElementById('wb-audit-retry').disabled);
-    assert.match(await status(page),/Publishing blocked.*Performance/);
-    assert.match(await page.$eval('#wb-audit-issues strong',e=>e.textContent),/Estimated savings: 5.09 MiB/);
+    assert.match(await status(page),/Publishing blocked.*Best [Pp]ractices/);
+    assert.match(await page.$eval('#wb-audit-issues li:nth-child(2) strong',e=>e.textContent),/5.09 MiB/);
     assert.match(await page.$eval('#wb-audit-issues',e=>e.textContent),/Resize.*WebP/);
     assert.deepEqual(await page.evaluate(()=>calls),['/api/page/build']);
     assert.deepEqual(errors,[]);
@@ -360,16 +373,15 @@ test('五维体检优先展示阻断项，筛选、设置、组件和 AI 问题�
     const {page,errors,requests} = await start(t);
     await page.setViewport({width:360,height:740});
     await page.evaluate(()=>{
-        Object.assign(report.scores,{performance:96,accessibility:89,'best-practices':88,seo:94,geo:25});
         report.issues=[
-            {category:'geo',kind:'geo-source'},
-            {category:'seo',kind:'meta-description'},
-            {category:'accessibility',kind:'image-alt',nodeId:'hero',resource:'unsafe.png'},
-            {category:'accessibility',kind:'document-title'},
-            {category:'best-practices',kind:'<img src=/x>'},
-            {category:'performance',kind:'cls',value:0.012},
+            {category:'geo',kind:'geo-source',blocking:false},
+            {category:'seo',kind:'description',blocking:true},
+            {category:'accessibility',kind:'alt',blocking:true,nodeId:'hero',resource:'unsafe.png'},
+            {category:'accessibility',kind:'title',blocking:true},
+            {category:'best-practices',kind:'unknown',blocking:true,resource:'<img src=/x>'},
+            {category:'performance',kind:'blocking',blocking:false},
         ];
-        report.passed=true;
+        report.passed=false;
     });
     await publish(page);
     await page.waitForSelector('#wb-audit-issues li');
@@ -381,7 +393,7 @@ test('五维体检优先展示阻断项，筛选、设置、组件和 AI 问题�
     assert.deepEqual(links,[['_blank','/admin/traffic',{view:'vitals',project:'p +1',siteId:'s&2'}],
         ['_blank','/admin/traffic/indexing',{project:'p +1'}]]);
     assert.equal(await page.$eval('#wb-audit-panel',e=>e.scrollWidth<=e.clientWidth),true);
-    const filter = key=>page.click('#wb-audit-scores button[data-category="'+key+'"]');
+    const filter = key=>page.click('#wb-audit-categories button[data-category="'+key+'"]');
     const visible = '#wb-audit-issues li:not([hidden])';
     await filter('geo');
     assert.equal(await page.$$eval(visible,rows=>rows.length),1);
@@ -395,7 +407,7 @@ test('五维体检优先展示阻断项，筛选、设置、组件和 AI 问题�
     assert.equal(await page.evaluate(()=>editor.view),'settings');
     await page.click('#wb-audit');
     await filter('accessibility');
-    assert.match(await page.$eval(visible+' .wb-audit-tag',e=>e.textContent),/分类未达标/);
+    assert.match(await page.$eval(visible+' .wb-audit-tag',e=>e.textContent),/阻断发布/);
     assert.match(await page.$eval('#wb-audit-issues li:nth-child(3) button',e=>e.textContent),/页面设置/);
     const before = requests.slice();
     await page.click(visible+' [data-audit-help]');
@@ -412,17 +424,17 @@ test('五维体检优先展示阻断项，筛选、设置、组件和 AI 问题�
     assert.deepEqual(errors,[]);
 });
 
-test('本次编辑仅留同语种最近五次分数和变化，手动与发布前分开，GEO 自评不作发布门槛',async t=>{
+test('本次编辑仅留同语种最近五次问题数和变化，手动与发布前分开，GEO 自评不作发布门槛',async t=>{
     const {page,errors}=await start(t);
     await page.evaluate(()=>{
         editor.doc.root[0].name='草稿私密文案';
-        report.scores={...report.thresholds,geo:0};
-        report.issues=[{category:'geo',kind:'geo-text'}];
+        report.geo=0;
+        report.issues=[{category:'geo',kind:'geo-text',blocking:false}];
         report.passed=true;
     });
     await page.click('#wb-audit');
     for(let index=1;index<=5;index++){
-        await page.evaluate(n=>{report.scores.performance=85+n;},index);
+        await page.evaluate(n=>{report.issues.push({category:'performance',kind:'image',blocking:false,resource:n+'.webp'});},index);
         await page.click('#wb-audit-retry');
     }
     await publish(page);
@@ -432,8 +444,8 @@ test('本次编辑仅留同语种最近五次分数和变化，手动与发布�
     assert.equal(await page.$eval('#wb-audit-history',el=>el.scrollWidth<=el.clientWidth),true);
     const rows=await page.$$eval('#wb-audit-history li',items=>items.map(row=>row.innerText.replace(/\s+/g,' ')));
     assert.equal(rows.length,5);
-    assert.match(rows[0],/发布前.*手机性能 90 \(0\).*GEO 0/);
-    assert.match(rows[1],/手动.*手机性能 90 \(\+1\)/);
+    assert.match(rows[0],/发布前.*资源 5 \(0\).*GEO 1/);
+    assert.match(rows[1],/手动.*资源 5 \(\+1\)/);
     assert.doesNotMatch(rows.join(' '),/草稿私密文案|geo-text/);
     assert.deepEqual(await page.evaluate(()=>calls.slice(-3)),['save','/api/page/build','/api/page/publish']);
     await page.evaluate(()=>{editor.meta.lang='zh-CN';editor.renderUI();});

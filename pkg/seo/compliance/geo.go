@@ -23,6 +23,12 @@ func InspectGEO(markup []byte) (int, []GEOIssue, error) {
 	if err != nil {
 		return 0, nil, err
 	}
+	score, issues := InspectGEODocument(root)
+	return score, issues, nil
+}
+
+// InspectGEODocument 只读已解析的页面，供发布检查复用同一棵 DOM 树。
+func InspectGEODocument(root *html.Node) (int, []GEOIssue) {
 	g := geoFacts{paragraphs: make(map[string]bool)}
 	g.read(root, "", false)
 	var issues []GEOIssue
@@ -51,7 +57,7 @@ func InspectGEO(markup []byte) (int, []GEOIssue, error) {
 	if g.product {
 		check(!g.missingProduct, "geo-product", g.productID)
 	}
-	return ((checks-len(issues))*100 + checks/2) / checks, issues, nil
+	return ((checks-len(issues))*100 + checks/2) / checks, issues
 }
 
 type geoFacts struct {
@@ -90,7 +96,7 @@ func geoHiddenElement(n *html.Node) bool {
 	return false
 }
 
-// 只读静态 HTML，忽略导航、脚本和显式隐藏区域。外部样式和脚本动态内容由浏览器审核。
+// 只读静态 HTML，忽略导航、脚本和显式隐藏区域，不推断样式或脚本执行后的状态。
 func (g *geoFacts) read(n *html.Node, id string, inHeading bool) {
 	if n.Type == html.TextNode {
 		text := strings.TrimSpace(n.Data)

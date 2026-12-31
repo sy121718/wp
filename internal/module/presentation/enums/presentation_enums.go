@@ -25,10 +25,10 @@ const (
 	ErrNoTemplate    = "ErrNoTemplate"
 	ErrEntityMissing = "ErrEntityMiss"
 	ErrBuildFailed   = "ErrBuildFailed"
-	ErrMobileScore   = "ErrMobileScore"
-	ErrMobileAssets  = "ErrMobileAssets"
-	ErrMobileBusy    = "ErrMobileBusy"
-	ErrMobileAudit   = "ErrMobileAudit"
+
+	ErrAuditAssets = "ErrAuditAssets"
+
+	ErrPageAudit = "ErrPageAudit"
 
 	ErrFormSpamChanged       = "formSpamChanged"
 	ErrFormExportLimit       = "formExportLimit"
@@ -78,9 +78,9 @@ func Err(key string) error {
 		return facing.WithStatus(err, http.StatusNotFound)
 	case ErrInvalidParam:
 		return facing.WithStatus(err, http.StatusBadRequest)
-	case ErrAmbiguousInstance, ErrMobileScore, ErrMobileAssets:
+	case ErrAmbiguousInstance, ErrAuditAssets:
 		return facing.WithStatus(err, http.StatusConflict)
-	case ErrAccessPending, ErrMobileBusy, ErrMobileAudit:
+	case ErrAccessPending, ErrPageAudit:
 		return facing.WithStatus(err, http.StatusServiceUnavailable)
 	}
 	return err

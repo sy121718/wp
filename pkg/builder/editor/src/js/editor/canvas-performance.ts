@@ -1,12 +1,14 @@
 // 仅在隔离画布响应查询时读取已有 DOM 和资源记录。不得探测 URL 或加载图片。
 export interface CanvasRisk {
-    kind: 'lazy' | 'size' | 'pixels' | 'shift' | 'script' | 'style' | 'total';
+    kind: 'overflow' | 'lazy' | 'size' | 'pixels' | 'shift' | 'script' | 'style' | 'total';
     id: string;
     value: number;
     name: string;
 }
 export interface CanvasPerformance {
     revision: number;
+    viewport: number;
+    images: number;
     bytes: number;
     partial: boolean;
     risks: CanvasRisk[];
@@ -35,7 +37,9 @@ function reservesSpace(img: HTMLImageElement, renderedHeight: number): boolean |
 
 export function inspectCanvas(nodes: Array<{id: string; hidden: boolean}>, revision?: number): CanvasPerformance | null {
     if (!revision || document.readyState !== 'complete' || !innerWidth || !innerHeight) return null;
-    const report: CanvasPerformance = { revision, bytes: 0, partial: false, risks: [] };
+    const viewport = document.documentElement.clientWidth;
+    if (!viewport) return null;
+    const report: CanvasPerformance = { revision, viewport, images: 0, bytes: 0, partial: false, risks: [] };
     const ids = new Set(nodes.filter(n => !n.hidden).map(n => n.id));
     const seen = new Set<string>();
     const resources = new Map<string, number>();
@@ -63,6 +67,8 @@ export function inspectCanvas(nodes: Array<{id: string; hidden: boolean}>, revis
         if (report.risks.length < 40) report.risks.push({ kind, id, value, name });
         else report.partial = true;
     }
+    const overflow = document.documentElement.scrollWidth - viewport;
+    if (overflow > 0) add('overflow', '', overflow);
     let hero: {id: string; lazy: boolean; area: number} | undefined;
     for (const img of document.images) {
         const id = owner(img);
@@ -76,9 +82,10 @@ export function inspectCanvas(nodes: Array<{id: string; hidden: boolean}>, revis
         const size = bytes(url);
         // 从文档起点计算首屏，不能把编辑器当前滚动位置当作访客起点。
         const x = rect.left + scrollX, y = rect.top + scrollY;
-        const width = Math.min(innerWidth, x + rect.width) - Math.max(0, x);
+        const width = Math.min(viewport, x + rect.width) - Math.max(0, x);
         const height = Math.min(innerHeight, y + rect.height) - Math.max(0, y);
         if (width < 120 || height < 80) continue;
+        report.images++;
         if (!hero || hero.area < width * height) hero = { id, area: width * height, lazy: img.loading === 'lazy' };
         if (size > 512 * KiB) add('size', id, Math.ceil(size / KiB));
         else if (img.naturalWidth >= 1920 && img.naturalWidth > rect.width * Math.max(1, devicePixelRatio) * 2 &&

@@ -208,7 +208,7 @@ func (s *Service) buildArtifact(ctx context.Context, inst *presentationmodel.Ins
 		return built, err
 	}
 
-	if err := s.requireMobile(ctx, urlPath, lang, html); err != nil {
+	if err := s.requireArtifact(ctx, urlPath, lang, html); err != nil {
 		return built, err
 	}
 

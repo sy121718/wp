@@ -145,8 +145,8 @@ func TestEditorHeadingLinkBrowser(t *testing.T) {
 				mu.Lock()
 				defer mu.Unlock()
 				raw, e := os.ReadFile(draft)
+				var h string
 				if e == nil {
-					var h string
 					h, e = compile(raw, builder.CompileModePublish)
 					if e == nil {
 						var a *publish.Artifact
@@ -161,10 +161,8 @@ func TestEditorHeadingLinkBrowser(t *testing.T) {
 					return
 				}
 				ok(c, map[string]any{"performance": map[string]any{
-					"passed": true, "incomplete": false, "issues": []any{},
-					"scores":     map[string]int{"performance": 85, "accessibility": 90, "best-practices": 90, "seo": 95, "geo": 100},
-					"thresholds": map[string]int{"performance": 85, "accessibility": 90, "best-practices": 90, "seo": 95},
-					"metrics":    map[string]any{"fcp": 1000, "lcp": 1800, "tbt": 100, "cls": 0, "si": 2000},
+					"passed": true, "checks": 8, "htmlBytes": len(h),
+					"resources": 0, "resourceBytes": 0, "geo": 100, "issues": []any{},
 				}})
 			})
 			router.POST("/api/page/publish", func(c *web.Ctx) {

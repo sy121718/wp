@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	pipeline "go_wp/internal/builder/publish"
 	blockdto "go_wp/internal/module/block/dto"
 	blockservice "go_wp/internal/module/block/service"
 	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
@@ -18,6 +19,7 @@ import (
 	contenttemplateservice "go_wp/internal/module/contenttemplate/service"
 	masterdataservice "go_wp/internal/module/masterdata/service"
 	presentationdto "go_wp/internal/module/presentation/dto"
+	presentationenums "go_wp/internal/module/presentation/enums"
 	presentationservice "go_wp/internal/module/presentation/service"
 	productdto "go_wp/internal/module/product/dto"
 	producthttp "go_wp/internal/module/product/http"
@@ -28,7 +30,9 @@ import (
 	"go_wp/pkg/builder/core"
 
 	l10nservice "go_wp/internal/module/l10n/service"
+	"go_wp/pkg/facing"
 	"go_wp/pkg/l10n"
+	"go_wp/pkg/storage/upload"
 	"go_wp/public/schema"
 	"go_wp/public/test/support"
 
@@ -47,7 +51,7 @@ type detailFixture struct {
 	siteID    string
 }
 
-func newDetailFixture(t *testing.T) *detailFixture {
+func newDetailFixture(t *testing.T, opts ...presentationservice.Option) *detailFixture {
 	t.Helper()
 	t.Setenv("GO_WP_ARTIFACT_ROOT", t.TempDir())
 	db := support.NewMigratedPGTestDB(t)
@@ -71,8 +75,11 @@ func newDetailFixture(t *testing.T) *detailFixture {
 	producthttp.RegisterProductSources(registry, collections, products)
 	templates := contenttemplateservice.NewService(db, projects, registry)
 	blocks := blockservice.NewService(db, projects, nil)
+	if len(opts) == 0 {
+		opts = []presentationservice.Option{presentationservice.WithPerformanceAudit(support.MobileAudit)}
+	}
 	pres := presentationservice.NewService(db, templates, registry, projects, blocks,
-		pubservice.NewService(db), presentationservice.WithPerformanceAudit(support.MobileAudit))
+		pubservice.NewService(db), opts...)
 	siteSvc := projectservice.NewSiteService(db, nil)
 	pres.Link(presentationservice.PresentationLinkDeps{Sites: siteSvc, Collections: collections})
 	products.Link(productservice.ProductLinkDeps{
@@ -168,11 +175,25 @@ func TestProductDetailTemplateSeeded(t *testing.T) {
 }
 
 func TestProductDetailPublishEndToEnd(t *testing.T) {
-	f := newDetailFixture(t)
+	f := newDetailFixture(t, presentationservice.WithPerformanceAudit(pipeline.CheckArtifact))
 	if f == nil {
 		return
 	}
 	productID := f.createProduct(t, "夏季衬衫", "summer-shirt", "纯棉透气", 99, 199)
+	t.Chdir(t.TempDir())
+	t.Setenv("PATH", t.TempDir())
+	root := upload.LocalDir()
+	if !filepath.IsLocal(root) {
+		t.Fatal("测试媒体必须在临时目录内")
+	}
+	if err := os.MkdirAll(root, 0700); err != nil {
+		t.Fatal(err)
+	}
+	for _, part := range []string{"cover", "1", "2"} {
+		if err := os.WriteFile(filepath.Join(root, "summer-shirt-"+part+".jpg"), []byte("fixture"), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
 	inst := f.publish(t, productID, "/products/summer-shirt")
 	if inst.ArtifactHash == "" || inst.ArtifactID == "" || inst.Status == "" {
 		t.Fatalf("实例缺少产物: %+v", inst)
@@ -195,6 +216,16 @@ func TestProductDetailPublishEndToEnd(t *testing.T) {
 	if strings.Contains(html, "product.") || strings.Contains(html, "core.product") || strings.Contains(html, "article.") {
 		t.Fatalf("产物不应残留绑定字段名: %s", html)
 	}
+	if err := os.Remove(filepath.Join(root, "summer-shirt-cover.jpg")); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.pres.RebuildInstance(t.Context(), inst.ID); facing.KeyOf(err) != presentationenums.ErrAuditAssets {
+		t.Fatalf("商品封面丢失时应阻断重建 %v", err)
+	}
+	if activeHTML(t, "/products/summer-shirt") != html {
+		t.Fatal("重建失败覆盖了原有商品详情")
+	}
+
 }
 
 func TestProductDetailTemplateReusedForAnyProduct(t *testing.T) {

@@ -36,7 +36,7 @@ import (
 )
 
 type Service struct {
-	performance             performanceGate
+	performance             pipeline.ArtifactAudit
 	actionTargetReferences  source.ActionTargetReferenceReader
 	actionTargetInvalidator source.ActionTargetInvalidator
 	model                   *pagemodel.Model
@@ -203,7 +203,7 @@ func NewService(db *gorm.DB, artifacts artifactcontract.ArtifactService,
 		pageProjectCache: newPageProjectCache(),
 	}
 
-	s.performance.audit = pipeline.MeasureMobile
+	s.performance = pipeline.CheckArtifact
 	for _, opt := range options {
 		opt(s)
 	}
@@ -410,11 +410,10 @@ var (
 	ErrRollbackTargetMiss   = pageenums.Err(pageenums.ErrRollbackTargetMiss)
 	ErrRebuildRequired      = pageenums.Err(pageenums.ErrRebuildRequired)
 
-	ErrInputMoved   = pageenums.Err(pageenums.ErrInputMoved)
-	ErrMobileScore  = pageenums.Err(pageenums.ErrMobileScore)
-	ErrMobileAudit  = pageenums.Err(pageenums.ErrMobileAudit)
-	ErrMobileAssets = pageenums.Err(pageenums.ErrMobileAssets)
-	ErrMobileBusy   = pageenums.Err(pageenums.ErrMobileBusy)
+	ErrInputMoved = pageenums.Err(pageenums.ErrInputMoved)
+
+	ErrPageAudit   = pageenums.Err(pageenums.ErrPageAudit)
+	ErrAuditAssets = pageenums.Err(pageenums.ErrAuditAssets)
 
 	ErrRebuildOverloaded = pageenums.Err(pageenums.ErrRebuildOverloaded)
 

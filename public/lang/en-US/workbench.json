@@ -1731,18 +1731,6 @@
       "category": "workbench"
     },
     {
-      "key": "wbAuditAnchor",
-      "value": "Give crawlable links a valid destination instead of relying on scripts.",
-      "scope": "admin_ui",
-      "category": "workbench"
-    },
-    {
-      "key": "wbAuditAria",
-      "value": "Check ARIA names and values against the role of each control.",
-      "scope": "admin_ui",
-      "category": "workbench"
-    },
-    {
       "key": "wbAuditAuto",
       "value": "Pre-publish",
       "scope": "admin_ui",
@@ -1756,43 +1744,31 @@
     },
     {
       "key": "wbAuditBlock",
-      "value": "A resource delays rendering. Reduce critical CSS and defer nonessential scripts.",
+      "value": "Synchronous scripts may block rendering. Defer nonessential scripts.",
       "scope": "admin_ui",
       "category": "workbench"
     },
     {
       "key": "wbAuditBlocker",
-      "value": "Below target",
+      "value": "Blocking",
       "scope": "admin_ui",
       "category": "workbench"
     },
     {
       "key": "wbAuditBusy",
-      "value": "Lighthouse is testing the mobile page and checking GEO…",
-      "scope": "admin_ui",
-      "category": "workbench"
-    },
-    {
-      "key": "wbAuditButton",
-      "value": "Give buttons visible text or a clear accessible name.",
+      "value": "Checking page structure and local resources…",
       "scope": "admin_ui",
       "category": "workbench"
     },
     {
       "key": "wbAuditBytes",
-      "value": "The page transfers a lot of data. Compress media and remove redundant resources.",
+      "value": "The page is large. Compress media files and remove redundant resources.",
       "scope": "admin_ui",
       "category": "workbench"
     },
     {
-      "key": "wbAuditCache",
-      "value": "Review cache lifetimes and reuse versioned static assets.",
-      "scope": "admin_ui",
-      "category": "workbench"
-    },
-    {
-      "key": "wbAuditCanon",
-      "value": "Check the canonical URL in Page settings and verify the intended page and site.",
+      "key": "wbAuditCanvas",
+      "value": "Check preview",
       "scope": "admin_ui",
       "category": "workbench"
     },
@@ -1803,32 +1779,20 @@
       "category": "workbench"
     },
     {
-      "key": "wbAuditClsName",
-      "value": "Cumulative Layout Shift",
+      "key": "wbAuditChecks",
+      "value": "Checks",
       "scope": "admin_ui",
       "category": "workbench"
     },
     {
-      "key": "wbAuditConsole",
-      "value": "Check browser developer tools for console errors and failed requests.",
-      "scope": "admin_ui",
-      "category": "workbench"
-    },
-    {
-      "key": "wbAuditContrast",
-      "value": "Increase contrast between text and its background, especially over images.",
+      "key": "wbAuditClear",
+      "value": "None listed",
       "scope": "admin_ui",
       "category": "workbench"
     },
     {
       "key": "wbAuditCrawl",
       "value": "Project crawling and indexing",
-      "scope": "admin_ui",
-      "category": "workbench"
-    },
-    {
-      "key": "wbAuditCss",
-      "value": "Remove unused styles and split stylesheets by page.",
       "scope": "admin_ui",
       "category": "workbench"
     },
@@ -1857,6 +1821,12 @@
       "category": "workbench"
     },
     {
+      "key": "wbAuditExternal",
+      "value": "External resource not verified. Check that it is accessible or save a copy in your media library.",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
       "key": "wbAuditFacts",
       "value": "Present verifiable facts in paragraphs, lists or tables.",
       "scope": "admin_ui",
@@ -1869,20 +1839,8 @@
       "category": "workbench"
     },
     {
-      "key": "wbAuditFcp",
-      "value": "The first content appears late. Prioritize text and above-the-fold styles.",
-      "scope": "admin_ui",
-      "category": "workbench"
-    },
-    {
-      "key": "wbAuditFcpName",
-      "value": "First Contentful Paint",
-      "scope": "admin_ui",
-      "category": "workbench"
-    },
-    {
-      "key": "wbAuditField",
-      "value": "Associate a descriptive label with each field instead of relying on a placeholder.",
+      "key": "wbAuditFiles",
+      "value": "Local resources",
       "scope": "admin_ui",
       "category": "workbench"
     },
@@ -1893,14 +1851,14 @@
       "category": "workbench"
     },
     {
-      "key": "wbAuditFont",
-      "value": "Use fewer font families and weights. Set font-display: swap.",
+      "key": "wbAuditGeo",
+      "value": "GEO",
       "scope": "admin_ui",
       "category": "workbench"
     },
     {
-      "key": "wbAuditGeo",
-      "value": "GEO",
+      "key": "wbAuditGeoRate",
+      "value": "GEO self-check",
       "scope": "admin_ui",
       "category": "workbench"
     },
@@ -1918,7 +1876,7 @@
     },
     {
       "key": "wbAuditHeading",
-      "value": "Use a logical sequence of heading levels without skipping levels.",
+      "value": "Check the main heading and heading levels. Make the topic clear.",
       "scope": "admin_ui",
       "category": "workbench"
     },
@@ -1941,24 +1899,6 @@
       "category": "workbench"
     },
     {
-      "key": "wbAuditHreflang",
-      "value": "Verify localized URLs, language codes and reciprocal links.",
-      "scope": "admin_ui",
-      "category": "workbench"
-    },
-    {
-      "key": "wbAuditHttp",
-      "value": "Verify the page URL and confirm it returns a successful status.",
-      "scope": "admin_ui",
-      "category": "workbench"
-    },
-    {
-      "key": "wbAuditHttps",
-      "value": "Check HTTPS for the page and its assets, then verify on the live domain.",
-      "scope": "admin_ui",
-      "category": "workbench"
-    },
-    {
       "key": "wbAuditImage",
       "value": "Resize the image for its display size, compress it or use WebP.",
       "scope": "admin_ui",
@@ -1971,56 +1911,14 @@
       "category": "workbench"
     },
     {
-      "key": "wbAuditJs",
-      "value": "Remove unused JavaScript and load components on demand.",
-      "scope": "admin_ui",
-      "category": "workbench"
-    },
-    {
       "key": "wbAuditLang",
       "value": "Check the page language and use a valid language code in the HTML lang attribute.",
       "scope": "admin_ui",
       "category": "workbench"
     },
     {
-      "key": "wbAuditLayout",
-      "value": "Content shifted during loading. Reserve space for images, videos and dynamic content.",
-      "scope": "admin_ui",
-      "category": "workbench"
-    },
-    {
-      "key": "wbAuditLcp",
-      "value": "The main content appears late. For a hero image, check its size and whether lazy loading is enabled.",
-      "scope": "admin_ui",
-      "category": "workbench"
-    },
-    {
-      "key": "wbAuditLcpName",
-      "value": "Largest Contentful Paint",
-      "scope": "admin_ui",
-      "category": "workbench"
-    },
-    {
-      "key": "wbAuditLink",
-      "value": "Describe the destination in the link text. Avoid labels such as “More”.",
-      "scope": "admin_ui",
-      "category": "workbench"
-    },
-    {
       "key": "wbAuditLive",
       "value": "After publishing",
-      "scope": "admin_ui",
-      "category": "workbench"
-    },
-    {
-      "key": "wbAuditMain",
-      "value": "The main thread is busy. Simplify layouts and reduce script execution and repeated rendering.",
-      "scope": "admin_ui",
-      "category": "workbench"
-    },
-    {
-      "key": "wbAuditMainTag",
-      "value": "Identify the main content with a single main element.",
       "scope": "admin_ui",
       "category": "workbench"
     },
@@ -2037,26 +1935,8 @@
       "category": "workbench"
     },
     {
-      "key": "wbAuditMin",
-      "value": "Min {score}",
-      "scope": "admin_ui",
-      "category": "workbench"
-    },
-    {
-      "key": "wbAuditMissing",
-      "value": "Some resources failed to load. Scores are provisional and publishing is blocked. Check the URLs or move assets to the site media library.",
-      "scope": "admin_ui",
-      "category": "workbench"
-    },
-    {
       "key": "wbAuditNet",
-      "value": "A resource failed to load. Check the file URL and access permissions.",
-      "scope": "admin_ui",
-      "category": "workbench"
-    },
-    {
-      "key": "wbAuditNoGeo",
-      "value": "Unavailable",
+      "value": "Missing or invalid local resource. Check the file path or upload the file again to the media library.",
       "scope": "admin_ui",
       "category": "workbench"
     },
@@ -2067,20 +1947,14 @@
       "category": "workbench"
     },
     {
-      "key": "wbAuditPartial",
-      "value": "Incomplete",
-      "scope": "admin_ui",
-      "category": "workbench"
-    },
-    {
       "key": "wbAuditPass",
-      "value": "All four publishing requirements are met.",
+      "value": "Static checks passed.",
       "scope": "admin_ui",
       "category": "workbench"
     },
     {
       "key": "wbAuditPerf",
-      "value": "Performance",
+      "value": "Resources",
       "scope": "admin_ui",
       "category": "workbench"
     },
@@ -2103,14 +1977,8 @@
       "category": "workbench"
     },
     {
-      "key": "wbAuditRatio",
-      "value": "Keep the original aspect ratio and supply image sizes suited to each screen.",
-      "scope": "admin_ui",
-      "category": "workbench"
-    },
-    {
       "key": "wbAuditRecent",
-      "value": "Up to five checks for this language in this editing session. Parentheses show changes since the previous check.",
+      "value": "The last five checks for this language are kept for this session. Parentheses show the change in issue count since the previous check.",
       "scope": "admin_ui",
       "category": "workbench"
     },
@@ -2127,32 +1995,14 @@
       "category": "workbench"
     },
     {
-      "key": "wbAuditRobots",
-      "value": "Review indexing settings and robots.txt for pages that should be public.",
-      "scope": "admin_ui",
-      "category": "workbench"
-    },
-    {
       "key": "wbAuditRun",
       "value": "Page check",
       "scope": "admin_ui",
       "category": "workbench"
     },
     {
-      "key": "wbAuditSavings",
-      "value": "Estimated savings: {amount}",
-      "scope": "admin_ui",
-      "category": "workbench"
-    },
-    {
       "key": "wbAuditScope",
-      "value": "The four Lighthouse mobile scores determine eligibility. The local GEO self-check is advisory.",
-      "scope": "admin_ui",
-      "category": "workbench"
-    },
-    {
-      "key": "wbAuditSelf",
-      "value": "Self-rated",
+      "value": "Counts include the issues listed in this report. Only blocking issues prevent publication. Sizes cover uncompressed local resources. GEO is a self-assessment.",
       "scope": "admin_ui",
       "category": "workbench"
     },
@@ -2169,14 +2019,8 @@
       "category": "workbench"
     },
     {
-      "key": "wbAuditSi",
-      "value": "The initial view renders slowly. Simplify animations and defer offscreen content.",
-      "scope": "admin_ui",
-      "category": "workbench"
-    },
-    {
-      "key": "wbAuditSiName",
-      "value": "Speed Index",
+      "key": "wbAuditSize",
+      "value": "Resource size",
       "scope": "admin_ui",
       "category": "workbench"
     },
@@ -2194,25 +2038,7 @@
     },
     {
       "key": "wbAuditStop",
-      "value": "Publishing blocked. Below target: {items}.",
-      "scope": "admin_ui",
-      "category": "workbench"
-    },
-    {
-      "key": "wbAuditTap",
-      "value": "Enlarge tap targets and leave space between controls.",
-      "scope": "admin_ui",
-      "category": "workbench"
-    },
-    {
-      "key": "wbAuditTbt",
-      "value": "Long scripts delay interaction. Split long tasks and defer nonessential scripts.",
-      "scope": "admin_ui",
-      "category": "workbench"
-    },
-    {
-      "key": "wbAuditTbtName",
-      "value": "Total Blocking Time",
+      "value": "Publishing blocked by issues in {items}.",
       "scope": "admin_ui",
       "category": "workbench"
     },
@@ -2243,12 +2069,6 @@
     {
       "key": "wbAuditVitals",
       "value": "Visitor performance",
-      "scope": "admin_ui",
-      "category": "workbench"
-    },
-    {
-      "key": "wbAuditWeight",
-      "value": "Total transfer size: {size}",
       "scope": "admin_ui",
       "category": "workbench"
     },
@@ -4292,7 +4112,7 @@
     },
     {
       "key": "wbPerfCount",
-      "value": "Static check found {count} performance concerns.",
+      "value": "Preview width {width} px. Checked {images} images above the fold. Warnings: {count}.",
       "scope": "admin_ui",
       "category": "workbench"
     },
@@ -4321,6 +4141,12 @@
       "category": "workbench"
     },
     {
+      "key": "wbPerfOverflow",
+      "value": "Content extends {value} px past the canvas. Check component widths and horizontal spacing.",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
       "key": "wbPerfPartial",
       "value": "Some resource details are unavailable. Coverage is partial.",
       "scope": "admin_ui",
@@ -4334,7 +4160,7 @@
     },
     {
       "key": "wbPerfScope",
-      "value": "These static checks apply to the current canvas and do not affect the mobile score. Use visitor data to assess real performance.",
+      "value": "Layout, images and readable resources are checked in the current preview only. These checks do not affect publishing. See visitor performance for live data.",
       "scope": "admin_ui",
       "category": "workbench"
     },
@@ -4370,7 +4196,7 @@
     },
     {
       "key": "wbPerfTitle",
-      "value": "Canvas performance",
+      "value": "Canvas preview checks",
       "scope": "admin_ui",
       "category": "workbench"
     },
@@ -4492,7 +4318,7 @@
     },
     {
       "key": "wbPublishAsk",
-      "value": "Save the draft and check the page? Publishing requires complete resources, performance of at least 85, accessibility and best practices of at least 90, and SEO of at least 95.",
+      "value": "Save the draft and check the production build? Blocking issues will prevent publication.",
       "scope": "admin_ui",
       "category": "ui"
     },

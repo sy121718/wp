@@ -3,6 +3,14 @@
   "lang": "en-US",
   "entries": [
     {
+      "key": "ErrAuditAssets",
+      "value": "Required page resources are missing or invalid. Check the resources before publishing.",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "page",
+      "remark": "internal/module/page/enums/page_enums.go"
+    },
+    {
       "key": "ErrBadDocument",
       "value": "The page draft document is invalid.",
       "scope": "response",
@@ -99,38 +107,6 @@
       "remark": "admin/page_redirects.html"
     },
     {
-      "key": "ErrMobileAssets",
-      "value": "Required resources could not load. Check images, scripts and styles in the editor and verify again before publishing.",
-      "scope": "response",
-      "httpCode": 409,
-      "category": "page",
-      "remark": "internal/module/page/enums/page_enums.go"
-    },
-    {
-      "key": "ErrMobileAudit",
-      "value": "Mobile Lighthouse audit unavailable. Retry or check the audit environment before publishing.",
-      "scope": "response",
-      "httpCode": 503,
-      "category": "page",
-      "remark": "internal/module/page/enums/page_enums.go"
-    },
-    {
-      "key": "ErrMobileBusy",
-      "value": "Another page audit is running. Please retry shortly before publishing.",
-      "scope": "response",
-      "httpCode": 503,
-      "category": "page",
-      "remark": "internal/module/page/enums/page_enums.go"
-    },
-    {
-      "key": "ErrMobileScore",
-      "value": "Publishing requires at least 85 for performance, 90 each for accessibility and best practices, and 95 for SEO. Review the page audit in the editor and verify again.",
-      "scope": "response",
-      "httpCode": 409,
-      "category": "page",
-      "remark": "internal/module/page/enums/page_enums.go"
-    },
-    {
       "key": "ErrNoStagedArtf",
       "value": "There is no staged artifact yet; build the page first.",
       "scope": "response",
@@ -160,6 +136,14 @@
       "scope": "response",
       "httpCode": 400,
       "category": "error",
+      "remark": "internal/module/page/enums/page_enums.go"
+    },
+    {
+      "key": "ErrPageAudit",
+      "value": "Page checks could not finish. Try publishing again later.",
+      "scope": "response",
+      "httpCode": 503,
+      "category": "page",
       "remark": "internal/module/page/enums/page_enums.go"
     },
     {

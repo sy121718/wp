@@ -1,13 +1,8 @@
 package pagedto
 
-import "go_wp/pkg/lighthouse/result"
+import "go_wp/pkg/pageaudit"
 
-type PerformanceResp struct {
-	result.Report
-	PerformanceSamples []int          `json:"performanceSamples,omitempty"`
-	Thresholds         map[string]int `json:"thresholds"`
-	Passed             bool           `json:"passed"`
-}
+type PerformanceResp pageaudit.Report
 
 type LangPublishResp struct {
 	Lang string `json:"lang"`

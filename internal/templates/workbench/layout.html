@@ -191,31 +191,28 @@
             <button type="button" class="wb-btn wb-btn-ghost wb-btn-sm" id="wb-audit-close" t:aria-label="wbCloseReport|关闭报告">×</button>
         </div>
         <p id="wb-audit-status" role="status"></p>
-        <div id="wb-audit-scores" role="group" t:aria-label="wbAuditFilters|按维度筛选问题" hidden></div>
-        <template id="wb-audit-score">
-            <button type="button" class="wb-audit-score" aria-pressed="false" aria-controls="wb-audit-issues">
+        <div id="wb-audit-categories" role="group" t:aria-label="wbAuditFilters|按维度筛选问题" hidden></div>
+        <template id="wb-audit-category">
+            <button type="button" class="wb-audit-category" aria-pressed="false" aria-controls="wb-audit-issues">
                 <span></span><strong></strong><small></small>
             </button>
         </template>
-        <p class="form-hint" t="wbAuditScope">Lighthouse 手机测试的前四项决定能否发布。GEO 为站内自评，仅作提醒。</p>
+        <p class="form-hint" t="wbAuditScope">按报告列出的问题计数，只有阻断项会阻止发布。本站资源按未压缩大小统计。GEO 为站内自评。</p>
         <dl id="wb-audit-metrics" hidden>
-            <div><dt t:title="wbAuditFcpName|首次内容绘制">FCP</dt><dd data-metric="fcp"></dd></div>
-            <div><dt t:title="wbAuditLcpName|最大内容绘制">LCP</dt><dd data-metric="lcp"></dd></div>
-            <div><dt t:title="wbAuditTbtName|总阻塞时间">TBT</dt><dd data-metric="tbt"></dd></div>
-            <div><dt t:title="wbAuditClsName|累积布局偏移">CLS</dt><dd data-metric="cls"></dd></div>
-            <div><dt t:title="wbAuditSiName|速度指数">SI</dt><dd data-metric="si"></dd></div>
+            <div><dt t="wbAuditChecks">检查项</dt><dd data-metric="checks"></dd></div>
+            <div><dt>HTML</dt><dd data-metric="htmlBytes"></dd></div>
+            <div><dt t="wbAuditFiles">本站资源数</dt><dd data-metric="resources"></dd></div>
+            <div><dt t="wbAuditSize">资源体积</dt><dd data-metric="resourceBytes"></dd></div>
+            <div><dt t="wbAuditGeoRate">GEO 自评</dt><dd data-metric="geo"></dd></div>
         </dl>
-        <p id="wb-audit-lcp" class="form-hint" hidden>
-            <span></span>
-            <button type="button" class="wb-btn wb-btn-secondary wb-btn-sm" hidden></button>
-        </p>
         <div class="wb-audit-actions">
             <p class="form-hint" t="wbAuditHint">手动体检不保存草稿，发布时会重新检测。</p>
+            <button type="button" class="wb-btn wb-btn-ghost wb-btn-sm" id="wb-audit-canvas" t="wbAuditCanvas">检查预览</button>
             <button type="button" class="wb-btn wb-btn-secondary wb-btn-sm" id="wb-audit-retry" t="wbAuditRetry">重新验证</button>
         </div>
         <details id="wb-audit-history" hidden>
             <summary t="wbAuditHistory">本次编辑记录</summary>
-            <p class="form-hint" t="wbAuditRecent">仅保留本次编辑中当前语种最近五次体检，括号内为与上次相比的分数变化。</p>
+            <p class="form-hint" t="wbAuditRecent">仅保留本次编辑中当前语种最近五次体检，括号内为与上次相比的问题数变化。</p>
             <ol></ol>
         </details>
         <template id="wb-audit-record"><li><strong></strong><dl></dl></li></template>
@@ -347,8 +344,8 @@
                     <form id="wb-diagnostics-form" data-write method="post" action="/workbench/diagnostics" novalidate
                           data-write-target="#wb-diagnostics-body" data-write-swap="morph" data-write-sync="replace"
                           data-write-builder="workbench-diagnostics"></form>
-                    <strong t="wbPerfTitle">画布性能提醒</strong>
-                    <p class="form-hint" t="wbPerfScope">以下是当前画布的静态提醒，不计入手机性能评分。实际体验请以访客数据为准。</p>
+                    <strong t="wbPerfTitle">画布预览检查</strong>
+                    <p class="form-hint" t="wbPerfScope">只检查当前预览的布局、图片和可读资源，不影响发布。正式页面体验请查看访客性能报告。</p>
                     <p class="form-hint" id="wb-perf-status" role="status"></p>
                     <ul class="wb-seo-issues" id="wb-perf-list"></ul>
                     <template id="wb-perf-item">

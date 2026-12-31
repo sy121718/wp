@@ -14,6 +14,7 @@ const outdated = () => wbText('wbPerfStale', '画布已变化，请重新检查�
 function message(risk: CanvasRisk): string {
     const value = risk.value;
     switch (risk.kind) {
+        case 'overflow': return wbFormat(wbText('wbPerfOverflow', '内容超出画布宽度 {value} 像素。请检查组件宽度和左右间距。'), { value });
         case 'lazy': return wbText('wbPerfLazy', '首屏主图使用了懒加载，建议改为立即加载。');
         case 'size': return wbFormat(wbText('wbPerfSize', '首屏图片约 {value} KiB，建议压缩至 512 KiB 以内或改用响应式图片。'), { value });
         case 'pixels': return wbFormat(wbText('wbPerfPixels', '首屏图片原始宽度约 {value} 像素，远大于显示所需。建议提供小尺寸版本。'), { value });
@@ -28,11 +29,13 @@ function validReport(value: unknown, rev: number): value is CanvasPerformance {
     if (!value || typeof value !== 'object') return false;
     const data = value as Partial<CanvasPerformance>;
     return data.revision === rev && typeof data.partial === 'boolean' &&
+        typeof data.viewport === 'number' && Number.isSafeInteger(data.viewport) && data.viewport > 0 &&
+        typeof data.images === 'number' && Number.isSafeInteger(data.images) && data.images >= 0 &&
         typeof data.bytes === 'number' && Number.isFinite(data.bytes) && data.bytes >= 0 &&
         Array.isArray(data.risks) && data.risks.length <= 40 && data.risks.every(risk =>
             risk && typeof risk.id === 'string' && typeof risk.name === 'string' &&
             risk.name.length <= 60 && Number.isFinite(risk.value) &&
-            ['lazy', 'size', 'pixels', 'shift', 'script', 'style', 'total'].includes(risk.kind));
+            ['overflow', 'lazy', 'size', 'pixels', 'shift', 'script', 'style', 'total'].includes(risk.kind));
 }
 
 type CanvasEditor = EditorInstance & {
@@ -56,7 +59,7 @@ async function inspect(wb: CanvasEditor): Promise<CanvasPerformance | null> {
         const result = await requestCanvas('performance', {}, 800);
         return ready(wb) && rev === wb._bridgeDocRev && validReport(result, rev) ? result : null;
     } catch {
-        // 桥超时或画布切页时明确告知用户本次静态检查未完成。
+        // 桥超时或画布切页时明确告知用户本次画布检查未完成。
         return null;
     }
 }
@@ -67,10 +70,10 @@ function snapshot(wb: EditorInstance): () => boolean {
 }
 
 function summary(data: CanvasPerformance): string {
-    const hints = wbFormat(wbText('wbPerfCount', '本次静态检查有 {count} 条提醒。'), { count: data.risks.length });
-    if (!data.partial) return hints;
-    const partial = wbText('wbPerfPartial', '部分资源信息不可读，结果仅供参考。');
-    return data.risks.length ? hints + ' ' + partial : partial;
+    const hints = wbFormat(wbText('wbPerfCount', '预览宽度 {width} 像素，检查了 {images} 张首屏图片，有 {count} 条提醒。'), {
+        width: data.viewport, images: data.images, count: data.risks.length,
+    });
+    return data.partial ? hints + ' ' + wbText('wbPerfPartial', '部分资源信息不可读，结果仅供参考。') : hints;
 }
 
 export async function confirmPagePublish(wb: EditorInstance, run: () => Promise<boolean>): Promise<void> {
@@ -79,7 +82,7 @@ export async function confirmPagePublish(wb: EditorInstance, run: () => Promise<
     try {
         const current = snapshot(wb);
         const accepted = await new Promise<boolean>(resolve => {
-            window.WBUI.confirm(wbText('wbPublishAsk', '将保存草稿并体检。手机性能至少 85 分，无障碍和最佳实践至少 90 分，SEO 至少 95 分，且资源完整才会发布。确认继续？'), () => resolve(true), {
+            window.WBUI.confirm(wbText('wbPublishAsk', '将保存草稿并检查正式构建的页面。存在阻断问题时不会发布。确认继续？'), () => resolve(true), {
                 title: wbText('wbPublishPage', '发布页面'),
                 ok: wbText('wbSavePublish', '保存并发布'),
                 onCancel: () => resolve(false),

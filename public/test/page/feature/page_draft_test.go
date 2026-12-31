@@ -30,7 +30,7 @@ func newPageService(t *testing.T) (*gorm.DB, *pageservice.Service, string) {
 	return newPageWithAudit(t, support.MobileAudit)
 }
 
-func newPageWithAudit(t *testing.T, audit pipeline.MobileAudit) (*gorm.DB, *pageservice.Service, string) {
+func newPageWithAudit(t *testing.T, audit pipeline.ArtifactAudit) (*gorm.DB, *pageservice.Service, string) {
 	t.Helper()
 	t.Setenv("GO_WP_ARTIFACT_ROOT", t.TempDir())
 	db := support.NewMigratedPGTestDB(t)

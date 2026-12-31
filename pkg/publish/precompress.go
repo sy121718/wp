@@ -126,7 +126,7 @@ func BrotliDeterministic(data []byte) ([]byte, error) {
 	return encodeBrotli(data, 5)
 }
 
-// BrotliHTML 在每页构建和隔离检测中使用相同的中等压缩级别，控制批量发布耗时。
+// BrotliHTML 在构建时使用中等压缩级别，控制批量发布耗时。
 func BrotliHTML(data []byte) ([]byte, error) {
 	return encodeBrotli(data, 5)
 }

@@ -7,40 +7,37 @@ import (
 	"strings"
 	"testing"
 
+	pipeline "go_wp/internal/builder/publish"
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	presentationenums "go_wp/internal/module/presentation/enums"
 	presentationservice "go_wp/internal/module/presentation/service"
 	"go_wp/pkg/facing"
-	"go_wp/pkg/lighthouse"
+	"go_wp/pkg/pageaudit"
 	"go_wp/pkg/publish"
 	"go_wp/public/test/support"
 	"gorm.io/gorm"
 )
 
 // 单个语种不合格时，其他语种也不能提前改变发布记录和激活文件。
-func TestPresentationMobileGatePreservesAllLanguages(t *testing.T) {
+func TestPresentationArtifactAuditPreservesAllLanguages(t *testing.T) {
 	var paths []string
 	var failKey string
-	audit := func(ctx context.Context, path string, html []byte) (lighthouse.Report, error) {
+	audit := func(ctx context.Context, path string, html []byte) (pageaudit.Report, error) {
 		r, err := support.MobileAudit(ctx, path, html)
 		if err != nil {
 			return r, err
 		}
-		r.Scores["performance"] = 98
 		if failKey == "" {
 			return r, nil
 		}
 		paths = append(paths, path)
 		if len(paths) == 2 {
 			switch failKey {
-			case presentationenums.ErrMobileScore:
-				r.Scores["seo"] = 94
-			case presentationenums.ErrMobileAssets:
-				r.Incomplete = true
-			case presentationenums.ErrMobileAudit:
+			case presentationenums.ErrAuditAssets:
+				r.Passed = false
+				r.Issues = []pageaudit.Issue{{Category: "best-practices", Kind: "network", Blocking: true}}
+			case presentationenums.ErrPageAudit:
 				return r, errors.New("private-measurement-error")
-			case presentationenums.ErrMobileBusy:
-				return r, lighthouse.ErrBusy
 			}
 		}
 		return r, nil
@@ -58,10 +55,10 @@ func TestPresentationMobileGatePreservesAllLanguages(t *testing.T) {
 		status int
 		batch  bool
 	}{
-		{presentationenums.ErrMobileScore, http.StatusConflict, true},
-		{presentationenums.ErrMobileAssets, http.StatusConflict, false},
-		{presentationenums.ErrMobileBusy, http.StatusServiceUnavailable, true},
-		{presentationenums.ErrMobileAudit, http.StatusServiceUnavailable, false},
+		{presentationenums.ErrAuditAssets, http.StatusConflict, true},
+		{presentationenums.ErrAuditAssets, http.StatusConflict, false},
+		{presentationenums.ErrPageAudit, http.StatusServiceUnavailable, true},
+		{presentationenums.ErrPageAudit, http.StatusServiceUnavailable, false},
 	} {
 		t.Run(tt.key, func(t *testing.T) {
 			paths = nil
@@ -105,5 +102,24 @@ func TestPresentationMobileGatePreservesAllLanguages(t *testing.T) {
 	}
 	if _, err := f.model.GetPublication(ctx, f.instance, "en-US"); err != nil {
 		t.Fatalf("修复后未能复发 %v", err)
+	}
+}
+
+func TestPresentationArtifactAuditWithoutExecutables(t *testing.T) {
+	f := newMenuFenceWithRoutes(t, nil, presentationservice.WithPerformanceAudit(pipeline.CheckArtifact))
+	enableDetailLocales(t, f)
+	t.Setenv("PATH", t.TempDir())
+	if err := f.pres.RebuildInstance(t.Context(), f.instance); err != nil {
+		t.Fatal(err)
+	}
+	for _, lang := range []string{"zh-CN", "en-US"} {
+		p, err := f.model.GetPublication(t.Context(), f.instance, lang)
+		if err != nil || p.ArtifactHash == "" {
+			t.Fatalf("%s 实际产物未发布 %v", lang, err)
+		}
+		active, _, err := sitePublicationStore(t, f.siteID).ActiveArtifact(&publish.LocalStore{Root: publish.DefaultArtifactRoot()}, p.ActivePath)
+		if err != nil || active.Hash != p.ArtifactHash {
+			t.Fatalf("%s 激活文件不匹配 %v", lang, err)
+		}
 	}
 }

@@ -84,6 +84,7 @@ function loadHost(meta, options = {}) {
   const mod = sourceMode
     ? require("node:module").stripTypeScriptTypes(raw, { mode: "strip" })
         .replace(/import\s*\{[^}]*\}\s*from ['"]\.\.\/editor\/i18n\.js['"];?/, "")
+        .replace(/import\s*\{[^}]*\}\s*from ['"]\.\.\/editor\/core\.js['"];?/, "")
         .replace(/import\s*\{[^}]*\}\s*from ['"]\.\/performance\.js['"];?/, "")
         .replace(/import\s*\{[^}]*\}\s*from ['"]\.\/audit\.js['"];?/, "")
         .replace(/export\s+function createEditorHost/, "function createEditorHost")
@@ -108,11 +109,12 @@ function loadHost(meta, options = {}) {
     "fetch",
     "location",
     "localStorage",
-    "wbText", "wbFormat", "auditPage",
+    "wbText", "wbFormat", "auditPage", "draftBackupKey",
     mod +
       "\nmodule.exports.createEditorHost = createEditorHost;\nreturn module.exports;",
   );
   const {wbText, wbFormat} = require('../../../../../pkg/builder/editor/assets/js/editor/i18n.js');
+  const {draftBackupKey} = require('../../../../../pkg/builder/editor/assets/js/editor/core.js');
   const audit = {};
   const rawAudit = require('node:fs').readFileSync(__dirname +
     (sourceMode ? '/../../../src/js/editor-app/audit.ts' : '/audit.js'), 'utf8');
@@ -136,9 +138,10 @@ function loadHost(meta, options = {}) {
       }),
     window.location,
     { setItem: (k, v) => backups.set(k, v), removeItem: k => backups.delete(k) },
-    wbText, wbFormat, audit.auditPage,
+    wbText, wbFormat, audit.auditPage, draftBackupKey,
   );
   return {
+    meta,
     host: context.createEditorHost({
       meta,
       request,
@@ -329,7 +332,7 @@ test("区块保存后仅在文档未变且回跳安全时导航，请求期间�
 
 // 组合链路：工具的 saveDraft 真正调用应用宿主 save/afterSave。
 // 两侧各自的单测都过，不代表钩子参数对得上——这里按真实调用顺序走一遍。
-function loadToolApi(getHost, flushGeometryEdits = async () => true) {
+function loadToolApi({host, meta}, flushGeometryEdits = async () => true) {
   const fs = require("node:fs");
   const path = require("node:path");
   const vm = require("node:vm");
@@ -339,7 +342,8 @@ function loadToolApi(getHost, flushGeometryEdits = async () => true) {
   );
   const src = stripModuleSyntax(fs.readFileSync(file, "utf8"));
   const ctx = vm.createContext({
-    getHost,
+    getHost: () => host,
+    meta,
     flushGeometryEdits,
     cancelGeometry() {},
     console,
@@ -399,7 +403,7 @@ test("工具 saveDraft 组合应用宿主：区块保存按本次快照回跳，
       },
     },
   );
-  const blockEditor = toolEditor(loadToolApi(() => block.host));
+  const blockEditor = toolEditor(loadToolApi(block));
   assert.equal(await blockEditor.saveDraft(), true);
   assert.equal(blockCalls.length, 1, "区块保存应发一次 HTML 端点请求");
   assert.equal(block.requests.length, 0, "区块保存不得走 JSON 端点");
@@ -411,7 +415,7 @@ test("工具 saveDraft 组合应用宿主：区块保存按本次快照回跳，
   assert.equal(blockEditor.saveState, "saved");
 
   const page = loadHost(pageMeta());
-  const pageEditor = toolEditor(loadToolApi(() => page.host));
+  const pageEditor = toolEditor(loadToolApi(page));
   assert.equal(await pageEditor.saveDraft(), true);
   assert.deepEqual(page.navigations, [], "页面保存不导航");
 });
@@ -487,25 +491,23 @@ test("发布按保存→构建→发布顺序，失败保留错误并恢复忙�
   assert.equal(dirtyWb.saveState, "dirty");
 });
 
-const thresholds = {performance:85, accessibility:90, 'best-practices':90, seo:95};
-const complete = {scores:{...thresholds,geo:0}, thresholds, passed:true, incomplete:false, issues:[],
-  metrics:{fcp:1000,lcp:2000,tbt:0,cls:0,si:1500}};
+const complete = {passed:true, checks:8, htmlBytes:1024, resourceBytes:0, resources:0, geo:0, issues:[]};
 
-test("四项均达标且报告完整才发布，GEO 缺测或低分不阻断，旧报告、坏字段与矛盾结果拒绝", async () => {
+test("只接受服务端通过且有效的静态报告，低 GEO 和普通提醒可发布，旧格式、坏字段和矛盾的阻断信息拒绝", async () => {
   const report = complete;
-  const low = Object.entries(thresholds).flatMap(([key,score]) => [
-    [{...report,scores:{...report.scores,[key]:score-1}},false],
-    [{...report,scores:{...report.scores,[key]:undefined}},false],
-    [{...report,thresholds:{...thresholds,[key]:score-1}},false],
-  ]);
+  const invalid = ['checks','htmlBytes','resources','resourceBytes','geo'].flatMap(key =>
+    [undefined, -1, 0.5, '20', Number.MAX_SAFE_INTEGER+1].map(value => [{...report, [key]:value},false]));
+  const issue = {category:'best-practices',kind:'network',blocking:true,resource:'missing.png'};
   for (const [performance, pass] of [
-    [undefined,false], [null,false], ...low,
-    [{score:100,threshold:85,passed:true,incomplete:false,metrics:report.metrics,issues:[]},false],
-    [{...report,passed:false},false], [{...report,incomplete:true},false],
-    [{...report,metrics:{}},false], [{...report,scores:{...thresholds,performance:'85'}},false],
-    [{...report,scores:{...thresholds,geo:101}},false], [{...report,issues:null},false],
-    [{...report,issues:[{kind:'image'}]},false], [{...report,issues:[{kind:'error',category:'unknown'}]},false],
-    [{...report,scores:{...thresholds}},true], [report,true],
+    [undefined,false], [null,false], ...invalid,
+    [{scores:{performance:100},passed:true,issues:[]},false],
+    [{...report,passed:false},false], [{...report,passed:'yes'},false],
+    [{...report,checks:0},false], [{...report,htmlBytes:0},false],
+    [{...report,geo:101},false], [{...report,issues:null},false],
+    [{...report,issues:[issue]},false], [{...report,issues:[{...issue,blocking:undefined}]},false],
+    [{...report,issues:[{kind:'error',category:'unknown',blocking:false}]},false],
+    [{...report,issues:[{kind:'image',category:'performance',blocking:false,value:-1}]},false],
+    [{...report,issues:[{kind:'external',category:'best-practices',blocking:false}]},true], [report,true],
   ]) {
     const {host, requests} = loadHost(pageMeta(), {respond: () => ({performance})});
     const wb = {
@@ -720,7 +722,7 @@ test("工具与区块宿主组合等待几何验收，保存期间新输入不�
   );
   const wb = toolEditor(
     loadToolApi(
-      () => block.host,
+      block,
       () => validation,
     ),
   );
@@ -765,7 +767,7 @@ test("工具几何验收未通过时区块宿主仍按当前文档保存", async
   );
   const wb = toolEditor(
     loadToolApi(
-      () => block.host,
+      block,
       async () => false,
     ),
   );

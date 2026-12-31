@@ -37,7 +37,7 @@ const maxAutoRebuildInstances = 20
 const instanceLockStripes = 64
 
 type Service struct {
-	mobileAudit             pipeline.MobileAudit
+	artifactAudit           pipeline.ArtifactAudit
 	actionTargetReferences  source.ActionTargetReferenceReader
 	actionTargetInvalidator source.ActionTargetInvalidator
 	m                       *presentationmodel.Model
@@ -127,9 +127,9 @@ func (s *Service) lockInstance(entityType, entityID string) *sync.Mutex {
 
 type Option func(*Service)
 
-// WithPerformanceAudit 仅替换测量端口，分数、资源与复核规则仍由发布管线判定。
-func WithPerformanceAudit(audit pipeline.MobileAudit) Option {
-	return func(s *Service) { s.mobileAudit = audit }
+// WithPerformanceAudit 注入成品检查器，发布服务仍核验每个语种的结果。
+func WithPerformanceAudit(audit pipeline.ArtifactAudit) Option {
+	return func(s *Service) { s.artifactAudit = audit }
 }
 
 // NewService 接数据库句柄与跨模块契约，Model 在构造函数内部组合。
@@ -140,16 +140,16 @@ func NewService(db *gorm.DB,
 	blocks blockcontract.BlockService,
 	routes pubcontract.PublicationService, opts ...Option) *Service {
 	s := &Service{
-		mobileAudit: pipeline.MeasureMobile,
-		m:           presentationmodel.NewModel(db),
-		templates:   templates,
-		registry:    registry,
-		project:     project,
-		blocks:      blocks,
-		store:       &publish.LocalStore{Root: publish.DefaultArtifactRoot()},
-		publication: &publish.LocalPublicationStore{ActiveRoot: publish.ActiveRoot()},
-		routes:      routes,
-		pathLock:    publish.DefaultPathLocker(),
+		artifactAudit: pipeline.CheckArtifact,
+		m:             presentationmodel.NewModel(db),
+		templates:     templates,
+		registry:      registry,
+		project:       project,
+		blocks:        blocks,
+		store:         &publish.LocalStore{Root: publish.DefaultArtifactRoot()},
+		publication:   &publish.LocalPublicationStore{ActiveRoot: publish.ActiveRoot()},
+		routes:        routes,
+		pathLock:      publish.DefaultPathLocker(),
 
 		convergeWake: make(chan struct{}, 1),
 	}
