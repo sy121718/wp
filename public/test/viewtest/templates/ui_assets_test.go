@@ -100,7 +100,7 @@ func TestWorkbenchShellLoadsSharedUI(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		for _, want := range []string{`<body class="wb-body">`, `id="wb-main"`, `id="inspector-panel"`, `id="wb-canvas"`, `id="wb-save-draft"`, `id="wb-bootstrap"`, `/static/css/ui.min.css`} {
+		for _, want := range []string{`<body class="wb-body" data-density="compact">`, `id="wb-main"`, `id="inspector-panel"`, `id="wb-canvas"`, `id="wb-save-draft"`, `id="wb-bootstrap"`, `/static/css/ui.min.css`} {
 			if !strings.Contains(html, want) {
 				t.Errorf("工作台整页缺少 %s", want)
 			}

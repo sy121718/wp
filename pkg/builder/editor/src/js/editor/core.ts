@@ -112,7 +112,7 @@ export function showPanelMessage(host: Element, text: string, retry?: () => void
         message.textContent = text;
         const button = document.createElement('button');
         button.type = 'button';
-        button.className = 'wb-btn wb-btn-sm wb-btn-secondary';
+        button.className = 'btn btn-sm btn-secondary';
         button.textContent = wbText('wbEditorRetry', '重试');
         button.addEventListener('click', () => {
             button.disabled = true;
@@ -415,7 +415,7 @@ export function wbColorPicker(options?: ColorPickerOptions) {
         var row = document.createElement('div'); row.className = 'wb-cp-row';
         var preview = document.createElement('span'); preview.className = 'wb-cp-preview';
         var hex = document.createElement('input'); hex.type = 'text'; hex.className = 'wb-cp-hex form-input form-input--sm';
-        var clearBtn = document.createElement('button'); clearBtn.type = 'button'; clearBtn.className = 'wb-btn wb-btn-sm wb-btn-secondary';
+        var clearBtn = document.createElement('button'); clearBtn.type = 'button'; clearBtn.className = 'btn btn-sm btn-secondary';
         clearBtn.textContent = wbText('wbSys007', '透明');
         row.appendChild(preview); row.appendChild(hex); row.appendChild(clearBtn);
         // 格式切换 + 吸管 + 收藏（WP 式）
@@ -433,7 +433,7 @@ export function wbColorPicker(options?: ColorPickerOptions) {
             toolsRow.appendChild(b);
         });
         if (window.EyeDropper) {
-            var eyeBtn = document.createElement('button'); eyeBtn.type = 'button'; eyeBtn.className = 'wb-btn wb-btn-sm wb-btn-secondary';
+            var eyeBtn = document.createElement('button'); eyeBtn.type = 'button'; eyeBtn.className = 'btn btn-sm btn-secondary';
             eyeBtn.textContent = wbText('wbSys008', '吸管');
             eyeBtn.title = wbText('wbSys009', '从屏幕取色');
             eyeBtn.addEventListener('click', function (e: MouseEvent) {
@@ -444,7 +444,7 @@ export function wbColorPicker(options?: ColorPickerOptions) {
             });
             toolsRow.appendChild(eyeBtn);
         }
-        var favBtn = document.createElement('button'); favBtn.type = 'button'; favBtn.className = 'wb-btn wb-btn-sm wb-btn-secondary';
+        var favBtn = document.createElement('button'); favBtn.type = 'button'; favBtn.className = 'btn btn-sm btn-secondary';
         favBtn.textContent = wbText('wbSys010', '收藏');
         favBtn.title = wbText('wbSys011', '把当前颜色加入收藏');
         favBtn.addEventListener('click', function (e: MouseEvent) { e.stopPropagation(); addFav(value()); });

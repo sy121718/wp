@@ -3,7 +3,7 @@
 <section class="wb-panel" id="wb-panel-edit" t:aria-label="wbEditAriaLabel|组件编辑" hidden>
     <div class="wb-panel-head wb-edit-head">
         <div><span class="wb-eyebrow">{{ t("wbEditEditing", "正在编辑") }}</span><strong id="wb-edit-title">{{ t("wbTabComponents", "组件") }}</strong><span id="wb-edit-subtitle" class="wb-element-id"></span></div>
-        <button type="button" class="wb-icon-btn" data-wb-view="library" t:aria-label="wbEditOpenLib|打开组件库" t:title="wbEditOpenLib|打开组件库"><span data-wb-icon="x" aria-hidden="true"></span></button>
+        <button type="button" class="btn btn-ghost btn-icon" data-wb-view="library" t:aria-label="wbEditOpenLib|打开组件库" t:title="wbEditOpenLib|打开组件库"><span data-wb-icon="x" aria-hidden="true"></span></button>
     </div>
     <div class="wb-tabs" role="tablist" t:aria-label="wbEditAriaLabel|组件编辑">
         <button type="button" role="tab" aria-selected="true" data-tab="content" class="is-active"><span class="wb-tab-icon" data-wb-icon="file-text" aria-hidden="true"></span><span class="wb-tab-label">{{ t("wbEditTabCnt", "内容") }}</span></button>
@@ -25,7 +25,7 @@
     </div>
     <div class="wb-prop-tools" hidden>
         <input type="search" autocomplete="off" data-prop-search t:aria-label="wbPropSearch|搜索属性" t:placeholder="wbPropSearch|搜索属性" class="form-input form-input--sm">
-        <button type="button" class="wb-btn wb-btn-sm wb-btn-secondary" data-prop-changed aria-pressed="false" t="wbPropChanged">已修改</button>
+        <button type="button" class="btn btn-sm btn-secondary" data-prop-changed aria-pressed="false" t="wbPropChanged">已修改</button>
     </div>
     <div class="wb-inspector-body" id="inspector-panel">
         <p class="wb-empty">{{ t("wbEditEmpty", "在画布或大纲树中选择节点") }}</p>
@@ -39,16 +39,16 @@
         </summary>
         <div class="wb-style-line">
             <small t="wbPropScope">本机 · 当前工程</small>
-            <button type="button" class="wb-btn wb-btn-sm wb-btn-secondary" data-style-theme t="wbPropTheme">编辑主题</button>
+            <button type="button" class="btn btn-sm btn-secondary" data-style-theme t="wbPropTheme">编辑主题</button>
         </div>
         <div class="wb-style-line">
             <input data-style-name maxlength="32" autocomplete="off" t:aria-label="wbPropName|样式名" t:placeholder="wbPropName|样式名" class="form-input form-input--sm">
-            <button type="button" class="wb-btn wb-btn-sm wb-btn-secondary" data-style-save t="wbPropSave">保存</button>
+            <button type="button" class="btn btn-sm btn-secondary" data-style-save t="wbPropSave">保存</button>
         </div>
         <div class="wb-style-line">
             <select data-style-list data-wb-native t:aria-label="wbPropChoose|选择样式" class="form-select form-select--compact"></select>
-            <button type="button" class="wb-btn wb-btn-sm wb-btn-secondary" data-style-use t="wbPropUse">套用</button>
-            <button type="button" class="wb-btn wb-btn-sm wb-btn-secondary" data-style-drop t="wbPropDrop">删除</button>
+            <button type="button" class="btn btn-sm btn-secondary" data-style-use t="wbPropUse">套用</button>
+            <button type="button" class="btn btn-sm btn-secondary" data-style-drop t="wbPropDrop">删除</button>
         </div>
         <small role="status"></small>
     </details>
@@ -59,7 +59,7 @@
         <p class="wb-slot-ref"><span t="wbSlotLeft">当前内容：</span><strong></strong> <small></small></p>
         <p class="wb-slot-warn" data-unbound t="wbSlotUnbound">本页还没有绑定该槽位，可在「页面设置 → 站点外壳与页眉」单页选择或到「主题设置」配置。</p>
         <p class="wb-slot-warn" data-empty t="wbSlotEmpty">这份内容当前没能展开（引用可能已失效），页面上这个槽位是空的。</p>
-        <a class="wb-btn wb-btn-primary" t="wbSys227">前往编辑</a>
-        <button type="button" class="wb-btn wb-btn-secondary" data-wb-slot-configure t="wbSlotToggle">切换 / 本页隐藏</button>
+        <a class="btn btn-primary" t="wbSys227">前往编辑</a>
+        <button type="button" class="btn btn-secondary" data-wb-slot-configure t="wbSlotToggle">切换 / 本页隐藏</button>
     </div>
 </template>

@@ -53,7 +53,7 @@ export function motionPlayer(ctx: ControlContext, initial: Scope = 'node') {
     function button(text: string, run: () => void) {
         const el = document.createElement('button');
         el.type = 'button';
-        el.className = 'wb-btn wb-btn-secondary wb-btn-sm';
+        el.className = 'btn btn-secondary btn-sm';
         el.textContent = text;
         el.onclick = run;
         row.append(el);

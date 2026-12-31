@@ -190,11 +190,11 @@ export const mediaMethods = {
             var spacer = document.createElement('span');
             spacer.className = 'wb-flex-spacer';
             var cancel = document.createElement('button');
-            cancel.type = 'button'; cancel.className = 'wb-btn wb-btn-secondary wb-btn-sm';
+            cancel.type = 'button'; cancel.className = 'btn btn-secondary btn-sm';
             cancel.textContent = wbText('uiActCancel', '取消');
             cancel.addEventListener('click', function () { self.closeMediaPicker(); });
             var ok = document.createElement('button');
-            ok.type = 'button'; ok.className = 'wb-btn wb-btn-primary wb-btn-sm';
+            ok.type = 'button'; ok.className = 'btn btn-primary btn-sm';
             ok.textContent = wbText('wbAddSelection', '加入选择');
             ok.addEventListener('click', function () { self.confirmMediaPick(); });
             bar.append(count, spacer, cancel, ok);
@@ -206,7 +206,7 @@ export const mediaMethods = {
                 ? wbFormat(wbText('wbImageCount', '已选 {count} 张'), { count: this._mediaPicked.size })
                 : wbText('wbPickImages', '点选要加入的图片');
         }
-        var confirm = bar.querySelector('.wb-btn-primary') as HTMLButtonElement | null;
+        var confirm = bar.querySelector('.btn-primary') as HTMLButtonElement | null;
         if (confirm) confirm.disabled = this._mediaPicked.size === 0;
     },
     // 加入选择：先取快照再关窗（关窗会清空选中集），空选不回调。

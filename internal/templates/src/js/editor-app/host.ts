@@ -196,16 +196,16 @@ function showConflictDialog(
   var actions = document.createElement("div");
   actions.style.cssText = "display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end";
   var cancelBtn = document.createElement("button");
-  cancelBtn.type = "button"; cancelBtn.className = "wb-btn wb-btn-secondary"; cancelBtn.textContent = wbText('uiActCancel', '取消');
+  cancelBtn.type = "button"; cancelBtn.className = "btn btn-secondary"; cancelBtn.textContent = wbText('uiActCancel', '取消');
   var copyBtn = document.createElement("button");
-  copyBtn.type = "button"; copyBtn.className = "wb-btn wb-btn-secondary"; copyBtn.textContent = wbText('wbSaveCopy', '另存副本');
+  copyBtn.type = "button"; copyBtn.className = "btn btn-secondary"; copyBtn.textContent = wbText('wbSaveCopy', '另存副本');
   var replayBtn = document.createElement("button");
   replayBtn.type = "button"; replayBtn.textContent = wbText('wbReplayEdits', '基于最新版本重放我的修改');
-  replayBtn.className = "wb-btn wb-btn-primary";
+  replayBtn.className = "btn btn-primary";
   actions.appendChild(cancelBtn);
   if (onReload) {
     var reloadBtn = document.createElement("button");
-    reloadBtn.type = "button"; reloadBtn.className = "wb-btn wb-btn-secondary"; reloadBtn.textContent = wbText('wbLoadLatest', '加载服务器最新版本');
+    reloadBtn.type = "button"; reloadBtn.className = "btn btn-secondary"; reloadBtn.textContent = wbText('wbLoadLatest', '加载服务器最新版本');
     reloadBtn.addEventListener("click", function () { finish(); onReload(); });
     actions.appendChild(reloadBtn);
   }

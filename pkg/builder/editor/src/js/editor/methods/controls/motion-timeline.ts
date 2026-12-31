@@ -52,7 +52,7 @@ export function element<K extends keyof HTMLElementTagNameMap>(parent: Element, 
 }
 
 export function button(parent: Element, label: string, run: () => void) {
-    const btn = element(parent, 'button', label, 'wb-btn wb-btn-sm wb-btn-secondary');
+    const btn = element(parent, 'button', label, 'btn btn-sm btn-secondary');
     btn.type = 'button';
     btn.onclick = run;
     return btn;

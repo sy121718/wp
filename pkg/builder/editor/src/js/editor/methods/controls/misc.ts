@@ -114,7 +114,7 @@ function sourceFieldControl(ctx: ControlContext, label: string, path: string, co
                     });
                     const back = document.createElement('button');
                     back.type = 'button';
-                    back.className = 'wb-btn wb-btn-sm wb-btn-secondary';
+                    back.className = 'btn btn-sm btn-secondary';
                     back.textContent = wbText('wbCtl060', '选择');
                     back.addEventListener('click', () => {
                         select(list, failed);
@@ -132,7 +132,7 @@ function sourceFieldControl(ctx: ControlContext, label: string, path: string, co
         if (failed) {
             const retry = document.createElement('button');
             retry.type = 'button';
-            retry.className = 'wb-btn wb-btn-sm wb-btn-secondary';
+            retry.className = 'btn btn-sm btn-secondary';
             retry.textContent = '↻';
             retry.title = wbText('wbFldFailed', '字段加载失败，点击重试');
             retry.setAttribute('aria-label', retry.title);
@@ -394,7 +394,7 @@ function slideListPanel(ctx: ControlContext, group: Element, host: ComponentNode
     var title = document.createElement('span'); title.className = 'wb-slide-list-title'; title.textContent = wbText('wbIns085', '轮播屏');
     var count = document.createElement('span'); count.className = 'wb-slide-list-count'; count.textContent = wbFormat(wbText('wbIns086', '{count} 屏'), { count: slides.length });
     var add = document.createElement('button'); add.type = 'button';
-    add.className = 'wb-btn wb-btn-secondary wb-btn-sm wb-slide-list-add';
+    add.className = 'btn btn-secondary btn-sm wb-slide-list-add';
     add.textContent = wbText('wbIns087', '＋ 加一屏');
     head.append(title, count, add);
 
@@ -405,7 +405,7 @@ function slideListPanel(ctx: ControlContext, group: Element, host: ComponentNode
         var isCurrent = row.index === currentRow;
         var item = document.createElement('div'); item.className = 'wb-slide-list-item' + (isCurrent ? ' is-current' : '');
         var pick = document.createElement('button'); pick.type = 'button';
-        pick.className = 'wb-btn wb-btn-sm wb-btn-ghost wb-slide-list-pick' + (row.empty ? ' is-empty' : '') + (isCurrent ? ' is-current' : '');
+        pick.className = 'btn btn-sm btn-ghost wb-slide-list-pick' + (row.empty ? ' is-empty' : '') + (isCurrent ? ' is-current' : '');
         pick.setAttribute('aria-current', isCurrent ? 'true' : 'false');
         pick.title = row.empty
             ? wbFormat(wbText('wbIns088', '第 {index} 屏是空的：选中后往里加组件'), { index: row.index })
@@ -424,7 +424,7 @@ function slideListPanel(ctx: ControlContext, group: Element, host: ComponentNode
 
         var acts = document.createElement('div'); acts.className = 'wb-slide-list-acts';
         var dup = document.createElement('button'); dup.type = 'button';
-        dup.className = 'wb-icon-btn wb-slide-list-act'; dup.textContent = '⧉';
+        dup.className = 'btn btn-ghost btn-icon wb-slide-list-act'; dup.textContent = '⧉';
         dup.title = wbFormat(wbText('wbIns091', '复制第 {index} 屏'), { index: row.index });
         dup.setAttribute('aria-label', wbFormat(wbText('wbIns091', '复制第 {index} 屏'), { index: row.index }));
         dup.addEventListener('click', function () {
@@ -432,7 +432,7 @@ function slideListPanel(ctx: ControlContext, group: Element, host: ComponentNode
             if (live) { duplicateSlide(ctx, host, live); }
         });
         var del = document.createElement('button'); del.type = 'button';
-        del.className = 'wb-icon-btn wb-slide-list-act'; del.textContent = '✕';
+        del.className = 'btn btn-ghost btn-icon wb-slide-list-act'; del.textContent = '✕';
         del.title = wbFormat(wbText('wbIns092', '删除第 {index} 屏'), { index: row.index });
         del.setAttribute('aria-label', wbFormat(wbText('wbIns092', '删除第 {index} 屏'), { index: row.index }));
         del.addEventListener('click', function () {
@@ -628,7 +628,7 @@ function entrancePreviews(ctx: ControlContext, path: string): void {
         if(!first)continue;
         const button=document.createElement('button');
         button.type='button';
-        button.className='wb-btn wb-btn-sm wb-btn-secondary';
+        button.className='btn btn-sm btn-secondary';
         button.dataset.entrance=key;
         button.setAttribute('aria-pressed',String(key===active));
         const shape=document.createElement('span');
@@ -867,7 +867,7 @@ function attachAspectLockIfPresent(ctx: ControlContext): void {
 
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = 'wb-icon-btn wb-editor-aspect-btn';
+    btn.className = 'btn btn-ghost btn-icon wb-editor-aspect-btn';
     btn.setAttribute('aria-pressed', 'false');
     btn.title = wbText('wbCtlAspectLock', '锁定宽高比');
     btn.innerHTML = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8.5 11.5l3-3M7 13a3 3 0 0 1 0-4.2l1.8-1.8a3 3 0 0 1 4.2 4.2l-.7.7M13 7a3 3 0 0 1 0 4.2l-1.8 1.8a3 3 0 0 1-4.2-4.2l.7-.7"/></svg>';
@@ -1105,7 +1105,7 @@ export function renderInspectorExtras(ctx: ControlContext): void {
     actionPairs.forEach(function (pair) {
         var button = document.createElement('button');
         button.type = 'button';
-        button.className = 'wb-btn wb-btn-secondary wb-btn-sm';
+        button.className = 'btn btn-secondary btn-sm';
         button.textContent = pair[0];
         button.disabled = !!pair[2];
         if (pair[2]) button.title = wbText('wbIns210', '先解锁元素');

@@ -51,7 +51,7 @@
     {* 无障碍 P1 增量层：动效降级 + 键盘焦点轮廓（必须最后加载以覆盖焦点态） *}
     <link rel="stylesheet" :href='assetURL("/static/css/editor-a11y.css")'>
 </head>
-<body class="wb-body">
+<body class="wb-body" data-density="compact">
 
     {* 全局请求进度条：与后台外壳同形（同一个公共控件 ui/request-progress.js、同一条
        [data-request-progress]），面板的局部请求也走这条指示。data-msg-* 是失败提示的三段
@@ -72,22 +72,22 @@
             <details class="wb-document-menu">
                 <summary t:aria-label="wbNavPageMenu|页面菜单"><span class="wb-document-name">{{wbTitle}}</span><span data-wb-icon="chevron-down" aria-hidden="true">{{ icon("chevron-down") }}</span></summary>
                 <div class="wb-document-options">
-                    <a x-if='(.projectId ?? "") != "" && (.pageId ?? "") != "" && (.titleKind == "page" || .titleKind == "block") && canAccess("/admin/translations", "GET")' class="wb-btn wb-btn-ghost" target="_blank" rel="noopener noreferrer"
+                    <a x-if='(.projectId ?? "") != "" && (.pageId ?? "") != "" && (.titleKind == "page" || .titleKind == "block") && canAccess("/admin/translations", "GET")' class="btn btn-ghost" target="_blank" rel="noopener noreferrer"
                        :href='route("admin.l10n.translationsEdit", "projectId", .projectId, "type", .titleKind, "entityId", .pageId)' t="trEditSaved">翻译已保存内容</a>
-                    <button type="button" class="wb-btn wb-btn-ghost" data-wb-view="settings"><span data-wb-icon="settings-2" aria-hidden="true">{{ icon("settings-2") }}</span>{{t("wbNavPgSettings", "页面设置")}}</button>
-                    <button type="button" class="wb-btn wb-btn-ghost" data-wb-view="history"><span data-wb-icon="rotate-ccw" aria-hidden="true">{{ icon("rotate-ccw") }}</span>{{t("wbNavHistory", "修订历史")}}</button>
-                    <button type="button" class="wb-btn wb-btn-ghost" data-wb-view="diagnostics" id="wb-nav-diagnostics"><span data-wb-icon="list-checks" aria-hidden="true">{{ icon("list-checks") }}</span>{{t("wbNavDiag", "检查")}}</button>
+                    <button type="button" class="btn btn-ghost" data-wb-view="settings"><span data-wb-icon="settings-2" aria-hidden="true">{{ icon("settings-2") }}</span>{{t("wbNavPgSettings", "页面设置")}}</button>
+                    <button type="button" class="btn btn-ghost" data-wb-view="history"><span data-wb-icon="rotate-ccw" aria-hidden="true">{{ icon("rotate-ccw") }}</span>{{t("wbNavHistory", "修订历史")}}</button>
+                    <button type="button" class="btn btn-ghost" data-wb-view="diagnostics" id="wb-nav-diagnostics"><span data-wb-icon="list-checks" aria-hidden="true">{{ icon("list-checks") }}</span>{{t("wbNavDiag", "检查")}}</button>
                     {* 另存为云模板收进页面菜单，避免顶栏在 1440px 折成两行。 *}
-                    <button x-if="canPack" type="button" class="wb-btn wb-btn-ghost" data-pack-open>{{icon("palette")}}{{t("packExport", "存为整站主题")}}</button>
-                    <button type="button" class="wb-btn wb-btn-ghost" id="wb-promote-template"
+                    <button x-if="canPack" type="button" class="btn btn-ghost" data-pack-open>{{icon("palette")}}{{t("packExport", "存为整站主题")}}</button>
+                    <button type="button" class="btn btn-ghost" id="wb-promote-template"
                             data-promote-endpoint="/api/contenttemplate/create"
                             t:data-promote-msg="wbPromoteDone|已另存为云模板，可在内容模板页继续编辑。"
                             t:data-promote-empty="wbPromoteEmpty|当前画布没有内容，无法另存为云模板。"
                             t:data-promote-noname="wbPromoteNoName|请先填写云模板名称。"><span data-wb-icon="layout-template" aria-hidden="true">{{ icon("layout-template") }}</span>{{t("wbPromote", "另存为云模板")}}</button>
-                    <a :href="exitURL" data-wb-exit class="wb-btn wb-btn-ghost"><span data-wb-icon="arrow-left" aria-hidden="true">{{ icon("arrow-left") }}</span>{{if returnURL}}{{exitText}}{{else}}{{t("wbNavBack", "返回后台")}}{{end}}</a>
+                    <a :href="exitURL" data-wb-exit class="btn btn-ghost"><span data-wb-icon="arrow-left" aria-hidden="true">{{ icon("arrow-left") }}</span>{{if returnURL}}{{exitText}}{{else}}{{t("wbNavBack", "返回后台")}}{{end}}</a>
                 </div>
             </details>
-            <button type="button" class="wb-btn wb-btn-ghost wb-theme-entry" data-wb-view="global" t:aria-label="wbNavGlobal|全局设置（主题）" t:title="wbNavGlobal|全局设置（主题）">
+            <button type="button" class="btn btn-ghost wb-theme-entry" data-wb-view="global" t:aria-label="wbNavGlobal|全局设置（主题）" t:title="wbNavGlobal|全局设置（主题）">
                 <span data-wb-icon="palette" aria-hidden="true">{{ icon("palette") }}</span><span t="wbThemeTab">主题</span>
             </button>
         </div>
@@ -115,11 +115,11 @@
         {{end}}
 
         <div class="wb-topbar-right">
-            <button type="button" class="wb-icon-btn" data-theme-toggle aria-pressed="false"
+            <button type="button" class="btn btn-ghost btn-icon" data-theme-toggle aria-pressed="false"
                     t:aria-label="navActFlipTheme|切换主题" t:title="navActFlipTheme|切换主题">{{icon("sun-moon")}}</button>
-            <button type="button" class="wb-icon-btn" id="wb-undo" disabled t:aria-label="wbBottomUndo|撤销" title="Ctrl / ⌘ Z"><span data-wb-icon="undo-2" aria-hidden="true">{{ icon("undo-2") }}</span></button>
-            <button type="button" class="wb-icon-btn" id="wb-redo" disabled t:aria-label="wbBottomRedo|重做" title="Ctrl / ⌘ Shift Z"><span data-wb-icon="redo-2" aria-hidden="true">{{ icon("redo-2") }}</span></button>
-            <button type="button" class="wb-icon-btn" id="wb-ruler-toggle" aria-pressed="true" t:aria-label="rulerLabel|刻度线" t:title="wbGeo060|隐藏刻度线"><span data-wb-icon="ruler" aria-hidden="true">{{ icon("ruler") }}</span></button>
+            <button type="button" class="btn btn-ghost btn-icon" id="wb-undo" disabled t:aria-label="wbBottomUndo|撤销" title="Ctrl / ⌘ Z"><span data-wb-icon="undo-2" aria-hidden="true">{{ icon("undo-2") }}</span></button>
+            <button type="button" class="btn btn-ghost btn-icon" id="wb-redo" disabled t:aria-label="wbBottomRedo|重做" title="Ctrl / ⌘ Shift Z"><span data-wb-icon="redo-2" aria-hidden="true">{{ icon("redo-2") }}</span></button>
+            <button type="button" class="btn btn-ghost btn-icon" id="wb-ruler-toggle" aria-pressed="true" t:aria-label="rulerLabel|刻度线" t:title="wbGeo060|隐藏刻度线"><span data-wb-icon="ruler" aria-hidden="true">{{ icon("ruler") }}</span></button>
             <label class="wb-grid-step" id="wb-ruler-step-wrap" t:title="gridSnapPx|网格吸附步长（px）">{{ t("wbIns010", "网格") }} <input id="wb-ruler-step" type="number" min="1" max="200" step="1" value="10" inputmode="numeric" t:aria-label="gridSnapStep|网格吸附步长" class="form-input form-input--sm"></label>
 {{if .instanceMode}}
             {* 双轨状态条：模板直接按 renderMode 取词，不依赖 Go 侧预翻译文案。 *}
@@ -127,18 +127,18 @@
             {{if (.renderMode ?? "") == "document"}}{{modeText = t("wbModeDoc", "独立排版 · 仅本站此页")}}{{end}}
             <span class="wb-status" id="wb-instance-mode" title="{{modeText}}">{{modeText}}</span>
             <details class="wb-instance-more" id="wb-instance-more">
-                <summary class="wb-btn wb-btn-secondary">{{t("wbInstMore", "实例选项")}}</summary>
+                <summary class="btn btn-secondary">{{t("wbInstMore", "实例选项")}}</summary>
                 <div class="wb-instance-menu">
-                    <button type="button" class="wb-btn wb-btn-secondary" id="wb-freeze-bindings"
+                    <button type="button" class="btn btn-secondary" id="wb-freeze-bindings"
                             data-freeze-endpoint="/workbench/instance/save">{{t("wbFreezeAll", "固化所有绑定")}}</button>
-                    <button type="button" class="wb-btn wb-btn-secondary" id="wb-reapply-preset"
+                    <button type="button" class="btn btn-secondary" id="wb-reapply-preset"
                             data-reapply-endpoint="/workbench/instance/reapply">{{t("wbReapplyTpl", "恢复跟随云模板")}}</button>
                 </div>
             </details>
             {{end}}
             <span class="wb-status" id="wb-status" role="status" aria-live="polite">{{t("wbStatusReady", "就绪")}}</span>
-<button x-if="showAI" type="button" class="wb-btn wb-btn-secondary" id="wb-ai-page" t="wbAiPage">AI 写页面</button>
-            <button type="button" class="wb-btn wb-btn-secondary" id="wb-save-draft">{{if .instanceMode}}{{t("wbSavePublish", "保存并发布")}}{{else if .isBlock && returnURL}}{{t("wbExitSave", "保存并返回")}}{{else}}{{t("wbActSaveDraft", "存草稿")}}{{end}}</button>
+<button x-if="showAI" type="button" class="btn btn-secondary" id="wb-ai-page" t="wbAiPage">AI 写页面</button>
+            <button type="button" class="btn btn-secondary" id="wb-save-draft">{{if .instanceMode}}{{t("wbSavePublish", "保存并发布")}}{{else if .isBlock && returnURL}}{{t("wbExitSave", "保存并返回")}}{{else}}{{t("wbActSaveDraft", "存草稿")}}{{end}}</button>
             {{if isTemplate}}
             {* 结构模板（页眉 / 页脚）没有实体来源：预览不解析字段绑定。这条提示要在编辑器里
                看得见，否则作者会以为「该出现的实体字段没出现」是渲染坏了。多端：纯文本状态条，
@@ -148,11 +148,11 @@
                 <input type="search" class="wb-entity-switcher-input form-input form-input--sm" id="wb-entity-switcher-input" t:placeholder="wbSwitchPh|搜索并切换预览实体…" t:aria-label="wbSwitchEnt|预览实体" autocomplete="off">
                 <div class="wb-entity-switcher-list" id="wb-entity-switcher-list" hidden></div>
             </div>
-            <a class="wb-btn wb-btn-ghost" id="wb-preview-link" :href='withQuery("/workbench/template/preview", .previewQS)' target="_blank">{{t("wbActionPreview", "预览")}}</a>
+            <a class="btn btn-ghost" id="wb-preview-link" :href='withQuery("/workbench/template/preview", .previewQS)' target="_blank">{{t("wbActionPreview", "预览")}}</a>
             {{else if not .isBlock}}
-            <a class="wb-btn wb-btn-ghost" id="wb-preview-link" :href='.previewQS ? withQuery("/workbench/preview", .previewQS) : queryURL("/workbench/preview", "id", .pageId)' target="_blank">{{t("wbActionPreview", "预览")}}</a>
-            <button type="button" class="wb-btn wb-btn-secondary" id="wb-audit" aria-controls="wb-audit-panel" aria-expanded="false" t="wbAuditRun">页面体检</button>
-            <button type="button" class="wb-btn wb-btn-primary" id="wb-publish">{{t("wbActionPublish", "发布")}}</button>
+            <a class="btn btn-ghost" id="wb-preview-link" :href='.previewQS ? withQuery("/workbench/preview", .previewQS) : queryURL("/workbench/preview", "id", .pageId)' target="_blank">{{t("wbActionPreview", "预览")}}</a>
+            <button type="button" class="btn btn-secondary" id="wb-audit" aria-controls="wb-audit-panel" aria-expanded="false" t="wbAuditRun">页面体检</button>
+            <button type="button" class="btn btn-primary" id="wb-publish">{{t("wbActionPublish", "发布")}}</button>
             {{end}}
 
         </div>
@@ -179,8 +179,8 @@
                 <p class="wb-promote-hint">{{t("wbPromoteHint", "当前画布的组件与字段绑定原样保存；已固化的文本按画布现值落库。")}}</p>
                 <p class="wb-promote-msg" id="wb-promote-msg" role="status" aria-live="polite"></p>
                 <div class="wb-promote-actions">
-                    <button type="button" class="wb-btn wb-btn-ghost" id="wb-promote-cancel">{{t("wbPromoteCancel", "取消")}}</button>
-                    <button type="button" class="wb-btn wb-btn-primary" id="wb-promote-send">{{t("wbPromoteSend", "保存为云模板")}}</button>
+                    <button type="button" class="btn btn-ghost" id="wb-promote-cancel">{{t("wbPromoteCancel", "取消")}}</button>
+                    <button type="button" class="btn btn-primary" id="wb-promote-send">{{t("wbPromoteSend", "保存为云模板")}}</button>
                 </div>
             </div>
         </div>
@@ -189,7 +189,7 @@
     <section x-if="!isTemplate && !.isBlock" id="wb-audit-panel" role="dialog" aria-labelledby="wb-audit-title" hidden>
         <div class="wb-audit-head">
             <strong id="wb-audit-title" t="wbAuditTitle">页面体检</strong>
-            <button type="button" class="wb-btn wb-btn-ghost wb-btn-sm" id="wb-audit-close" t:aria-label="wbCloseReport|关闭报告">×</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="wb-audit-close" t:aria-label="wbCloseReport|关闭报告">×</button>
         </div>
         <p id="wb-audit-status" role="status"></p>
         <div id="wb-audit-categories" role="group" t:aria-label="wbAuditFilters|按维度筛选问题" hidden></div>
@@ -208,8 +208,8 @@
         </dl>
         <div class="wb-audit-actions">
             <p class="form-hint" t="wbAuditHint">手动体检不保存草稿，发布时会重新检测。</p>
-            <button type="button" class="wb-btn wb-btn-ghost wb-btn-sm" id="wb-audit-canvas" t="wbAuditCanvas">检查预览</button>
-            <button type="button" class="wb-btn wb-btn-secondary wb-btn-sm" id="wb-audit-retry" t="wbAuditRetry">重新验证</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="wb-audit-canvas" t="wbAuditCanvas">检查预览</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="wb-audit-retry" t="wbAuditRetry">重新验证</button>
         </div>
         <details id="wb-audit-history" hidden>
             <summary t="wbAuditHistory">本次编辑记录</summary>
@@ -219,7 +219,7 @@
         <template id="wb-audit-record"><li><strong></strong><dl></dl></li></template>
         <template id="wb-audit-change"><div><dt></dt><dd></dd></div></template>
         <div class="wb-audit-actions">
-            <button type="button" id="wb-audit-all" class="wb-btn wb-btn-ghost wb-btn-sm" aria-pressed="true" aria-controls="wb-audit-issues" hidden t="wbAuditAll">全部问题</button>
+            <button type="button" id="wb-audit-all" class="btn btn-ghost btn-sm" aria-pressed="true" aria-controls="wb-audit-issues" hidden t="wbAuditAll">全部问题</button>
             <div class="wb-audit-links" x-can="GET /api/analytics/summary">
                 <span t="wbAuditLive">上线后查看</span>
                 <a href="/admin/traffic?view=vitals" data-audit-report="vitals" target="_blank" rel="noopener" t="wbAuditVitals">访客性能</a>
@@ -233,9 +233,9 @@
         <h2 id="wb-exit-title" t="wbExitAsk">返回前保存修改？</h2>
         <p id="wb-exit-detail">{{if .instanceMode}}{{t("wbExitLive", "保存会立即发布本站这个页面的所有语言版本。不保存返回会放弃当前修改。")}}{{else}}{{t("wbExitHint", "当前画布有未保存的修改。不保存返回会放弃这些修改。")}}{{end}}</p>
         <form method="dialog">
-            <button type="submit" value="cancel" class="wb-btn wb-btn-ghost" autofocus t="uiActCancel">取消</button>
-            <button type="submit" value="discard" class="wb-btn wb-btn-secondary" t="wbExitDiscard">不保存返回</button>
-            <button type="submit" value="save" class="wb-btn wb-btn-primary">{{if .instanceMode}}{{t("wbLiveBack", "保存并发布后返回")}}{{else}}{{t("wbExitSave", "保存并返回")}}{{end}}</button>
+            <button type="submit" value="cancel" class="btn btn-ghost" autofocus t="uiActCancel">取消</button>
+            <button type="submit" value="discard" class="btn btn-secondary" t="wbExitDiscard">不保存返回</button>
+            <button type="submit" value="save" class="btn btn-primary">{{if .instanceMode}}{{t("wbLiveBack", "保存并发布后返回")}}{{else}}{{t("wbExitSave", "保存并返回")}}{{end}}</button>
         </form>
     </dialog>
 {{if canChat}}
@@ -250,9 +250,9 @@
         <p class="wb-hint" t="wbAiNote">自动匹配设计规范、SEO 和画布组件。应用后可撤销。</p>
         <article aria-live="polite"></article>
         <iframe sandbox="allow-same-origin" name="wb-ai-proof" hidden t:title="wbAiFrame|页面设计预览"></iframe>
-        <button type="button" class="wb-btn wb-btn-secondary" data-generate t="wbAiGen">生成预览</button>
-        <button type="button" class="wb-btn wb-btn-primary" data-apply disabled t="wbAiApply">追加内容并更新 SEO</button>
-        <button type="button" class="wb-btn wb-btn-ghost" data-close t="wbAiExit">关闭预览</button>
+        <button type="button" class="btn btn-secondary" data-generate t="wbAiGen">生成预览</button>
+        <button type="button" class="btn btn-primary" data-apply disabled t="wbAiApply">追加内容并更新 SEO</button>
+        <button type="button" class="btn btn-ghost" data-close t="wbAiExit">关闭预览</button>
     </dialog>
 
     {* 画布局部预览和新窗口共用同一份表单，按宿主声明写入地址及可提交字段。 *}
@@ -321,8 +321,8 @@
                     </div>
                     <div role="status" aria-live="polite" id="wb-global-save-result"></div>
                     <div x-if='.projectId ?? ""' class="wb-page-presets">
-                        <a x-can class="wb-btn wb-btn-secondary" target="_blank" rel="noopener" :href='queryURL("/admin/themes", "project", .projectId)' t="themeHeading">主题管理</a>
-                        <a x-can class="wb-btn wb-btn-secondary" target="_blank" rel="noopener" :href='queryURL("/admin/sites", "projectId", .projectId)' t="sitesHeading">站点管理</a>
+                        <a x-can class="btn btn-secondary" target="_blank" rel="noopener" :href='queryURL("/admin/themes", "project", .projectId)' t="themeHeading">主题管理</a>
+                        <a x-can class="btn btn-secondary" target="_blank" rel="noopener" :href='queryURL("/admin/sites", "projectId", .projectId)' t="sitesHeading">站点管理</a>
                     </div>
                 </div>
             </section>
@@ -338,7 +338,7 @@
             <section class="wb-panel" id="wb-panel-diagnostics" t:aria-label="wbNavDiag|检查" hidden>
                 <div class="wb-panel-head">
                     <strong>{{t("wbNavDiag", "检查")}}</strong>
-                    <button type="button" class="wb-btn wb-btn-secondary wb-btn-sm" id="wb-diagnostics-run">{{t("wbDiagRun", "重新检查")}}</button>
+                    <button type="button" class="btn btn-secondary btn-sm" id="wb-diagnostics-run">{{t("wbDiagRun", "重新检查")}}</button>
                 </div>
                 <div class="wb-inspector-body" data-write-host>
                     <p class="form-hint" data-write-status role="status" hidden></p>
@@ -354,8 +354,8 @@
                             <span class="wb-audit-tag" hidden></span>
                             <strong class="wb-audit-detail" hidden></strong>
                             <span class="wb-diag-msg"></span>
-                            <button type="button" class="wb-btn wb-btn-secondary wb-btn-sm"></button>
-                            <button x-if="canChat" type="button" class="wb-btn wb-btn-ghost wb-btn-sm" data-audit-help hidden t="wbAuditHelp">问 AI 如何修复</button>
+                            <button type="button" class="btn btn-secondary btn-sm"></button>
+                            <button x-if="canChat" type="button" class="btn btn-ghost btn-sm" data-audit-help hidden t="wbAuditHelp">问 AI 如何修复</button>
                         </li>
                     </template>
                     <strong t="wbDiagStruct">文档结构</strong>
@@ -365,7 +365,7 @@
                     <div id="wb-orphan-diagnostics" hidden>
                         <span t="wbOrphanTip">游离节点（children 与内容数组不一致，保存会丢失）：</span>
                         <span data-orphan-ids></span>
-                        <button type="button" class="wb-btn wb-btn-primary wb-btn-sm" data-wb-repair-orphans t="wbOrphanFix">一键修复</button>
+                        <button type="button" class="btn btn-primary btn-sm" data-wb-repair-orphans t="wbOrphanFix">一键修复</button>
                     </div>
                 </div>
             </section>
@@ -408,9 +408,9 @@
             <div class="wb-media-head">
                 <strong>{{t("wbMediaHeading", "媒体库")}}</strong>
                 <span class="wb-flex-spacer"></span>
-                <button type="button" class="wb-btn wb-btn-secondary wb-btn-sm" id="wb-media-upload-btn">{{t("wbMediaUpload", "上传文件")}}</button>
+                <button type="button" class="btn btn-secondary btn-sm" id="wb-media-upload-btn">{{t("wbMediaUpload", "上传文件")}}</button>
                 <input type="file" id="wb-media-upload-input" accept="image/*,video/*,application/pdf,application/zip" hidden>
-                <button type="button" class="wb-icon-btn" id="wb-media-close" t:title="wbActionClose|关闭">×</button>
+                <button type="button" class="btn btn-ghost btn-icon" id="wb-media-close" t:title="wbActionClose|关闭">×</button>
             </div>
             <div class="wb-media-body">
                 <aside class="wb-media-tree">

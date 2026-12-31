@@ -26,28 +26,28 @@
 {{else if ex.Kind == "datetime"}}
 <div class="wb-rep-fld"><span class="wb-rep-fld-label">{{ex.Label}}</span><input type="text" data-wb-rep-extra="{{ex.Key}}" data-wb-rep-index="{{ex.Index}}" data-wb-rep-kind="datetime" value="{{ex.Value}}" placeholder="{{ex.Label}} (YYYY-MM-DD HH:MM:SS)" aria-label="{{ex.Label}}" class="form-input form-input--sm"></div>
 {{else if ex.Kind == "icon"}}
-<div class="wb-rep-fld"><span class="wb-rep-fld-label">{{ex.Label}}</span><div class="wb-rep-inline"><input type="text" data-wb-rep-extra="{{ex.Key}}" data-wb-rep-index="{{ex.Index}}" data-wb-rep-kind="icon" value="{{ex.Value}}" placeholder="{{ex.Label}}" aria-label="{{ex.Label}}" class="form-input form-input--sm"><button type="button" class="wb-icon-btn wb-icon-pop wb-rep-icon-btn" :data-wb-rep-icon='ex.Index' :data-wb-rep-extra-key='ex.Key' t:title="wbRepPickIcon|从图标库选择" :aria-label='ex.Label'>＋</button></div></div>
+<div class="wb-rep-fld"><span class="wb-rep-fld-label">{{ex.Label}}</span><div class="wb-rep-inline"><input type="text" data-wb-rep-extra="{{ex.Key}}" data-wb-rep-index="{{ex.Index}}" data-wb-rep-kind="icon" value="{{ex.Value}}" placeholder="{{ex.Label}}" aria-label="{{ex.Label}}" class="form-input form-input--sm"><button type="button" class="btn btn-ghost btn-icon wb-icon-pop wb-rep-icon-btn" :data-wb-rep-icon='ex.Index' :data-wb-rep-extra-key='ex.Key' t:title="wbRepPickIcon|从图标库选择" :aria-label='ex.Label'>＋</button></div></div>
 {{else if ex.Kind == "media"}}
-<div class="wb-rep-fld"><span class="wb-rep-fld-label">{{ex.Label}}</span><div class="wb-rep-inline"><input type="text" data-wb-rep-extra="{{ex.Key}}" data-wb-rep-index="{{ex.Index}}" data-wb-rep-kind="media" value="{{ex.Value}}" placeholder="{{ex.Label}}" aria-label="{{ex.Label}}" class="form-input form-input--sm"><button type="button" class="wb-btn wb-btn-secondary wb-btn-sm" :data-wb-rep-media='ex.Index' :data-wb-rep-extra-key='ex.Key'>{{t("wbRepMediaLib", "媒体库")}}</button></div></div>
+<div class="wb-rep-fld"><span class="wb-rep-fld-label">{{ex.Label}}</span><div class="wb-rep-inline"><input type="text" data-wb-rep-extra="{{ex.Key}}" data-wb-rep-index="{{ex.Index}}" data-wb-rep-kind="media" value="{{ex.Value}}" placeholder="{{ex.Label}}" aria-label="{{ex.Label}}" class="form-input form-input--sm"><button type="button" class="btn btn-secondary btn-sm" :data-wb-rep-media='ex.Index' :data-wb-rep-extra-key='ex.Key'>{{t("wbRepMediaLib", "媒体库")}}</button></div></div>
 {{else}}
 <div class="wb-rep-fld"><span class="wb-rep-fld-label">{{ex.Label}}</span><input type="text" data-wb-rep-extra="{{ex.Key}}" data-wb-rep-index="{{ex.Index}}" data-wb-rep-kind="{{ex.RawKind}}" value="{{ex.Value}}" placeholder="{{ex.Label}}" aria-label="{{ex.Label}}" class="form-input form-input--sm"></div>
 {{end}}
 {{if ex.HasCond}}</div>{{end}}
 {{end}}
 </div><div class="wb-repeater-acts">
-<button x-if="row.ShowMoveUp" type="button" class="wb-btn wb-btn-sm wb-btn-ghost" data-wb-rep-op="move" :data-wb-rep-index='row.InputIndex' data-wb-rep-to="-1" t:title="wbRepUp|上移（面板一起移动）">↑</button>
-<button x-if="row.ShowMoveDown" type="button" class="wb-btn wb-btn-sm wb-btn-ghost" data-wb-rep-op="move" :data-wb-rep-index='row.InputIndex' data-wb-rep-to="1" t:title="wbRepDown|下移（面板一起移动）">↓</button>
-<button type="button" class="wb-icon-btn" data-wb-rep-op="remove" data-wb-rep-index="{{row.InputIndex}}" title="{{t("wbRepRemove", "删除该{noun}（同时删除对应面板）", map("noun", noun))}}">✕</button>
+<button x-if="row.ShowMoveUp" type="button" class="btn btn-sm btn-ghost" data-wb-rep-op="move" :data-wb-rep-index='row.InputIndex' data-wb-rep-to="-1" t:title="wbRepUp|上移（面板一起移动）">↑</button>
+<button x-if="row.ShowMoveDown" type="button" class="btn btn-sm btn-ghost" data-wb-rep-op="move" :data-wb-rep-index='row.InputIndex' data-wb-rep-to="1" t:title="wbRepDown|下移（面板一起移动）">↓</button>
+<button type="button" class="btn btn-ghost btn-icon" data-wb-rep-op="remove" data-wb-rep-index="{{row.InputIndex}}" title="{{t("wbRepRemove", "删除该{noun}（同时删除对应面板）", map("noun", noun))}}">✕</button>
 </div></div>
 {{end}}
-<button type="button" class="wb-btn wb-btn-secondary wb-btn-sm wb-repeater-add" data-wb-rep-op="add">{{.AddText}}</button>
+<button type="button" class="btn btn-secondary btn-sm wb-repeater-add" data-wb-rep-op="add">{{.AddText}}</button>
 {* 批量导入 / 清空预设：用 data-wb-rep-op 的既有委托，客户端按 spec.field 把 JSON
    归一成对象数组后一次 commit；结构化组件同时补齐/裁剪 children，保持双写一致。 *}
 <div class="wb-rep-batch">
 <textarea rows="3" class="form-textarea" data-wb-rep-batch t:aria-label="wbRepBatchAria|批量 JSON 导入" placeholder="{{t("wbRepBatchPh", "粘贴 JSON 数组（如 [{\"{field}\":\"文案\"}]）或每行一个文本", map("field", fieldName))}}"></textarea>
 <div class="wb-rep-batch-acts">
-<button type="button" class="wb-btn wb-btn-secondary wb-btn-sm" data-wb-rep-op="import">{{t("wbRepBatchImp", "批量导入")}}</button>
-<button type="button" class="wb-btn wb-btn-ghost wb-btn-sm" data-wb-rep-op="clear">{{t("wbRepBatchClr", "清空全部")}}</button>
+<button type="button" class="btn btn-secondary btn-sm" data-wb-rep-op="import">{{t("wbRepBatchImp", "批量导入")}}</button>
+<button type="button" class="btn btn-ghost btn-sm" data-wb-rep-op="clear">{{t("wbRepBatchClr", "清空全部")}}</button>
 </div></div>
 {{if .Plain}}
 <p class="wb-empty">{{t("wbRepTotal", "共 {count} 项", map("count", .Total))}}</p></div>

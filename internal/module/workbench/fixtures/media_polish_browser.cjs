@@ -58,7 +58,7 @@ const { launch } = require('./puppeteer.cjs');
   await click('#wb-media-grid .wb-media-cell:nth-child(2)');
   await click('#wb-media-grid .wb-media-cell:nth-child(3)');
   assert.equal(await page.$$eval('.wb-media-cell.is-picked',e=>e.length),2);
-  await click('.wb-media-pickbar .wb-btn-primary');
+  await click('.wb-media-pickbar .btn-primary');
   await page.waitForFunction(()=>window.__wb.findNode('gallery').props.items.length===3);
   await history(initialItems,(await prop('gallery')).props.items,'append');
   await click('[data-wb-gallery-idx="1"]');

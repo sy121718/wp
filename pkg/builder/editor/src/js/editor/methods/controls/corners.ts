@@ -53,7 +53,7 @@ export function cornersControl(
         var o = document.createElement('option'); o.value = u; o.textContent = u; unitSel.appendChild(o);
     });
     var linkBtn = document.createElement('button'); linkBtn.type = 'button';
-    linkBtn.className = 'wb-icon-btn wb-margin-link';
+    linkBtn.className = 'btn btn-ghost btn-icon wb-margin-link';
     linkBtn.addEventListener('click', function () { linked = !linked; render(); });
     unitRow.appendChild(unitSel); unitRow.appendChild(linkBtn);
     wrap.appendChild(unitRow);
@@ -99,7 +99,7 @@ export function cornersControl(
         body.appendChild(row);
         unitSel.value = unit;
         // 联动按钮跟随状态：图标与高亮一起切换，避免只有图标没有状态。
-        linkBtn.className = 'wb-icon-btn wb-margin-link' + (linked ? ' is-on' : '');
+        linkBtn.className = 'btn btn-ghost btn-icon wb-margin-link' + (linked ? ' is-on' : '');
         linkBtn.title = linked ? wbText('wbCtl013', '已联动：四角一起改') : wbText('wbCtl014', '未联动：四角独立');
         iconInto(linkBtn, linked ? 'link' : 'unlink', linked ? wbText('wbCtl015', '链') : wbText('wbCtl016', '断'));
     }
@@ -108,7 +108,7 @@ export function cornersControl(
     for (const value of ['0px', '4px', '8px', '16px', '24px', '50%']) {
         const button = document.createElement('button');
         button.type = 'button';
-        button.className = 'wb-btn wb-btn-sm wb-btn-secondary';
+        button.className = 'btn btn-sm btn-secondary';
         button.textContent = value;
         button.onclick = () => {
             commit(ctx, prefix + device, Object.fromEntries(CORNERS.map(([key]) => [key, value])));

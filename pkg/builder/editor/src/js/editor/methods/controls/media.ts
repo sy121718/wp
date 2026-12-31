@@ -63,7 +63,7 @@ export function mediaListControl(ctx: ControlContext, label: string, path: strin
         var img = document.createElement('img'); img.className = 'wb-medialist-thumb'; img.alt = '';
         img.src = normalizeAssetURL(url) || url;
         var del = document.createElement('button'); del.type = 'button';
-        del.className = 'wb-btn wb-btn-ghost wb-btn-sm'; del.textContent = wbText('wbCtl054', '移除');
+        del.className = 'btn btn-ghost btn-sm'; del.textContent = wbText('wbCtl054', '移除');
         del.addEventListener('click', function () {
             var current = get(ctx, path);
             var next: string[] = (Array.isArray(current) ? current as string[] : []).slice();
@@ -74,7 +74,7 @@ export function mediaListControl(ctx: ControlContext, label: string, path: strin
         row.appendChild(img); row.appendChild(del); box.appendChild(row);
     });
     var add = document.createElement('button'); add.type = 'button';
-    add.className = 'wb-btn wb-btn-secondary wb-btn-sm'; add.textContent = wbText('wbCtl055', '+ 添加图片');
+    add.className = 'btn btn-secondary btn-sm'; add.textContent = wbText('wbCtl055', '+ 添加图片');
     add.addEventListener('click', function () {
         ctx.self.openMediaPicker!(function (u) {
             var current = get(ctx, path);
@@ -121,7 +121,7 @@ export function galleryItemsPanel(ctx: ControlContext, itemsPath: string): void 
         var pickRow = document.createElement('div'); pickRow.className = 'wb-gallery-drow';
         var pickCap = document.createElement('span'); pickCap.className = 'wb-gallery-dlabel'; pickCap.textContent = wbText('wbCtl048', '媒体库');
         var pickBtn = document.createElement('button');
-        pickBtn.type = 'button'; pickBtn.className = 'wb-btn wb-btn-secondary wb-btn-sm';
+        pickBtn.type = 'button'; pickBtn.className = 'btn btn-secondary btn-sm';
         pickBtn.textContent = item.url ? wbText('wbCtl077', '更换图片') : wbText('wbCtl076', '选择图片');
         pickBtn.addEventListener('click', function () {
             pickOneImage(ctx, function (url) {
@@ -139,7 +139,7 @@ export function galleryItemsPanel(ctx: ControlContext, itemsPath: string): void 
         box.appendChild(detailSelect(wbText('wbCtl084', '加载策略'), [['', wbText('wbCtl085', '继承组件')], ['on', wbText('wbCtl086', '懒加载')], ['off', wbText('wbCtl087', '立即加载')]], item.loading || '', function (v) { item.loading = v; api.save(); }));
         box.appendChild(detailSelect(wbText('wbCtl088', '优先级'), [['', wbText('wbCtl028', '自动')], ['high', wbText('wbCtl089', '高优先')], ['low', wbText('wbCtl090', '低优先')]], item.fetchPriority || '', function (v) { item.fetchPriority = v; api.save(); }));
         var rm = document.createElement('button');
-        rm.type = 'button'; rm.className = 'wb-btn wb-btn-ghost wb-btn-sm wb-gallery-remove';
+        rm.type = 'button'; rm.className = 'btn btn-ghost btn-sm wb-gallery-remove';
         rm.textContent = wbText('wbCtl091', '移除这张');
         rm.addEventListener('click', function () { api.remove(); });
         box.appendChild(rm);

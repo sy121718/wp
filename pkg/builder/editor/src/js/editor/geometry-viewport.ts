@@ -301,7 +301,7 @@ export function installStageViewport(self: EditorInstance): void {
   zoomReset.title = wbText('wbGeo089', '重置画布缩放');
   zoomReset.setAttribute("aria-label", wbText('wbGeo089', '重置画布缩放'));
   [zoomOut, zoomIn, zoomReset].forEach((b) => {
-    b.className = "wb-btn wb-btn-sm wb-btn-secondary";
+    b.className = "btn btn-sm btn-secondary";
   });
   zoomBox.append(zoomOut, zoomLabel, zoomIn, zoomReset);
   if (tools) {

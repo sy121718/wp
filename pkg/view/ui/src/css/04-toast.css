@@ -43,7 +43,6 @@
 @media (hover: hover) {
 .wb-toast-x:hover { opacity: 1; }
 }
-@keyframes wb-ui-enter { from { opacity: 0; transform: translateY(5px) scale(0.99); } to { opacity: 1; transform: none; } }
 @keyframes wb-toast-in {
     from { opacity: 0; transform: translateY(12px) scale(0.96); }
     to { opacity: 1; transform: translateY(0) scale(1); }

@@ -529,7 +529,7 @@ export function workflowPanel(ctx: ControlContext): void {
     function iconBtn(text: string, title: string, onClick: () => void): HTMLButtonElement {
         var b = document.createElement('button');
         b.type = 'button';
-        b.className = 'wb-btn wb-btn-sm wb-btn-secondary wb-wf-iconbtn';
+        b.className = 'btn btn-sm btn-secondary wb-wf-iconbtn';
         b.textContent = text;
         b.title = title;
         b.setAttribute('aria-label', title);
@@ -540,7 +540,7 @@ export function workflowPanel(ctx: ControlContext): void {
     function addBtn(text: string, onClick: () => void): HTMLButtonElement {
         var b = document.createElement('button');
         b.type = 'button';
-        b.className = 'wb-btn wb-btn-sm wb-btn-secondary wb-wf-add';
+        b.className = 'btn btn-sm btn-secondary wb-wf-add';
         b.textContent = text;
         b.addEventListener('click', onClick);
         return b;

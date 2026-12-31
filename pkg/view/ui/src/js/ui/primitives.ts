@@ -114,15 +114,19 @@
         var vw = global.innerWidth || document.documentElement.clientWidth || 1024;
         var vh = global.innerHeight || document.documentElement.clientHeight || 768;
 
+        // 测量前解除原容器的绝对定位约束，避免窄滚动区或旧位置改变测量结果。
+        panel.style.position = 'fixed';
+        panel.style.inset = 'auto';
+        panel.style.margin = '0';
         var tr = trigger.getBoundingClientRect();
         if (opts && opts.matchWidth) {
-            panel.style.minWidth = Math.max(0, Math.round(tr.width)) + 'px';
+            panel.style.minWidth = Math.max(0, Math.min(Math.round(tr.width), vw - edge * 2)) + 'px';
         }
         panel.style.maxWidth = Math.max(120, vw - edge * 2) + 'px';
 
         var pr = panel.getBoundingClientRect();
-        var pw = pr.width || panel.offsetWidth || tr.width || 160;
-        var ph = pr.height || panel.offsetHeight || 160;
+        var pw = panel.offsetWidth || pr.width || tr.width || 160;
+        var ph = panel.offsetHeight || pr.height || 160;
 
         var left = align === 'end' ? (tr.right - pw) : tr.left;
         if (left + pw > vw - edge) left = vw - edge - pw;
@@ -148,9 +152,6 @@
             }
         }
 
-        panel.style.position = 'fixed';
-        panel.style.inset = 'auto';
-        panel.style.margin = '0';
         panel.style.left = Math.round(left) + 'px';
         panel.style.top = Math.round(top) + 'px';
         panel.setAttribute('data-side', side);
@@ -281,7 +282,10 @@
                     if (!panel.matches || !panel.matches(':popover-open')) {
                         (panel as HTMLElement & { showPopover: () => void }).showPopover();
                     }
-                } catch (_) {}
+                } catch (error) {
+                    if (!(error instanceof DOMException)) throw error;
+                    panel.removeAttribute('popover');
+                }
             }
             reposition(trigger, panel, opts);
             if (typeof global.addEventListener === 'function') {
@@ -301,12 +305,15 @@
                 popoverCtrls.delete(panel);
             }
             panel.setAttribute('data-state', 'closed');
-            var topLayer = supportsPopover(panel);
+            var topLayer = supportsPopover(panel) && panel.getAttribute('popover') === 'manual';
             motionApi.close(panel, function () {
                 if (topLayer) {
                     try {
                         (panel as HTMLElement & { hidePopover: () => void }).hidePopover();
-                    } catch (_) {}
+                    } catch (error) {
+                        if (!(error instanceof DOMException)) throw error;
+                        panel.removeAttribute('popover');
+                    }
                 }
                 panel.hidden = true;
                 panel.removeAttribute('data-side');

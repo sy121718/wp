@@ -396,7 +396,7 @@ export function iconFilterBar(names: string[], onchange: () => void): { el: HTML
     function styleBtn(v: string, label: string): HTMLButtonElement {
         var b = document.createElement('button');
         b.type = 'button';
-        b.className = 'wb-btn wb-btn-secondary wb-btn-sm wb-icon-cat';
+        b.className = 'btn btn-secondary btn-sm wb-icon-cat';
         b.textContent = label;
         b.addEventListener('click', function () {
             state.style = v;
@@ -415,7 +415,7 @@ export function iconFilterBar(names: string[], onchange: () => void): { el: HTML
     function catBtn(c: string, label: string): HTMLButtonElement {
         var b = document.createElement('button');
         b.type = 'button';
-        b.className = 'wb-btn wb-btn-secondary wb-btn-sm wb-icon-cat';
+        b.className = 'btn btn-secondary btn-sm wb-icon-cat';
         b.textContent = label;
         b.addEventListener('click', function () {
             state.category = c;
@@ -465,7 +465,7 @@ export function iconPopupPicker(
     var ensure = window.WBUI && window.WBUI.ensureIcons;
     var btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = 'wb-icon-btn wb-icon-pop';
+    btn.className = 'btn btn-ghost btn-icon wb-icon-pop';
     // 检查器渲染图标字段时不加载整包：库未就绪先用 ＋ 占位，打开弹层时再加载并重画。
     btn.textContent = '＋';
     if (window.WPIcons) { renderIcon(btn, current, '＋'); }

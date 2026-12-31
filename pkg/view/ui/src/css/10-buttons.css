@@ -1,7 +1,7 @@
 /* ==========================================================================
    按钮
    ========================================================================== */
-.btn, .wb-btn, .wb-icon-btn {
+.btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -24,15 +24,15 @@
     text-decoration: none;
 }
 @media (hover: hover) {
-.btn:hover:not(:disabled), .wb-btn:hover:not(:disabled) {
+.btn:hover:not(:disabled) {
     background: var(--sky-c-bg-hover, rgba(16, 20, 26, .04));
     border-color: var(--sky-c-border-input, #c6ccd4);
 }
 }
 @media (prefers-reduced-motion: no-preference) {
-    .btn:active:not(:disabled), .wb-btn:active:not(:disabled), .wb-icon-btn:active:not(:disabled) { transform: scale(0.97); }
+    .btn:active:not(:disabled) { transform: scale(0.97); }
 }
-.btn:disabled, .wb-btn:disabled, .wb-icon-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
 /* 写按钮的「无 JS 隐藏」保留占位：模板用 [data-requires-js] hidden disabled 声明
    「没有 JS 时别露出来」，requires_js.js 在页面脚本起来后才摘标记。hidden 若是
    display:none，按钮从无到有会让 .form-actions 从 13px 长到 51px，把下方内容整体
@@ -46,35 +46,35 @@
     visibility: hidden;
     pointer-events: none;
 }
-.btn:focus-visible, .wb-btn:focus-visible, .wb-icon-btn:focus-visible {
+.btn:focus-visible {
     outline: 2px solid var(--sky-c-primary, #3d444f); outline-offset: var(--ui-focus-offset);
 }
-.btn-primary, .wb-btn-primary {
+.btn-primary {
     background: var(--sky-c-primary, #3d444f);
     border-color: transparent;
     color: var(--ui-on-primary, #fff);
 }
 @media (hover: hover) {
-.btn-primary:hover:not(:disabled), .wb-btn-primary:hover:not(:disabled) {
+.btn-primary:hover:not(:disabled) {
     background: var(--sky-c-primary-deep, #2f353d);
     border-color: transparent;
 }
 }
-.btn-secondary, .wb-btn-secondary {
+.btn-secondary {
     background: var(--sky-c-bg, #fff);
     color: var(--sky-c-primary, #3d444f);
     border-color: var(--sky-c-border-input, #89898e);
 }
 @media (hover: hover) {
-.btn-secondary:hover:not(:disabled), .wb-btn-secondary:hover:not(:disabled) { background: var(--sky-c-bg-hover, rgba(16, 20, 26, .04)); }
+.btn-secondary:hover:not(:disabled) { background: var(--sky-c-bg-hover, rgba(16, 20, 26, .04)); }
 }
-.btn-ghost, .wb-btn-ghost, .wb-icon-btn {
+.btn-ghost {
     border-color: transparent;
     background: transparent;
     color: var(--sky-c-text-secondary, #4b5563);
 }
 @media (hover: hover) {
-.btn-ghost:hover:not(:disabled), .wb-btn-ghost:hover:not(:disabled), .wb-icon-btn:hover:not(:disabled) {
+.btn-ghost:hover:not(:disabled) {
     background: var(--sky-c-bg-hover, rgba(16, 20, 26, .04));
     border-color: transparent;
 }
@@ -95,11 +95,17 @@
 .btn-icon { padding: 0; width: var(--ui-control-h-md); height: var(--ui-control-h-md); min-height: 0; }
 .btn-sm.btn-icon { padding: 0; width: var(--ui-control-h-sm); height: var(--ui-control-h-sm); min-height: 0; }
 .btn-lg.btn-icon { padding: 0; width: var(--ui-control-h-lg); height: var(--ui-control-h-lg); min-height: 0; }
-/* 工作台紧凑规格：共用控件实现，只声明密度。 */
-.wb-btn { min-height: 32px; padding: 4px 12px; border-radius: var(--ui-r-sm); font-size: 13px; }
-.wb-btn-sm { min-height: 28px; padding: 4px 8px; font-size: 12px; }
-.wb-icon-btn { width: 28px; height: 28px; padding: 0; border-radius: var(--ui-r-sm); font-size: 15px; }
-.wb-panel { animation: wb-ui-enter var(--ui-motion-base); }
+/* 紧凑密度只调整尺寸，状态、颜色、键盘焦点沿用公共按钮。 */
+:where([data-density="compact"]) .btn:where(:not(.btn-lg,.btn-icon)) {
+    min-height: 32px; padding: var(--ui-sp-xs) var(--ui-sp-md); border-radius: var(--ui-r-sm);
+    font-size: var(--ui-fs-sm); gap: 6px;
+}
+:where([data-density="compact"]) .btn-sm:where(:not(.btn-icon)) {
+    min-height: var(--ui-control-h-sm); padding: var(--ui-sp-xs) var(--ui-sp-sm); font-size: var(--ui-fs-xs);
+}
+:where([data-density="compact"]) .btn-icon:where(:not(.btn-lg)) {
+    width: var(--ui-control-h-sm); height: var(--ui-control-h-sm); border-radius: var(--ui-r-sm); font-size: var(--ui-fs-base);
+}
 
 [data-copy].is-copied {
     border-color: var(--sky-c-success, #059669);
@@ -157,7 +163,7 @@
         --ui-duration-sheet: 0ms;
         --ui-duration-sheet-exit: 0ms;
     }
-    .btn:active, .wb-btn:active, .wb-icon-btn:active { transform: none; }
+    .btn:active { transform: none; }
     [data-hold-confirm][data-hold-state="holding"],
     [data-hold-confirm][data-hold-state="confirmed"],
     [data-copy].is-copied { animation: none; transform: none; }

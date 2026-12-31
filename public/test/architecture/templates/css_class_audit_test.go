@@ -807,7 +807,6 @@ func contains(list []string, want string) bool {
 }
 
 var cssUndefinedAllowed = map[string]string{
-	"wb-field-repeater":              "纯结构钩子：编辑器检查器模板（pkg/builder/editor/templates/fragments/inspector_panel.html）用它标记「整块结构由工具渲染」的字段容器，外观来自内部 .wb-repeater 等子元素，本身不需要样式，**勿删**",
 	"wb-field-gridpos":               "纯结构钩子：检查器「九宫格位置」字段容器，外观与交互在内部 .wb-gridpos / .wb-gridpos-cell（editor.css），容器本身不需要样式；JS 也靠它定位字段（inspector.ts 的 closest('.wb-field-gridpos')），**勿删**",
 	"wb-field-hideon":                "纯结构钩子：检查器「按设备隐藏」字段容器，外观在内部 .wb-hideon-row / .wb-hideon-btn（editor.css），容器本身不需要样式；JS 靠它定位只读态要置灰的按钮，**勿删**",
 	"trix-button-group--align-tools": "纯结构钩子：富文本工具栏的「左/中/右」对齐分组（controls/text.ts 的 ensureTrixAlign 注入），外观继承 .trix-button-group（rich-editor.css 的胶囊样式），分组自身不需要额外样式，**勿删**",

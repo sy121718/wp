@@ -56,6 +56,56 @@
         return target instanceof Element ? target : null;
     }
 
+    // 不支持顶层浮层的浏览器中，变换祖先会截断 fixed 菜单。只搬面板，原生 select 留在表单。
+    const mountedPanels = new WeakMap<HTMLElement, () => void>();
+    let openPanel: HTMLElement | null = null;
+    function openMenu(trigger: HTMLElement, panel: HTMLElement, close: () => void) {
+        openPanel = panel;
+        if (!WBUI.popover) { panel.hidden = false; return; }
+        WBUI.popover.open(trigger, panel, { matchWidth: true });
+        if (panel.hasAttribute('popover') || mountedPanels.has(panel)) return;
+        const host = trigger.closest('dialog[open]') || document.body;
+        const anchor = document.createComment('select');
+        panel.before(anchor);
+        // 多选框随面板移动时，表单提交和 reset 仍须覆盖这些控件。
+        const form = panel.closest('form');
+        const fields = panel.querySelectorAll<HTMLInputElement>('input:not([form])');
+        let generatedID = '';
+        if (form && !form.contains(host)) {
+            if (!form.id) {
+                do { generatedID = 'wbs-form-' + (++nextId); } while (document.getElementById(generatedID));
+                form.id = generatedID;
+            }
+            fields.forEach(field => field.setAttribute('form', form.id));
+        }
+        host.appendChild(panel);
+        WBUI.popover.reposition(trigger, panel, { matchWidth: true });
+        const observer = new MutationObserver(() => {
+            if (!anchor.isConnected || !trigger.isConnected) close();
+        });
+        observer.observe(document.body, { subtree: true, childList: true });
+        mountedPanels.set(panel, () => {
+            observer.disconnect();
+            if (anchor.parentNode) anchor.replaceWith(panel);
+            else panel.remove();
+            if (form && !form.contains(host)) {
+                fields.forEach(field => field.removeAttribute('form'));
+                if (generatedID && form.id === generatedID) form.removeAttribute('id');
+            }
+        });
+    }
+
+    function closeMenu(panel: HTMLElement) {
+        if (openPanel === panel) openPanel = null;
+        if (WBUI.popover) WBUI.popover.close(panel);
+        else panel.hidden = true;
+        const restore = mountedPanels.get(panel);
+        if (restore) {
+            mountedPanels.delete(panel);
+            restore();
+        }
+    }
+
     function closeAll(except: Element | null) {
         if (openRoot && openRoot !== except) {
             var oldSel = openRoot.querySelector<HTMLSelectElement>('select');
@@ -466,16 +516,13 @@
             query = '';
             searchInput.value = '';
             setStatusMessage('idle');
+            closeMultiAll(null);
             closeAll(root);
             root.classList.add(OPEN_CLASS);
             if (shared) rebuild();
             applyFilter('');
             sync();
-            if (WBUI.popover) {
-                WBUI.popover.open(trigger, menu, { matchWidth: true });
-            } else {
-                menu.hidden = false;
-            }
+            openMenu(trigger, menu, close);
             root.setAttribute('data-state', 'open');
             trigger.setAttribute('aria-expanded', 'true');
             highlight(Math.max(0, selectedIndex()));
@@ -501,11 +548,7 @@
             searchInput.value = '';
             applyFilter('');
             if (WBUI.layer) { WBUI.layer.pop(menu.id); }
-            if (WBUI.popover) {
-                WBUI.popover.close(menu);
-            } else {
-                menu.hidden = true;
-            }
+            closeMenu(menu);
             root.classList.remove(OPEN_CLASS);
             root.setAttribute('data-state', 'closed');
             trigger.setAttribute('aria-expanded', 'false');
@@ -836,11 +879,7 @@
             closeAll(null);
             closeMultiAll(root);
             syncSearchVisibility();
-            if (WBUI.popover) {
-                WBUI.popover.open(trigger!, panel!, { matchWidth: true });
-            } else {
-                panel!.hidden = false;
-            }
+            openMenu(trigger!, panel!, close);
             root.classList.add(OPEN_CLASS);
             root.setAttribute('data-state', 'open');
             trigger!.setAttribute('aria-expanded', 'true');
@@ -865,11 +904,7 @@
         function close() {
             if (!root.classList.contains(OPEN_CLASS) && panel!.hidden) { return; }
             if (WBUI.layer) { WBUI.layer.pop(multiLayerId); }
-            if (WBUI.popover) {
-                WBUI.popover.close(panel!);
-            } else {
-                panel!.hidden = true;
-            }
+            closeMenu(panel!);
             root.classList.remove(OPEN_CLASS);
             root.setAttribute('data-state', 'closed');
             trigger!.setAttribute('aria-expanded', 'false');
@@ -1030,6 +1065,7 @@
         global.addEventListener('scroll', function (e: Event) {
             if (!openRoot && !openMultiRoot) { return; }
             var t = e.target instanceof Node ? e.target : null;
+            if (openPanel?.contains(t)) { return; }
             if (openRoot && t && openRoot.contains(t)) { return; }
             if (openMultiRoot && t && openMultiRoot.contains(t)) { return; }
             closeAll(null);

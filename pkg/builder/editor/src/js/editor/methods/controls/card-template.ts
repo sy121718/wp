@@ -131,7 +131,7 @@ export function renderCardTools(ctx: ControlContext): void {
     const add = (label: string, action: () => void, disabled = false) => {
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = 'wb-btn wb-btn-sm wb-btn-secondary';
+        btn.className = 'btn btn-sm btn-secondary';
         btn.textContent = label;
         btn.disabled = disabled;
         btn.addEventListener('click', action);

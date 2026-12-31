@@ -85,7 +85,7 @@ export function marginControl(ctx: ControlContext, label: string, path: string, 
     var row = document.createElement('div'); row.className = 'wb-margin-row';
     var inputs: Record<string, HTMLInputElement> = {};
     var linkBtn = document.createElement('button'); linkBtn.type='button';
-    linkBtn.className = 'wb-icon-btn wb-margin-link' + (linked ? ' is-on' : '');
+    linkBtn.className = 'btn btn-ghost btn-icon wb-margin-link' + (linked ? ' is-on' : '');
     iconInto(linkBtn, 'link', wbText('wbCtl015', '链'));
     linkBtn.title = wbText('wbCtl023', '四边联动');
     sides.forEach(function (sd) {
@@ -171,7 +171,7 @@ export function spacingControl(ctx: ControlContext, label: string, path: string,
         body.innerHTML = '';
         // WP 式：四向框与联动锁同一行；单位由输入框右侧的下拉统一决定。
         var linkBtn = document.createElement('button'); linkBtn.type = 'button';
-        linkBtn.className = 'wb-icon-btn wb-margin-link' + (linked ? ' is-on' : '');
+        linkBtn.className = 'btn btn-ghost btn-icon wb-margin-link' + (linked ? ' is-on' : '');
         iconInto(linkBtn, linked ? 'link' : 'unlink', linked ? wbText('wbCtl015', '链') : wbText('wbCtl016', '断'));
         linkBtn.title = linked ? wbText('wbCtl026', '已联动：四向一起改') : wbText('wbCtl027', '未联动：四向独立');
         linkBtn.addEventListener('click', function () { linked = !linked; render(); });
@@ -247,7 +247,7 @@ export function spacingControl(ctx: ControlContext, label: string, path: string,
     for (const px of [0, 4, 8, 12, 16, 24, 32, 48, 64]) {
         const button = document.createElement('button');
         button.type = 'button';
-        button.className = 'wb-btn wb-btn-sm wb-btn-secondary';
+        button.className = 'btn btn-sm btn-secondary';
         button.textContent = String(px);
         button.title = wbFormat(wbText('wbPropSides', '四边统一为 {value}'), {value: px + 'px'});
         button.setAttribute('aria-label', button.title);
@@ -348,7 +348,7 @@ export function boxSpacingControl(ctx: ControlContext, label: string, path: stri
             inputs.push(inp);
         });
         var linkBtn = document.createElement('button'); linkBtn.type = 'button';
-        linkBtn.className = 'wb-icon-btn wb-margin-link' + (linked ? ' is-on' : '');
+        linkBtn.className = 'btn btn-ghost btn-icon wb-margin-link' + (linked ? ' is-on' : '');
         iconInto(linkBtn, linked ? 'link' : 'unlink', linked ? wbText('wbCtl015', '链') : wbText('wbCtl016', '断'));
         linkBtn.title = linked ? wbText('wbCtl026', '已联动：四向一起改') : wbText('wbCtl027', '未联动：四向独立');
         linkBtn.addEventListener('click', function () { linked = !linked; render(); });

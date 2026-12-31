@@ -36,7 +36,7 @@ export function removeInlinePanel(ctx: ControlContext, items: NavItem[], item: N
 function button(label: string, click: () => void): HTMLButtonElement {
   const btn = document.createElement("button");
   btn.type = "button";
-  btn.className = "wb-btn wb-btn-sm wb-btn-secondary";
+  btn.className = "btn btn-sm btn-secondary";
   btn.textContent = label;
   btn.addEventListener("click", click);
   return btn;

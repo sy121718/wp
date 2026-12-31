@@ -220,8 +220,8 @@ export function openTableModalEditor(ctx: ControlContext, options?: TableModalOp
         leftActions.textContent = '';
 
         const cols = currentColCount();
-        leftActions.appendChild(makeButton(wbText('wbIns218', '+ 添加行'), 'wb-btn wb-btn-secondary wb-btn-sm', addRow, draft.rows.length >= MAX_TABLE_ROWS));
-        leftActions.appendChild(makeButton(wbText('wbIns219', '+ 添加列'), 'wb-btn wb-btn-secondary wb-btn-sm', addColumn, cols >= MAX_TABLE_COLS));
+        leftActions.appendChild(makeButton(wbText('wbIns218', '+ 添加行'), 'btn btn-secondary btn-sm', addRow, draft.rows.length >= MAX_TABLE_ROWS));
+        leftActions.appendChild(makeButton(wbText('wbIns219', '+ 添加列'), 'btn btn-secondary btn-sm', addColumn, cols >= MAX_TABLE_COLS));
 
         const table = document.createElement('table');
 
@@ -254,11 +254,11 @@ export function openTableModalEditor(ctx: ControlContext, options?: TableModalOp
 
             const colTools = document.createElement('div');
             colTools.className = 'wb-table-col-tools';
-            const moveLeftBtn = makeButton(wbText('wbIns319', '← 左移'), 'wb-btn wb-btn-secondary wb-btn-sm', () => moveColumn(col, -1), col === 0);
+            const moveLeftBtn = makeButton(wbText('wbIns319', '← 左移'), 'btn btn-secondary btn-sm', () => moveColumn(col, -1), col === 0);
             moveLeftBtn.setAttribute('aria-label', wbFormat(wbText('wbIns320', '左移第{col}列'), { col: col + 1 }));
-            const moveRightBtn = makeButton(wbText('wbIns321', '右移 →'), 'wb-btn wb-btn-secondary wb-btn-sm', () => moveColumn(col, 1), col === cols - 1);
+            const moveRightBtn = makeButton(wbText('wbIns321', '右移 →'), 'btn btn-secondary btn-sm', () => moveColumn(col, 1), col === cols - 1);
             moveRightBtn.setAttribute('aria-label', wbFormat(wbText('wbIns322', '右移第{col}列'), { col: col + 1 }));
-            const delColBtn = makeButton(wbText('wbIns323', '删列'), 'wb-btn wb-btn-secondary wb-btn-sm', () => removeColumn(col), cols <= 1);
+            const delColBtn = makeButton(wbText('wbIns323', '删列'), 'btn btn-secondary btn-sm', () => removeColumn(col), cols <= 1);
             delColBtn.setAttribute('aria-label', wbFormat(wbText('wbIns215', '删除第{col}列'), { col: col + 1 }));
             colTools.appendChild(moveLeftBtn);
             colTools.appendChild(moveRightBtn);
@@ -282,11 +282,11 @@ export function openTableModalEditor(ctx: ControlContext, options?: TableModalOp
 
             const rowTools = document.createElement('div');
             rowTools.className = 'wb-table-row-tools';
-            const upBtn = makeButton('↑', 'wb-btn wb-btn-secondary wb-btn-sm', () => moveRow(rowIndex, -1), rowIndex === 0);
+            const upBtn = makeButton('↑', 'btn btn-secondary btn-sm', () => moveRow(rowIndex, -1), rowIndex === 0);
             upBtn.setAttribute('aria-label', wbFormat(wbText('wbIns324', '上移第{row}行'), { row: rowIndex + 1 }));
-            const downBtn = makeButton('↓', 'wb-btn wb-btn-secondary wb-btn-sm', () => moveRow(rowIndex, 1), rowIndex === draft.rows.length - 1);
+            const downBtn = makeButton('↓', 'btn btn-secondary btn-sm', () => moveRow(rowIndex, 1), rowIndex === draft.rows.length - 1);
             downBtn.setAttribute('aria-label', wbFormat(wbText('wbIns325', '下移第{row}行'), { row: rowIndex + 1 }));
-            const delRowBtn = makeButton(wbText('wbIns326', '删行'), 'wb-btn wb-btn-secondary wb-btn-sm', () => removeRow(rowIndex));
+            const delRowBtn = makeButton(wbText('wbIns326', '删行'), 'btn btn-secondary btn-sm', () => removeRow(rowIndex));
             delRowBtn.setAttribute('aria-label', wbFormat(wbText('wbIns216', '删除第{row}行'), { row: rowIndex + 1 }));
             rowTools.appendChild(upBtn);
             rowTools.appendChild(downBtn);
@@ -368,8 +368,8 @@ export function openTableModalEditor(ctx: ControlContext, options?: TableModalOp
 
     const foot = document.createElement('div');
     foot.className = 'wb-modal-foot';
-    const cancelBtn = makeButton(wbText('wbIns328', '取消'), 'wb-btn wb-btn-secondary', closeModal);
-    const saveBtn = makeButton(wbText('wbIns329', '保存修改'), 'wb-btn wb-btn-primary', saveAndClose);
+    const cancelBtn = makeButton(wbText('wbIns328', '取消'), 'btn btn-secondary', closeModal);
+    const saveBtn = makeButton(wbText('wbIns329', '保存修改'), 'btn btn-primary', saveAndClose);
     foot.appendChild(cancelBtn);
     foot.appendChild(saveBtn);
 
@@ -403,7 +403,7 @@ export function openTableModalEditor(ctx: ControlContext, options?: TableModalOp
  */
 export function mountTableModalTrigger(ctx: ControlContext, parent?: Element): HTMLButtonElement {
     const target = parent || ctx.panel;
-    const btn = makeButton(wbText('wbIns330', '在宽屏弹窗中编辑表格'), 'wb-btn wb-btn-secondary wb-btn-sm', () => {
+    const btn = makeButton(wbText('wbIns330', '在宽屏弹窗中编辑表格'), 'btn btn-secondary btn-sm', () => {
         openTableModalEditor(ctx);
     }, !!ctx.node.locked);
     target.appendChild(btn);

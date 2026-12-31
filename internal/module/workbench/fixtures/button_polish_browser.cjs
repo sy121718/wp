@@ -83,6 +83,28 @@ const { launch } = require('./puppeteer.cjs');
   for(const [device,width,frameWidth] of [['desktop',1440,null],['tablet',768,768],['mobile',375,375]]){
    const text=width===1440?'W'.repeat(200):'W'.repeat(197)+String(width),href=width===768?'/landing':'/landing/saved';
    await page.setViewport({width:1440,height:1000,isMobile:false,hasTouch:false});await page.goto(base+'/editor',{waitUntil:'networkidle0'});await settled();await switchDevice(device,frameWidth);await select();
+   if (device === 'desktop') {
+    const controls = await page.evaluate(() => {
+     const save = document.querySelector('#wb-save-draft.btn');
+     const undo = document.querySelector('#wb-undo.btn.btn-icon');
+     const panel = document.querySelector('#wb-inspector');
+     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+     svg.setAttribute('width', '43');
+     svg.setAttribute('height', '29');
+     document.body.append(svg);
+     try {
+      return {
+       density: document.body.dataset.density,
+       saveHeight: getComputedStyle(save).minHeight,
+       iconWidth: getComputedStyle(undo).width,
+       panelWidth: panel.offsetWidth,
+       svg: [svg.clientWidth, svg.clientHeight],
+       overflow: [...panel.querySelectorAll('.wb-field')].filter(el => el.clientWidth && el.scrollWidth > el.clientWidth + 1).map(el => el.className)
+      };
+     } finally { svg.remove(); }
+    });
+    assert.deepEqual(controls, {density:'compact',saveHeight:'32px',iconWidth:'28px',panelWidth:312,svg:[43,29],overflow:[]});
+   }
    const beforeDepth=await page.evaluate(()=>window.__wb.undoStack.length),before=await state();await field('文本内容',text);const after=await state();assert.equal(after.props.text,text);await history(before,after,'按钮文字 '+width,beforeDepth);
    const linkDepth=await page.evaluate(()=>window.__wb.undoStack.length),linkBefore=await state();await field('跳转地址',href);const linkAfter=await state();assert.equal(linkAfter.props.value,href);await history(linkBefore,linkAfter,'按钮链接 '+width,linkDepth);
    if (device==='desktop') {

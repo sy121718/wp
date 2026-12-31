@@ -54,7 +54,10 @@ func TestControlLayerOnlyWhenUsed(t *testing.T) {
 			cp := crosscheckCompile(t, set, []*core.Node{probeNode("widget", "core.card", tc.props)})
 			assertFeatureCrosscheck(t, cp)
 			html := renderOrFatal(t, cp)
-			if strings.Contains(html, "@layer sky-base.controls {") != tc.controls || strings.Contains(html, ".btn-primary, .wb-btn-primary") != tc.controls {
+			if strings.Contains(html, ".wb-panel {") || strings.Contains(html, "wb-ui-enter") {
+				t.Fatal("发布页不得携带检查器面板及其进场动效")
+			}
+			if strings.Contains(html, "@layer sky-base.controls {") != tc.controls || strings.Contains(html, ".btn-primary {") != tc.controls {
 				t.Fatal("公共控件样式应按需置于组件基础层下")
 			}
 		})

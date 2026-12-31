@@ -122,7 +122,7 @@ const { launch } = require('./puppeteer.cjs');
    console.log('VALID-REDO-SAVE-RESTORED');
   }
   await flush();
-  {const before=await node();const buttons=await page.$$('#wb-inspector .wb-repeater-row .wb-icon-btn');await buttons[2].click();await settled();const after=await node();assert.equal(after.props.items.length,before.props.items.length-1);assert.equal(after.props.items.at(-1).question,'新增保留的问题？');await history(before,after,'remove');}
+  {const before=await node();const buttons=await page.$$('#wb-inspector .wb-repeater-row .btn-icon');await buttons[2].click();await settled();const after=await node();assert.equal(after.props.items.length,before.props.items.length-1);assert.equal(after.props.items.at(-1).question,'新增保留的问题？');await history(before,after,'remove');}
   await flush();const beforeSave=await page.evaluate(()=>JSON.stringify(window.__wb.doc));const saving=page.waitForResponse(r=>r.url().endsWith('/api/page/draft/save'));await page.click('#wb-save-draft');assert.equal((await saving).status(),200);await settled();await page.reload({waitUntil:'networkidle0'});await canvas();assert.equal(await page.evaluate(()=>JSON.stringify(window.__wb.doc)),beforeSave);assert.equal((await node()).props.items.at(-1).question,'新增保留的问题？');assert.ok((await node()).props.items.at(-1).answer.includes('新增条目的完整答案'));console.log('SAVE-REOPEN-OK');
   const expectedItems=(await node()).props.items;
   for(const[device,width]of[['desktop',1440],['tablet',768],['mobile',375]]){

@@ -44,7 +44,7 @@ function updateProps<T extends object>(ctx: ControlContext, change: (props: T) =
 function action(parent: Element, label: string, run: () => void, disabled?: boolean): HTMLButtonElement {
     var button = document.createElement('button');
     button.type = 'button';
-    button.className = 'wb-btn wb-btn-secondary wb-btn-sm';
+    button.className = 'btn btn-secondary btn-sm';
     button.textContent = label;
     button.disabled = !!disabled;
     button.addEventListener('click', run);
@@ -284,7 +284,7 @@ export function formPanel(ctx: ControlContext): void {
                 const compactAct = (symbol: string, aria: string, run: () => void, disabled?: boolean) => {
                     const btn = document.createElement('button');
                     btn.type = 'button';
-                    btn.className = 'wb-btn wb-btn-sm wb-btn-secondary wb-form-opt-btn';
+                    btn.className = 'btn btn-sm btn-secondary wb-form-opt-btn';
                     btn.textContent = symbol;
                     btn.title = aria;
                     btn.setAttribute('aria-label', aria);

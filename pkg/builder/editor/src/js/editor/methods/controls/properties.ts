@@ -272,7 +272,7 @@ function resetFields(ctx: ControlContext,keys:string[]):void {
 
 function resetButton(label:string, action:()=>void,group=false):HTMLButtonElement {
     const button=document.createElement('button');
-    button.type='button';button.className='wb-icon-btn wb-prop-reset';
+    button.type='button';button.className='btn btn-ghost btn-icon wb-prop-reset';
     button.textContent=group?wbText('wbPropClear','复位'):'↶';
     button.title=wbFormat(wbText('wbPropReset','恢复默认 · {name}'),{name:label});
     button.setAttribute('aria-label',button.title);
@@ -333,7 +333,7 @@ export function arrangeProperties(ctx:ControlContext):void {
 }
 
 // 只让单一控件和标题并排。条件包装、增强槽和原生字段共用这条规则，
-// 预览、宽高模式、复合控件仍保留整行。由 CSS 按实际译文和可用宽度换行。
+// 控件标题按内容选择标签宽度，窄栏通过容器查询将长标题移到上方。
 function compactProperty(row: HTMLElement, key: string): void {
     const field = row.matches('.wb-field') ? row :
         row.querySelector<HTMLElement>(':scope > .wb-field, :scope > .wb-field-slot > .wb-field');

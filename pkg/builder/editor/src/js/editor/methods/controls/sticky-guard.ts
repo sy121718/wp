@@ -123,7 +123,7 @@ export function renderStickyGuard(ctx: ControlContext): void {
         btnWrap.style.marginTop = '6px';
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = 'wb-btn wb-btn-secondary wb-btn-sm';
+        btn.className = 'btn btn-secondary btn-sm';
         btn.setAttribute('data-wb-fix-sticky-overflow', '1');
         btn.textContent = wbText('wbWid300', '一键改为裁剪（保留吸顶）');
         btn.disabled = hasLocked;

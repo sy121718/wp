@@ -342,7 +342,7 @@ export function renderActionTargets(ctx: InspectorContext, meta: Pick<EditorMeta
         if (!ctx.panel.contains(group)) return;
         message.textContent = ((error as Error) && (error as Error).message) || wbText('wbTargetsFailed', '目标读取失败，请重试');
         message.setAttribute('role','alert');
-        var retry = document.createElement('button'); retry.type = 'button'; retry.className = 'wb-btn wb-btn-ghost wb-btn-sm';
+        var retry = document.createElement('button'); retry.type = 'button'; retry.className = 'btn btn-ghost btn-sm';
         retry.textContent = wbText('ufRetry', '重试'); retry.addEventListener('click', function () { ctx.self.syncInspector(); }); group.appendChild(retry);
     });
 }

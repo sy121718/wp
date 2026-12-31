@@ -181,7 +181,7 @@ export function listPickerControl(ctx: ControlContext, kind: 'articlepicker' | '
 
     function actButton(text: string, title: string, disabled: boolean, run: () => void): HTMLButtonElement {
         var b = document.createElement('button');
-        b.type = 'button'; b.className = 'wb-icon-btn wb-ap-btn'; b.textContent = text; b.title = title;
+        b.type = 'button'; b.className = 'btn btn-ghost btn-icon wb-ap-btn'; b.textContent = text; b.title = title;
         b.disabled = disabled || readonly;
         b.setAttribute('aria-label', title);
         b.addEventListener('click', () => { if (picked.contains(b)) run(); });

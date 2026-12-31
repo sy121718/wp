@@ -15,30 +15,31 @@ import (
 // 直接读模板才能定位指令源行。普通与筛选 x-field 仅包裹字段，仍要校验其中的原生类。
 // ExpandAdminSugar 展开后的校验见 TestAdminFormControlBaseCoverageAllMigrated。
 var (
-	uiElement     = regexp.MustCompile(`(?is)<(input|textarea|select|button|a|nav|div|section|ul|span)\b(?:\{\{.*?\}\}|"(?:(?:\{\{.*?\}\})|[^"])*"|'(?:(?:\{\{.*?\}\})|[^'])*'|[^'"><])*?>`)
-	uiComments    = regexp.MustCompile(`(?s)<!--.*?-->|\{\*.*?\*\}`)
-	uiClass       = regexp.MustCompile(`(?is)\s:?class\s*=\s*(?:"((?:\{\{.*?\}\}|[^"])*)"|'((?:\{\{.*?\}\}|[^'])*)'|([^\s>'"]+))`)
-	uiType        = regexp.MustCompile(`(?i)\stype\s*=\s*["']?([\w-]+)`)
-	uiPager       = regexp.MustCompile(`(?i)(?:^|[-_\s])(pagination|pager|pages)(?:$|[-_\s])`)
-	uiPageItem    = regexp.MustCompile(`(?i)(?:^|[-_\s])(?:pager?-?(?:btn|item|link|num|number|prev|next|current|first|last)|(?:prev|next)-?page)(?:$|[-_\s])`)
-	uiPageAttrs   = regexp.MustCompile(`(?i)\sdata-(?:(?:catalog|loop)-page|page|pick-(?:prev|next))(?:[=\s>])`)
-	uiAction      = regexp.MustCompile(`(?i)(?:^|[-_\s])(?:submit|save|cancel|confirm|apply|reset|checkout|buy|delete|remove|send|upload|download|add|create|edit|update|primary|secondary)(?:$|[-_\s])`)
-	uiWord        = regexp.MustCompile(`[[:alnum:]_-]+`)
-	uiField       = regexp.MustCompile(`\sx-field(?:[\s>])`)
-	uiParts       = regexp.MustCompile(`\sx-(?:drawer-trigger|pagination|row-check|search|segmented|multiselect|tab)(?:[\s=>])`)
-	uiTheme       = regexp.MustCompile(`\{\{\s*yield\s+themeControl\(\s*(?:className="(form-input|form-select)")?\s*\)\s*\}\}`)
-	uiNative      = regexp.MustCompile(`(?s)\{\{\s*yield\s+native(Checkbox|Radio|Select|Textarea)\((.*?)\)\s*\}\}`)
-	uiNativeClass = regexp.MustCompile(`(?:className|labelClass)\s*=\s*["']([^"']+)["']`)
-	uiComposite   = regexp.MustCompile(`(?:\srole\s*=\s*["'](?:tab|switch|menuitem)["']|\sdata-wb-pop-trigger=|\sdata-palette-swatch\b)`)
-	uiHidden      = regexp.MustCompile(`\shidden(?:[\s>]|=)`)
-	uiToggle      = regexp.MustCompile(`(?:^|\s)[\w-]+-toggle(?:\s|$)`)
-	uiDOM         = regexp.MustCompile(`\b(createElement|el|element|makeElement|dom|h)\s*\(\s*['"](input|textarea|select|button|nav|a)['"]`)
-	uiVar         = regexp.MustCompile(`([\w$]+)\s*(?::[^;={}\n]+)?=\s*(?:[\w$.]+\s*\.\s*)?$`)
-	uiChoice      = regexp.MustCompile(`([\w$]+)\s*=\s*[\w$.]+\s*\?[^;\n]*$`)
-	uiAssign      = regexp.MustCompile(`(?:\b(?:let|const|var)\s+|[;\n]\s*)([\w$]+)\s*(?::[^;={}\n]+)?=\s*[^=]`)
-	uiAttr        = regexp.MustCompile(`\b([\w$]+)\s*\.\s*(className\s*=|classList\s*\.\s*add\s*\(|type\s*=|setAttribute\s*\(\s*['"](?:class|type)['"]\s*,)\s*([^;\n]+)`)
-	uiAppend      = regexp.MustCompile(`\b([\w$]+)\s*\.\s*append(?:Child)?\s*\(\s*([\w$]+)\s*[,)]`)
-	uiShadow      = regexp.MustCompile(`([\w$]+)\s*=\s*[\w$.]+\.attachShadow\s*\(`)
+	uiRetiredButton = regexp.MustCompile(`(?:^|[^\w-])wb-(?:btn(?:-[\w-]+)?|icon-btn)\b`)
+	uiElement       = regexp.MustCompile(`(?is)<(input|textarea|select|button|a|nav|div|section|ul|span)\b(?:\{\{.*?\}\}|"(?:(?:\{\{.*?\}\})|[^"])*"|'(?:(?:\{\{.*?\}\})|[^'])*'|[^'"><])*?>`)
+	uiComments      = regexp.MustCompile(`(?s)<!--.*?-->|\{\*.*?\*\}`)
+	uiClass         = regexp.MustCompile(`(?is)\s:?class\s*=\s*(?:"((?:\{\{.*?\}\}|[^"])*)"|'((?:\{\{.*?\}\}|[^'])*)'|([^\s>'"]+))`)
+	uiType          = regexp.MustCompile(`(?i)\stype\s*=\s*["']?([\w-]+)`)
+	uiPager         = regexp.MustCompile(`(?i)(?:^|[-_\s])(pagination|pager|pages)(?:$|[-_\s])`)
+	uiPageItem      = regexp.MustCompile(`(?i)(?:^|[-_\s])(?:pager?-?(?:btn|item|link|num|number|prev|next|current|first|last)|(?:prev|next)-?page)(?:$|[-_\s])`)
+	uiPageAttrs     = regexp.MustCompile(`(?i)\sdata-(?:(?:catalog|loop)-page|page|pick-(?:prev|next))(?:[=\s>])`)
+	uiAction        = regexp.MustCompile(`(?i)(?:^|[-_\s])(?:submit|save|cancel|confirm|apply|reset|checkout|buy|delete|remove|send|upload|download|add|create|edit|update|primary|secondary)(?:$|[-_\s])`)
+	uiWord          = regexp.MustCompile(`[[:alnum:]_-]+`)
+	uiField         = regexp.MustCompile(`\sx-field(?:[\s>])`)
+	uiParts         = regexp.MustCompile(`\sx-(?:drawer-trigger|pagination|row-check|search|segmented|multiselect|tab)(?:[\s=>])`)
+	uiTheme         = regexp.MustCompile(`\{\{\s*yield\s+themeControl\(\s*(?:className="(form-input|form-select)")?\s*\)\s*\}\}`)
+	uiNative        = regexp.MustCompile(`(?s)\{\{\s*yield\s+native(Checkbox|Radio|Select|Textarea)\((.*?)\)\s*\}\}`)
+	uiNativeClass   = regexp.MustCompile(`(?:className|labelClass)\s*=\s*["']([^"']+)["']`)
+	uiComposite     = regexp.MustCompile(`(?:\srole\s*=\s*["'](?:tab|switch|menuitem)["']|\sdata-wb-pop-trigger=|\sdata-palette-swatch\b)`)
+	uiHidden        = regexp.MustCompile(`\shidden(?:[\s>]|=)`)
+	uiToggle        = regexp.MustCompile(`(?:^|\s)[\w-]+-toggle(?:\s|$)`)
+	uiDOM           = regexp.MustCompile(`\b(createElement|el|element|makeElement|dom|h)\s*\(\s*['"](input|textarea|select|button|nav|a)['"]`)
+	uiVar           = regexp.MustCompile(`([\w$]+)\s*(?::[^;={}\n]+)?=\s*(?:[\w$.]+\s*\.\s*)?$`)
+	uiChoice        = regexp.MustCompile(`([\w$]+)\s*=\s*[\w$.]+\s*\?[^;\n]*$`)
+	uiAssign        = regexp.MustCompile(`(?:\b(?:let|const|var)\s+|[;\n]\s*)([\w$]+)\s*(?::[^;={}\n]+)?=\s*[^=]`)
+	uiAttr          = regexp.MustCompile(`\b([\w$]+)\s*\.\s*(className\s*=|classList\s*\.\s*add\s*\(|type\s*=|setAttribute\s*\(\s*['"](?:class|type)['"]\s*,)\s*([^;\n]+)`)
+	uiAppend        = regexp.MustCompile(`\b([\w$]+)\s*\.\s*append(?:Child)?\s*\(\s*([\w$]+)\s*[,)]`)
+	uiShadow        = regexp.MustCompile(`([\w$]+)\s*=\s*[\w$.]+\.attachShadow\s*\(`)
 )
 
 func uiHas(classes string, names ...string) bool {
@@ -87,7 +88,7 @@ func uiNeed(tag, kind, classes, markup, context string) string {
 		if uiPageItem.MatchString(classes) || uiPageAttrs.MatchString(markup) || tag != "span" && (uiHas(uiClassOf(uiParent(context, "nav")), "pagination-pages") || uiHas(uiClassOf(uiParent(context, "div")), "pagination-pages")) {
 			return "页码、上下页用 .pagination-btn"
 		}
-		if tag == "span" || uiHas(classes, "btn", "wb-btn", "wb-icon-btn", "wb-stepper-btn", "wb-seg-btn", "wb-seg-item", "list-tool-btn", "user-menu-item") {
+		if tag == "span" || uiHas(classes, "btn", "wb-stepper-btn", "wb-seg-btn", "wb-seg-item", "list-tool-btn", "user-menu-item") {
 			return ""
 		}
 		// 页签、弹出菜单、胶囊删除键、属性复位点和图文选项不是普通提交按钮。
@@ -145,6 +146,9 @@ func uiReuseScan(text string, script bool) []string {
 	}
 	blank := func(s string) string { return strings.Repeat("\n", strings.Count(s, "\n")) }
 	text = uiComments.ReplaceAllStringFunc(text, blank)
+	if loc := uiRetiredButton.FindStringIndex(text); loc != nil {
+		issues = append(issues, fmt.Sprintf("%d 工作台按钮请用 .btn 与紧凑密度", 1+strings.Count(text[:loc[0]], "\n")))
+	}
 	if script {
 		// 独立 ShadowRoot 中的模板不能继承宿主样式。保留同一脚本对常规 DOM 的检查。
 		for _, m := range uiShadow.FindAllStringSubmatch(text, -1) {
@@ -293,6 +297,9 @@ func TestPublicUIReuseExamples(t *testing.T) {
 		bad int
 	}{
 		{`<input class="form-input"><button class="btn" type="submit">好</button><select class="form-select"></select><textarea class="form-textarea"></textarea>`, 0},
+		{`<summary class="wb-btn wb-btn-secondary">选项</summary>`, 1},
+		{`button.className='wb-icon-btn'`, 1},
+		{`<span class="ai-wb-btn-ico"></span><button class="btn btn-icon btn-ghost"></button>`, 0},
 		{`<textarea class="form-input"></textarea><button type="submit" class="local-submit"></button>`, 2},
 		{`<input type="hidden"><input type="range"><select x-segmented></select><label class="checkbox"><input type="checkbox"></label>`, 0},
 		{`<input type="checkbox" class="form-check-input"><input type="checkbox">`, 2},
@@ -348,6 +355,15 @@ func TestPublicUIReuseExamples(t *testing.T) {
 	} {
 		if issues := uiReuseScan(tc.src, true); len(issues) != tc.bad {
 			t.Errorf("%s 预期命中 %d，实际 %v", tc.src, tc.bad, issues)
+		}
+	}
+}
+
+func TestEditorCompactButtonStyles(t *testing.T) {
+	for _, rel := range []string{"static/css/ui.css", "static/css/editor.css", "static/css/editor-a11y.css"} {
+		css := uiCssStripComments(readBackendStaticCSS(t, rel))
+		if uiRetiredButton.MatchString(css) || regexp.MustCompile(`\.wb-body\s+svg\b`).MatchString(css) {
+			t.Errorf("%s 重新引入了独立按钮体系或工作台全局 SVG 尺寸", rel)
 		}
 	}
 }

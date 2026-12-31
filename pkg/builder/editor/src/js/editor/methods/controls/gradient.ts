@@ -253,7 +253,7 @@ export function responsiveGradientField(ctx: ControlContext, label: string, path
             if (model!.stops.length > 2) {
                 var del = document.createElement('button');
                 del.type = 'button';
-                del.className = 'wb-btn wb-btn-ghost wb-btn-sm';
+                del.className = 'btn btn-ghost btn-sm';
                 del.textContent = wbText('wbWid286', '移除');
                 del.addEventListener('click', function () {
                     model!.stops.splice(idx, 1);
@@ -286,7 +286,7 @@ export function responsiveGradientField(ctx: ControlContext, label: string, path
         if (model!.stops.length < 8) {
             var add = document.createElement('button');
             add.type = 'button';
-            add.className = 'wb-btn wb-btn-secondary wb-btn-sm';
+            add.className = 'btn btn-secondary btn-sm';
             add.textContent = wbText('wbWid297', '+ 添加色标');
             add.addEventListener('click', function () {
                 var last = model!.stops[model!.stops.length - 1];

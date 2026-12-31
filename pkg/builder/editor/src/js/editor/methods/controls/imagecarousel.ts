@@ -115,7 +115,7 @@ export function carouselItemPanel<T>(ctx: ControlContext, opts: CarouselItemOpti
         if (!items.length) { return box; }
         var trashIcon = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>';
         var clear = document.createElement('button');
-        clear.type = 'button'; clear.className = 'wb-btn wb-btn-sm wb-btn-ghost wb-gallery-clear';
+        clear.type = 'button'; clear.className = 'btn btn-sm btn-ghost wb-gallery-clear';
         clear.title = wbText('wbWid231', '清空全部'); clear.setAttribute('aria-label', wbText('wbWid232', '清空全部条目'));
         clear.innerHTML = trashIcon;
         var armed = false;
@@ -363,7 +363,7 @@ export function detailInputWithButton(
     input.addEventListener('change', function () { onEdit(input.value); });
     row.appendChild(input);
     var btn = document.createElement('button');
-    btn.type = 'button'; btn.className = 'wb-btn wb-btn-secondary wb-btn-sm wb-carousel-pick';
+    btn.type = 'button'; btn.className = 'btn btn-secondary btn-sm wb-carousel-pick';
     btn.textContent = buttonText;
     btn.addEventListener('click', onClick);
     row.appendChild(btn);
@@ -394,7 +394,7 @@ export function pickOneImage(ctx: ControlContext, onPick: (url: string) => void)
 export function pickImageButton(ctx: ControlContext, labelText: string, onPick: (url: string) => void): HTMLElement {
     var row = detailRow(labelText);
     var btn = document.createElement('button');
-    btn.type = 'button'; btn.className = 'wb-btn wb-btn-secondary wb-btn-sm';
+    btn.type = 'button'; btn.className = 'btn btn-secondary btn-sm';
     btn.textContent = wbText('wbWid237', '选择图片');
     btn.addEventListener('click', function () { pickOneImage(ctx, onPick); });
     row.appendChild(btn);
@@ -453,7 +453,7 @@ export function imagecarouselPanel(ctx: ControlContext): void {
             box.appendChild(detailSelect(wbText('wbWid250', '打开方式'), [['', wbText('wbWid251', '当前窗口')], ['_blank', wbText('wbWid088', '新窗口')]], item.linkTarget || '', function (v) { item.linkTarget = v; api.save(); }));
             box.appendChild(detailInput(wbText('wbWid252', '按钮文字'), 'text', item.buttonText || '', wbText('wbWid253', '留空则不显示按钮'), function (v) { item.buttonText = v; api.save(); }));
             var rm = document.createElement('button');
-            rm.type = 'button'; rm.className = 'wb-btn wb-btn-ghost wb-btn-sm wb-gallery-remove';
+            rm.type = 'button'; rm.className = 'btn btn-ghost btn-sm wb-gallery-remove';
             rm.textContent = wbText('wbWid254', '移除这一项');
             rm.addEventListener('click', function () { api.remove(); });
             box.appendChild(rm);

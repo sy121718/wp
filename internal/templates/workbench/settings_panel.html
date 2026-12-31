@@ -75,7 +75,7 @@
     <label>{{t("wbAccessPassLbl", "访问密码")}}：{{if .Settings.AccessPasswordSet}}{{t("wbAccessPassSet", "已设置")}}{{else}}{{t("wbAccPassUnset", "未设置")}}{{end}}</label>
     <div class="wb-access-row">
         <input type="password" name="wb-access-password" form="wb-settings-password-form" autocomplete="new-password" maxlength="72" t:placeholder="wbAccPasswordPh|输入新密码后点「设置」" class="form-input form-input--sm">
-        <button type="button" class="wb-access-apply wb-btn wb-btn-secondary" data-wb-access-set>{{t("wbAccessApply", "设置")}}</button>
+        <button type="button" class="wb-access-apply btn btn-secondary" data-wb-access-set>{{t("wbAccessApply", "设置")}}</button>
     </div>
 </div>
 <input x-if=".Settings.AccessHash" type="hidden" data-wb-setting="settings.access.passwordHash" data-wb-apply value="{{.Settings.AccessHash}}">
@@ -166,6 +166,6 @@
 </div>
 <div class="wb-field"><label>{{t("wbHdrThresh", "滚动变色阈值(px)")}}</label><input type="number" min="0" max="600" step="10" data-wb-setting="settings.headerBehavior.scrollThresholdPx" data-wb-kind="int" value="{{.Settings.HeaderScrollThreshold}}" class="form-input form-input--sm"></div>
 {{end}}
-<button x-if=".Settings.ShowStructureOverrides" type="button" class="wb-btn wb-btn-secondary" data-wb-page-colors t="wbPaletteEdit">调整本页配色</button>
+<button x-if=".Settings.ShowStructureOverrides" type="button" class="btn btn-secondary" data-wb-page-colors t="wbPaletteEdit">调整本页配色</button>
 {* 评分区占位：客户端随后请求 /workbench/seo-score-panel 填入 *}
 <div class="wb-seo-score" id="wb-seo-score"></div>

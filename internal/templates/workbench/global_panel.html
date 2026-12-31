@@ -5,13 +5,13 @@
 {{if .SiteID != ""}}
 <section class="wb-page-theme" data-page-theme>
     <div class="wb-page-presets">
-        <button x-if='canAccess("/api/page/list", "GET") && canAccess("/api/page/detail", "GET")' type="button" class="wb-btn wb-btn-primary" data-pack-open t="packExport">存为整站主题</button>
-        <a x-if='canAccess("/api/theme/create", "POST") && canAccess("/api/page/create", "POST") && canAccess("/api/contenttemplate/create", "POST") && canAccess("/api/theme/list", "GET") && canAccess("/api/page/list", "GET")' class="wb-btn wb-btn-secondary" :href='safeURL(queryURL("/admin/themes", "project", .ProjectID) + "#site-theme")' target="_blank" rel="noopener" t="packImport">导入整站主题</a>
+        <button x-if='canAccess("/api/page/list", "GET") && canAccess("/api/page/detail", "GET")' type="button" class="btn btn-primary" data-pack-open t="packExport">存为整站主题</button>
+        <a x-if='canAccess("/api/theme/create", "POST") && canAccess("/api/page/create", "POST") && canAccess("/api/contenttemplate/create", "POST") && canAccess("/api/theme/list", "GET") && canAccess("/api/page/list", "GET")' class="btn btn-secondary" :href='safeURL(queryURL("/admin/themes", "project", .ProjectID) + "#site-theme")' target="_blank" rel="noopener" t="packImport">导入整站主题</a>
     </div>
     <div class="wb-palette-group" t="thmPageLook">页面配色</div>
     <p class="wb-field-hint" t="wbPaletteHelp">留空的颜色跟随本站外观。修改随页面草稿保存，不影响其他页面。</p>
     <div class="wb-page-presets">
-        <button x-for="p in .Presets" type="button" class="wb-btn wb-btn-secondary wb-btn-sm" :data-page-preset="p">
+        <button x-for="p in .Presets" type="button" class="btn btn-secondary btn-sm" :data-page-preset="p">
             {{if p == "reset"}}{{t("wbPaletteReset", "全部跟随站点")}}{{else}}{{yield presetLabel(key=p)}}{{end}}
         </button>
     </div>
@@ -54,7 +54,7 @@
     </div>
 
     <div class="wb-palette-group" t="thmGlobalParts">全局区块</div>
-    <button type="button" data-page-structure class="wb-btn wb-btn-secondary" t="wbEditSlots">设置页眉、页脚、公告和弹窗</button>
+    <button type="button" data-page-structure class="btn btn-secondary" t="wbEditSlots">设置页眉、页脚、公告和弹窗</button>
     <p class="wb-field-hint" t="wbBlockColors">引用区块内的组件沿用本页配色。组件单独指定的样式优先，清空自定义值可恢复继承。</p>
 </section>
 {{else if .ThemeID == ""}}
@@ -69,15 +69,15 @@
         <label>{{t("wbThemePreset", "套用主题预设")}}</label>
         <div class="action-row">
             {{range _, p := .Presets}}
-            <button type="button" class="wb-btn" data-wb-theme-preset="{{p}}">{{yield presetLabel(key=p)}}</button>
+            <button type="button" class="btn" data-wb-theme-preset="{{p}}">{{yield presetLabel(key=p)}}</button>
             {{end}}
         </div>
     </div>
     <script type="application/json" id="wb-theme-presets">{{ .PresetsJSON | jsonScript }}</script>
     <p class="form-hint" data-write-status role="status" hidden></p>
     <div class="wb-field" data-wb-theme-session="1">
-        <button type="button" class="wb-btn" data-wb-theme-undo disabled>{{ t("wbThemeUndo", "撤销主题修改") }}</button>
-        <button type="button" class="wb-btn" data-wb-theme-revert disabled>{{ t("wbThemeRevert", "还原到打开时") }}</button>
+        <button type="button" class="btn" data-wb-theme-undo disabled>{{ t("wbThemeUndo", "撤销主题修改") }}</button>
+        <button type="button" class="btn" data-wb-theme-revert disabled>{{ t("wbThemeRevert", "还原到打开时") }}</button>
         <span class="wb-field-hint" data-wb-theme-compare>{{ t("wbThemeDiff", "已修改 {count} 项", map("count", 0)) }}</span>
     </div>
     <div class="stack" data-wb-theme-warnings role="status" aria-live="polite">
@@ -102,11 +102,11 @@
 {* 保存按钮必须在本片段里：字段与提交入口同段，既是真实用户入口，
    也让静态门禁能看到「这个表单由谁提交」。 *}
 <div class="wb-field">
-    <button type="submit" class="wb-btn wb-btn-primary" id="wb-global-save-btn">{{t("themeSave", "保存主题")}}</button>
+    <button type="submit" class="btn btn-primary" id="wb-global-save-btn">{{t("themeSave", "保存主题")}}</button>
 </div>
 </form>
 <div class="wb-field">
-    <a x-can class="wb-btn" :href='queryURL("/admin/themes/export", "id", .ThemeID)' target="_blank">{{ t("thmExport", "导出 JSON") }}</a>
+    <a x-can class="btn" :href='queryURL("/admin/themes/export", "id", .ThemeID)' target="_blank">{{ t("thmExport", "导出 JSON") }}</a>
 </div>
 <details id="wb-theme-exchange" class="wb-palette-group">
     <summary>{{ t("thmExchange", "导入 / 复制主题") }}</summary>
@@ -114,13 +114,13 @@
         <input type="hidden" name="id" value="{{.ThemeID}}">
         <div class="wb-field"><label>{{ t("thmImport", "导入主题 JSON") }}</label><textarea name="settings" rows="3" t:placeholder="thmImportPh|粘贴导出的主题 JSON" class="form-textarea"></textarea></div>
         <p class="form-hint" data-write-status role="status" hidden></p>
-        <button type="submit" class="wb-btn">{{ t("thmImportBtn", "导入覆盖") }}</button>
+        <button type="submit" class="btn">{{ t("thmImportBtn", "导入覆盖") }}</button>
     </form>
     <form id="wb-global-copy" data-write method="post" action="/admin/themes/copy" data-write-target="#wb-global-save-result" data-write-swap="innerHTML">
         <input type="hidden" name="projectId" value="{{.ProjectID}}">
         <div class="wb-field"><label>{{ t("thmCopy", "从其他工程复制主题") }}</label><input type="text" name="sourceId" t:placeholder="thmCopySrcPh|其他工程主题 ID" class="form-input form-input--sm"><input type="text" name="name" t:placeholder="thmCopyName|新主题名称（可留空沿用）" class="form-input form-input--sm"></div>
         <p class="form-hint" data-write-status role="status" hidden></p>
-        <button type="submit" class="wb-btn">{{ t("thmCopyBtn", "复制到当前工程") }}</button>
+        <button type="submit" class="btn">{{ t("thmCopyBtn", "复制到当前工程") }}</button>
     </form>
 </details>
 {{end}}

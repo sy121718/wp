@@ -23,8 +23,8 @@ export function createMediaField(
     var info = document.createElement('div'); info.className = 'wb-media-info';
     var name = document.createElement('span'); name.className = 'wb-media-name';
     var row = document.createElement('div'); row.className = 'wb-media-row';
-    var pick = document.createElement('button'); pick.type='button'; pick.className='wb-btn wb-btn-secondary wb-btn-sm'; pick.textContent=wbText('wbCtl048', '媒体库');
-    var clear = document.createElement('button'); clear.type='button'; clear.className='wb-btn wb-btn-ghost wb-btn-sm'; clear.textContent=wbText('wbCtl049', '清除');
+    var pick = document.createElement('button'); pick.type='button'; pick.className='btn btn-secondary btn-sm'; pick.textContent=wbText('wbCtl048', '媒体库');
+    var clear = document.createElement('button'); clear.type='button'; clear.className='btn btn-ghost btn-sm'; clear.textContent=wbText('wbCtl049', '清除');
     row.appendChild(pick); row.appendChild(clear); info.appendChild(name); info.appendChild(row);
     header.appendChild(box); header.appendChild(info); wrap.appendChild(header);
     var ext = document.createElement('input');

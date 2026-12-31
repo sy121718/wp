@@ -57,7 +57,7 @@ const { launch } = require('./puppeteer.cjs');
         await page.click('.wb-page-motion > summary');
         await page.waitForSelector('.wb-page-motion-list input[type=checkbox]');
         await page.select('.wb-page-motion-controls select:has(option[value=siblings])','siblings');
-        await page.click('.wb-page-motion-pair > button.wb-btn');
+        await page.click('.wb-page-motion-pair > button.btn');
         if (process.env.GOWP_MOTION_EVIDENCE) {
             await page.$eval('.wb-page-motion',el=>el.scrollIntoView({block:'center'}));
             await page.screenshot({path:process.env.GOWP_MOTION_EVIDENCE+'/composition.png'});

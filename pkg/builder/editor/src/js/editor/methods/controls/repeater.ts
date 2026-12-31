@@ -95,7 +95,7 @@ export function listPanel(ctx: ControlContext): void {
     mid.appendChild(link);
     var del = document.createElement("button");
     del.type = "button";
-    del.className = "wb-icon-btn";
+    del.className = "btn btn-ghost btn-icon";
     del.textContent = "✕";
     del.addEventListener("click", function () {
       updateItems<ListItem>(ctx, function (next) {
@@ -109,7 +109,7 @@ export function listPanel(ctx: ControlContext): void {
   });
   var add = document.createElement("button");
   add.type = "button";
-  add.className = "wb-btn wb-btn-secondary wb-btn-sm wb-repeater-add";
+  add.className = "btn btn-secondary btn-sm wb-repeater-add";
   add.textContent = wbText("wbWid055", "+ 添加列表项");
   add.addEventListener("click", function () {
     updateItems<ListItem>(ctx, function (next) {
@@ -157,7 +157,7 @@ export function faqPanel(ctx: ControlContext): void {
     row.appendChild(mid);
     var del = document.createElement("button");
     del.type = "button";
-    del.className = "wb-icon-btn";
+    del.className = "btn btn-ghost btn-icon";
     del.textContent = "✕";
     del.addEventListener("click", function () {
       updateItems<FaqItem>(ctx, function (next) {
@@ -181,7 +181,7 @@ export function faqPanel(ctx: ControlContext): void {
   });
   var add = document.createElement("button");
   add.type = "button";
-  add.className = "wb-btn wb-btn-secondary wb-btn-sm wb-repeater-add";
+  add.className = "btn btn-secondary btn-sm wb-repeater-add";
   add.textContent = wbText("wbWid061", "+ 添加常见问题");
   add.addEventListener("click", function () {
     updateItems<FaqItem>(ctx, function (next) {
@@ -292,7 +292,7 @@ export function socialPanel(ctx: ControlContext): void {
     mid.appendChild(link);
     var del = document.createElement("button");
     del.type = "button";
-    del.className = "wb-icon-btn";
+    del.className = "btn btn-ghost btn-icon";
     del.textContent = "✕";
     del.addEventListener("click", function () {
       updateItems<SocialItem>(ctx, function (next) {
@@ -306,7 +306,7 @@ export function socialPanel(ctx: ControlContext): void {
   });
   var add = document.createElement("button");
   add.type = "button";
-  add.className = "wb-btn wb-btn-secondary wb-btn-sm wb-repeater-add";
+  add.className = "btn btn-secondary btn-sm wb-repeater-add";
   add.textContent = wbText("wbWid070", "+ 添加平台");
   add.addEventListener("click", function () {
     updateItems<SocialItem>(ctx, function (next) {
@@ -692,7 +692,7 @@ export function treemenuPanel(ctx: ControlContext): void {
     if (depth < 2) {
       var addChild = document.createElement("button");
       addChild.type = "button";
-      addChild.className = "wb-btn wb-btn-sm wb-btn-secondary";
+      addChild.className = "btn btn-sm btn-secondary";
       addChild.textContent = wbText("wbWid079", "＋子项");
       addChild.title = wbText("wbWid080", "在本项下添加子项（最多三层）");
       addChild.disabled = (item.children || []).length >= MAX_CHILDREN;
@@ -712,7 +712,7 @@ export function treemenuPanel(ctx: ControlContext): void {
     }
     var del = document.createElement("button");
     del.type = "button";
-    del.className = "wb-btn wb-btn-sm wb-btn-ghost";
+    del.className = "btn btn-sm btn-ghost";
     del.textContent = "✕";
     del.title = wbText("wbWid082", "删除这一项");
     del.addEventListener("click", function () {
@@ -741,7 +741,7 @@ export function treemenuPanel(ctx: ControlContext): void {
   ctx.panel.appendChild(wrap);
   var add = document.createElement("button");
   add.type = "button";
-  add.className = "wb-btn wb-btn-secondary wb-btn-sm wb-repeater-add";
+  add.className = "btn btn-secondary btn-sm wb-repeater-add";
   add.textContent = wbText("wbWid083", "+ 添加菜单项");
   add.disabled = items().length >= MAX_TOP;
   add.addEventListener("click", function () {
@@ -811,8 +811,8 @@ export function navPanel(ctx: ControlContext): void {
     var tgt = document.createElement("button");
     tgt.type = "button";
     tgt.className =
-      "wb-btn wb-btn-sm" +
-      (item.target === "blank" ? " wb-btn-primary" : " wb-btn-secondary");
+      "btn btn-sm" +
+      (item.target === "blank" ? " btn-primary" : " btn-secondary");
     tgt.textContent = wbText("wbWid088", "新窗口");
     tgt.title = wbText("wbWid089", "切换打开方式");
     tgt.addEventListener("click", function () {
@@ -824,7 +824,7 @@ export function navPanel(ctx: ControlContext): void {
     if (!isChild && !item.panelKey && !item.panelBlockId) {
       var addSub = document.createElement("button");
       addSub.type = "button";
-      addSub.className = "wb-btn wb-btn-sm wb-btn-secondary";
+      addSub.className = "btn btn-sm btn-secondary";
       addSub.textContent = wbText("wbWid090", "+ 子项");
       addSub.addEventListener("click", function () {
         if (!Array.isArray(item.children)) item.children = [];
@@ -836,7 +836,7 @@ export function navPanel(ctx: ControlContext): void {
     }
     var del = document.createElement("button");
     del.type = "button";
-    del.className = "wb-btn wb-btn-sm wb-btn-ghost";
+    del.className = "btn btn-sm btn-ghost";
     del.textContent = "✕";
     del.addEventListener("click", function () {
       list.splice(idx, 1);
@@ -867,7 +867,7 @@ export function navPanel(ctx: ControlContext): void {
   });
   var add = document.createElement("button");
   add.type = "button";
-  add.className = "wb-btn wb-btn-secondary wb-btn-sm wb-repeater-add";
+  add.className = "btn btn-secondary btn-sm wb-repeater-add";
   add.textContent = wbText("wbWid083", "+ 添加菜单项");
   add.addEventListener("click", function () {
     items.push({ label: wbText("wbWid084", "新菜单项"), url: "/" });

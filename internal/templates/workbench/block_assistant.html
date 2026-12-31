@@ -1,4 +1,4 @@
-<button type="button" id="wb-block-ask" class="wb-btn wb-btn-primary" aria-haspopup="dialog"
+<button type="button" id="wb-block-ask" class="btn btn-primary" aria-haspopup="dialog"
         aria-controls="wb-ai-block" t:title="wbBlockAsk|询问 AI 或调整所选区块">
     <span aria-hidden="true">✦</span> <span t="wbAskAI">问 AI</span>
 </button>
@@ -15,7 +15,7 @@
         t:data-inherit="wbBlockInherit|继承样式">
     <header>
         <h2 id="wb-block-title" t="wbBlockAsk">询问 AI 或调整所选区块</h2>
-        <button class="wb-btn wb-btn-ghost" type="button" data-close t:aria-label="navActClose|关闭">✕</button>
+        <button class="btn btn-ghost" type="button" data-close t:aria-label="navActClose|关闭">✕</button>
     </header>
     <strong data-component></strong>
     <p data-description></p>
@@ -36,9 +36,9 @@
     </label>
     <small><span data-model></span> · <span t="wbBlockPrivacy">会发送问题、组件类型、语种和断点。请勿输入敏感信息。</span></small>
     <footer>
-        <button type="button" class="wb-btn wb-btn-secondary" data-explain t="wbBlockHelp">只问用法</button>
-        <button type="button" class="wb-btn wb-btn-primary" data-generate t="wbBlockSuggest">生成修改建议</button>
-        <button type="button" class="wb-btn wb-btn-ghost" data-stop hidden t="wbBlockStop">停止</button>
+        <button type="button" class="btn btn-secondary" data-explain t="wbBlockHelp">只问用法</button>
+        <button type="button" class="btn btn-primary" data-generate t="wbBlockSuggest">生成修改建议</button>
+        <button type="button" class="btn btn-ghost" data-stop hidden t="wbBlockStop">停止</button>
     </footer>
     <div data-status role="status"></div>
     <section data-result hidden>
@@ -46,7 +46,7 @@
         <div data-answer aria-live="polite"></div>
         <footer data-approval hidden>
             <small t="wbBlockSave">未自动引用个人记忆，请核实卖点和承诺。应用后自动存草稿，可撤销，不发布。</small>
-            <button type="button" class="wb-btn wb-btn-primary" data-apply disabled t="wbBlockApply">应用到画布</button>
+            <button type="button" class="btn btn-primary" data-apply disabled t="wbBlockApply">应用到画布</button>
         </footer>
     </section>
 </dialog>

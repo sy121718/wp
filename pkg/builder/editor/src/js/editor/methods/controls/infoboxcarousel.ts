@@ -85,7 +85,7 @@ export function infoboxcarouselPanel(ctx: ControlContext): void {
         extra: function (api) {
             var wrap = document.createElement('div'); wrap.className = 'wb-gallery-head';
             var add = document.createElement('button');
-            add.type = 'button'; add.className = 'wb-btn wb-btn-secondary wb-btn-sm';
+            add.type = 'button'; add.className = 'btn btn-secondary btn-sm';
             add.textContent = wbText('wbWid267', '＋ 新建空卡片');
             add.addEventListener('click', function () { api.append(blankInfobox('')); });
             wrap.appendChild(add);
@@ -132,7 +132,7 @@ function detailOf(ctx: ControlContext, item: InfoboxItem, api: ItemDetailApi): H
     box.appendChild(note(wbText('wbWid276', '按钮文字留空时，整张卡片变成可点链接（前提是填了链接）。')));
 
     var rm = document.createElement('button');
-    rm.type = 'button'; rm.className = 'wb-btn wb-btn-ghost wb-btn-sm wb-gallery-remove';
+    rm.type = 'button'; rm.className = 'btn btn-ghost btn-sm wb-gallery-remove';
     rm.textContent = wbText('wbWid277', '移除这一张');
     rm.addEventListener('click', function () { api.remove(); });
     box.appendChild(rm);

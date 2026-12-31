@@ -83,7 +83,7 @@ a[href]:focus-visible,
     /* 2.2 纯位移 / 缩放类动效：连「运动」本身也去掉（不只是加速）。
        这些效果不含状态信息，去掉后不影响任何反馈。 */
     .wb-panel {
-        /* 原：wb-panel-in 180ms，translateY(3px) + 淡入；面板切换改为直接显示 */
+        /* 面板切换直接显示，禁用位移与缩放 */
         animation: none !important;
     }
     /* 悬停上浮的零位移覆盖已移到文件末尾（审计 UI-015）：它的条件必须带上
@@ -136,8 +136,7 @@ a[href]:focus-visible,
    会让触屏出现「点一下粘住悬停态」—— 多端硬规则要求这类规则一律分桶（审计 UI-015）。 */
 @media (prefers-reduced-motion: reduce) and (hover: hover) {
     .wb-palette-item:hover,
-    .wb-btn:hover,
-    .wb-icon-btn:hover,
+    .wb-body .btn:hover,
     .wb-node-action:hover,
     .wb-color-swatch:hover {
         /* 原：hover 上浮 translateY(-1px)；改为零位移，阴影/边框/底色反馈保留 */

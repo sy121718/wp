@@ -11,7 +11,7 @@
 @keyframes wb-busy-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) {
     .is-busy::after { animation: none; }
-    .wb-toast, .wb-panel, .wb-confirm, .wb-modal { animation: none !important; }
+    .wb-toast, .wb-confirm, .wb-modal { animation: none !important; }
     /* 抽屉的位移不必在这里单独抑制：它的 transition 取 --ui-motion-base，
        而「时长归零」段（本文件下方）在减弱动效下把 --ui-duration-* 置 0ms。 */
 }

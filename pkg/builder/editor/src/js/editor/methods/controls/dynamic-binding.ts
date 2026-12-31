@@ -356,7 +356,7 @@ function buildPopover(
     actions.className = 'wb-dyn-actions';
     var applyBtn = document.createElement('button');
     applyBtn.type = 'button';
-    applyBtn.className = 'wb-btn wb-btn-sm wb-btn-primary';
+    applyBtn.className = 'btn btn-sm btn-primary';
     applyBtn.textContent = wbText('wbWid046', '应用绑定');
     applyBtn.addEventListener('click', function () {
         if (modeSelect.value !== 'context' && !pickedEntityId) {
@@ -384,7 +384,7 @@ function buildPopover(
     });
     var clearBtn = document.createElement('button');
     clearBtn.type = 'button';
-    clearBtn.className = 'wb-btn wb-btn-sm wb-btn-secondary';
+    clearBtn.className = 'btn btn-sm btn-secondary';
     clearBtn.textContent = wbText('wbWid047', '还原自由输入');
     clearBtn.addEventListener('click', function () {
         writeNodeBinding(ctx, ctl.key, null);
@@ -418,7 +418,7 @@ export function attachDynamicBindings(ctx: ControlContext): void {
 
         var btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = 'wb-icon-btn wb-dyn-btn';
+        btn.className = 'btn btn-ghost btn-icon wb-dyn-btn';
         btn.setAttribute('data-wb-dyn-toggle', ctl.key);
         btn.setAttribute('data-wb-dyn-kind', ctl.dynamicKind);
         btn.title = wbText('wbWid048', '切换动态字段绑定');
@@ -440,7 +440,7 @@ export function attachDynamicBindings(ctx: ControlContext): void {
             tagText.appendChild(document.createTextNode(name + (current.entityId ? wbText('wbWid049', ' (指定)') : '')));
             var rm = document.createElement('button');
             rm.type = 'button';
-            rm.className = 'wb-icon-btn wb-dyn-clear';
+            rm.className = 'btn btn-ghost btn-icon wb-dyn-clear';
             rm.title = wbText('wbWid050', '取消动态绑定');
             rm.textContent = '×';
             rm.addEventListener('click', function () {

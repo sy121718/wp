@@ -415,7 +415,7 @@ export function buildSizeField(ctx: ControlContext, label: string, ctl: Control,
             const btn = document.createElement('button');
             btn.type = 'button';
             btn.textContent = text;
-            btn.className = 'wb-btn wb-btn-sm wb-btn-secondary';
+            btn.className = 'btn btn-sm btn-secondary';
             btn.dataset.sizeMode = value || 'custom';
             btn.setAttribute('aria-pressed', String(value ? value === shown : !choices.some(([key]) => key === shown)));
             btn.onclick = () => {
@@ -665,9 +665,9 @@ export function responsiveMediaField(ctx: ControlContext, label: string, path: s
     var name = document.createElement('span'); name.className = 'wb-media-name';
     var row = document.createElement('div'); row.className = 'wb-media-row';
     var pick = document.createElement('button');
-    pick.type = 'button'; pick.className = 'wb-btn wb-btn-secondary wb-btn-sm'; pick.textContent = wbText('wbCtl048', '媒体库');
+    pick.type = 'button'; pick.className = 'btn btn-secondary btn-sm'; pick.textContent = wbText('wbCtl048', '媒体库');
     var clear = document.createElement('button');
-    clear.type = 'button'; clear.className = 'wb-btn wb-btn-ghost wb-btn-sm'; clear.textContent = wbText('wbCtl049', '清除');
+    clear.type = 'button'; clear.className = 'btn btn-ghost btn-sm'; clear.textContent = wbText('wbCtl049', '清除');
     row.appendChild(pick); row.appendChild(clear);
     info.appendChild(name); info.appendChild(row);
     header.appendChild(box); header.appendChild(info);
@@ -765,7 +765,7 @@ export function responsiveMediaListField(ctx: ControlContext, label: string, pat
         thumb.className = 'wb-medialist-thumb'; thumb.alt = '';
         thumb.src = normalizeAssetURL(url) || url;
         var del = document.createElement('button');
-        del.type = 'button'; del.className = 'wb-btn wb-btn-ghost wb-btn-sm'; del.textContent = wbText('wbCtl054', '移除');
+        del.type = 'button'; del.className = 'btn btn-ghost btn-sm'; del.textContent = wbText('wbCtl054', '移除');
         del.addEventListener('click', function () {
             var next = readResponsiveList(ctx, path, device).slice();
             next.splice(idx, 1);
@@ -775,7 +775,7 @@ export function responsiveMediaListField(ctx: ControlContext, label: string, pat
         row.appendChild(thumb); row.appendChild(del); box.appendChild(row);
     });
     var add = document.createElement('button');
-    add.type = 'button'; add.className = 'wb-btn wb-btn-secondary wb-btn-sm'; add.textContent = wbText('wbCtl055', '+ 添加图片');
+    add.type = 'button'; add.className = 'btn btn-secondary btn-sm'; add.textContent = wbText('wbCtl055', '+ 添加图片');
     add.addEventListener('click', function () {
         ctx.self.openMediaPicker!(function (url) {
             var next = readResponsiveList(ctx, path, device).slice();

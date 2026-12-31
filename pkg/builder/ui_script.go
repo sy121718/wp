@@ -26,8 +26,6 @@ var uiBaseClasses = []string{
 
 	"btn", "btn-primary", "btn-secondary", "btn-ghost", "btn-danger", "btn-sm", "btn-icon",
 
-	"wb-btn", "wb-btn-primary", "wb-btn-secondary", "wb-btn-ghost", "wb-icon-btn",
-
 	"form-input", "form-select", "form-textarea", "form-label", "form-hint", "form-error",
 	"form-group", "checkbox", "radio",
 

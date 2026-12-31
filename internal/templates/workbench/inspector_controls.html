@@ -2,7 +2,7 @@
 {{t := tFor(textOr(.editorLang, lang))}}
 <template id="wb-inspector-navigation" x-can="POST /workbench/navigation/create">
     <details class="wb-nav-new">
-        <summary class="wb-btn wb-btn-sm wb-btn-secondary" t="wbNewMenu">新建菜单项</summary>
+        <summary class="btn btn-sm btn-secondary" t="wbNewMenu">新建菜单项</summary>
         <div class="wb-nav-new-body">
             <input class="form-input form-input--sm" type="text" data-wb-nav-field="title"
                    t:aria-label="wbMenuText|菜单文字，如：关于我们" t:placeholder="wbMenuText|菜单文字，如：关于我们">
@@ -15,7 +15,7 @@
                 <option value="footer_mobile" t="wbMobileFooter">移动页脚</option>
             </select>
             <p class="wb-hint" data-wb-nav-msg role="status"></p>
-            <button type="button" class="wb-btn wb-btn-primary wb-btn-sm" data-wb-nav-create t="wbSelectNew">创建并选用</button>
+            <button type="button" class="btn btn-primary btn-sm" data-wb-nav-create t="wbSelectNew">创建并选用</button>
         </div>
     </details>
 </template>
@@ -33,7 +33,7 @@
             <p class="wb-hint" t="wbFixedHint">请选择已发布的商品，访客可在页面上切换规格。</p>
             <div class="wb-inline-btns">
                 <input class="form-input form-input--sm" type="search" t:placeholder="wbNameSearch|搜索商品名称" t:aria-label="wbProductQuery|搜索商品">
-                <button type="button" class="wb-btn wb-btn-secondary wb-btn-sm" t="wbSearch">搜索</button>
+                <button type="button" class="btn btn-secondary btn-sm" t="wbSearch">搜索</button>
             </div>
             <label class="wb-field">
                 <span t="wbPublishedSet">已发布商品</span>
@@ -48,7 +48,7 @@
         <p class="wb-field-hint" t="wbCartAuto">自动加入当前商品</p>
         <div data-cart-upgrade hidden>
             <p class="wb-field-hint" t="wbCartUpgrade">这个旧按钮含有已停用的选品接线。转换后保留文案、数量框与样式，并使用当前商品。</p>
-            <button type="button" class="wb-btn wb-btn-secondary wb-btn-sm" t="wbCartSwitch">改为当前商品加购</button>
+            <button type="button" class="btn btn-secondary btn-sm" t="wbCartSwitch">改为当前商品加购</button>
         </div>
     </div>
 </template>

@@ -22,7 +22,7 @@ const { launch } = require('./puppeteer.cjs');
     await page.waitForNetworkIdle({idleTime: 180, timeout: 3000}).catch(()=>{});
     await (await canvas()).waitForFunction(() => !!document.querySelector('.sky-c-radius'));
   };
-  const DEVICE_WIDTH = {desktop: 1072, tablet: 768, mobile: 375};
+  const DEVICE_WIDTH = {desktop: 1056, tablet: 768, mobile: 375};
   async function checkDevice(device, label) {
     const width = DEVICE_WIDTH[device];
     await page.waitForFunction(d => window.__wb.device === d, {}, device);

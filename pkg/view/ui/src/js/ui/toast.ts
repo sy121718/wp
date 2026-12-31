@@ -48,15 +48,38 @@
         }
     }
 
+    // 模态框以外的内容会被浏览器置为 inert。移动同一提示栈，保留关闭按钮与剩余计时。
+    let stack: HTMLElement | null = null;
+    let watcher: MutationObserver | null = null;
+    function placeStack(): void {
+        if (!stack) return;
+        let target: HTMLElement = document.body;
+        if (global.CSS?.supports?.('selector(dialog:modal)')) {
+            const dialogs = document.querySelectorAll<HTMLElement>('dialog:modal');
+            target = document.activeElement?.closest<HTMLElement>('dialog:modal') ||
+                dialogs[dialogs.length - 1] || document.body;
+        }
+        if (stack.parentNode !== target) target.appendChild(stack);
+    }
+
     function host(): HTMLElement {
-        var el = document.querySelector<HTMLElement>('.' + HOST_CLASS);
-        if (el) { return el; }
-        el = document.createElement('div');
-        el.className = HOST_CLASS;
-        el.setAttribute('role', 'status');
-        el.setAttribute('aria-live', 'polite');
-        document.body.appendChild(el);
-        return el;
+        if (!stack) {
+            stack = document.createElement('div');
+            stack.className = HOST_CLASS;
+            stack.setAttribute('role', 'status');
+            stack.setAttribute('aria-live', 'polite');
+        }
+        placeStack();
+        if (!watcher && typeof MutationObserver !== 'undefined') {
+            watcher = new MutationObserver(records => {
+                if (!stack?.isConnected || records.some(record =>
+                    record.target instanceof HTMLDialogElement ||
+                    Array.from(record.addedNodes).some(node => node instanceof HTMLDialogElement)
+                )) placeStack();
+            });
+            watcher.observe(document.body, { subtree: true, childList: true, attributeFilter: ['open'] });
+        }
+        return stack;
     }
 
     function dismiss(el: HTMLElement | null) {
@@ -69,6 +92,12 @@
                 var parent = el.parentNode;
                 parent.removeChild(el);
                 syncStackIndices(parent);
+                if (parent === stack && parent.children.length === 0) {
+                    watcher?.disconnect();
+                    watcher = null;
+                    stack.parentNode?.removeChild(stack);
+                    stack = null;
+                }
             }
         }, WBUI.transitionTime(el));
     }
