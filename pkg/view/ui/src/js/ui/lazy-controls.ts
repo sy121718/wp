@@ -70,4 +70,8 @@
     WBUI.lazy({ url: '/static/js/ui/compare-chart.js', selector: '[data-compare-chart]' });
     // 富文本：rich_editor.html 只出结构，资源（trix 样式/vendor/扩展入口）由 boot 装配。
     WBUI.lazy({ url: '/static/js/ui/rich-editor-boot.js', selector: '[data-rich-editor]' });
+    WBUI.lazy({ url: '/static/js/ui/table_sort.js', selector: '[data-wb-sort-btn]' });
+    WBUI.lazy({ url: '/static/js/ui/tree_select.js', selector: 'select[data-wb-tree-select]' });
+    WBUI.lazy({ url: '/static/js/ui/sortable.js', selector: '[data-wb-sortable]' });
+    WBUI.lazy({ url: '/static/js/ui/sse_timeline.js', selector: '[data-sse-timeline]' });
 })(window as WBUIGlobalHost);

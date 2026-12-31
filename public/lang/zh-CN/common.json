@@ -4059,6 +4059,62 @@
       "remark": "theme settings"
     },
     {
+      "key": "tlActReplay",
+      "value": "运行 / 重连",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ui",
+      "remark": "pkg/view/ui/templates/ui/sse_timeline.html"
+    },
+    {
+      "key": "tlActStop",
+      "value": "中断",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ui",
+      "remark": "pkg/view/ui/templates/ui/sse_timeline.html"
+    },
+    {
+      "key": "tlStateDone",
+      "value": "已完成",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ui",
+      "remark": "pkg/view/ui/templates/ui/sse_timeline.html"
+    },
+    {
+      "key": "tlStateError",
+      "value": "执行失败",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ui",
+      "remark": "pkg/view/ui/templates/ui/sse_timeline.html"
+    },
+    {
+      "key": "tlStateIdle",
+      "value": "就绪",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ui",
+      "remark": "pkg/view/ui/templates/ui/sse_timeline.html"
+    },
+    {
+      "key": "tlStateLive",
+      "value": "执行中",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ui",
+      "remark": "pkg/view/ui/templates/ui/sse_timeline.html"
+    },
+    {
+      "key": "tlStateStop",
+      "value": "已中断",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ui",
+      "remark": "pkg/view/ui/templates/ui/sse_timeline.html"
+    },
+    {
       "key": "uacEmailNotify",
       "value": "接收邮件通知",
       "scope": "admin_ui",
@@ -4859,6 +4915,38 @@
       "remark": ""
     },
     {
+      "key": "uiDragCancel",
+      "value": "已取消移动 {item}",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ui",
+      "remark": "pkg/view/ui/templates/ui/sortable_list.html"
+    },
+    {
+      "key": "uiDragGrabbed",
+      "value": "已拾起 {item}，方向键移动，空格放下，Esc 取消",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ui",
+      "remark": "pkg/view/ui/templates/ui/sortable_list.html"
+    },
+    {
+      "key": "uiDragHandle",
+      "value": "重排 {item}",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ui",
+      "remark": "pkg/view/ui/templates/ui/sortable_list.html"
+    },
+    {
+      "key": "uiDragMoved",
+      "value": "{item} 已移至第 {pos} 位（共 {total} 项）",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ui",
+      "remark": "pkg/view/ui/templates/ui/sortable_list.html"
+    },
+    {
       "key": "uiDragSort",
       "value": "拖动排序",
       "scope": "admin_ui",
@@ -5319,6 +5407,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/templates/admin/layout.html"
+    },
+    {
+      "key": "uiSortColDesc",
+      "value": "可排序列",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ui",
+      "remark": "pkg/view/ui/templates/ui/table_sort.html"
     },
     {
       "key": "uiSubmitFail",

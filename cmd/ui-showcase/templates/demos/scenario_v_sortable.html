@@ -1,0 +1,16 @@
+{{import "/ui/sortable_list.html"}}
+<form class="stack" action="#item-scenario-v-sortable" method="post">
+    {{yield sortableList(id="sc-v-nav-sort", axis="vertical") content}}
+        {{range _, nav := .SortableNavs}}
+        {{yield sortableItem(id=nav.ID, label=nav.Title, fieldName="nav_order") content}}
+            <div class="sc-row">
+                <strong>{{nav.Title}}</strong>
+                <span class="badge badge-mute">{{nav.Path}}</span>
+            </div>
+        {{end}}
+        {{end}}
+    {{end}}
+    <div class="sc-row">
+        <button type="reset" class="btn btn-sm btn-ghost">{{t("scIvResetBtn", "重置")}}</button>
+    </div>
+</form>

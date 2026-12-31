@@ -1,0 +1,29 @@
+{* 无障碍可排序列表原语：
+   - 真实移动 DOM 节点（同名隐藏 input 随最新 DOM 顺序原生提交）；
+   - 专用拖拽手柄支持单指针捕获、布局中点落点线（不实时抖动兄弟节点）与 Esc 取消；
+   - 键盘支持 Space/Enter 拾起、方向键/Home/End 移动、Space/Enter 放下、Esc 还原；
+   - 播报走列表外单一 role="status" 节点，不在列表容器上挂 aria-live。 *}
+{{block sortableList(id="", axis="vertical", cls="") -}}
+<div class="wb-sortable-wrap">
+    <ul{{if id != ""}} id="{{id}}"{{end}} class="wb-sortable{{if axis == "horizontal"}} wb-sortable--row{{end}}{{if cls != ""}} {{cls}}{{end}}"
+        data-wb-sortable="{{axis}}"
+        t:data-sort-grabbed="uiDragGrabbed|已拾起 {item}，方向键移动，空格放下，Esc 取消"
+        t:data-sort-moved="uiDragMoved|{item} 已移至第 {pos} 位（共 {total} 项）"
+        t:data-sort-cancelled="uiDragCancel|已取消移动 {item}">
+        {{- yield content -}}
+    </ul>
+    <p class="sr-only" role="status" data-wb-sortable-status></p>
+</div>
+{{- end}}
+
+{{block sortableItem(id, label, fieldName="", handleLabel="") -}}
+<li class="wb-sortable-item" data-wb-sortable-item="{{id}}" data-wb-item-label="{{label}}">
+    <button type="button" class="btn btn-sm btn-ghost wb-drag-handle" data-wb-drag-handle
+            aria-pressed="false"
+            :aria-label='handleLabel != "" ? handleLabel : t("uiDragHandle", "重排 {item}", map("item", label))'>
+        <span aria-hidden="true">⋮⋮</span>
+    </button>
+    <input x-if='fieldName != ""' type="hidden" name="{{fieldName}}" value="{{id}}">
+    <div class="wb-sortable-body">{{yield content}}</div>
+</li>
+{{- end}}

@@ -215,3 +215,134 @@ test('Group C: 搜索 select/multiselect IME 保护、媒体选择失败重试�
         server.close();
     }
 });
+
+test('Group D: Select data-search-url 远程异步搜索、IME 保护、并发丢弃、错误重试与已选保留', async () => {
+    let failNext = false;
+    let slowResolve = null;
+    let remoteReqCount = 0;
+    const server = http.createServer((req, res) => {
+        const u = new URL(req.url, 'http://127.0.0.1');
+        if (u.pathname === '/api/product/options') {
+            remoteReqCount++;
+            const q = u.searchParams.get('q') || '';
+            if (failNext) {
+                failNext = false;
+                res.writeHead(500, { 'Content-Type': 'application/json' });
+                res.end(JSON.stringify({ code: 500, message: 'err' }));
+                return;
+            }
+            if (q === 'slow') {
+                slowResolve = () => {
+                    res.writeHead(200, { 'Content-Type': 'application/json' });
+                    res.end(JSON.stringify({ code: 200, data: { list: [{ id: '999', name: '慢速商品' }] } }));
+                };
+                return;
+            }
+            if (q === 'empty') {
+                res.writeHead(200, { 'Content-Type': 'application/json' });
+                res.end(JSON.stringify({ code: 200, data: { list: [] } }));
+                return;
+            }
+            res.writeHead(200, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify({
+                code: 200,
+                data: {
+                    list: [
+                        { id: '201', name: '陶瓷功夫茶杯' },
+                        { id: '202', name: '玻璃手冲壶' },
+                    ],
+                },
+            }));
+            return;
+        }
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+        res.end(`<!doctype html><html><head><meta charset="utf-8"><style>${themeCss}\n${uiCss}</style></head>
+<body>
+<form id="rf">
+  <label for="remote-sel">关联商品</label>
+  <select id="remote-sel" name="product_id" class="form-select" data-search-url="/api/product/options" data-search-debounce="40">
+    <option value="100" selected>默认已选商品</option>
+  </select>
+</form>
+<script>${bundleJs}</script>
+</body></html>`);
+    });
+    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+    const baseUrl = `http://127.0.0.1:${server.address().port}`;
+    const browser = await puppeteer.launch({ executablePath: chromePath, headless: true, args: ['--no-sandbox'] });
+    try {
+        const page = await browser.newPage();
+        await page.goto(`${baseUrl}/`, { waitUntil: 'domcontentloaded' });
+        await page.evaluate(() => {
+            window.__selChanges = 0;
+            document.getElementById('remote-sel').addEventListener('change', () => { window.__selChanges++; });
+        });
+
+        // 1. 打开下拉，即使只有 1 个初始 option，也强制出现搜索框。
+        await page.click('.wbs-trigger');
+        await page.waitForSelector('.wbs.is-open .wbs-search');
+
+        // 2. IME 组字期间不发远程请求。
+        const beforeIme = remoteReqCount;
+        await page.evaluate(() => {
+            const input = document.querySelector('.wbs.is-open .wbs-search');
+            input.dispatchEvent(new Event('compositionstart'));
+            input.value = 'taoci';
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+        await new Promise(r => setTimeout(r, 100));
+        assert.equal(remoteReqCount, beforeIme, 'IME 组字期间不得发起远程搜索');
+
+        // 3. 慢请求被新请求抢先，迟到响应不得覆盖新结果。
+        await page.evaluate(() => {
+            const input = document.querySelector('.wbs.is-open .wbs-search');
+            input.value = 'slow';
+            input.dispatchEvent(new Event('compositionend'));
+        });
+        await new Promise(r => setTimeout(r, 80));
+        await page.evaluate(() => {
+            const input = document.querySelector('.wbs.is-open .wbs-search');
+            input.value = 'cup';
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+        await page.waitForFunction(() => document.querySelector('.wbs-menu')?.textContent.includes('陶瓷功夫茶杯'));
+        if (slowResolve) { try { slowResolve(); } catch (_) {} }
+        await new Promise(r => setTimeout(r, 80));
+        assert.equal(await page.evaluate(() => document.querySelector('.wbs-menu').textContent.includes('慢速商品')), false, '过期请求结果不得覆盖最新选项');
+
+        // 4. 选中远程项，保留值并触发 change。
+        await page.click('.wbs-option:not([hidden])');
+        const afterPick = await page.evaluate(() => ({
+            val: document.getElementById('remote-sel').value,
+            changes: window.__selChanges,
+            triggerText: document.querySelector('.wbs-value').textContent,
+        }));
+        assert.equal(afterPick.val, '201');
+        assert.equal(afterPick.changes, 1);
+        assert.equal(afterPick.triggerText, '陶瓷功夫茶杯');
+
+        // 5. 失败时展示错误提示，空结果后再搜正常恢复，且已选值仍保留在原生 select。
+        failNext = true;
+        await page.click('.wbs-trigger');
+        await page.evaluate(() => {
+            const input = document.querySelector('.wbs.is-open .wbs-search');
+            input.value = 'err';
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+        await page.waitForSelector('.wbs-empty.is-error:not([hidden])');
+
+        await page.evaluate(() => {
+            const input = document.querySelector('.wbs.is-open .wbs-search');
+            input.value = 'empty';
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+        await page.waitForFunction(() => {
+            const el = document.querySelector('.wbs-empty');
+            return el && !el.hidden && !el.classList.contains('is-error') && el.textContent.includes('没有匹配项');
+        });
+        assert.equal(await page.evaluate(() => document.getElementById('remote-sel').value), '201', '远程空结果不得丢失当前已选中值');
+    } finally {
+        await browser.close();
+        server.close();
+    }
+});

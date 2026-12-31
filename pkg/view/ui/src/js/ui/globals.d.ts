@@ -631,6 +631,32 @@ interface WBUIRuntime {
     aiTrend?: WBAiTrendApi;
     /** 微图表集合。 */
     charts?: WBChartsApi;
+    /** AI / 任务 SSE 结构化执行时间线。 */
+    sseTimeline?: WBSseTimelineApi;
+}
+
+/** SSE 结构化时间线事件帧。 */
+interface WBSseTimelineFrame {
+    type?: string;
+    id?: string;
+    stepId?: string;
+    title?: string;
+    status?: string;
+    meta?: string;
+    name?: string;
+    summary?: string;
+    detail?: string;
+    text?: string;
+    message?: string;
+    open?: boolean;
+}
+
+/** SSE 结构化时间线对外接口。 */
+interface WBSseTimelineApi {
+    apply(host: HTMLElement, frame: WBSseTimelineFrame): void;
+    connect(host: HTMLElement): void;
+    stop(host: HTMLElement): void;
+    reset(host: HTMLElement): void;
 }
 
 /** 控件树脚本拿到的宿主：Window 的 DOM 能力 + 本树（或别的资产）自举的全局。 */

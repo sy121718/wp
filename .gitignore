@@ -108,6 +108,7 @@ internal/templates/static/js/editor-app/bundle.min.js.map
 /internal/builder/extensions/catalogexplorer/assets/enhance.js
 /internal/builder/extensions/productgallery/assets/enhance.js
 /internal/builder/extensions/productlist/assets/enhance.js
+/internal/builder/extensions/productplan/assets/enhance.js
 /internal/builder/extensions/producttabs/assets/enhance.js
 /internal/builder/extensions/searchresults/assets/enhance.js
 /internal/templates/static/css/ai-fab.css.gz
@@ -125,6 +126,7 @@ internal/templates/static/js/editor-app/bundle.min.js.map
 /internal/templates/static/css/security-waf.css.gz
 /internal/templates/static/css/system-settings.css.gz
 /internal/templates/static/css/template_editor.css.gz
+/internal/templates/static/css/theme-preview.css.gz
 /internal/templates/static/css/translations.css.gz
 /internal/templates/static/data/security-world.svg.gz
 /internal/templates/static/download/go-wp-browser.zip
@@ -313,6 +315,7 @@ internal/templates/static/js/editor-app/bundle.min.js.map
 /pkg/builder/components/counter/assets/enhance.js
 /pkg/builder/components/deckstage/assets/enhance.js
 /pkg/builder/components/dialog/assets/enhance.js
+/pkg/builder/components/distanceboard/assets/enhance.js
 /pkg/builder/components/ditherbg/assets/enhance.js
 /pkg/builder/components/entitycomments/assets/enhance.js
 /pkg/builder/components/fabmenu/assets/enhance.js
@@ -325,8 +328,10 @@ internal/templates/static/js/editor-app/bundle.min.js.map
 /pkg/builder/components/glassmetrics/assets/enhance.js
 /pkg/builder/components/image/assets/enhance.js
 /pkg/builder/components/imagecarousel/assets/enhance.js
+/pkg/builder/components/imagelens/assets/enhance.js
 /pkg/builder/components/interactivepad/assets/enhance-waveglass.js
 /pkg/builder/components/interactivepad/assets/enhance.js
+/pkg/builder/components/layerexplorer/assets/enhance.js
 /pkg/builder/components/layoutslot/assets/enhance.js
 /pkg/builder/components/matrixdigits/assets/enhance.js
 /pkg/builder/components/minicart/assets/enhance.js
@@ -336,7 +341,11 @@ internal/templates/static/js/editor-app/bundle.min.js.map
 /pkg/builder/components/reaction/assets/enhance.js
 /pkg/builder/components/scramble/assets/enhance.js
 /pkg/builder/components/slider/assets/enhance.js
+/pkg/builder/components/spacefit/assets/enhance.js
 /pkg/builder/components/statusbadgefx/assets/enhance.js
+/pkg/builder/components/stepmeter/assets/enhance.js
+/pkg/builder/components/tabdial/assets/enhance.js
+/pkg/builder/components/table/assets/enhance.js
 /pkg/builder/components/timeline/assets/enhance.js
 /pkg/builder/components/video/assets/enhance.js
 /pkg/builder/components/voicepulse/assets/enhance.js
@@ -426,6 +435,7 @@ internal/templates/static/js/editor-app/bundle.min.js.map
 /pkg/builder/editor/assets/js/editor/methods/controls/motion-player.js
 /pkg/builder/editor/assets/js/editor/methods/controls/motion-timeline.js
 /pkg/builder/editor/assets/js/editor/methods/controls/motion-timeline.js.gz
+/pkg/builder/editor/assets/js/editor/methods/controls/nav-panel.js
 /pkg/builder/editor/assets/js/editor/methods/controls/page-motion.js
 /pkg/builder/editor/assets/js/editor/methods/controls/page-motion.js.gz
 /pkg/builder/editor/assets/js/editor/methods/controls/properties.js
@@ -461,6 +471,7 @@ internal/templates/static/js/editor-app/bundle.min.js.map
 /pkg/builder/editor/assets/js/editor/methods/tree.js.gz
 /pkg/builder/editor/assets/js/editor/methods/workspace.js
 /pkg/builder/editor/assets/js/editor/methods/workspace.js.gz
+/pkg/builder/editor/assets/js/editor/nav-panels.js
 /pkg/builder/editor/assets/js/editor/preview.js
 /pkg/builder/editor/assets/js/editor/selection-edit.js
 /pkg/builder/editor/assets/js/editor/slide-list.js
@@ -495,6 +506,7 @@ internal/templates/static/js/editor-app/bundle.min.js.map
 /pkg/view/ui/assets/js/ui/daterange.js
 /pkg/view/ui/assets/js/ui/daterange.js.gz
 /pkg/view/ui/assets/js/ui/dirty_guard.js
+/pkg/view/ui/assets/js/ui/dirty_guard.js.gz
 /pkg/view/ui/assets/js/ui/drawer.js
 /pkg/view/ui/assets/js/ui/drawer.js.gz
 /pkg/view/ui/assets/js/ui/dropdown.js
@@ -555,20 +567,29 @@ internal/templates/static/js/editor-app/bundle.min.js.map
 /pkg/view/ui/assets/js/ui/site-product.js
 /pkg/view/ui/assets/js/ui/site-product.js.gz
 /pkg/view/ui/assets/js/ui/site-variant.js
+/pkg/view/ui/assets/js/ui/sortable.js
+/pkg/view/ui/assets/js/ui/sortable.js.gz
 /pkg/view/ui/assets/js/ui/split_button.js
 /pkg/view/ui/assets/js/ui/spring.js
 /pkg/view/ui/assets/js/ui/spring.js.gz
+/pkg/view/ui/assets/js/ui/sse_timeline.js
+/pkg/view/ui/assets/js/ui/sse_timeline.js.gz
 /pkg/view/ui/assets/js/ui/sse_zone.js
 /pkg/view/ui/assets/js/ui/swipe_check.js
 /pkg/view/ui/assets/js/ui/table-labels.js
+/pkg/view/ui/assets/js/ui/table_sort.js
 /pkg/view/ui/assets/js/ui/tabs.js
 /pkg/view/ui/assets/js/ui/themetoggle.js
 /pkg/view/ui/assets/js/ui/toast.js
 /pkg/view/ui/assets/js/ui/token_search.js
 /pkg/view/ui/assets/js/ui/tree-table.js
+/pkg/view/ui/assets/js/ui/tree_select.js
+/pkg/view/ui/assets/js/ui/tree_select.js.gz
 /pkg/view/ui/assets/js/ui/upload_queue.js
 /pkg/view/ui/assets/js/ui/upload_queue.js.gz
 /pkg/view/ui/assets/js/ui/vernier.js
+/pkg/view/ui/assets/js/ui/work-area.js
+/pkg/view/ui/assets/js/ui/work-area.js.gz
 # END assetbuild
 
 # IDE

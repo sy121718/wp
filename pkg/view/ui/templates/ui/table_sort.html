@@ -1,0 +1,13 @@
+{* 表格可排序列头：
+   - 传入 href 时输出原生 GET 链接（服务端分页/筛选排序，无 JS 可直接跳转，亦可配合局部读取）；
+   - 未传 href 时输出 <button type="button" data-wb-sort-btn>，由 table_sort.js 原地移动现有 <tr>。
+   遵循无障碍规范：仅当前排序列声明 aria-sort="ascending|descending"，未激活列不声明 aria-sort="none"。 *}
+{{block sortHead(label, colKey="", dir="", href="", sortType="text") -}}
+<th scope="col"{{if colKey != ""}} data-col-key="{{colKey}}"{{end}}{{if sortType != ""}} data-sort-type="{{sortType}}"{{end}}{{if dir == "ascending" || dir == "descending"}} aria-sort="{{dir}}"{{end}}>
+    {{- if href != "" -}}
+    <a class="btn btn-sm btn-ghost wb-sort-btn" href="{{safeURL(href)}}"><span>{{label}}</span><span class="wb-sort-icon" aria-hidden="true"></span></a>
+    {{- else -}}
+    <button type="button" class="btn btn-sm btn-ghost wb-sort-btn" data-wb-sort-btn t:aria-description="uiSortColDesc|可排序列"><span>{{label}}</span><span class="wb-sort-icon" aria-hidden="true"></span></button>
+    {{- end -}}
+</th>
+{{- end}}

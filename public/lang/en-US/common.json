@@ -4059,6 +4059,62 @@
       "remark": "theme settings"
     },
     {
+      "key": "tlActReplay",
+      "value": "Run / Reconnect",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ui",
+      "remark": "pkg/view/ui/templates/ui/sse_timeline.html"
+    },
+    {
+      "key": "tlActStop",
+      "value": "Stop",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ui",
+      "remark": "pkg/view/ui/templates/ui/sse_timeline.html"
+    },
+    {
+      "key": "tlStateDone",
+      "value": "Completed",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ui",
+      "remark": "pkg/view/ui/templates/ui/sse_timeline.html"
+    },
+    {
+      "key": "tlStateError",
+      "value": "Failed",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ui",
+      "remark": "pkg/view/ui/templates/ui/sse_timeline.html"
+    },
+    {
+      "key": "tlStateIdle",
+      "value": "Ready",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ui",
+      "remark": "pkg/view/ui/templates/ui/sse_timeline.html"
+    },
+    {
+      "key": "tlStateLive",
+      "value": "Running",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ui",
+      "remark": "pkg/view/ui/templates/ui/sse_timeline.html"
+    },
+    {
+      "key": "tlStateStop",
+      "value": "Stopped",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ui",
+      "remark": "pkg/view/ui/templates/ui/sse_timeline.html"
+    },
+    {
       "key": "uacEmailNotify",
       "value": "Email notifications",
       "scope": "admin_ui",
@@ -4859,6 +4915,38 @@
       "remark": ""
     },
     {
+      "key": "uiDragCancel",
+      "value": "Cancelled moving {item}",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ui",
+      "remark": "pkg/view/ui/templates/ui/sortable_list.html"
+    },
+    {
+      "key": "uiDragGrabbed",
+      "value": "Grabbed {item}; arrow keys to move, Space to drop, Esc to cancel",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ui",
+      "remark": "pkg/view/ui/templates/ui/sortable_list.html"
+    },
+    {
+      "key": "uiDragHandle",
+      "value": "Reorder {item}",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ui",
+      "remark": "pkg/view/ui/templates/ui/sortable_list.html"
+    },
+    {
+      "key": "uiDragMoved",
+      "value": "{item} moved to position {pos} of {total}",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ui",
+      "remark": "pkg/view/ui/templates/ui/sortable_list.html"
+    },
+    {
       "key": "uiDragSort",
       "value": "Drag to reorder",
       "scope": "admin_ui",
@@ -5319,6 +5407,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/templates/admin/layout.html"
+    },
+    {
+      "key": "uiSortColDesc",
+      "value": "Sortable column",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ui",
+      "remark": "pkg/view/ui/templates/ui/table_sort.html"
     },
     {
       "key": "uiSubmitFail",

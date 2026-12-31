@@ -1,0 +1,22 @@
+{{import "/ui/table_sort.html"}}
+<table x-table :selectable="true" key="sc-v-sort"
+       t:ariaLabel="scVSortAria|可排序商品库存表"
+       t:data-sort-asc-label="scVSortAsc|升序"
+       t:data-sort-desc-label="scVSortDesc|降序"
+       t:data-sort-announce="scVSortMsg|已按 {col} {dir}排列，共 {n} 行">
+    <template x-slot="head">
+        {{yield sortHead(label=t("scVColProduct", "商品"), colKey="name", sortType="text")}}
+        {{yield sortHead(label=t("scVColPrice", "单价"), colKey="price", dir="ascending", sortType="number")}}
+        {{yield sortHead(label=t("scVColStock", "库存"), colKey="stock", sortType="number")}}
+        {{yield sortHead(label=t("scVColSrv", "服务端排序入口"), colKey="srv", href="#item-scenario-v-table-sort")}}
+    </template>
+    {{range _, item := .SortRows}}
+    <tr>
+        <td x-row-check :value="item.ID"></td>
+        <td>{{item.Name}}</td>
+        <td data-value="{{item.PriceRaw}}">{{item.PriceText}}</td>
+        <td data-value="{{item.Stock}}">{{item.Stock}}</td>
+        <td><span class="badge badge-info">{{item.SKU}}</span></td>
+    </tr>
+    {{end}}
+</table>

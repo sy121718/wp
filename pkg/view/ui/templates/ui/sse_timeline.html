@@ -1,0 +1,54 @@
+{* AI 工作台 / 异步流水线 SSE 结构化执行时间线：
+   - 服务端可直出历史步骤与原生 <details> 工具调用块（无脚本亦可完整展开审阅）；
+   - 运行时按需连接 EventSource 或接收流式帧（step / tool / delta / done / error）；
+   - 所有动态帧内容一律写 textContent，rAF 合并高频 token 并保护用户上翻滚动位置；
+   - 阶段变更走单一 role="status" 礼貌播报，不在流式正文上挂 aria-live。 *}
+{{block sseTimeline(id="", src="", title="", autostart=true, resetOnReplay=false) -}}
+<section{{if id != ""}} id="{{id}}"{{end}} class="wb-tl"
+         data-sse-timeline="{{safeURL(src)}}"
+         {{if !autostart}}data-tl-manual="1"{{end}}
+         {{if resetOnReplay}}data-tl-reset-on-replay="1"{{end}}
+         data-tl-state="idle"
+         t:data-tl-lbl-idle="tlStateIdle|就绪"
+         t:data-tl-lbl-live="tlStateLive|执行中"
+         t:data-tl-lbl-done="tlStateDone|已完成"
+         t:data-tl-lbl-stop="tlStateStop|已中断"
+         t:data-tl-lbl-err="tlStateError|执行失败">
+    <header class="wb-tl-head">
+        <div class="wb-tl-head-main">
+            <strong x-if='title != ""' class="wb-tl-title">{{title}}</strong>
+            <span class="badge badge-mute" data-tl-badge>{{t("tlStateIdle", "就绪")}}</span>
+            <span class="wb-tl-meta" data-tl-meta></span>
+        </div>
+        <div class="wb-tl-actions">
+            <button type="button" class="btn btn-sm btn-ghost" data-tl-stop hidden>{{t("tlActStop", "中断")}}</button>
+            <button x-if='src != ""' type="button" class="btn btn-sm btn-ghost" data-tl-reconnect>{{t("tlActReplay", "运行 / 重连")}}</button>
+        </div>
+    </header>
+    <ol class="wb-tl-list" data-tl-list>{{yield content}}</ol>
+    <pre class="wb-tl-stream" data-tl-stream hidden></pre>
+    <p class="sr-only" role="status" data-tl-status></p>
+</section>
+{{- end}}
+
+{{block sseTimelineStep(stepId, title, status="done", meta="") -}}
+<li class="wb-tl-step" data-tl-step="{{stepId}}" data-tl-step-status="{{status}}">
+    <div class="wb-tl-step-head">
+        <span class="wb-tl-dot" aria-hidden="true"></span>
+        <span class="wb-tl-step-title" data-tl-step-title>{{title}}</span>
+        <span class="wb-tl-step-meta" data-tl-step-meta>{{meta}}</span>
+    </div>
+    <div class="wb-tl-tools" data-tl-step-tools>{{yield content}}</div>
+    <pre class="wb-tl-step-out" data-tl-step-output hidden></pre>
+</li>
+{{- end}}
+
+{{block sseTimelineTool(toolId, name, summary="", open=false) -}}
+<details class="wb-tl-tool" data-tl-tool="{{toolId}}"{{if open}} open{{end}}>
+    <summary class="wb-tl-tool-sum">
+        <code class="wb-tl-tool-name" data-tl-tool-name>{{name}}</code>
+        <span class="wb-tl-tool-note" data-tl-tool-summary>{{summary}}</span>
+    </summary>
+    <pre class="wb-tl-tool-body" data-tl-tool-detail>{{yield content}}</pre>
+</details>
+{{- end}}

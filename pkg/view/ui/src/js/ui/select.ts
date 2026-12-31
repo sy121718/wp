@@ -126,7 +126,7 @@
     }
 
     function enhance(sel: HTMLSelectElement): WBSelectInstance {
-        if (sel.hasAttribute('data-wb-native') || sel.multiple || sel.size > 1) {
+        if (sel.hasAttribute('data-wb-native') || sel.hasAttribute('data-wb-tree-select') || sel.multiple || sel.size > 1) {
             // 跳过时不接管：返回一个空实例保持返回类型一致（调用方只在动态创建时使用）。
             return { root: sel, trigger: sel, open: function () {}, close: function () {}, sync: function () {}, value: sel.value, destroy: function () {} };
         }
@@ -202,7 +202,72 @@
         emptyLi.className = 'wbs-empty';
         emptyLi.setAttribute('role', 'presentation');
         emptyLi.hidden = true;
-        emptyLi.textContent = uiText(sel, 'data-wbs-empty', '没有匹配项');
+        var emptyTextDefault = uiText(sel, 'data-wbs-empty', '没有匹配项');
+        var loadingTextDefault = uiText(sel, 'data-wbs-loading', '加载中…');
+        var errorTextDefault = uiText(sel, 'data-wbs-error', '加载失败，请重试');
+        emptyLi.textContent = emptyTextDefault;
+
+        var remoteSeq = 0;
+        var remoteTimer: number | null = null;
+        var remoteAbort: AbortController | null = null;
+        var remoteState: 'idle' | 'loading' | 'error' = 'idle';
+        var updatingRemote = false;
+
+        function remoteUrl(): string {
+            return readControlAttr(sel, 'data-search-url', 'searchUrl').trim();
+        }
+        function cancelRemote() {
+            if (remoteTimer !== null) {
+                window.clearTimeout(remoteTimer);
+                remoteTimer = null;
+            }
+            if (remoteAbort) {
+                try { remoteAbort.abort(); } catch (_) { /* ignore */ }
+                remoteAbort = null;
+            }
+            remoteSeq++;
+        }
+        function setStatusMessage(mode: 'idle' | 'loading' | 'error') {
+            remoteState = mode;
+            emptyLi.classList.toggle('is-error', mode === 'error');
+            if (mode === 'loading') {
+                emptyLi.textContent = loadingTextDefault;
+                emptyLi.hidden = false;
+            } else if (mode === 'error') {
+                emptyLi.textContent = errorTextDefault;
+                emptyLi.hidden = false;
+            } else {
+                emptyLi.textContent = emptyTextDefault;
+            }
+        }
+        function parseRemoteOptions(payload: unknown): Array<{ value: string; label: string; disabled?: boolean }> {
+            var rootObj = payload as Record<string, unknown> | null;
+            var list: unknown = Array.isArray(payload) ? payload : null;
+            if (!list && rootObj && typeof rootObj === 'object') {
+                var data = rootObj.data as Record<string, unknown> | unknown[] | undefined;
+                if (Array.isArray(data)) { list = data; }
+                else if (data && typeof data === 'object' && Array.isArray((data as Record<string, unknown>).list)) {
+                    list = (data as Record<string, unknown>).list;
+                } else if (Array.isArray(rootObj.list)) {
+                    list = rootObj.list;
+                } else if (Array.isArray(rootObj.options)) {
+                    list = rootObj.options;
+                }
+            }
+            if (!Array.isArray(list)) { return []; }
+            var out: Array<{ value: string; label: string; disabled?: boolean }> = [];
+            for (var k = 0; k < list.length; k++) {
+                var row = list[k] as Record<string, unknown> | null;
+                if (!row || typeof row !== 'object') { continue; }
+                var rawVal = row.value !== undefined ? row.value : (row.id !== undefined ? row.id : row.key);
+                var rawLabel = row.label !== undefined ? row.label : (row.name !== undefined ? row.name : (row.title !== undefined ? row.title : row.text));
+                if (rawVal === undefined || rawVal === null) { continue; }
+                var vStr = String(rawVal);
+                var lStr = rawLabel !== undefined && rawLabel !== null ? String(rawLabel) : vStr;
+                out.push({ value: vStr, label: lStr, disabled: Boolean(row.disabled) });
+            }
+            return out;
+        }
 
         const shared = sel.hasAttribute('data-options-from');
         let choices: ArrayLike<HTMLOptionElement> = sel.options;
@@ -210,7 +275,7 @@
             return choices === sel.options ? sel.selectedIndex : Array.from(choices).findIndex(opt => opt.value === sel.value);
         }
         function isSearchable(): boolean {
-            return resolveSearchable(sel, choices.length);
+            return !!remoteUrl() || resolveSearchable(sel, choices.length);
         }
         function baseHidden(i: number): boolean {
             var opt = choices[i];
@@ -234,20 +299,104 @@
             return labelText.indexOf(query) >= 0 || valText.indexOf(query) >= 0;
         }
         function available(i: number): boolean {
-            return baseAvailable(i) && matchesQuery(i);
+            return baseAvailable(i) && (!!remoteUrl() || matchesQuery(i));
         }
         function applyFilter(raw: string) {
             query = (raw || '').trim().toLowerCase();
+            var isRemote = !!remoteUrl();
             var visibleCount = 0;
             items.forEach(function (li, i) {
-                var hide = baseHidden(i) || !matchesQuery(i);
+                var hide = baseHidden(i) || (!isRemote && !matchesQuery(i));
                 li.hidden = hide;
                 if (!hide) { visibleCount++; }
             });
-            emptyLi.hidden = visibleCount > 0;
+            if (remoteState === 'loading' || remoteState === 'error') {
+                setStatusMessage(remoteState);
+            } else {
+                setStatusMessage('idle');
+                emptyLi.hidden = visibleCount > 0;
+            }
             if (root.classList.contains(OPEN_CLASS)) {
                 if (active < 0 || !available(active)) { highlight(0, 1); }
             }
+        }
+        function applyRemoteOptions(rows: Array<{ value: string; label: string; disabled?: boolean }>) {
+            var prevVal = sel.value;
+            var prevOpt = sel.selectedIndex >= 0 ? sel.options[sel.selectedIndex] : null;
+            var prevLabel = prevOpt ? (prevOpt.label || prevOpt.textContent || prevVal) : '';
+            updatingRemote = true;
+            try {
+                while (sel.firstChild) { sel.removeChild(sel.firstChild); }
+                var matchedSelected = false;
+                for (var idx = 0; idx < rows.length; idx++) {
+                    var item = rows[idx];
+                    var opt = document.createElement('option');
+                    opt.value = item.value;
+                    opt.textContent = item.label;
+                    if (item.disabled) { opt.disabled = true; }
+                    if (prevVal !== '' && item.value === prevVal) {
+                        opt.selected = true;
+                        matchedSelected = true;
+                    }
+                    sel.appendChild(opt);
+                }
+                if (prevVal !== '' && !matchedSelected) {
+                    var kept = document.createElement('option');
+                    kept.value = prevVal;
+                    kept.textContent = prevLabel;
+                    kept.selected = true;
+                    kept.hidden = true;
+                    sel.insertBefore(kept, sel.firstChild);
+                }
+            } finally {
+                if (observer) { observer.takeRecords(); }
+                updatingRemote = false;
+            }
+            rebuild();
+        }
+        function triggerRemoteSearch(rawQuery: string) {
+            var url = remoteUrl();
+            if (!url) { return; }
+            cancelRemote();
+            var seq = ++remoteSeq;
+            var rawDebounce = readControlAttr(sel, 'data-search-debounce', 'searchDebounce').trim();
+            var delay = rawDebounce ? Number(rawDebounce) : 250;
+            if (isNaN(delay) || delay < 0) { delay = 250; }
+            setStatusMessage('loading');
+            remoteTimer = window.setTimeout(function () {
+                remoteTimer = null;
+                if (seq !== remoteSeq) { return; }
+                var paramName = readControlAttr(sel, 'data-search-param', 'searchParam').trim() || 'q';
+                var reqUrl: string;
+                try {
+                    var u = new URL(url, window.location.href);
+                    u.searchParams.set(paramName, rawQuery.trim());
+                    reqUrl = u.toString();
+                } catch (_) {
+                    reqUrl = url + (url.indexOf('?') >= 0 ? '&' : '?') + encodeURIComponent(paramName) + '=' + encodeURIComponent(rawQuery.trim());
+                }
+                if (typeof AbortController !== 'undefined') {
+                    remoteAbort = new AbortController();
+                }
+                fetch(reqUrl, {
+                    method: 'GET',
+                    headers: { 'Accept': 'application/json' },
+                    signal: remoteAbort ? remoteAbort.signal : undefined
+                }).then(function (resp) {
+                    if (!resp.ok) { throw new Error('HTTP ' + resp.status); }
+                    return resp.json();
+                }).then(function (payload) {
+                    if (seq !== remoteSeq) { return; }
+                    remoteAbort = null;
+                    setStatusMessage('idle');
+                    applyRemoteOptions(parseRemoteOptions(payload));
+                }).catch(function (err: unknown) {
+                    if (seq !== remoteSeq) { return; }
+                    if (err && typeof err === 'object' && (err as { name?: string }).name === 'AbortError') { return; }
+                    remoteAbort = null;
+                    setStatusMessage('error');
+                });
+            }, delay);
         }
         function rebuild() {
             choices = sel.options;
@@ -316,6 +465,7 @@
             if (sel.disabled) { return; }
             query = '';
             searchInput.value = '';
+            setStatusMessage('idle');
             closeAll(root);
             root.classList.add(OPEN_CLASS);
             if (shared) rebuild();
@@ -339,9 +489,14 @@
             if (isSearchable()) {
                 try { searchInput.focus({ preventScroll: true }); } catch (_) { searchInput.focus(); }
             }
+            if (remoteUrl() && readControlAttr(sel, 'data-search-preload', 'searchPreload').trim().toLowerCase() === 'true') {
+                triggerRemoteSearch('');
+            }
         }
 
         function close() {
+            cancelRemote();
+            setStatusMessage('idle');
             query = '';
             searchInput.value = '';
             applyFilter('');
@@ -412,14 +567,22 @@
             choose(parseInt(li.dataset.index || '0', 10));
         }
         var searchComposing = false;
+        function handleSearchChange() {
+            if (remoteUrl()) {
+                query = (searchInput.value || '').trim().toLowerCase();
+                triggerRemoteSearch(searchInput.value);
+            } else {
+                applyFilter(searchInput.value);
+            }
+        }
         function searchOnInput() {
             if (searchComposing) { return; }
-            applyFilter(searchInput.value);
+            handleSearchChange();
         }
         function searchOnCompositionStart() { searchComposing = true; }
         function searchOnCompositionEnd() {
             searchComposing = false;
-            applyFilter(searchInput.value);
+            handleSearchChange();
         }
         function searchOnClick(e: Event) { e.stopPropagation(); }
         function searchOnKeydown(e: KeyboardEvent) {
@@ -452,6 +615,7 @@
         if (window.MutationObserver) {
             observer = new MutationObserver(function (records) {
                 keepNativeHidden();
+                if (updatingRemote) { return; }
                 var needRebuild = records.some(function (rec) {
                     if (rec.target !== sel) { return true; }
                     if (rec.type !== 'attributes') { return true; }
@@ -472,11 +636,14 @@
             destroy: function () {
                 if (instances.get(sel) !== api) { return; }
                 close();
+                cancelRemote();
                 if (observer) { observer.disconnect(); }
                 trigger.removeEventListener('click', triggerClick);
                 trigger.removeEventListener('keydown', triggerKeydown);
                 menu.removeEventListener('click', menuClick);
                 searchInput.removeEventListener('input', searchOnInput);
+                searchInput.removeEventListener('compositionstart', searchOnCompositionStart);
+                searchInput.removeEventListener('compositionend', searchOnCompositionEnd);
                 searchInput.removeEventListener('click', searchOnClick);
                 searchInput.removeEventListener('keydown', searchOnKeydown);
                 sel.removeEventListener('click', preventNativePicker);

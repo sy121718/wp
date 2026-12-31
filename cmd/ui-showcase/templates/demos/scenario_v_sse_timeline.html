@@ -1,0 +1,6 @@
+{{import "/ui/sse_timeline.html"}}
+{{yield sseTimeline(id="sc-v-ai-tl", src="/showcase/mock-sse-timeline?lang=" + .Lang, title=t("scVTlTitle", "AI 站点诊断流水线"), autostart=false, resetOnReplay=true) content}}
+    {{yield sseTimelineStep(stepId="boot", title=t("scVTlBoot", "装载站点上下文与主题快照"), status="done", meta="18ms") content}}
+        {{yield sseTimelineTool(toolId="t-boot", name="read_site_manifest", summary=t("scVTlBootNote", "命中 4 个页面模板")) content}}{"pages": 4, "palette": "cobalt"}{{end}}
+    {{end}}
+{{end}}

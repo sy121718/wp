@@ -437,6 +437,55 @@ func newShowcaseHandler() (http.Handler, error) {
 		_ = json.MarshalWrite(w, map[string]any{"hits": writeHits.Load()})
 	})
 
+	// 模拟 AI 工作台 SSE 结构化时间线端点（仅内存逐帧演示，零外部调用）。
+	mux.HandleFunc("GET /showcase/mock-sse-timeline", func(w http.ResponseWriter, r *http.Request) {
+		flusher, ok := w.(http.Flusher)
+		if !ok {
+			http.Error(w, "streaming unsupported", http.StatusInternalServerError)
+			return
+		}
+		isEN := r.URL.Query().Get("lang") == "en-US"
+		w.Header().Set("Content-Type", "text/event-stream; charset=utf-8")
+		w.Header().Set("Cache-Control", "no-cache")
+		w.Header().Set("Connection", "keep-alive")
+
+		step1Title := "扫描页面区块与静态资产引用"
+		toolSummary := "检查 12 个区块引用"
+		delta1 := "✓ 首页与商品详情页资源完整\n"
+		delta2 := "✓ 主题浅色兜底令牌校验通过"
+		doneSummary := "共核验 12 个区块，耗时 160ms"
+		if isEN {
+			step1Title = "Scanning page blocks and static asset references"
+			toolSummary = "Checked 12 block references"
+			delta1 = "✓ Home and product detail assets verified\n"
+			delta2 = "✓ Theme light-mode token fallbacks verified"
+			doneSummary = "12 blocks verified in 160ms"
+		}
+
+		frames := []map[string]any{
+			{"type": "step", "id": "scan", "title": step1Title, "status": "running", "meta": "running"},
+			{"type": "tool", "id": "t-scan", "stepId": "scan", "name": "verify_block_assets", "summary": toolSummary, "detail": `{"checked":12,"drift":0}`},
+			{"type": "delta", "stepId": "scan", "text": delta1},
+			{"type": "delta", "stepId": "scan", "text": delta2},
+			{"type": "step", "id": "scan", "title": step1Title, "status": "done", "meta": "160ms"},
+			{"type": "done", "summary": doneSummary},
+		}
+		for _, frame := range frames {
+			select {
+			case <-r.Context().Done():
+				return
+			default:
+			}
+			b, err := json.Marshal(frame)
+			if err != nil {
+				return
+			}
+			_, _ = fmt.Fprintf(w, "data: %s\n\n", b)
+			flusher.Flush()
+			time.Sleep(45 * time.Millisecond)
+		}
+	})
+
 	return mux, nil
 }
 
@@ -461,6 +510,33 @@ func demoData(lang string) map[string]any {
 		{"ID": "r4", "Name": "根分类 · 内容管理", "Depth": 0, "Expanded": false, "Locked": false},
 		{"ID": "r5", "Name": "子分类 · 默认折叠项", "Depth": 1, "Expanded": true, "Locked": false},
 	}
+	sortRows := []map[string]any{
+		{"ID": "p1", "Name": "白瓷功夫茶杯", "PriceRaw": "59", "PriceText": "¥59.00", "Stock": "120", "SKU": "CUP-059"},
+		{"ID": "p2", "Name": "胡桃木茶盘", "PriceRaw": "268", "PriceText": "¥268.00", "Stock": "18", "SKU": "TRAY-268"},
+		{"ID": "p3", "Name": "锤纹玻璃公道杯", "PriceRaw": "128", "PriceText": "¥128.00", "Stock": "46", "SKU": "JUG-128"},
+	}
+	treeNodes := []map[string]any{
+		{"Value": "home", "Parent": "", "Label": "家居器皿", "Display": "家居器皿"},
+		{"Value": "tea", "Parent": "home", "Label": "茶具系列", "Display": "　├ 茶具系列"},
+		{"Value": "tea-cup", "Parent": "tea", "Label": "功夫茶杯", "Display": "　　├ 功夫茶杯"},
+		{"Value": "tea-pot", "Parent": "tea", "Label": "紫砂茶壶", "Display": "　　└ 紫砂茶壶"},
+		{"Value": "coffee", "Parent": "home", "Label": "手冲咖啡", "Display": "　└ 手冲咖啡"},
+		{"Value": "coffee-drip", "Parent": "coffee", "Label": "滤杯与分享壶", "Display": "　　└ 滤杯与分享壶"},
+	}
+	regionNodes := []map[string]any{
+		{"Value": "cn-east", "Parent": "", "Label": "华东大区", "Display": "华东大区"},
+		{"Value": "cn-zj", "Parent": "cn-east", "Label": "浙江省", "Display": "　├ 浙江省"},
+		{"Value": "cn-zj-hz", "Parent": "cn-zj", "Label": "杭州仓", "Display": "　　├ 杭州仓"},
+		{"Value": "cn-zj-nb", "Parent": "cn-zj", "Label": "宁波仓", "Display": "　　└ 宁波仓"},
+		{"Value": "cn-sh", "Parent": "cn-east", "Label": "上海市", "Display": "　└ 上海市"},
+		{"Value": "cn-sh-pd", "Parent": "cn-sh", "Label": "浦东保税仓", "Display": "　　└ 浦东保税仓"},
+	}
+	sortableNavs := []map[string]any{
+		{"ID": "nav-home", "Title": "首页精选", "Path": "/"},
+		{"ID": "nav-shop", "Title": "全部商品", "Path": "/collections/all"},
+		{"ID": "nav-story", "Title": "品牌故事", "Path": "/pages/story"},
+		{"ID": "nav-faq", "Title": "常见问题", "Path": "/pages/faq"},
+	}
 	if lang == "en-US" {
 		rows = []map[string]any{
 			{"ID": "r1", "Name": "Root · Site Settings", "Depth": 0, "Expanded": true, "Locked": false},
@@ -469,12 +545,43 @@ func demoData(lang string) map[string]any {
 			{"ID": "r4", "Name": "Root · Content", "Depth": 0, "Expanded": false, "Locked": false},
 			{"ID": "r5", "Name": "Child · Collapsed by Default", "Depth": 1, "Expanded": true, "Locked": false},
 		}
+		sortRows = []map[string]any{
+			{"ID": "p1", "Name": "Porcelain Tea Cup", "PriceRaw": "59", "PriceText": "$59.00", "Stock": "120", "SKU": "CUP-059"},
+			{"ID": "p2", "Name": "Walnut Tea Tray", "PriceRaw": "268", "PriceText": "$268.00", "Stock": "18", "SKU": "TRAY-268"},
+			{"ID": "p3", "Name": "Glass Fair Cup", "PriceRaw": "128", "PriceText": "$128.00", "Stock": "46", "SKU": "JUG-128"},
+		}
+		treeNodes = []map[string]any{
+			{"Value": "home", "Parent": "", "Label": "Homeware", "Display": "Homeware"},
+			{"Value": "tea", "Parent": "home", "Label": "Teaware", "Display": "  |- Teaware"},
+			{"Value": "tea-cup", "Parent": "tea", "Label": "Tea Cups", "Display": "    |- Tea Cups"},
+			{"Value": "tea-pot", "Parent": "tea", "Label": "Clay Teapots", "Display": "    `- Clay Teapots"},
+			{"Value": "coffee", "Parent": "home", "Label": "Pour-Over Coffee", "Display": "  `- Pour-Over Coffee"},
+			{"Value": "coffee-drip", "Parent": "coffee", "Label": "Drippers & Servers", "Display": "    `- Drippers & Servers"},
+		}
+		regionNodes = []map[string]any{
+			{"Value": "cn-east", "Parent": "", "Label": "East Region", "Display": "East Region"},
+			{"Value": "cn-zj", "Parent": "cn-east", "Label": "Zhejiang", "Display": "  |- Zhejiang"},
+			{"Value": "cn-zj-hz", "Parent": "cn-zj", "Label": "Hangzhou Hub", "Display": "    |- Hangzhou Hub"},
+			{"Value": "cn-zj-nb", "Parent": "cn-zj", "Label": "Ningbo Hub", "Display": "    `- Ningbo Hub"},
+			{"Value": "cn-sh", "Parent": "cn-east", "Label": "Shanghai", "Display": "  `- Shanghai"},
+			{"Value": "cn-sh-pd", "Parent": "cn-sh", "Label": "Pudong Bonded", "Display": "    `- Pudong Bonded"},
+		}
+		sortableNavs = []map[string]any{
+			{"ID": "nav-home", "Title": "Featured Home", "Path": "/"},
+			{"ID": "nav-shop", "Title": "All Products", "Path": "/collections/all"},
+			{"ID": "nav-story", "Title": "Our Story", "Path": "/pages/story"},
+			{"ID": "nav-faq", "Title": "Support FAQ", "Path": "/pages/faq"},
+		}
 	}
 	return map[string]any{
-		"Lang":       lang,
-		"Pagination": pg,
-		"ReqPath":    "/",
-		"Rows":       rows,
+		"Lang":         lang,
+		"Pagination":   pg,
+		"ReqPath":      "/",
+		"Rows":         rows,
+		"SortRows":     sortRows,
+		"TreeNodes":    treeNodes,
+		"RegionNodes":  regionNodes,
+		"SortableNavs": sortableNavs,
 	}
 }
 
@@ -771,6 +878,35 @@ func makeTranslator(lang string) func(key, fallback string, args ...any) string 
 		"uiExpandFull":        "Read full",
 		"uiValueMissing":      "Missing",
 		"uiRangeInvalid":      "Start date must not be after end date",
+		"uiSelectSearch":      "Search options…",
+		"uiSelectEmpty":       "No matching options",
+		"uiSortColDesc":       "Sortable column",
+		"uiDragGrabbed":       "Grabbed {item}; arrow keys to move, Space to drop, Esc to cancel",
+		"uiDragMoved":         "{item} moved to position {pos} of {total}",
+		"uiDragCancel":        "Cancelled moving {item}",
+		"uiDragHandle":        "Reorder {item}",
+		"tlStateIdle":         "Ready",
+		"tlStateLive":         "Running",
+		"tlStateDone":         "Completed",
+		"tlStateStop":         "Stopped",
+		"tlStateError":        "Failed",
+		"tlActStop":           "Stop",
+		"tlActReplay":         "Run / Reconnect",
+		"scVSortAria":         "Sortable product inventory table",
+		"scVSortAsc":          "ascending",
+		"scVSortDesc":         "descending",
+		"scVSortMsg":          "Sorted by {col} ({dir}), {n} rows",
+		"scVColProduct":       "Product",
+		"scVColPrice":         "Unit Price",
+		"scVColStock":         "Stock",
+		"scVColSrv":           "Server Sort Link",
+		"scVTreeLabel":        "Tree Category Picker (Tree)",
+		"scVTreePh":           "Select category",
+		"scVCascLabel":        "Multi-Column Picker (Cascader)",
+		"scVCascPh":           "Select warehouse region",
+		"scVTlTitle":          "AI Site Diagnostics Pipeline",
+		"scVTlBoot":           "Load site context and theme snapshot",
+		"scVTlBootNote":       "Matched 4 page templates",
 	}
 	return func(key, fallback string, args ...any) string {
 		text := fallback
