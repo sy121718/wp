@@ -124,6 +124,47 @@ func TestWDNativeTheme(t *testing.T) {
 		setPublished(t, f, ref.ID)
 		publishForCatalog(t, f, ref.ID, "/products/"+ref.Slug, "detail")
 	}
+
+	zero := map[string]bool{}
+	for _, prod := range cat.Products {
+		for _, v := range prod.Variants {
+			if v.StockLimit != nil && *v.StockLimit == 0 {
+				zero[v.SKUCode] = true
+			}
+		}
+	}
+	if len(zero) > 0 {
+		options, err := f.products.ListVariantOptions(ctx, &productdto.ListVariantOptionReq{ProjectID: f.projectID, SiteID: f.siteID})
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, o := range options {
+			if !zero[o.SKUCode] {
+				continue
+			}
+			scope := productcontract.PurchaseScope{ProjectID: f.projectID, SiteID: f.siteID, PublishedOnly: true, AllowUnavailable: true}
+			quote, err := f.products.QuotePurchaseLines(ctx, scope, []productcontract.PurchaseLineReq{{VariantID: o.VariantID, Quantity: 1}})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(quote.Lines) != 1 {
+				t.Fatalf("售罄报价行数异常 %s", o.SKUCode)
+			}
+			line := quote.Lines[0]
+			t.Logf("售罄规格 %s 状态 %s", o.SKUCode, line.State)
+			if line.Available == nil || *line.Available != 0 || line.State != "needs_adjustment" {
+				t.Fatalf("售罄报价异常 %+v", line)
+			}
+			facts, e := f.products.PublicVariants(ctx, &productdto.PublicVariantsReq{ProjectID: f.projectID, SiteID: f.siteID, VariantIDs: o.VariantID})
+			if e != nil || len(facts) != 1 || facts[0].Available == nil || *facts[0].Available != 0 {
+				t.Fatalf("前台库存异常 %+v %v", facts, e)
+			}
+			delete(zero, o.SKUCode)
+		}
+		if len(zero) > 0 {
+			t.Fatalf("未显示的售罄规格 %v", zero)
+		}
+	}
 	rc := &core.RenderContext{ProjectID: f.projectID, Context: commerceport.WithCatalogSite(core.WithBuildProjectID(ctx, f.projectID), f.siteID), Collection: f.products}
 	for _, ref := range result.Products {
 		r, e := f.products.ResolverFor(rc.Context, "product", ref.ID)

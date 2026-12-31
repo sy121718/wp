@@ -152,18 +152,18 @@ func TestDiagnosePage(t *testing.T) {
 	})
 
 	t.Run("越界深度后分支停止", func(t *testing.T) {
-		deep := &core.Node{ID: "c-11", Type: "core.container", Props: containerProps(), Children: []*core.Node{
+		deep := &core.Node{ID: "over-limit", Type: "core.container", Props: containerProps(), Children: []*core.Node{
 			{ID: "too-deep", Type: "core.unknown"},
 		}}
 		cur := deep
-		for i := 10; i >= 1; i-- {
+		for i := MaxNodeDepth; i >= 1; i-- {
 			cur = &core.Node{ID: "c-" + itoa(i), Type: "core.container", Props: containerProps(), Children: []*core.Node{cur}}
 		}
 		issues := DiagnosePage(diagnosePage(cur))
 		if len(issues) != 1 {
 			t.Fatalf("越界深度应只记一条并剪枝，实际: %+v", issues)
 		}
-		if issues[0].NodeID != "c-11" || issues[0].Severity != SeverityInvalid {
+		if issues[0].NodeID != deep.ID || issues[0].Severity != SeverityInvalid {
 			t.Fatalf("越界问题定位不符: %+v", issues[0])
 		}
 	})
