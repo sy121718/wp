@@ -2,6 +2,14 @@
 const assert = require('node:assert/strict');
 const { launch } = require('./puppeteer.cjs');
 const base = process.argv[2];
+// 连字符属于 CSS 类名，不能用单词边界把公共控件 .wb-hover-card 判成画布悬停标记。
+const editorMarker = /editor_bridge\.js|canvas-chrome\.css|data-wb-(?:chrome-root|spacer-hit|show-nav|selected)|data-sky-id|(?<![\w-])wb-(?:selected|hover)(?![\w-])|wb-bridge-i18n|__WB_REINIT_ENHANCE__|__WB_CANVAS__|data-dialog-hidden-trigger/;
+for (const token of ['wb-hover', 'wb-selected']) {
+    assert.match(`<div class="card ${token}">`, editorMarker);
+    assert.match(`.${token}:not(.card) {}`, editorMarker);
+    assert.match(`classList.add('${token}')`, editorMarker);
+    assert.doesNotMatch(`.${token}-card, .site-${token}, .${token}_label`, editorMarker);
+}
 const draft = {
     title: '城市骑行', description: '城市骑行选购指南', keyword: '通勤',
     palette: { ink: '#172437', accent: '#125545', paper: '#f4f5f6', highlight: '#ffe496' },
@@ -135,9 +143,12 @@ async function run(browser) {
         if (!result.ok) throw Error(url + ' ' + result.status);
         return result.text();
     })), assets)];
-    for (const source of sources) {
-        const leaked = source.match(/editor_bridge\.js|canvas-chrome\.css|data-wb-(?:chrome-root|spacer-hit|show-nav)|data-sky-id|wb-selected|wb-hover\b|wb-bridge-i18n|__WB_REINIT_ENHANCE__|__WB_CANVAS__|data-dialog-hidden-trigger/);
-        assert.equal(leaked?.[0], undefined, '发布文件泄漏编辑辅助标记 ' + leaked?.[0]);
+    for (const [i, source] of sources.entries()) {
+        const leaked = source.match(editorMarker);
+        if (leaked) {
+            const context = source.slice(Math.max(0, leaked.index - 70), leaked.index + leaked[0].length + 70);
+            assert.fail(`${i ? assets[i - 1] : response.url()} 泄漏编辑辅助标记 ${leaked[0]}，上下文 ${context}`);
+        }
     }
     assert.equal(await page.$eval('.sky-c-gap', el => el.offsetHeight), 0);
     assert.equal(await page.$eval('.sky-tabs-nav', el => el.offsetHeight), 0);
