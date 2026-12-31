@@ -1,0 +1,169 @@
+/* ===== 折叠控件（details / summary）的默认指示图标 =====
+   摘要行是**后台控件**而不是正文内容，所以基座直接给图标 —— 新页面不用再各写一遍 ▾ / ▸。
+   此前各页各写一份（已收敛到这里：各处的折叠实现与死样式在清账批一并清理），
+   字形由字体决定、平台间不一样，而且都是从「文字」直接换成另一个「文字」。
+
+   三件事一起做：
+     · 清掉浏览器自带的三角 —— 只写 ::-webkit-details-marker 不够，Firefox 认 list-style，
+       两边都没清时页面上会同时出现两枚三角；
+     · ::after 用与下拉共用的 Lucide chevron（见文件顶部 --ui-icon-chevron），
+       颜色走 currentColor，跟随摘要行的文字色与主题；
+     · 展开与否用 transform 旋转表达（只动 transform），并尊重 prefers-reduced-motion。
+
+   位置与尺寸差异留给各自的类（如 .edit-fold > summary::after 的 margin-left: auto）：
+   基座只管「这枚图标长什么样」。 */
+summary { list-style: none; }
+summary::-webkit-details-marker { display: none; }
+summary::after {
+    /* 自带箭头的组件在 summary 上声明 none，避免公共图标重复。 */
+    content: var(--ui-summary-marker, "");
+    display: inline-block;
+    width: var(--ui-icon-chevron-size);
+    height: var(--ui-icon-chevron-size);
+    flex: 0 0 auto;
+    vertical-align: middle;
+    background-color: currentColor;
+    -webkit-mask: var(--ui-icon-chevron) center / contain no-repeat;
+    mask: var(--ui-icon-chevron) center / contain no-repeat;
+    opacity: .7;
+    transform: rotate(-90deg); /* 收起：指向右 */
+    transition: transform var(--ui-motion-fast);
+}
+details[open] > summary::after { transform: rotate(0deg); }
+@media (prefers-reduced-motion: reduce) {
+    summary::after { transition: none; }
+}
+@media (forced-colors: active) {
+    summary::after { background-color: CanvasText; }
+}
+
+.form-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+    gap: var(--ui-sp-lg);
+}
+
+/* checkbox / radio */
+.checkbox, .radio, .wb-check-field, .wb-field-check > label {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--ui-sp-xs);
+    cursor: pointer;
+    font-size: 14px;
+    color: var(--sky-c-text-secondary, #4b5563);
+}
+.wb-check-field, .wb-field-check > label { min-height: 28px; margin: 0; font-size: 12px; gap: 8px; }
+.checkbox input, .radio input, .wb-check-field input, .wb-field-check input[type="checkbox"] {
+    width: 16px; height: 16px; min-height: 0; margin: 0; padding: 0; flex: none;
+    accent-color: var(--sky-c-primary, #3d444f);
+}
+.checkbox input:focus-visible, .radio input:focus-visible, .wb-check-field input:focus-visible, .wb-field-check input:focus-visible {
+    outline: 2px solid var(--sky-c-primary, #3d444f); outline-offset: var(--ui-focus-offset);
+}
+.checkbox:has(input:disabled), .radio:has(input:disabled) {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+/* 原生开关（pure CSS checkbox + role="switch"，无 JS 依赖，完整保留 name/value/FormData） */
+.ui-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--ui-sp-sm);
+    cursor: pointer;
+    font-size: var(--ui-fs-md);
+    color: var(--sky-c-text-secondary, #4b5563);
+    vertical-align: middle;
+}
+.ui-switch > input[type="checkbox"] {
+    appearance: none;
+    -webkit-appearance: none;
+    position: relative;
+    flex: 0 0 auto;
+    width: 36px;
+    height: 20px;
+    margin: 0;
+    border: 1px solid var(--sky-c-border-input, #89898e);
+    border-radius: var(--ui-r-pill);
+    background: var(--sky-c-bg-soft, #f4f5f6);
+    cursor: pointer;
+    transition: background-color var(--ui-motion-fast), border-color var(--ui-motion-fast);
+}
+.ui-switch > input[type="checkbox"]::before {
+    content: "";
+    position: absolute;
+    top: 2px;
+    inset-inline-start: 2px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--sky-c-text-mute, #59595e);
+    transition: transform var(--ui-motion-fast), background-color var(--ui-motion-fast);
+}
+.ui-switch > input[type="checkbox"]:checked {
+    background: var(--sky-c-primary, #3d444f);
+    border-color: var(--sky-c-primary, #3d444f);
+}
+.ui-switch > input[type="checkbox"]:checked::before {
+    background: var(--ui-on-primary, #fff);
+    transform: translateX(16px);
+}
+[dir="rtl"] .ui-switch > input[type="checkbox"]:checked::before {
+    transform: translateX(-16px);
+}
+.ui-switch > input[type="checkbox"]:focus-visible {
+    outline: 2px solid var(--sky-c-primary, #3d444f);
+    outline-offset: var(--ui-focus-offset);
+}
+.ui-switch > input[type="checkbox"]:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+.ui-switch > input[type="checkbox"][aria-invalid="true"] {
+    border-color: var(--sky-c-danger, #b42328);
+}
+.ui-switch:has(> input:disabled) {
+    opacity: 0.65;
+    cursor: not-allowed;
+}
+@media (forced-colors: active) {
+    .ui-switch > input[type="checkbox"] { appearance: auto; -webkit-appearance: auto; }
+    .ui-switch > input[type="checkbox"]::before { content: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .ui-switch > input[type="checkbox"],
+    .ui-switch > input[type="checkbox"]::before { transition: none; }
+}
+
+/* 分隔线（语义 <hr> 或 role="separator"） */
+.ui-separator {
+    border: 0;
+    margin: var(--ui-sp-md) 0;
+    height: 1px;
+    background: var(--sky-c-border, #e5e7eb);
+    flex: 0 0 auto;
+}
+.ui-separator.ui-separator--vertical {
+    display: inline-block;
+    width: 1px;
+    height: 1.25em;
+    margin: 0 var(--ui-sp-sm);
+    vertical-align: middle;
+}
+
+/* 加载指示器（纯 CSS，尊重 prefers-reduced-motion） */
+.ui-spinner {
+    display: inline-block;
+    width: var(--ui-icon-md);
+    height: var(--ui-icon-md);
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    vertical-align: -2px;
+    animation: wb-busy-spin .65s linear infinite;
+}
+.ui-spinner.ui-spinner--sm { width: var(--ui-icon-sm); height: var(--ui-icon-sm); border-width: 1.75px; }
+.ui-spinner.ui-spinner--lg { width: var(--ui-icon-lg); height: var(--ui-icon-lg); border-width: 2.5px; }
+@media (prefers-reduced-motion: reduce) {
+    .ui-spinner { animation: none; opacity: 0.7; border-right-color: currentColor; border-style: dashed; }
+}

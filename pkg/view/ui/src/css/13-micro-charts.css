@@ -1,0 +1,314 @@
+/* ===== C 波仪表盘与运营微图表：预算点状仪表、双向占比环、点阵柱、预测区间带、扫描环、实时任务 ===== */
+.wb-gauge {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    --gauge-tone: var(--sky-c-success, #16a34a);
+}
+.wb-gauge[data-tone="warn"] { --gauge-tone: var(--sky-c-warning, #d97706); }
+.wb-gauge[data-tone="danger"] { --gauge-tone: var(--sky-c-danger, #dc2626); }
+.wb-gauge-dial {
+    position: relative;
+    width: 120px;
+    height: 84px;
+}
+.wb-gauge-svg { width: 100%; height: 100%; display: block; }
+.wb-gauge-dot {
+    fill: var(--sky-c-border, #e5e7eb);
+    transition: fill 200ms ease;
+}
+.wb-gauge-dot.is-lit { fill: var(--gauge-tone); }
+.wb-gauge-center {
+    position: absolute;
+    inset: auto 0 6px 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    line-height: 1.15;
+}
+.wb-gauge-val {
+    font-size: 18px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--sky-c-text, #111827);
+}
+.wb-gauge-lbl,
+.wb-gauge-sub {
+    font-size: 11.5px;
+    color: var(--sky-c-text-mute, #6b7280);
+}
+
+.wb-donut {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 18px;
+}
+.wb-donut-stage {
+    position: relative;
+    width: 120px;
+    height: 120px;
+    flex: none;
+}
+.wb-donut-svg {
+    width: 100%;
+    height: 100%;
+    transform: rotate(-90deg);
+}
+.wb-donut-seg {
+    cursor: pointer;
+    outline: none;
+    transition: opacity 180ms ease, stroke-width 180ms var(--ui-spring-snappy);
+}
+.wb-donut.has-hover .wb-donut-seg:not(.is-active) { opacity: 0.35; }
+.wb-donut-seg.is-active { stroke-width: 17; opacity: 1; }
+.wb-donut-center {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    pointer-events: none;
+    padding: 0 18px;
+}
+.wb-donut-center-label {
+    font-size: 11px;
+    color: var(--sky-c-text-mute, #6b7280);
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.wb-donut-center-val {
+    font-size: 15px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--sky-c-text, #111827);
+}
+.wb-donut-legend {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 140px;
+}
+.wb-donut-legend [data-donut-item] {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 3px 6px;
+    border-radius: var(--ui-r-sm, 5px);
+    font-size: 12.5px;
+    cursor: pointer;
+    transition: opacity 180ms ease, background-color 160ms ease;
+}
+.wb-donut.has-hover .wb-donut-legend [data-donut-item]:not(.is-active) { opacity: 0.45; }
+.wb-donut-legend [data-donut-item].is-active {
+    background: var(--sky-c-bg-soft, #f3f4f6);
+    font-weight: 600;
+}
+.wb-donut-swatch {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex: none;
+}
+
+.wb-dotbars {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.wb-dotbars-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 18px;
+}
+.wb-dotbars-title { font-size: 13px; font-weight: 600; color: var(--sky-c-text, #111827); }
+.wb-dotbars-readout { font-size: 12px; font-variant-numeric: tabular-nums; color: var(--sky-c-primary, #3d444f); }
+.wb-dotbars-wrap { position: relative; padding-top: 4px; }
+.wb-dotbars-ref {
+    position: absolute;
+    left: 0;
+    right: 0;
+    border-top: 1px dashed var(--sky-c-primary, #3d444f);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 160ms ease, bottom var(--ui-duration-enter, 200ms) var(--ui-spring-snappy);
+}
+.wb-dotbars-ref.is-show { opacity: 0.45; }
+.wb-dotbars-plot {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 8px;
+}
+.wb-dotbars-col {
+    -webkit-appearance: none;
+    appearance: none;
+    border: 0;
+    padding: 4px 2px;
+    background: transparent;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    flex: 1 1 0;
+}
+.wb-dotbars-stack {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 3px;
+}
+.wb-dotbars-cell {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--sky-c-bg-soft, #e5e7eb);
+    transition: background-color 160ms ease, transform 180ms var(--ui-spring-snappy);
+}
+.wb-dotbars-cell.is-lit {
+    background: color-mix(in srgb, var(--sky-c-primary, #3d444f) 65%, transparent);
+}
+.wb-dotbars-col.is-active .wb-dotbars-cell.is-lit {
+    background: var(--sky-c-primary, #3d444f);
+    transform: scale(1.18);
+}
+.wb-dotbars-lbl {
+    font-size: 11px;
+    color: var(--sky-c-text-mute, #6b7280);
+    white-space: nowrap;
+}
+.wb-dotbars-col.is-active .wb-dotbars-lbl {
+    color: var(--sky-c-text, #111827);
+    font-weight: 600;
+}
+
+.wb-forecast {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.wb-fc-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 18px;
+    font-size: 12.5px;
+}
+.wb-fc-label { font-weight: 600; color: var(--sky-c-text, #111827); }
+.wb-fc-readout { font-size: 12px; font-variant-numeric: tabular-nums; color: var(--sky-c-primary, #3d444f); }
+.wb-forecast-svg { width: 100%; height: auto; display: block; overflow: visible; }
+.wb-fc-band {
+    fill: color-mix(in srgb, var(--sky-c-primary, #3d444f) 14%, transparent);
+}
+.wb-fc-actual {
+    fill: none;
+    stroke: var(--sky-c-primary, #3d444f);
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.wb-fc-pred {
+    fill: none;
+    stroke: var(--sky-c-primary, #3d444f);
+    stroke-width: 2;
+    stroke-dasharray: 4 4;
+    opacity: 0.78;
+}
+.wb-fc-now {
+    fill: var(--sky-c-primary, #3d444f);
+    stroke: var(--sky-c-surface, #ffffff);
+    stroke-width: 2;
+}
+.wb-fc-cursor {
+    stroke: var(--sky-c-border-strong, #94a3b8);
+    stroke-width: 1;
+    stroke-dasharray: 2 2;
+    opacity: 0;
+}
+.wb-fc-cursor.is-show { opacity: 1; }
+
+.wb-scan-ring {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+}
+.wb-scan-dial {
+    position: relative;
+    width: 80px;
+    height: 80px;
+    display: grid;
+    place-items: center;
+}
+.wb-scan-dial > svg:first-child { width: 100%; height: 100%; }
+.wb-scan-track { stroke: var(--sky-c-bg-soft, #e5e7eb); }
+.wb-scan-arc {
+    stroke: var(--sky-c-primary, #3d444f);
+    transform-origin: 40px 40px;
+    transform: rotate(-90deg);
+    stroke-dasharray: 213.63;
+    stroke-dashoffset: calc(213.63 * (1 - var(--scan-pct, 0)));
+    transition: stroke-dashoffset 260ms ease;
+}
+.wb-scan-sweep {
+    fill: color-mix(in srgb, var(--sky-c-primary, #3d444f) 18%, transparent);
+    transform-origin: 40px 40px;
+    display: none;
+}
+.wb-scan-ring[data-state="scanning"] .wb-scan-sweep {
+    display: block;
+    animation: wb-scan-sweep 1.8s linear infinite;
+}
+.wb-scan-pct {
+    position: absolute;
+    font-size: 13px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--sky-c-text, #111827);
+}
+.wb-scan-check {
+    position: absolute;
+    width: 24px;
+    height: 24px;
+    color: var(--sky-c-success, #16a34a);
+    display: none;
+}
+.wb-scan-ring[data-state="done"] .wb-scan-arc { stroke: var(--sky-c-success, #16a34a); }
+.wb-scan-ring[data-state="done"] .wb-scan-pct { display: none; }
+.wb-scan-ring[data-state="done"] .wb-scan-check { display: block; }
+.wb-scan-label { font-size: 12px; color: var(--sky-c-text-mute, #6b7280); }
+@keyframes wb-scan-sweep {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+.chart-trend-latest {
+    stroke: var(--sky-c-surface, #ffffff);
+    stroke-width: 2;
+}
+.wb-field-label-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+@media (prefers-reduced-motion: reduce) {
+    .wb-scan-ring[data-state="scanning"] .wb-scan-sweep { animation: none; }
+    .wb-gauge-dot,
+    .wb-donut-seg,
+    .wb-dotbars-ref,
+    .wb-dotbars-cell,
+    .wb-scan-arc { transition: none; }
+}

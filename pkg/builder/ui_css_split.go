@@ -32,6 +32,7 @@ type uiCSSSection struct {
 	owner uiCSSOwner
 
 	files []string
+	form  bool
 }
 
 func uiCSSSections() []uiCSSSection {
@@ -51,7 +52,13 @@ func uiCSSSections() []uiCSSSection {
 		{id: "cards", trigger: sectionTriggerClasses},
 		{id: "tables", trigger: sectionTriggerClasses},
 
-		{id: "forms", trigger: sectionTriggerClasses, files: []string{"select.js", "scrub.js", "vernier.js", "segmented.js", "reset_dot.js", "swipe_check.js", "guarded_switch.js", "count_ring.js", "inline_edit.js", "push_range.js", "aspect_lock.js", "priority_toolbar.js", "token_search.js", "privacy_mask.js", "micro_charts.js"}},
+		{id: "forms", trigger: sectionTriggerClasses, form: true, files: []string{"select.js"}},
+		{id: "input-controls", trigger: sectionTriggerClasses, form: true, files: []string{"scrub.js", "vernier.js", "segmented.js", "reset_dot.js"}},
+		{id: "input-editing", trigger: sectionTriggerClasses, form: true, files: []string{"swipe_check.js", "guarded_switch.js", "count_ring.js", "inline_edit.js", "split_button.js"}},
+		{id: "input-tools", trigger: sectionTriggerClasses, form: true, files: []string{"push_range.js", "aspect_lock.js", "priority_toolbar.js", "token_search.js", "privacy_mask.js"}},
+		{id: "interaction-motion", trigger: sectionTriggerClasses, files: []string{"themetoggle.js"}},
+		{id: "micro-charts", trigger: sectionTriggerClasses, form: true, files: []string{"micro_charts.js"}},
+		{id: "native-controls", trigger: sectionTriggerClasses, form: true},
 
 		{id: "badges", trigger: sectionTriggerClasses},
 		{id: "pagination", trigger: sectionTriggerClasses},
@@ -62,7 +69,8 @@ func uiCSSSections() []uiCSSSection {
 
 		{id: "tabs", trigger: sectionTriggerClasses},
 
-		{id: "request-progress", trigger: sectionTriggerClasses},
+		// 增强下拉运行时才创建 [popover].wbs-menu，普通原生下拉不需要浮层。
+		{id: "request-progress", trigger: sectionTriggerClasses, files: []string{"select.js"}},
 	}
 }
 
@@ -200,14 +208,31 @@ func selectUIStyles(css string, scan htmlScan, compact bool) (string, error) {
 			usedFiles[block.file] = true
 		}
 	}
-	matched := false
+	// 增强段夹在原生输入框和布局、勾选、折叠规则之间。先收齐依赖，再按源码顺序各输出一次。
+	matched := make(map[string]bool)
+	for _, sec := range sections {
+		if sec.trigger == sectionTriggerPublic || !sec.hits(scan, usedFiles) {
+			continue
+		}
+		matched[sec.id] = true
+		if sec.form {
+			matched["forms"] = true
+			matched["native-controls"] = true
+		}
+	}
+	// 工具控件的减弱动效声明与快捷键、主题切换和密码按钮动效共用最后一个媒体查询。
+	_, shortcut := scan.attrs["data-shortcut"]
+	_, password := scan.attrs["data-password-show"]
+	if matched["input-tools"] || shortcut || password {
+		matched["interaction-motion"] = true
+	}
+	if len(matched) == 0 {
+		return "", nil
+	}
 	selected := make([]string, 0, len(sections))
 	for _, sec := range sections {
-		if sec.trigger != sectionTriggerPublic {
-			if !sec.hits(scan, usedFiles) {
-				continue
-			}
-			matched = true
+		if sec.trigger != sectionTriggerPublic && !matched[sec.id] {
+			continue
 		}
 		text := sec.text
 		if compact {
@@ -217,9 +242,6 @@ func selectUIStyles(css string, scan htmlScan, compact bool) (string, error) {
 			}
 		}
 		selected = append(selected, text)
-	}
-	if !matched {
-		return "", nil
 	}
 	return strings.Join(selected, ""), nil
 }
@@ -260,14 +282,30 @@ func (sec uiStyleSection) hits(scan htmlScan, usedFiles map[string]bool) bool {
 			return true
 		}
 	}
-	for cls := range sec.classes {
-		// 分页、徽章和下拉等控件共用这些状态，单独出现不能证明存在某种控件。
-		if cls == "is-active" || cls == "is-disabled" {
+	for cls := range scan.classes {
+		if _, ok := sec.classes[cls]; !ok {
 			continue
 		}
-		if _, ok := scan.classes[cls]; ok {
-			return true
+		// 分页、徽章和下拉等控件共用这些状态，单独出现不能证明存在某种控件。
+		if cls == "is-active" || cls == "is-disabled" || sec.form && (strings.HasPrefix(cls, "is-") || cls == "has-hover") {
+			continue
 		}
+		// 通用类单独出现时，不应触发容器或增强状态专属的组合选择器。
+		switch sec.id {
+		case "colorfield", "tabs", "input-controls": // .wbc > .form-input、.media-field-row .form-input、.form-input[data-scrub-active]
+			if cls == "form-input" {
+				continue
+			}
+		case "input-editing":
+			if cls == "wbs-caret" {
+				continue
+			}
+		case "request-progress": // .input-group > ...
+			if cls == "form-input" || cls == "form-select" || cls == "btn" {
+				continue
+			}
+		}
+		return true
 	}
 	return false
 }

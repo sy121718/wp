@@ -1,0 +1,48 @@
+[data-shortcut] { position: relative; }
+[data-shortcut-hints="1"] [data-shortcut]::after {
+    content: attr(data-shortcut);
+    position: absolute;
+    top: -8px;
+    right: -6px;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: var(--sky-c-text, #111827);
+    color: var(--sky-c-surface, #ffffff);
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    pointer-events: none;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, .2);
+    z-index: calc(var(--z-panel, 40) - 10);
+}
+
+[data-theme-toggle].is-theme-switching {
+    animation: wb-theme-spin 280ms var(--ui-spring-snappy);
+}
+[data-password-show].is-blinking {
+    animation: wb-eye-blink var(--ui-duration-enter, 200ms) ease-out;
+}
+@keyframes wb-theme-spin {
+    0% { transform: rotate(-28deg) scale(0.9); }
+    100% { transform: rotate(0deg) scale(1); }
+}
+@keyframes wb-eye-blink {
+    0%, 100% { transform: scaleY(1); }
+    45% { transform: scaleY(0.25); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .wb-pr-input::-webkit-slider-thumb,
+    .wb-al-btn,
+    .wb-tok-chip,
+    .wb-private-val,
+    [data-wb-dropzone] {
+        transition: none;
+        transform: none;
+    }
+    [data-theme-toggle].is-theme-switching,
+    [data-password-show].is-blinking {
+        animation: none;
+    }
+}
