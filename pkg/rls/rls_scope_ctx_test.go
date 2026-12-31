@@ -285,7 +285,7 @@ func TestNestedScopeSetsProjectWhenOuterPidEmpty(t *testing.T) {
 	resetScopeSQL()
 	defer resetScopeSQL()
 
-	err := InProjectScope(context.Background(), db, pidA, func(tx *gorm.DB) error {
+	err := func(tx *gorm.DB) error {
 		outerTx = tx
 		// 外层是「有事务但未绑定工程」的普通事务，等价于 database.WithTx(projectID="")。
 		plain := txctx.With(context.Background(), tx, "")
@@ -293,7 +293,7 @@ func TestNestedScopeSetsProjectWhenOuterPidEmpty(t *testing.T) {
 			innerTx, innerCtx, innerSeen = itx, itx.Statement.Context, true
 			return nil
 		})
-	})
+	}(db)
 	if err != nil {
 		t.Fatalf("外层未绑定工程时不应判为冲突: %v", err)
 	}
@@ -498,7 +498,7 @@ func TestInProjectScopeTxLocksOuterPlainTxAndRejectsSwitch(t *testing.T) {
 	resetScopeSQL()
 	defer resetScopeSQL()
 
-	err := InProjectScope(context.Background(), db, pidA, func(tx *gorm.DB) error {
+	err := func(tx *gorm.DB) error {
 		plainCtx := txctx.With(context.Background(), tx, "")
 
 		if err := InProjectScope(plainCtx, db, pidA, func(*gorm.DB) error { return nil }); err != nil {
@@ -524,7 +524,7 @@ func TestInProjectScopeTxLocksOuterPlainTxAndRejectsSwitch(t *testing.T) {
 			return errors.New("跨工程切换不得进入内层回调")
 		}
 		return nil
-	})
+	}(db)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -544,9 +544,9 @@ func TestInProjectScopeTxLocksOuterPlainTxAndRejectsSwitch(t *testing.T) {
 	if pidBCalls != 0 {
 		t.Fatalf("不得向数据库写入 pidB，实际 %d 次", pidBCalls)
 	}
-	// 外层 InProjectScope(pidA) 1 次 + plainCtx 首次补设 pidA 1 次 = 2 次；第二次同工程 pidA 不重复。
-	if pidACalls != 2 {
-		t.Fatalf("pidA 应仅设置 2 次（外层 + plainCtx 首次补设），实际 %d 次", pidACalls)
+	// 普通事务首次补设 pidA 一次；第二次同工程 pidA 不重复。
+	if pidACalls != 1 {
+		t.Fatalf("pidA 应仅设置 1 次（普通事务首次补设），实际 %d 次", pidACalls)
 	}
 }
 

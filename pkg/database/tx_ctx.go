@@ -26,12 +26,25 @@ func WithTxCtx(ctx context.Context, tx *gorm.DB, projectID string) context.Conte
 	return txctx.With(ctx, tx, projectID)
 }
 
-// ActiveTx 返回 ctx 中当前活跃的事务句柄与绑定的 projectID；不在事务中时 ok 为 false。
+// ActiveTx 返回 ctx 中的事务句柄与绑定的 projectID；未绑定事务时 ok 为 false。
+// 闭槽仍保留事务事实，防止回退新连接；生命周期校验须调用 EnsureActiveTx。
 func ActiveTx(ctx context.Context) (tx *gorm.DB, projectID string, ok bool) {
 	return txctx.Active(ctx)
 }
 
-// InTx 判断当前 ctx 是否处于活跃数据库事务中。
+// EnsureActiveTx 拒绝已由统一事务拥有者关闭的槽；不证明授权，也不代替 InTx 检查。
+func EnsureActiveTx(ctx context.Context) error {
+	return txctx.EnsureActive(ctx)
+}
+
+// ActiveSubject 返回事务已绑定的主体、操作人与站点；ok 表示主体已绑定。
+// 目录治理仅绑定操作人时 ok 为 false，但 actorID 仍返回已绑定值。
+func ActiveSubject(ctx context.Context) (subjectID string, actorID uint64, siteID string, ok bool) {
+	return txctx.ActiveSubject(ctx)
+}
+
+// InTx 判断当前 ctx 是否保存数据库事务事实，闭槽仍为 true 以防回退新连接。
+// 生命周期校验须调用 EnsureActiveTx。
 func InTx(ctx context.Context) bool {
 	return txctx.InTx(ctx)
 }

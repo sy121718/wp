@@ -29,7 +29,7 @@ func ScopeTx(tx *gorm.DB, projectID string) error {
 		return ErrNotInTransaction
 	}
 
-	if _, ok := tx.Statement.ConnPool.(*sql.Tx); !ok {
+	if _, ok := txctx.TransactionPool(tx).(*sql.Tx); !ok {
 		return ErrNotInTransaction
 	}
 	if _, err := uuid.Parse(projectID); err != nil {
@@ -88,6 +88,10 @@ func InProjectScopeTx[R any](ctx context.Context, db *gorm.DB, projectID string,
 	if fn == nil {
 		return zero, ErrTxFuncNil
 	}
+	ctx = txctx.Context(ctx, db)
+	if err := txctx.EnsureActive(ctx); err != nil {
+		return zero, err
+	}
 
 	// 外层已有活跃事务：同工程复用，异工程硬失败，外层未绑定工程作用域时补设后复用。
 	if activeTx, activePID, inTx := txctx.Active(ctx); inTx {
@@ -108,19 +112,31 @@ func InProjectScopeTx[R any](ctx context.Context, db *gorm.DB, projectID string,
 				return zero, ErrProjectScopeMismatch
 			}
 			scoped := txctx.With(ctx, activeTx, projectID)
-			return fn(activeTx.WithContext(scoped))
+			out, err := fn(activeTx.WithContext(scoped))
+			if err != nil {
+				return zero, err
+			}
+			return out, nil
 		}
-		return fn(activeTx.WithContext(ctx))
+		out, err := fn(activeTx.WithContext(ctx))
+		if err != nil {
+			return zero, err
+		}
+		return out, nil
 	}
 
 	txCtx, hook, isOuter := task.EnterTxScope(ctx)
 
 	var out R
 	err := db.WithContext(txCtx).Transaction(func(tx *gorm.DB) error {
+		scopedCtx := txctx.With(txCtx, tx, "")
+		defer txctx.Close(scopedCtx)
 		if serr := ScopeTx(tx, projectID); serr != nil {
 			return serr
 		}
-		scopedCtx := txctx.With(txCtx, tx, projectID)
+		if !txctx.BindProject(scopedCtx, projectID) {
+			return ErrProjectScopeMismatch
+		}
 		value, ferr := fn(tx.WithContext(scopedCtx))
 		if ferr != nil {
 			return ferr

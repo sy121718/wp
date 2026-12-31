@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 
+	"go_wp/pkg/database/txctx"
 	"go_wp/pkg/task"
 
 	"gorm.io/gorm"
@@ -39,11 +40,19 @@ func WithTx[R any](ctx context.Context, db *gorm.DB, fn func(tx *gorm.DB) (R, er
 	if fn == nil {
 		return zero, ErrTxFuncNil
 	}
+	ctx = txctx.Context(ctx, db)
+	if err := txctx.EnsureActive(ctx); err != nil {
+		return zero, err
+	}
 	if activeTx, _, inTx := ActiveTx(ctx); inTx && activeTx != nil {
 		if len(opts) > 0 {
 			return zero, ErrTxNestedOptions
 		}
-		return fn(activeTx.WithContext(ctx))
+		out, err := fn(activeTx.WithContext(ctx))
+		if err != nil {
+			return zero, err
+		}
+		return out, nil
 	}
 	// 对齐 GORM.Transaction 对事务句柄的判断：普通 ctx 不代表传入的是非事务连接。
 	if len(opts) > 0 && db.Statement != nil {
@@ -57,6 +66,7 @@ func WithTx[R any](ctx context.Context, db *gorm.DB, fn func(tx *gorm.DB) (R, er
 	var out R
 	err := db.WithContext(txCtx).Transaction(func(tx *gorm.DB) error {
 		scopedCtx := WithTxCtx(txCtx, tx, "")
+		defer txctx.Close(scopedCtx)
 		value, ferr := fn(tx.WithContext(scopedCtx))
 		if ferr != nil {
 			return ferr
