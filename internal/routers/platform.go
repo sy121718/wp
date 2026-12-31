@@ -115,8 +115,7 @@ func (a *assembly) buildPlatform(ready func() error) bool {
 
 	api := router.Group("/api")
 	a.api = api
-	a.authorizedAPI = api.Group("", mw.SessionAuthMiddleware(), builtin.ActorContextMiddleware(),
-		builtin.CSRFMiddleware(), mw.CasbinMiddleware()).WithMeta(mw.RouteAuthzMetaKey, mw.AuthzTarget{})
+	a.authorizedAPI = authorizedAPIGroup(api)
 
 	// 业务权限策略从数据库装载到内存；执行期只读这份内存策略。
 	if err := casbin.ReloadPolicy(); err != nil {
@@ -209,4 +208,9 @@ func trustedCrossOrigins() []string {
 		out = append(out, u.Scheme+"://"+u.Host)
 	}
 	return out
+}
+
+func authorizedAPIGroup(api *web.Router) *web.Router {
+	return api.Group("", mw.SessionAuthMiddleware(), builtin.ActorContextMiddleware(),
+		builtin.CSRFMiddleware(), mw.CasbinMiddleware()).WithMeta(mw.RouteAuthzMetaKey, mw.AuthzTarget{})
 }

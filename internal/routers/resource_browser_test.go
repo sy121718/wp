@@ -63,7 +63,7 @@ func TestResourceNavigationHTTP(t *testing.T) {
 		c.Set("user_id", uid)
 		c.Next()
 	})
-	p := &platform.Platform{DB: db, Router: r, BaseAPI: r.Group("/api"), AdminPages: r.Group("/admin", builtin.ActorContextMiddleware(), builtin.CSRFMiddleware(), adminctx.Navigation(svc)).Page()}
+	p := &platform.Platform{DB: db, Router: r, BaseAPI: r.Group("/api"), API: r.Group("/api", builtin.CSRFMiddleware(), mw.CasbinMiddleware()).WithMeta(mw.RouteAuthzMetaKey, mw.AuthzTarget{}), AdminPages: r.Group("/admin", builtin.ActorContextMiddleware(), builtin.CSRFMiddleware(), adminctx.Navigation(svc)).Page()}
 	adminhttp.SetupRoutes(p, svc, false)
 	projects := projectservice.NewService(db)
 	skillhttp.NewSkillModule(skillhttp.SkillDeps{Platform: p, Projects: projects}).Setup()

@@ -73,7 +73,7 @@ func TestDiagnosticsPageAuthz(t *testing.T) {
 			p := &platform.Platform{
 				Router:     engine,
 				BaseAPI:    api,
-				API:        engine.Group("", mw.SessionAuthMiddleware(), builtin.CSRFMiddleware(), mw.CasbinMiddleware()),
+				API:        api.Group("", mw.SessionAuthMiddleware(), builtin.CSRFMiddleware(), mw.CasbinMiddleware()),
 				AdminPages: adminPages,
 			}
 			adminhttp.SetupRoutes(p, adminAuthz, false)

@@ -11,7 +11,7 @@ import (
 
 func TestAdminSSRRouteProtocolsAndTargets(t *testing.T) {
 	r := web.New(nil)
-	SetupRoutes(&platform.Platform{Router: r, BaseAPI: r.Group("/api"), AdminPages: r.Group("/admin").Page()}, adminservice.NewService(nil), false)
+	SetupRoutes(&platform.Platform{Router: r, BaseAPI: r.Group("/api"), API: r.Group("/api").WithMeta(mw.RouteAuthzMetaKey, mw.AuthzTarget{}), AdminPages: r.Group("/admin").Page()}, adminservice.NewService(nil), false)
 	registered := make(map[string]web.RouteInfo)
 	for _, route := range r.Routes() {
 		registered[route.Method+" "+route.Path] = route

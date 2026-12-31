@@ -67,26 +67,13 @@ func SetupRoutes(p *platform.Platform, svc *adminservice.Service, devMode bool) 
 		auth.GET("/profile", h.AdminProfile)
 	}
 
-	authorized := admin.WithMeta(mw.RouteAuthzMetaKey, mw.AuthzTarget{})
-	authorized.Use(
-		mw.SessionAuthMiddleware(),
-		builtin.CSRFMiddleware(),
-		mw.CasbinMiddleware(),
-		builtin.DataRuleContextMiddleware(),
-		AuditMiddleware(svc.RecordAudit),
-	)
+	protected := p.API.JSON().Scene(adminErrScene)
+	authorized := protected.Group("/admin", builtin.DataRuleContextMiddleware())
 	{
 		authorized.GET("/detail", h.AdminDetail)
 		authorized.SuccessFragment().Scene("admin.write").POST("/role/save", h.AdminRoleSave)
 		authorized.SuccessFragment().Scene("admin.write").POST("/menu/save", h.AdminMenuSave)
 	}
-
-	protected := p.BaseAPI.Group("",
-		mw.SessionAuthMiddleware(),
-		builtin.CSRFMiddleware(),
-		mw.CasbinMiddleware(),
-		AuditMiddleware(svc.RecordAudit),
-	).JSON().Scene(adminErrScene).WithMeta(mw.RouteAuthzMetaKey, mw.AuthzTarget{})
 
 	role := protected.Group("/role")
 	role.GET("/detail", h.RoleDetail)

@@ -223,7 +223,7 @@ func TestAdministratorRoutesRequireDataRuleContext(t *testing.T) {
 	}))
 	pages := r.Group("/admin").Page()
 	pages.Use(func(c *web.Ctx) { c.Set("user_id", int64(12345)); c.Next() })
-	adminhttp.SetupRoutes(&platform.Platform{Router: r, BaseAPI: r.Group("/api"), AdminPages: pages}, e.svc, false)
+	adminhttp.SetupRoutes(&platform.Platform{Router: r, BaseAPI: r.Group("/api"), API: r.Group("/api"), AdminPages: pages}, e.svc, false)
 	const base = "/admin/administrators"
 	cases := []struct{ method, suffix, target, action string }{
 		{"GET", "", base, "GET"},

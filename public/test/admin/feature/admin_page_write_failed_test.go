@@ -123,7 +123,7 @@ func keyOfErr(err error) string {
 
 func TestAdminProfileActionAndRetiredPermissions(t *testing.T) {
 	r := web.New(nil)
-	adminhttp.SetupRoutes(&platform.Platform{Router: r, BaseAPI: r.Group("/api"), AdminPages: r.Group("/admin").Page()}, &adminservice.Service{}, false)
+	adminhttp.SetupRoutes(&platform.Platform{Router: r, BaseAPI: r.Group("/api"), API: r.Group("/api"), AdminPages: r.Group("/admin").Page()}, &adminservice.Service{}, false)
 	found := false
 	for _, rt := range r.Routes() {
 		if rt.Method != http.MethodPost {

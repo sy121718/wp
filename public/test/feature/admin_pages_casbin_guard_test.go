@@ -152,6 +152,7 @@ func newAdminPagesTestEnv(t *testing.T) *adminPagesTestEnv {
 				adminctx.Navigation(adminAuthzSvc)).Page()
 			p := &platform.Platform{
 				Router: engine, BaseAPI: api, AdminPages: adminPages,
+				API: api.Group("", mw.SessionAuthMiddleware(), builtin.CSRFMiddleware(), mw.CasbinMiddleware()),
 			}
 			adminhttp.SetupRoutes(p, adminAuthzSvc, false)
 			if err := adminPages.BindViews(); err != nil {
