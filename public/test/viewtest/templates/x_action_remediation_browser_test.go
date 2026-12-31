@@ -189,12 +189,8 @@ func TestXActionDangerConfirmSafetyBrowser(t *testing.T) {
 		if err := s.Click(".wb-confirm-ok", 3*time.Second); err != nil {
 			t.Fatal(tc.name, err)
 		}
-		if err := s.WaitFor(fmt.Sprintf(`document.body.textContent.includes('已删除:%s') || document.querySelectorAll('.wb-confirm[open]').length === 0`, tc.id), 3*time.Second); err != nil {
-			t.Fatal(tc.name, err)
-		}
-		deadline := time.Now().Add(3 * time.Second)
-		for time.Now().Before(deadline) && count(tc.id+":tok-dng") < 1 {
-			time.Sleep(20 * time.Millisecond)
+		if err := s.WaitFor(fmt.Sprintf(`!document.querySelector('.wb-confirm').open && [...document.querySelectorAll('#dng-status,.wb-toast')].some(el => el.checkVisibility() && el.textContent.includes('已删除:%s'))`, tc.id), 3*time.Second); err != nil {
+			t.Fatalf("%s 确认后未关闭或未显示回执，带 CSRF 的 POST 次数 %d: %v", tc.name, count(tc.id+":tok-dng"), err)
 		}
 		if n := count(tc.id + ":tok-dng"); n != 1 {
 			t.Fatalf("%s 确认后应恰好提交 1 次且带 CSRF，实际 %d", tc.name, n)

@@ -55,8 +55,9 @@
         if (!stack) return;
         let target: HTMLElement = document.body;
         if (global.CSS?.supports?.('selector(dialog:modal)')) {
-            const dialogs = document.querySelectorAll<HTMLElement>('dialog:modal');
-            target = document.activeElement?.closest<HTMLElement>('dialog:modal') ||
+            // 确认框的入场变换会把固定定位的提示栈压在操作按钮上，提示留在原页面或下层弹窗。
+            const dialogs = document.querySelectorAll<HTMLElement>('dialog:modal:not(.wb-confirm)');
+            target = document.activeElement?.closest<HTMLElement>('dialog:modal:not(.wb-confirm)') ||
                 dialogs[dialogs.length - 1] || document.body;
         }
         if (stack.parentNode !== target) target.appendChild(stack);

@@ -308,8 +308,11 @@ func TestXActionA0CandidateBrowser(t *testing.T) {
 	if err := s.Click(".wb-confirm-ok", 3*time.Second); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.WaitFor(`document.getElementById('danger-status').textContent.includes('已删除原因') || document.body.textContent.includes('已删除原因')`, 3*time.Second); err != nil {
-		t.Fatal("X06 确认后未提交:", err)
+	if err := s.WaitFor(`!document.querySelector('.wb-confirm').open && [...document.querySelectorAll('#danger-status,.wb-toast')].some(el => el.checkVisibility() && el.textContent.includes('已删除原因'))`, 3*time.Second); err != nil {
+		if countPrefix("reason:") == 0 {
+			t.Fatal("X06 点击确认后未收到 POST:", err)
+		}
+		t.Fatal("X06 已收到 POST，未显示成功回执:", err)
 	}
 	if got := countPrefix("reason:r1:tok-a0"); got != 1 {
 		t.Fatalf("X06 确认应仅提交一次且带 CSRF，实际 %d", got)
