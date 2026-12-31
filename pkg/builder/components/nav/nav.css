@@ -195,6 +195,11 @@
 }
 
 @media (max-width: {{collapse_px}}px) {
+  /* 开关与导航本身应占同一触控区域，否则右半侧会被同列的间隔或操作项接收。 */
+  &[data-nav-collapse] {
+    min-width: 44px;
+    flex-shrink: 0;
+  }
   & .sky-nav-burger {
     display: inline-flex;
   }

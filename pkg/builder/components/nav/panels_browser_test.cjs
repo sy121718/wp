@@ -25,6 +25,20 @@ async function check(browser, mobile, js) {
   if(js) await page.waitForFunction(()=>document.documentElement.dataset.skyNavBound === '1');
   assert.equal(await visible(panel(first)), false);
   if(mobile) {
+    // 真实 WHB 可在同一窄列紧跟透明间隔。整块 44px 点击区域都必须属于开关。
+    await page.$eval(root,nav=>{
+      const col = document.createElement('div');
+      col.style.cssText='display:flex;width:44px';
+      nav.before(col);
+      nav.style.width='auto';
+      const space = document.createElement('div');
+      space.style.cssText='width:60px;height:44px';
+      col.append(nav,space);
+    });
+    assert.equal(await page.$eval(root+' > .sky-nav-burger',label=>{
+      const r=label.getBoundingClientRect();
+      return label.contains(document.elementFromPoint(r.right-2,r.top+r.height/2));
+    }),true,'右半侧没有被同列间隔拦截');
     await page.tap(root + ' > .sky-nav-burger');
     assert.equal(await visible(link(first)),true,'抽屉显示菜单项');
     await page.tap(control(first));
@@ -104,6 +118,26 @@ async function check(browser, mobile, js) {
     assert.equal(await visible(panel(first)),false);
     assert.equal(await page.$eval(panel(second), el=>el.textContent.trim()),'品牌介绍');
     assert.ok((await box(panel(second)))[2]>640,'通栏按父容器展开');
+    if (js) {
+      await page.$eval(root,nav=>{
+        const header = document.createElement('header');
+        header.style.cssText='display:flex;width:min(1200px,100%);height:120px;align-items:center;margin:auto';
+        const col = document.createElement('div');
+        col.style.cssText='width:280px;position:relative';
+        nav.before(header);
+        header.append(col,document.createElement('div'));
+        col.append(nav);
+      });
+      await page.focus(link(second));
+      const actual = await box(panel(second));
+      assert.equal(actual[2],1200,'导航位于窄列也要使用整行宽度');
+      const row = await box('header');
+      assert.deepEqual(actual.slice(0,2),row.slice(0,2),'面板与页眉内容行对齐');
+      await page.setViewport({width:390,height:900});
+      await page.waitForFunction(sel=>!document.querySelector(sel).style.width,{},panel(second));
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'收窄断点清除通栏宽度');
+      await page.setViewport({width:1440,height:900});
+    }
   }
   if(js || mobile) assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'无整页横向滚动');
   if(js) {

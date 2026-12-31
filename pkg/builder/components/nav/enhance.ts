@@ -64,6 +64,29 @@
         function panelOf(item: Element) {
             return item.querySelector<HTMLElement>(':scope > .sky-nav-panel');
         }
+        // 全宽菜单可被页眉内的图标、搜索框等包进窄列。只在同一页眉的横排容器内
+        // 向外寻找较宽的内容行，保留站点的最大布局宽度和两侧留白。
+        function fitHeaderRow(item: Element, panel: HTMLElement, viewport: number): number | null {
+            var header = item.closest('header');
+            var owner = panel.offsetParent;
+            if (!header || !owner || !header.contains(owner) || item.closest('.sky-nav-panel')) return null;
+            var base = owner.getBoundingClientRect();
+            var row = base;
+            for (var parent = owner.parentElement; parent && header.contains(parent); parent = parent.parentElement) {
+                var css = getComputedStyle(parent);
+                if (css.display !== 'grid' && !(css.display === 'flex' && css.flexDirection.startsWith('row'))) continue;
+                var candidate = parent.getBoundingClientRect();
+                if (candidate.width > row.width + 1) row = candidate;
+            }
+            if (row === base) return null;
+            var left = Math.max(16, row.left);
+            var right = Math.min(viewport - 16, row.right);
+            if (right <= left) return null;
+            panel.style.left = (left - base.left - owner.clientLeft) + 'px';
+            panel.style.top = (row.bottom - base.top - owner.clientTop) + 'px';
+            panel.style.width = (right - left) + 'px';
+            return row.bottom;
+        }
         function fitPanel(item: Element) {
             var panel = panelOf(item);
             if (!panel) return;
@@ -71,6 +94,12 @@
             panel.style.removeProperty('--sky-panel-side');
             panel.style.removeProperty('--sky-panel-height');
             panel.removeAttribute('data-open-left');
+            var full = panel.classList.contains('sky-nav-panel-full');
+            if (full) {
+                panel.style.removeProperty('left');
+                panel.style.removeProperty('top');
+                panel.style.removeProperty('width');
+            }
             if (getComputedStyle(panel).position !== 'absolute') return;
             var rect = panel.getBoundingClientRect();
             if (!rect.width) return;
@@ -85,14 +114,16 @@
                 panel.style.setProperty('--sky-panel-side', Math.max(1, right, left).toFixed(1) + 'px');
                 rect = panel.getBoundingClientRect();
             }
+            var rowBottom = full && !vertical ? fitHeaderRow(item, panel, viewport) : null;
+            var top = rowBottom ?? rect.top;
             var pad = getComputedStyle(panel);
-            var room = window.innerHeight - Math.max(0, rect.top) - parseFloat(pad.paddingTop) - parseFloat(pad.paddingBottom) - 16;
+            var room = window.innerHeight - Math.max(0, top) - parseFloat(pad.paddingTop) - parseFloat(pad.paddingBottom) - 16;
             panel.style.setProperty('--sky-panel-height', Math.max(96,room).toFixed(1) + 'px');
             // 通栏面板相对上层定位，悬停桥只能覆盖菜单项底部到面板顶部之间的空隙。
-            var gap = Math.max(0, rect.top - anchor.bottom);
+            var gap = Math.max(0, top - anchor.bottom);
             panel.style.setProperty('--sky-panel-bridge', gap.toFixed(2) + 'px');
             // 侧开面板已按入口两侧剩余空间限宽。过渡帧的旧宽度不能再用于横向偏移。
-            if (vertical) return;
+            if (vertical || rowBottom !== null) return;
             var delta = Math.max(16 - rect.left, Math.min(0, document.documentElement.clientWidth - 16 - rect.right));
             if (Math.abs(delta) > 0.5) panel.style.setProperty('--sky-panel-shift', delta.toFixed(1) + 'px');
         }
