@@ -34,6 +34,20 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Location", "/redirected")
             self.end_headers()
             return
+        query = dict(parse_qsl(url.query))
+        attrs = self.server.records["attribute"]
+        if url.path == "/admin/products/new" and query == {"project": "p"}:
+            fields = "".join(f'<label><input name="attributeIds" value="{a["id"]}">{a["name"]}（{a["key"]}）</label>'
+                             for a in attrs) or '<a href="/admin/product-attributes?project=p">管理</a>'
+            return self.reply(('<form id="product-create-form"><input name="projectId" value="p">'
+                               + fields + '</form>').encode())
+        if url.path == "/api/product/attribute/get" and query["projectId"] == "p":
+            if self.server.denied:
+                return self.reply({"code": 403}, 403)
+            for row in attrs:
+                if row["id"] == query["id"]:
+                    return self.reply({"code": 200, "data": row})
+            return self.reply({"code": 404}, 404)
         if (self.headers.get("Authorization") != "Bearer test"
                 or dict(parse_qsl(url.query)) != {"projectId": "p"}):
             return self.reply({}, 403)
@@ -58,6 +72,9 @@ class Handler(BaseHTTPRequestHandler):
             data["id"] = str(uuid4())
             if kind == "category" and data.setdefault("parentId", ""):
                 rows = next(r for r in rows if r["id"] == data["parentId"]).setdefault("children", [])
+            if kind == "attribute":
+                for value in data["values"]:
+                    value["id"] = str(uuid4())
             rows.append(data)
         if self.server.lost:
             self.server.lost = False
@@ -71,6 +88,8 @@ class TaxonomyTest(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.server = server = HTTPServer(("127.0.0.1", 0), Handler)
         server.records = {kind: [] for kind in importer.LISTS}
+        server.records["attribute"] = []
+        server.denied = False
         server.creates, server.reads = [], []
         server.lost = server.redirect = False
         threading.Thread(target=server.serve_forever, args=(0.01,), daemon=True).start()
@@ -85,6 +104,44 @@ class TaxonomyTest(unittest.TestCase):
                       for i, (tax, name) in enumerate([("product_cat", "Child"), ("product_cat", "Root"),
                                                        ("product_brand", "Brand"), ("product_tag", "Tag")], 1)]
         self.enterContext(patch.object(importer, "build", return_value=self.terms))
+
+    def attribute_terms(self):
+        self.terms[:] = [{"ttid": "7", "termId": "8", "taxonomy": "pa_color", "slug": "red", "name": "红"}]
+
+    def test_attribute_resume(self):
+        self.attribute_terms()
+        self.server.lost = True
+        with self.assertRaises(RuntimeError):
+            importer.main()
+        self.assertFalse(C.load_map("terms.json"))
+        row = self.server.records["attribute"].pop()
+        with self.assertRaisesRegex(RuntimeError, "人工核实"):
+            importer.main()
+        self.server.records["attribute"].append(row)
+        importer.main()
+        importer.main()
+        mapping = C.load_map("terms.json")
+        self.assertEqual(mapping["attr:pa_color"]["id"], row["id"])
+        self.assertEqual(mapping["attrval:pa_color:8"]["id"], row["values"][0]["id"])
+        self.assertFalse(C.load_map("terms-pending.json"))
+        self.assertEqual(self.server.creates, ["attribute"])
+
+    def test_attribute_read_guards(self):
+        self.attribute_terms()
+        self.server.denied = True
+        with self.assertRaisesRegex(RuntimeError, "权限"):
+            importer.main()
+        self.server.denied = False
+        row = {"key": "color", "name": "Color", "projectId": "other", "id": "id", "isVariation": True,
+               "values": [{"key": "red", "id": "r", "label": "其他", "enabled": True}]}
+        self.server.records["attribute"].append(row)
+        with self.assertRaisesRegex(RuntimeError, "工程"):
+            importer.main()
+        row["projectId"] = "p"
+        with self.assertRaisesRegex(RuntimeError, "属性值"):
+            importer.main()
+        self.assertFalse(C.load_map("terms.json"))
+        self.assertEqual(self.server.creates, [])
 
     def test_resume_and_update(self):
         self.server.lost = True
