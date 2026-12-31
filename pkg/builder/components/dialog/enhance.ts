@@ -29,11 +29,49 @@ function initDialogs() {
         }
     }
 
+    // 只检查实际展开的菜单。触屏上的 :hover 可能在收起后仍保持命中。
+    function menuBusy(): boolean {
+        var watched = '.sky-nav-toggle:checked ~ .sky-nav-list, .sky-nav-panel-toggle:checked ~ .sky-nav-panel, .sky-nav-sub-toggle:checked ~ .sky-nav-sub, .sky-nav-item:focus-within > :is(.sky-nav-panel,.sky-nav-sub)';
+        if (window.matchMedia('(hover: hover)').matches) watched += ', .sky-nav-item:hover';
+        return Array.from(document.querySelectorAll(watched)).some(item =>
+            item.getClientRects().length > 0 && getComputedStyle(item).visibility === 'visible');
+    }
+
+    // 菜单交互期间最多保留一个自动入口，不轮询，不影响手动开关。
+    function autoOpen(el: HTMLDialogElement, shown?: () => void): void {
+        if (!skyCanShowDialog(el) || el.open || document.querySelector('[data-popup-waiting]')) return;
+        var pending: AbortController | undefined;
+        var timer = 0;
+        function retry() {
+            window.clearTimeout(timer);
+            timer = window.setTimeout(attempt, 120);
+        }
+        function attempt() {
+            if (skyCanShowDialog(el) && !el.open && (menuBusy() || document.querySelector('dialog[open]'))) {
+                if (pending) return;
+                pending = new AbortController();
+                el.setAttribute('data-popup-waiting', '');
+                var options = { capture: true, signal: pending.signal };
+                for (var name of ['change', 'pointerout', 'focusout', 'keydown', 'click', 'close']) {
+                    document.addEventListener(name, retry, options);
+                }
+                window.addEventListener('resize', retry, options);
+                return;
+            }
+            pending?.abort();
+            el.removeAttribute('data-popup-waiting');
+            if (el.open || !skyCanShowDialog(el)) return;
+            skyOpenDialog(el);
+            if (el.open) shown?.();
+        }
+        attempt();
+    }
+
     dialogs.forEach(function (el) {
         if (el.dataset.dialogBound === '1') return;
         el.dataset.dialogBound = '1';
         skyBindDialog(el, { closeSelector: '[data-dialog-close]', fallbackTriggerSelector: '.sky-dlg-trigger' });
-        if (el.dataset.dialogAutoshow === '1') skyOpenDialog(el);
+        if (el.dataset.dialogAutoshow === '1') autoOpen(el);
 
         var triggerMode = el.dataset.popupTrigger || '';
         if (!triggerMode || triggerMode === 'manual') return;
@@ -48,8 +86,7 @@ function initDialogs() {
         var openOnce = function () {
             if (triggered) return;
             triggered = true;
-            skyOpenDialog(el);
-            markPopupShown(storageKey, freq);
+            autoOpen(el, function () { markPopupShown(storageKey, freq); });
         };
 
         if (triggerMode === 'delay') {

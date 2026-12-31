@@ -187,19 +187,42 @@ function skyCloseDialog(el: HTMLDialogElement): void {
     });
 }
 
+// 关闭的 dialog 本身没有布局盒，必须检查其宿主。隐藏祖先中的 showModal()
+// 仍会令整个页面不可交互，却不会显示可供用户关闭的弹窗。
+function skyCanShowDialog(el: HTMLDialogElement): boolean {
+    if (!el.isConnected || el.closest('[hidden],[inert]')) return false;
+    for (let parent = el.parentElement; parent; parent = parent.parentElement) {
+        const css = getComputedStyle(parent);
+        if (css.display === 'none' || css.visibility !== 'visible' || css.contentVisibility === 'hidden') return false;
+    }
+    return true;
+}
+
 /** 共享对话框打开器：记住真实触发元素并标记 data-state="open"。 */
 function skyOpenDialog(el: HTMLDialogElement, opener?: Element | null): void {
     el.removeAttribute('data-closing');
-    if (el.open) return;
+    if (el.open || !skyCanShowDialog(el)) return;
     const prev = opener instanceof HTMLElement ? opener
         : (document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null);
     (el as HTMLDialogElement & { __skyOpener?: HTMLElement | null }).__skyOpener = prev;
     el.setAttribute('data-state', 'open');
     if (typeof el.showModal === 'function') {
         el.showModal();
-        return;
+    } else {
+        el.setAttribute('open', '');
     }
-    el.setAttribute('open', '');
+    // 断点切换和外层面板收起均可能移除布局盒，必须一并释放浏览器模态。
+    const closeHidden = () => {
+        if (el.open && (!skyCanShowDialog(el) || !el.getClientRects().length)) el.close();
+    };
+    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(closeHidden) : null;
+    observer?.observe(el);
+    window.addEventListener('resize', closeHidden);
+    el.addEventListener('close', () => {
+        observer?.disconnect();
+        window.removeEventListener('resize', closeHidden);
+    }, { once: true });
+    closeHidden();
 }
 
 /** 共享对话框基础绑定：点击遮罩/关闭按钮关窗，close 时同步 data-state 并归还焦点给 opener。 */
@@ -622,6 +645,7 @@ function skyLightboxDialog(dialog: HTMLDialogElement, opts?: SkyLightboxOptions)
         dialog: dialog,
         open: function (opener?: Element | null) {
             if (!dialog.isConnected) document.body.appendChild(dialog);
+            if (!skyCanShowDialog(dialog)) return;
             if (active && dialog.open) {
                 // 已打开时再次调用（例如 hash 同步与点击处理先后各跑一次）也要把焦点
                 // 拉回关闭按钮：fragment 导航可能把焦点吸到 dialog 自身。

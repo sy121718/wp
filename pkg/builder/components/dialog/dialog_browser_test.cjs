@@ -106,3 +106,52 @@ test('compiled 900px dialog fits mobile, tablet and desktop with native closing'
     await page.close();
   }
 });
+
+test('自动弹窗避让隐藏断点和正在浏览的菜单，只有实际打开才计频', async t => {
+  const browser = await puppeteer.launch({
+    executablePath: process.env.GOWP_CHROME || '/usr/bin/google-chrome',
+    headless: true,
+    args: ['--no-sandbox','--disable-gpu'],
+  });
+  t.after(()=>browser.close());
+  const page = await browser.newPage();
+  page.setDefaultTimeout(4000);
+  // 合成同源页面，使用真实 localStorage。所有资源都在内存中，禁止外部请求。
+  await page.setRequestInterception(true);
+  page.on('request', req => req.respond({status:200,contentType:'text/html',body:'<!doctype html>'}));
+  await page.goto('http://dialog.example.test/');
+  const promo = id => `<dialog id="${id}" data-dialog data-popup-trigger="delay" data-popup-freq="once" data-popup-key="${id}">优惠<button data-dialog-close>关闭</button></dialog>`;
+  const content = `<style>@media(max-width:767px){.desktop{display:none}}.sky-nav-toggle:not(:checked)~.sky-nav-list{display:none}</style>
+    <button data-dialog-open="#promo" id="manual">手动入口</button>
+    <nav class="sky-nav"><input type="checkbox" class="sky-nav-toggle" checked>
+    <div class="sky-nav-list"><button class="sky-nav-item">浏览分类</button></div></nav>
+    <div class="desktop"><section>${promo('promo')}${promo('second')}</section></div>`;
+  const state = () => page.evaluate(()=>({
+    opened:document.querySelector(':modal')?.id || '',
+    waiting:document.querySelectorAll('[data-popup-waiting]').length,
+    marked:localStorage.getItem('sky_popup_promo')
+  }));
+  const load = async () => {
+    await page.setContent('<!doctype html>'+content+'<script>'+asset+'<\/script>');
+    await page.evaluate(()=>{window.initDialogs();window.initDialogs()});
+    await page.evaluate(()=>new Promise(ok=>setTimeout(ok,10)));
+  };
+  await page.setViewport({width:390,height:890});
+  await load();
+  assert.deepEqual(await state(),{opened:'',waiting:0,marked:null});
+  await page.click('#manual');
+  assert.deepEqual(await state(),{opened:'',waiting:0,marked:null},'手动入口也不能让隐藏模态锁死页面');
+  await page.click('.sky-nav-toggle');
+  assert.equal(await page.$eval('.sky-nav-toggle',e=>e.checked),false);
+  await page.setViewport({width:1440,height:920});
+  await load();
+  assert.deepEqual(await state(),{opened:'',waiting:1,marked:null},'连续挂载、多个弹窗同时等候只留一个入口');
+  await page.click('.sky-nav-toggle');
+  await page.waitForFunction(()=>document.getElementById('promo').matches(':modal'));
+  assert.deepEqual(await state(),{opened:'promo',waiting:0,marked:'1'});
+  await page.setViewport({width:390,height:890});
+  await page.waitForFunction(()=>!document.querySelector(':modal'));
+  await page.click('.sky-nav-toggle');
+  assert.equal(await page.$eval('.sky-nav-toggle',e=>e.checked),true,'切回手机后菜单不被透明遮罩拦截');
+  assert.deepEqual(await state(),{opened:'',waiting:0,marked:'1'});
+});
