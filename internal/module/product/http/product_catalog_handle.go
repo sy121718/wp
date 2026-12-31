@@ -392,14 +392,22 @@ func (h *ProductHandle) ProductCategoriesPage(c *web.Ctx) (any, error) {
 		"Result": result}, nil
 }
 
+func (h *ProductHandle) taxonomyEntityPageQuery(c *web.Ctx) (*productdto.TaxonomyEntityPageReq, *productcontract.CatalogScope, error) {
+	req, err := binding.Query[productdto.TaxonomyEntityPageReq](c)
+	if err != nil {
+		return nil, nil, err
+	}
+	scope, err := h.resolveScope(c.Context(), req.ProjectID)
+	if err != nil {
+		return nil, nil, err
+	}
+	return req, scope, nil
+}
+
 // ProductCategoryNewPage 渲染独立的分类新建页。
 func (h *ProductHandle) ProductCategoryNewPage(c *web.Ctx) (web.Result, error) {
 	ctx := c.Context()
-	req, err := binding.Query[productdto.TaxonomyEntityPageReq](c)
-	if err != nil {
-		return nil, err
-	}
-	scope, err := h.resolveScope(ctx, req.ProjectID)
+	req, scope, err := h.taxonomyEntityPageQuery(c)
 	if err != nil {
 		return nil, err
 	}
@@ -417,11 +425,7 @@ func (h *ProductHandle) ProductCategoryNewPage(c *web.Ctx) (web.Result, error) {
 // ProductCategoryEditPage 渲染独立的分类编辑页：分类事实与父级候选都由 service 读取。
 func (h *ProductHandle) ProductCategoryEditPage(c *web.Ctx) (web.Result, error) {
 	ctx := c.Context()
-	req, err := binding.Query[productdto.TaxonomyEntityPageReq](c)
-	if err != nil {
-		return nil, err
-	}
-	scope, err := h.resolveScope(ctx, req.ProjectID)
+	req, scope, err := h.taxonomyEntityPageQuery(c)
 	if err != nil {
 		return nil, err
 	}
@@ -469,11 +473,7 @@ func brandFormData(projectID string, brand *productdto.BrandResp) web.Data {
 
 // ProductBrandNewPage 渲染独立的品牌新建页。
 func (h *ProductHandle) ProductBrandNewPage(c *web.Ctx) (web.Result, error) {
-	req, err := binding.Query[productdto.TaxonomyEntityPageReq](c)
-	if err != nil {
-		return nil, err
-	}
-	scope, err := h.resolveScope(c.Context(), req.ProjectID)
+	req, scope, err := h.taxonomyEntityPageQuery(c)
 	if err != nil {
 		return nil, err
 	}
@@ -486,11 +486,7 @@ func (h *ProductHandle) ProductBrandNewPage(c *web.Ctx) (web.Result, error) {
 // ProductBrandEditPage 渲染独立的品牌编辑页：品牌事实由 service 读取。
 func (h *ProductHandle) ProductBrandEditPage(c *web.Ctx) (web.Result, error) {
 	ctx := c.Context()
-	req, err := binding.Query[productdto.TaxonomyEntityPageReq](c)
-	if err != nil {
-		return nil, err
-	}
-	scope, err := h.resolveScope(ctx, req.ProjectID)
+	req, scope, err := h.taxonomyEntityPageQuery(c)
 	if err != nil {
 		return nil, err
 	}
@@ -531,11 +527,7 @@ func (h *ProductHandle) ProductAttributesPage(c *web.Ctx) (any, error) {
 
 // ProductAttributeNewPage 渲染独立的属性组新建页。
 func (h *ProductHandle) ProductAttributeNewPage(c *web.Ctx) (web.Result, error) {
-	req, err := binding.Query[productdto.TaxonomyEntityPageReq](c)
-	if err != nil {
-		return nil, err
-	}
-	scope, err := h.resolveScope(c.Context(), req.ProjectID)
+	req, scope, err := h.taxonomyEntityPageQuery(c)
 	if err != nil {
 		return nil, err
 	}
@@ -549,11 +541,7 @@ func (h *ProductHandle) ProductAttributeNewPage(c *web.Ctx) (web.Result, error) 
 // ProductAttributeEditPage 渲染独立的属性组编辑页：属性组事实由 service 读取。
 func (h *ProductHandle) ProductAttributeEditPage(c *web.Ctx) (web.Result, error) {
 	ctx := c.Context()
-	req, err := binding.Query[productdto.TaxonomyEntityPageReq](c)
-	if err != nil {
-		return nil, err
-	}
-	scope, err := h.resolveScope(ctx, req.ProjectID)
+	req, scope, err := h.taxonomyEntityPageQuery(c)
 	if err != nil {
 		return nil, err
 	}
@@ -589,11 +577,7 @@ func (h *ProductHandle) ProductTagsPage(c *web.Ctx) (any, error) {
 // ProductTagNewPage 渲染独立的标签新建页。
 func (h *ProductHandle) ProductTagNewPage(c *web.Ctx) (web.Result, error) {
 	ctx := c.Context()
-	req, err := binding.Query[productdto.TaxonomyEntityPageReq](c)
-	if err != nil {
-		return nil, err
-	}
-	scope, err := h.resolveScope(ctx, req.ProjectID)
+	req, scope, err := h.taxonomyEntityPageQuery(c)
 	if err != nil {
 		return nil, err
 	}
@@ -607,11 +591,7 @@ func (h *ProductHandle) ProductTagNewPage(c *web.Ctx) (web.Result, error) {
 // ProductTagEditPage 渲染独立的标签编辑页：标签事实由 service 读取。
 func (h *ProductHandle) ProductTagEditPage(c *web.Ctx) (web.Result, error) {
 	ctx := c.Context()
-	req, err := binding.Query[productdto.TaxonomyEntityPageReq](c)
-	if err != nil {
-		return nil, err
-	}
-	scope, err := h.resolveScope(ctx, req.ProjectID)
+	req, scope, err := h.taxonomyEntityPageQuery(c)
 	if err != nil {
 		return nil, err
 	}
