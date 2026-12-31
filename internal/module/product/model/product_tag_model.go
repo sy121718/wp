@@ -169,12 +169,6 @@ func (m *Model) CreateTagTx(ctx context.Context, tx *gorm.DB, e *ProductTagEntit
 	return tx.WithContext(ctx).Model(&ProductTagEntity{}).Create(e).Error
 }
 
-func (m *Model) UpdateTag(ctx context.Context, e *ProductTagEntity) (err error) {
-	return rls.InProjectScope(ctx, m.db, e.ProjectID, func(tx *gorm.DB) error {
-		return m.UpdateTagTx(ctx, tx, e)
-	})
-}
-
 func (m *Model) UpdateTagTx(ctx context.Context, tx *gorm.DB, e *ProductTagEntity) (err error) {
 	return tx.WithContext(ctx).Model(&ProductTagEntity{}).Where("id = ?", e.ID).Save(e).Error
 }
