@@ -21,10 +21,12 @@ def save(path, data):
 
 
 class Theme(Layout):
-    def __init__(self, source, catalog, seed):
+    def __init__(self, source, catalog, seed, *, native_support=False, settings_snapshot=None):
+        if native_support and source.get("conversionScope") != "structure":
+            raise ValueError("原生配套页选项只用于独立结构候选")
         resolved = index_source(source)
         super().__init__({**source, "options": resolved.options}, catalog)
-        if source.get("conversionScope") == "structure":
+        if source.get("conversionScope") == "structure" and not native_support:
             seed = {"pages": [], "templates": [], "format": "go-wp-site-theme-v1"}
         self.source = source
         self.media = {m["url"]: m for m in catalog["media"]}
@@ -63,12 +65,12 @@ class Theme(Layout):
             products=self.products,
             attributes=catalog["attributes"],
         )
-        if source.get("conversionScope") != "structure":
+        if source.get("conversionScope") != "structure" or native_support:
             self.replace_seed()
         self.pages = {p["key"]: p for p in self.pack["pages"]}
         self.templates = {t["key"]: t for t in self.pack["templates"]}
         self.sections = SourceSections(source, self, resolved)
-        self.pack["settings"] = self.sections.settings()
+        self.pack["settings"] = deepcopy(settings_snapshot) if settings_snapshot is not None else self.sections.settings()
         self.sections.report["supportPages"] = self.seed_pages
         self.sections.report["supportTemplates"] = [
             k for k in self.templates if k not in ("header", "footer")
