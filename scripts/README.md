@@ -25,6 +25,25 @@ bash scripts/check-workbench.sh
 
 `check-workbench.sh` 要求开发环境有 Node：检查 Go 生成契约是否漂移、工作台 ESM 能否解析及加载、公共控件资产和实际面板编辑链路。Node 不参与生产资产构建。修改对齐重复项声明后，在仓库根目录运行 `go run ./cmd/workbench-contracts` 更新生成文件。
 
+### 工作台浏览器专项
+
+默认检查仍执行 `--contracts`、`--go`、`--node` 三组。修改主题、画布或编辑器交互后，单独运行以下命令。
+
+```bash
+go run ./cmd/assetbuild
+bash scripts/check-workbench.sh --browser
+```
+
+开发机需有 Go、Node、Puppeteer（可用 `puppeteer-core`），并能启动本地无头 Chrome 或 Chromium、监听回环地址。非默认安装时可将 `GOWP_PUPPETEER_MODULE` 指向模块绝对路径、`GOWP_CHROME` 指向浏览器可执行文件，供 Node 夹具使用。主题矩阵使用 Go 的 chromedp，需能从系统安装位置或 `PATH` 找到浏览器。
+
+脚本自动设置专项所需的构建标签和浏览器开关，按组检查以下行为。
+
+- 控制台 CSS 层序、尺度令牌唯一性及六档层级。登录页、后台角色页、控件展示页和工作台分别覆盖中英文（`zh-CN`、`en-US`）、亮暗主题和 1440、768、375 像素宽度，共 48 组。逐组核对译文、关键控件可见性和页面横向溢出，另验画布配色隔离。
+- 同一节点的迟到补丁、不同节点的并行更新，以及画布桥接替换节点后的状态。
+- AI 生成页面的选框与焦点、编辑器浮层交互。
+
+每个指定用例都必须在 `go test -count=1 -v` 日志中有独立的通过记录。执行失败、用例改名后未匹配或跳过都会使脚本返回非零状态。几何与按钮的长时浏览器验收另行运行。
+
 ## 巡检与守卫脚本
 
 按改动选择对应脚本，测试包和定位方法见[门禁指南](../docs/guide/testing-and-gates.md)。
