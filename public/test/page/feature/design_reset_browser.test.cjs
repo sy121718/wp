@@ -8,10 +8,25 @@ const puppeteer = require(process.env.GOWP_PUPPETEER_MODULE || '/home/sky/.dsh/p
         page.setDefaultTimeout(9000);
         const errors=[];
         page.on('pageerror',err=>errors.push(String(err)));
-        page.on('dialog',dialog=>dialog.accept());
+        page.on('dialog',dialog=>{errors.push('未使用公共确认框');return dialog.dismiss();});
+        const writes=[];
+        page.on('request',request=>{
+            if (request.method()!=='POST'||new URL(request.url()).pathname!=='/admin/themes/design-reset') return;
+            const payload=JSON.parse(request.postData());
+            if (['apply','restore'].includes(payload.action)) writes.push(payload);
+        });
+        const ask=async selector=>{
+            await page.click(selector);
+            await page.waitForSelector('dialog.wb-confirm[open] .wb-confirm-ok',{visible:true});
+        };
+        const respond=async ok=>{
+            await page.click(ok?'.wb-confirm-ok':'.wb-confirm-cancel');
+            await page.waitForSelector('dialog.wb-confirm[open]',{hidden:true});
+        };
         page.on('response',r=>{if (r.url().includes('design-reset') && !r.ok()) console.log(r.status(),r.url());});
         try {
             for (const width of [390,1440]) {
+                writes.length=0;
                 await page.setViewport({width,height:940});
                 const res=await page.goto(process.argv[2],{waitUntil:'load'});
                 assert.equal(res.status(),200);
@@ -31,12 +46,43 @@ const puppeteer = require(process.env.GOWP_PUPPETEER_MODULE || '/home/sky/.dsh/p
                 assert.equal(await page.$eval('[data-dr-apply]',el=>el.disabled),true);
                 await page.click('[data-dr-preview]');
                 await page.waitForSelector('[data-dr-apply]:enabled');
-                await page.click('[data-dr-apply]');
+                const apply='[data-dr-apply]';
+                await ask(apply);
+                await respond(false);
+                assert.equal(await page.$eval(apply,el=>el.disabled),false);
+                // 即使脚本直接修改输入值而没有触发 input，也不能使用旧摘要。
+                await ask(apply);
+                await page.$eval('[data-dr=Component]',el=>{el.value='core.button';});
+                await respond(true);
+                assert.equal(await page.$eval(apply,el=>el.disabled),true);
+                await page.$eval('[data-dr=Component]',el=>{el.value='';});
+                await page.click('[data-dr-preview]');
+                await page.waitForSelector('[data-dr-apply]:enabled');
+                // 同一份输入第二次预览可能产生相同摘要，先前的确认仍不得生效。
+                await ask(apply);
+                await page.$eval('[data-dr-preview]',el=>el.click());
+                await page.waitForSelector('[data-dr-apply]:enabled');
+                await respond(true);
+                assert.deepEqual(writes,[]);
+                await ask(apply);
+                await respond(true);
                 await page.waitForSelector('[data-dr-history] p:first-child button');
                 await page.waitForSelector('[data-dr-preview]:enabled');
                 await page.click('#theme-design-reset > details > summary');
-                await page.click('[data-dr-history] p:first-child button');
+                const undo='[data-dr-history] p:first-child button';
+                await ask(undo);
+                await respond(false);
+                await ask(undo);
+                await page.$eval('[data-dr-refresh]',el=>el.click());
+                await page.waitForSelector('[data-dr-preview]:enabled');
+                await respond(true);
+                assert.deepEqual(writes.map(x=>x.action),['apply']);
+                assert.ok(writes[0].digest);
+                await ask(undo);
+                await respond(true);
                 await page.waitForFunction(()=>!document.querySelector('[data-dr-history] p:first-child button') && !document.querySelector('[data-dr-preview]').disabled);
+                assert.deepEqual(writes.map(x=>x.action),['apply','restore']);
+                assert.ok(writes[1].snapshot);
                 console.log(width,await page.$eval('[data-dr-status]',el=>el.textContent));
             }
             assert.deepEqual(errors,[]);

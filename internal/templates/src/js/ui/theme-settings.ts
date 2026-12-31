@@ -673,10 +673,14 @@
     type Preview = {digest:string;affected:number;changed:number;protected:number;unknown:number;components:number;documents:{name:string;paths:string[]}[]|null;preview?:string;previewName?:string};
     let catalog:Catalog | undefined;
     let digest = '';
+    let previewSelection = '';
+    let revision = 0;
     let busy = false;
     const pages = () => ['site','page','kind'].includes(scope.value);
     function clear() {
+        revision++;
         digest = '';
+        previewSelection = '';
         result.hidden = true;
         apply.disabled = true;
         status.textContent = '';
@@ -717,7 +721,9 @@
             else {
                 const undo = document.createElement('button');
                 undo.type='button'; undo.className='btn btn-sm'; undo.textContent=msg('Undo');
-                undo.onclick=()=>{if (!busy && window.confirm(msg('AskUndo'))) void run('restore',{snapshot:row.id});};
+                undo.onclick=()=>confirmWrite(undo, 'AskUndo', () => {
+                    if (catalog === data && !row.restored) void run('restore',{snapshot:row.id});
+                });
                 p.append(undo);
             }
             history.append(p);
@@ -768,7 +774,17 @@
         inputs.disabled=preview.disabled=refresh.disabled=true;
         status.textContent=msg('Busy');
         try {
-            if (action==='preview') showPreview(await post<Preview>(action,payload));
+            if (action==='preview') {
+                const request = revision;
+                const selection = selectionKey();
+                const data = await post<Preview>(action,payload);
+                if (root.isConnected && request === revision && selection === selectionKey()) {
+                    previewSelection = selection;
+                    showPreview(data);
+                } else {
+                    clear();
+                }
+            }
             else {
                 if (action!=='catalog') {
                     await post(action,payload);
@@ -787,16 +803,43 @@
             apply.disabled=!digest;
         }
     }
+    function selection() {
+        return {
+            scope:scope.value, siteId:pages()?site.value:'', target:scope.value==='site'?'':target.value,
+            mode:mode.value, component:field('Component').value.trim(),
+            groups:Array.from(inputs.querySelectorAll<HTMLInputElement>('[data-group]:checked')).map(x=>x.dataset.group!),
+            importedOnly:get<HTMLInputElement>('[data-import-only]').checked
+        };
+    }
+    const selectionKey = () => JSON.stringify([root.dataset.themeId, root.dataset.endpoint, selection()]);
+    // 模态框等待期间，刷新、输入、替换面板或新确认都会使旧操作失效。
+    function confirmWrite(button:HTMLButtonElement, prompt:'Confirm'|'AskUndo', accept:()=>void) {
+        if (busy || button.disabled || !root.open || !root.contains(button)) return;
+        if (!window.WBUI?.confirm) { status.textContent=msg('Fail'); return; }
+        const request = ++revision;
+        const key = selectionKey();
+        const expected = digest;
+        window.WBUI.confirm(msg(prompt), () => {
+            if (request !== revision || busy || button.disabled || !root.isConnected || !root.open || !root.contains(button)) return;
+            revision++;
+            if (key !== selectionKey() || expected !== digest) { clear(); return; }
+            accept();
+        }, {danger:true, onCancel:()=>{ if (request===revision) revision++; }});
+    }
     function submit(commit:boolean) {
-        const groups=Array.from(inputs.querySelectorAll<HTMLInputElement>('[data-group]:checked')).map(x=>x.dataset.group!);
-        if ((pages()&&!site.value)||(scope.value!=='site'&&!target.value)||!groups.length) {
+        if (busy || !catalog) return;
+        const values=selection();
+        if ((pages()&&!values.siteId)||(values.scope!=='site'&&!values.target)||!values.groups.length) {
             clear();status.textContent=msg('NoTarget');return;
         }
-        if (commit && (!digest || !window.confirm(msg('Confirm')))) return;
-        void run(commit?'apply':'preview',{scope:scope.value,siteId:pages()?site.value:'',target:scope.value==='site'?'':target.value,
-            mode:mode.value,groups,component:field('Component').value.trim(),importedOnly:get<HTMLInputElement>('[data-import-only]').checked,digest:commit?digest:''});
+        if (!commit) { void run('preview',{...values,digest:''}); return; }
+        if (!digest || previewSelection !== selectionKey()) { clear(); return; }
+        confirmWrite(apply,'Confirm',()=>void run('apply',{...values,digest}));
     }
-    root.addEventListener('toggle',()=>{if (root.open&&!catalog) void run('catalog');});
+    root.addEventListener('toggle',()=>{
+        if (!root.open) { clear(); return; }
+        if (!catalog) void run('catalog');
+    });
     inputs.addEventListener('input',clear);
     inputs.addEventListener('change',event=>{
         clear();
