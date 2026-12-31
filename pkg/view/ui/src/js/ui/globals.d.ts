@@ -129,6 +129,13 @@ type WBHTMLRequest = {action: string; target: Element} & (
         body: FormData | URLSearchParams; swap: 'outerHTML' | 'innerHTML' | 'delete' | 'morph'; isCurrent(): boolean}
 );
 
+interface WBWriteIntent {
+    key: string;
+    blocked?: 'completed' | 'expired';
+    startNew(): void;
+    finish(accepted: boolean): Promise<void>;
+}
+
 interface WBWriteBaseApi {
     readJSON(response: Response): Promise<{code: number; message: string; data: unknown}>;
     request(options: WBHTMLRequest): Promise<boolean>;
@@ -602,6 +609,7 @@ interface WBUIRuntime {
     daterange?: WBDaterangeApi;
     /** 写基座（首次加载 write-base 后可用）。 */
     readFilter?(source: HTMLElement, committed: () => void): void;
+    writeIntent?(owner: Element, actor: string, action: string, body?: BodyInit): Promise<WBWriteIntent | undefined>;
     writeBase?: WBWriteBaseApi;
     /** 通过真实按钮提交，仅返回本次同步点击实际获准发出的请求。 */
     submitAndWait?(button: HTMLButtonElement | HTMLInputElement): Promise<boolean> | undefined;

@@ -5121,6 +5121,38 @@
       "remark": ""
     },
     {
+      "key": "uiIntentCheck",
+      "value": "原操作已过期或内容不一致。请核实记录，确认需要再次执行后再开始新操作。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiIntentDone",
+      "value": "相同操作已有结果，请先核实记录。如需再次执行，请开始新操作。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiIntentNew",
+      "value": "已核实，开始新操作",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiIntentStore",
+      "value": "未能记录本次操作，未发送请求。请允许本站使用浏览器存储后重试。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
       "key": "uiInternalErr",
       "value": "系统内部错误，请稍后重试",
       "scope": "enum",
@@ -5131,6 +5163,14 @@
     {
       "key": "uiLeaveDirty",
       "value": "有未保存的改动，确定离开？",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiLocalIntent",
+      "value": "当前连接仅能保护本页重试。请勿跨页面重复提交。是否继续？",
       "scope": "admin_ui",
       "httpCode": 0,
       "category": "",

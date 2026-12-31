@@ -14,6 +14,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     {* 控件和上传脚本从页面取得请求令牌。 *}
 <meta name="csrf-token" content="{{ .["csrf_token"] }}">
+    {{if isset(.CurrentUser)}}<meta name="write-actor" :content=".CurrentUser.Username">{{end}}
     <meta name="trix-csp-nonce" content="{{ .["csp_nonce"] }}">
 {* 静态资产版本暴露给前端：按需脚本（如 icons-loader）动态注入时用它拼 ?v=，与页面模板同源。 *}
 <meta name="asset-version" content="{{ .["jsVer"] }}">

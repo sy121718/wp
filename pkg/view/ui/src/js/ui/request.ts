@@ -35,6 +35,8 @@
         next?: string;
         started?: boolean;
         checkAction?: string;
+        intent?: WBWriteIntent;
+        blocked?: 'completed' | 'expired' | 'conflict';
         done?: boolean;
         freeze?: HTMLElement;
     }
@@ -45,17 +47,22 @@
     var statusGenerations = new WeakMap<Element, number>();
     var active = new WeakMap<Element, number>();
     // 发送后的待核实状态独立于在途锁。仅按当前表单（或独立按钮）和提交地址记录，不存请求正文。
-    const unverified = new WeakMap<Element, Set<string>>();
+    type Check = Pick<WriteState, 'intent' | 'blocked'>;
+    const unverified = new WeakMap<Element, Map<string, Check>>();
     const checkPanels = new WeakMap<Element, HTMLElement>();
 
-    function rememberWrite(owner: Element, action: string) {
-        const actions = unverified.get(owner) || new Set<string>();
-        actions.add(action);
+    function rememberWrite({owner, intent, blocked}: WriteState, action: string) {
+        const actions = unverified.get(owner) || new Map<string, Check>();
+        actions.set(action, {intent, blocked});
         unverified.set(owner, actions);
     }
 
     function checkWrite(state: WriteState, action: string) {
-        const message = uiWords?.uiSaveUnknown || '暂时无法确认是否保存成功。请先查看最新记录，避免重复提交。';
+        const message = state.blocked === 'completed'
+            ? uiWords?.uiIntentDone || '相同操作已有结果，请先核实记录。如需再次执行，请开始新操作。'
+            : state.blocked
+            ? uiWords?.uiIntentCheck || '原操作已过期或内容不一致。请核实记录，确认需要再次执行后再开始新操作。'
+            : uiWords?.uiSaveUnknown || '暂时无法确认是否保存成功。请先查看最新记录，避免重复提交。';
         // 无固定状态区的旧表单只保留当前核实面板，不抢占宿主的共享状态区。
         checkPanels.get(state.owner)?.remove();
         checkPanels.delete(state.owner);
@@ -80,10 +87,13 @@
             const release = document.createElement('button');
             release.type = 'button';
             release.className = 'btn btn-sm';
-            release.textContent = uiWords?.uiNotSaved || '已核实未保存，解除限制';
+            release.textContent = state.blocked
+                ? uiWords?.uiIntentNew || '已核实，开始新操作'
+                : uiWords?.uiNotSaved || '已核实未保存，解除限制';
             release.addEventListener('click', () => {
                 if (!box.isConnected || !box.contains(release)) return;
                 if (state.errorBox ? !statusCurrent(state) : checkPanels.get(state.owner) !== box) return;
+                if (state.blocked) state.intent?.startNew();
                 unverified.get(state.owner)?.delete(action);
                 if (!state.errorBox) {
                     checkPanels.delete(state.owner);
@@ -217,7 +227,7 @@
         if (state.done || stale(state)) return;
         // 已校验的 4xx 错误片段可以修正。网关异常、5xx 或无法识别的回执不能证明写入已回滚。
         const check = fragment && response && rejected(response) ? undefined : state.checkAction;
-        if (check) rememberWrite(state.owner, check);
+        if (check) rememberWrite(state, check);
         state.trace?.('failed', undefined, undefined, reason);
         state.done = true;
         var box = state.errorBox;
@@ -726,6 +736,8 @@
     function succeed(state: WriteState, details?: string[]): void {
         if (state.done || state.discarded || generations.get(state.target) !== state.generation) return;
         state.trace?.('success');
+        // 本表单已收到明确成功，用户可继续编辑。其他页面必须先核实同一操作。
+        state.intent?.startNew();
         state.done = true;
         const canUpdateStatus = statusCurrent(state);
         if (canUpdateStatus && state.errorBox?.isConnected) {
@@ -977,11 +989,33 @@
             try {
                 if (beginRequest(state, request) === false) return false;
                 if (method === 'POST' && !state.visitor && !signal && !state.owner.hasAttribute('data-write-auto')) {
-                    state.checkAction = action;
-                    if (unverified.get(state.owner)?.has(action)) {
+                    const previous = unverified.get(state.owner)?.get(action);
+                    if (previous) {
+                        Object.assign(state, previous);
+                        state.checkAction = action;
                         fail(state, 'unverified', '');
                         return false;
                     }
+                    const actor = document.head?.querySelector<HTMLMetaElement>('meta[name="write-actor"]');
+                    if (actor) {
+                        try {
+                            if (!actor.content || !ui.writeIntent) throw new Error('Missing write identity');
+                            state.intent = await ui.writeIntent(state.owner, actor.content, action, request.body);
+                        } catch {
+                            fail(state, 'storage', uiWords?.uiIntentStore || '未能记录本次操作，未发送请求。请允许本站使用浏览器存储后重试。');
+                            return false;
+                        }
+                        if (!state.intent || stale(state)) return false;
+                        if (controller.signal.aborted) throw new Error('Timeout');
+                        if (state.intent.blocked) {
+                            state.blocked = state.intent.blocked;
+                            state.checkAction = action;
+                            fail(state, 'unverified', '');
+                            return false;
+                        }
+                        request.headers['Idempotency-Key'] = state.intent.key;
+                    }
+                    state.checkAction = action;
                 }
                 receiving = true;
                 const response = await fetch(action, {
@@ -991,6 +1025,20 @@
                 readHeaders(state, response);
                 const text = await response.text();
                 receiving = false;
+                if (state.intent) {
+                    const status = response.headers.get('Idempotency-Status');
+                    if (status === 'accepted' && response.ok || status === 'rejected' && rejected(response)) {
+                        await state.intent.finish(response.ok);
+                    } else if (status || response.ok || !rejected(response)) {
+                        // 未进入台账的鉴权/CSRF 拒绝不释放旧操作。执行中、存储异常或未知协议只允许同键核实。
+                        if (status === 'completed') {
+                            await state.intent.finish(true);
+                            state.blocked = 'completed';
+                        } else if (status === 'conflict') state.blocked = 'conflict';
+                        fail(state, 'unverified', '');
+                        return false;
+                    }
+                }
                 // 取消可能晚于响应入队，交换前再次确认这仍是原来的表单和目标。
                 if (state.discarded) {
                     state.trace?.('stale', undefined, undefined, 'aborted');
@@ -1043,7 +1091,7 @@
                 return false;
             } finally {
                 // 离页、抽屉关闭或响应过期时保持静默，若原表单仍被复用，不能据此放行重复写入。
-                if (state.checkAction && !state.done) rememberWrite(state.owner, state.checkAction);
+                if (state.checkAction && !state.done) rememberWrite(state, state.checkAction);
                 clearTimeout(timeout);
                 inFlight.delete(discard);
                 signal?.removeEventListener('abort', discard);

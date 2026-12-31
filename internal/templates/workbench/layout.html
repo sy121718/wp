@@ -32,6 +32,7 @@
     {* CSRF token 注入：workbench.js 的所有 POST fetch 与画布预览表单从此读取。
        渲染数据由 shell.Prepare 注入，缺 key 时输出空串（chain 索引安全），JS 兜底 sessionStorage。 *}
     <meta name="csrf-token" content="{{ .["csrf_token"] }}">
+    {{if isset(.CurrentUser)}}<meta name="write-actor" :content=".CurrentUser.Username">{{end}}
     <meta name="trix-csp-nonce" content="{{ .["csp_nonce"] }}">
     {* 静态资产版本暴露给前端：按需脚本（如 icons-loader）动态注入时用它拼 ?v=，与页面模板同源。 *}
     <meta name="asset-version" content="{{ .jsVer }}">

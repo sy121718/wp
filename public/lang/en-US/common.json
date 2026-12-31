@@ -5121,6 +5121,38 @@
       "remark": ""
     },
     {
+      "key": "uiIntentCheck",
+      "value": "The previous action expired or its details changed. Check the record before starting another action.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiIntentDone",
+      "value": "This action already has a result. Check the record before starting another action.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiIntentNew",
+      "value": "I checked the record. Start a new action",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiIntentStore",
+      "value": "This request was not sent. Allow browser storage for this site and try again.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
       "key": "uiInternalErr",
       "value": "Internal error, please try again later",
       "scope": "admin_ui",
@@ -5131,6 +5163,14 @@
     {
       "key": "uiLeaveDirty",
       "value": "Leave without saving changes?",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiLocalIntent",
+      "value": "This connection only protects retries on this page. Do not repeat the submission on another page. Continue?",
       "scope": "admin_ui",
       "httpCode": 0,
       "category": "",

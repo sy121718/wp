@@ -1,6 +1,7 @@
 // admin-ui-bundle.ts — 后台/工作台常驻 UI 控件单入口，由 assetbuild 打成 admin-ui.bundle.min.js。
 import '../../../../pkg/view/ui/src/js/ui/site-actions.ts';
 import '../../../../pkg/view/ui/src/js/ui/_util.ts';
+import './write-intent.ts';
 import '../../../../pkg/view/ui/src/js/ui/request.ts';
 import '../../../../pkg/view/ui/src/js/ui/native-form.ts';
 import '../../../../pkg/view/ui/src/js/ui/requires_js.ts';
