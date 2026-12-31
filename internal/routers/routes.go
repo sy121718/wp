@@ -108,6 +108,11 @@ func (a *assembly) installModules() error {
 		if err != nil {
 			return nil, err
 		}
+		// 在各模块注册路由前给后台组加上操作检查，确保路由级授权和数据范围先执行。
+		claim := mw.AdminIdempotencyMiddleware(w.ai.OpenAPIIdem)
+		w.platform.API = w.platform.API.WithBeforeHandler(claim)
+		w.platform.AdminPages = w.platform.AdminPages.WithBeforeHandler(claim)
+		w.platform.WorkbenchPages = w.platform.WorkbenchPages.WithBeforeHandler(claim)
 		// 开放 API 网关必须在所有模块 Setup 之前就绪。
 		a.installOpenAPIGateway(w)
 		if err := a.linkModules(w); err != nil {

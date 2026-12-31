@@ -3,6 +3,7 @@ package routers_test
 import (
 	"fmt"
 	"net/http"
+	"net/url"
 	"os"
 	"os/exec"
 	"regexp"
@@ -48,7 +49,7 @@ func TestAdminSessionRouteRevocation(t *testing.T) {
 		cmd.Env = append(os.Environ(), child+"=1")
 		out, err := cmd.CombinedOutput()
 		for _, line := range strings.Split(string(out), "\n") {
-			if strings.Contains(line, "撤权检查") || strings.Contains(line, "矩阵 ") {
+			if strings.Contains(line, "撤权检查") || strings.Contains(line, "矩阵 ") || strings.Contains(line, "后台操作回放重验授权") {
 				t.Log(line)
 			}
 		}
@@ -181,6 +182,9 @@ func verifyAdminRevocation(t *testing.T) {
 		t.Fatal(err)
 	}
 	subject := strconv.FormatUint(account.ID, 10)
+	t.Run("后台操作回放重验授权", func(t *testing.T) {
+		verifyAdminReplay(t, app, session, super, subject, project.ID)
+	})
 	e := casbin.GetEnforcer()
 	denial := i18n.Translate(enums.ErrPermissionDenied, "", "zh-CN")
 	if denial == "" {
@@ -378,4 +382,65 @@ func verifyAdminRevocation(t *testing.T) {
 		t.Fatal("未检查任何后台路由")
 	}
 	t.Logf("撤权检查 %v", count)
+}
+
+// 复用真实装配和登录会话。局部守卫拒绝时不得占位，撤权后也不能读取此前的成功回执。
+func verifyAdminReplay(t *testing.T, app *web.Router, session, super *support.AdminSession, subject, projectID string) {
+	t.Helper()
+	post := func(s *support.AdminSession, path, key, csrf, body string, code int, status string, replay bool) {
+		t.Helper()
+		resp, err := support.SendRequest(app, support.RequestOptions{
+			Method: http.MethodPost, Path: path, RawBody: []byte(body),
+			Headers: map[string]string{"Cookie": s.Cookie, "X-CSRF-Token": csrf,
+				"Content-Type": "application/x-www-form-urlencoded", mw.IdempotencyKeyHeader: key},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		h := resp.Header()
+		if resp.Code != code || h.Get(mw.HeaderIdempotencyStatus) != status || (h.Get(mw.HeaderIdempotencyReplayed) == "true") != replay || (replay && h.Get("X-UI-Action") != "1") {
+			t.Fatalf("%s 期望 %d %q 回放 %t，实际 %d %q 回放 %q，正文 %.180s", path, code, status, replay, resp.Code, h.Get(mw.HeaderIdempotencyStatus), h.Get(mw.HeaderIdempotencyReplayed), resp.Body.String())
+		}
+	}
+	page, err := support.SendRequest(app, support.RequestOptions{
+		Method: http.MethodGet, Path: "/admin/my/profile", Headers: map[string]string{"Cookie": super.Cookie},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if page.Code != http.StatusOK || !strings.Contains(page.Body.String(), `<meta name="write-actor" content="`+support.TestAdminUsername+`"`) {
+		t.Fatalf("资料页未输出当前登录账号的操作标识，状态 %d", page.Code)
+	}
+
+	const profile = "/admin/my/profile/update"
+	const body = "name=reader"
+	post(session, profile, "profile", session.CSRFToken, body, 403, "", false)
+	e := casbin.GetEnforcer()
+	if ok, err := e.AddPolicy(subject, profile, http.MethodPost, "review:replay"); err != nil || !ok {
+		t.Fatalf("授权失败 %t %v", ok, err)
+	}
+	post(session, profile, "profile", "", body, 403, "", false)
+	post(session, profile, "profile", session.CSRFToken, body, 200, "accepted", false)
+	post(session, profile, "profile", session.CSRFToken, body, 200, "accepted", true)
+	post(session, profile, "profile", session.CSRFToken, "name=changed", 409, "conflict", false)
+	if ok, err := e.RemovePolicy(subject, profile, http.MethodPost, "review:replay"); err != nil || !ok {
+		t.Fatalf("撤权失败 %t %v", ok, err)
+	}
+	post(session, profile, "profile", session.CSRFToken, body, 403, "", false)
+
+	const brand = "/api/product/brand/create"
+	form := url.Values{"projectId": {projectID}, "name": {"回放品牌"}, "slug": {"replay-brand"}}
+	post(super, brand, "brand", super.CSRFToken, form.Encode(), 200, "accepted", false)
+	post(super, brand, "brand", super.CSRFToken, form.Encode(), 200, "accepted", true)
+
+	// 授权维护原先在基础 API 单独建组，验证它已使用同一台账，且不会把无效字段写入权限表。
+	const roles = "/api/admin/role/save"
+	post(super, roles, "roles", super.CSRFToken, "user_id=invalid", 400, "rejected", false)
+	post(super, roles, "roles", super.CSRFToken, "user_id=changed", 409, "conflict", false)
+
+	// 片段包含当时的页面状态，重复请求只提示已处理。
+	const inspector = "/workbench/inspector"
+	panel := url.Values{"nodeId": {"h1"}, "document": {`{"settings":{},"root":[{"id":"h1","type":"core.heading","props":{"text":"标题","tag":"h2"}}]}`}}
+	post(super, inspector, "panel", super.CSRFToken, panel.Encode(), 200, "accepted", false)
+	post(super, inspector, "panel", super.CSRFToken, panel.Encode(), 409, "completed", false)
 }
