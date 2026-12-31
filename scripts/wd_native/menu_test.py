@@ -62,3 +62,26 @@ class MenuTests(TestCase):
         self.assertEqual(item["label"], "Tools")
         self.assertEqual(item["children"][0]["url"], "#drivers")
         self.assertEqual(a.report["issues"][-1]["field"], "sticky_navigation_menu")
+
+    def test_logo_does_not_limit_mixed_column_width(self):
+        a = adapter()
+        col = a.header["structure"]["content"][0]["content"][0]
+        logo = {"type": "logo", "id": "wordmark", "params": {"width": {"value": 210}}}
+        col["content"] = [logo]
+        column = a.whb()[0]["children"][0]["children"][0]["children"][0]
+        self.assertEqual(column["props"]["advanced"]["width"]["desktop"], "210px")
+        col["content"].append({"type": "mainmenu", "id": "main", "params": {}})
+        a.resolved_menus["main"] = {"primary": "games"}
+        a.menus["games"] = [
+            {
+                "id": "shop",
+                "name": "Gaming",
+                "meta": {"_menu_item_object": "custom", "_menu_item_url": "#games"},
+            }
+        ]
+        column = a.whb()[0]["children"][0]["children"][0]["children"][0]
+        self.assertEqual(column["props"]["advanced"]["width"]["desktop"], "auto")
+        self.assertEqual(column["props"]["advanced"]["customCss"], "flex-shrink:0")
+        self.assertEqual(column["children"][0]["props"]["advanced"]["width"]["desktop"], "210px")
+        self.assertEqual(column["children"][0]["props"]["advanced"]["maxWidth"]["desktop"], "210px")
+        self.assertEqual(column["children"][1]["props"]["items"][0]["label"], "Gaming")

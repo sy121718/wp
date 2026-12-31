@@ -607,11 +607,18 @@ class Header:
                         )
                     logo = next((x for x in col["content"] if x["type"] == "logo"), None)
                     if logo:
+                        # 标志尺寸属于图片。只在独占整列时固定列宽，否则会将菜单挤进相邻搜索列。
+                        logo_width = dim(fields(logo)["width"])
                         style(
                             g,
-                            width=desk(dim(fields(logo)["width"])),
-                            minWidth=desk(dim(fields(logo)["width"])),
+                            width=desk(logo_width if len(children) == 1 else "auto"),
+                            minWidth=desk(logo_width),
                         )
+                        if len(children) > 1:
+                            # 自动宽列按图片的固有宽度计算；必须同时约束高清标志的最大布局宽度。
+                            style(children[col["content"].index(logo)], maxWidth=desk(logo_width))
+                        if any(x["type"] in ("mainmenu", "menu", "categories") for x in col["content"]):
+                            style(g, customCss="flex-shrink:0")
                     if any(
                         x["type"] == "search" and fields(x).get("display") == "form" for x in col["content"]
                     ):
