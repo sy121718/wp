@@ -4,8 +4,6 @@ package templates
 
 import (
 	"fmt"
-	"github.com/chromedp/chromedp"
-	"go_wp/pkg/test/browser"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -13,11 +11,38 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/chromedp/chromedp"
+
+	"go_wp/pkg/test/browser"
+	factory "go_wp/public/lang"
 )
 
-// TestConsoleThemeBrowser 用实际模板和编译产物验证三处入口共用偏好，画布只接收工具色。
+// TestConsoleThemeBrowser 用真实中英模板验证四个入口的布局、主题偏好及画布隔离。
 func TestConsoleThemeBrowser(t *testing.T) {
+	for _, lang := range []string{"zh-CN", "en-US"} {
+		t.Run(lang, func(t *testing.T) { checkConsoleLocale(t, lang) })
+	}
+}
+
+func checkConsoleLocale(t *testing.T, lang string) {
+	// 单独运行时没有业务库的翻译缓存。直接绑定真实出厂词库，避免英文用例沿用中文兜底。
+	seed, err := factory.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	translateFor := func(code string) func(string, string) string {
+		return func(key, fallback string) string {
+			if e, ok := seed.Lookup(code, key); ok {
+				return e.Value
+			}
+			return fallback
+		}
+	}
+	tr := translateFor(lang)
 	set := newAdminTitleSet(t)
+	// 工作台脚本使用 editor_texts.html 独立读取 tFor，不能只替换页面的 t。
+	set.AddGlobal("tFor", translateFor)
 	mux := http.NewServeMux()
 	assets, err := EmbeddedStaticFS()
 	if err != nil {
@@ -37,7 +62,7 @@ func TestConsoleThemeBrowser(t *testing.T) {
 	})
 	mux.HandleFunc("POST /workbench/inspector", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		fmt.Fprint(w, `<div data-wb-section="content"><div class="wb-field"><label for="demo-text">文本</label><input id="demo-text" data-wb-path="text" data-wb-kind="text" value="页面正文"></div></div>`)
+		fmt.Fprintf(w, `<div data-wb-section="content"><div class="wb-field"><label for="demo-text">%s</label><input id="demo-text" data-wb-path="text" data-wb-kind="text" value="页面正文"></div></div>`, tr("wbSys014", "文本"))
 	})
 	mux.HandleFunc("/test.png", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "image/svg+xml")
@@ -46,7 +71,8 @@ func TestConsoleThemeBrowser(t *testing.T) {
 	mux.HandleFunc("/events", func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusNoContent) })
 	mux.HandleFunc("/fragment", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		fmt.Fprint(w, `<button type="button" id="fragment-button" class="btn btn-primary">确认</button><span class="badge badge-success">成功</span><span class="badge badge-warning">待处理</span><span class="badge badge-danger">失败</span>`)
+		fmt.Fprintf(w, `<button type="button" id="fragment-button" class="btn btn-primary">%s</button><span class="badge badge-success">%s</span><span class="badge badge-warning">%s</span><span class="badge badge-danger">%s</span>`,
+			tr("wbFlowConfirm", "确认"), tr("statusOk", "成功"), tr("opCount", "待处理"), tr("statusFailed", "失败"))
 	})
 	mux.HandleFunc("/workbench/preview", func(w http.ResponseWriter, r *http.Request) {
 		mode := "light"
@@ -62,9 +88,17 @@ func TestConsoleThemeBrowser(t *testing.T) {
 		        prefersDark:matchMedia('(prefers-color-scheme: dark)').matches},'*')
 		})</script></body></html>`, mode)
 	})
-	for path, name := range map[string]string{"/login": "admin/login", "/admin": "admin/system/roles", "/kit": "admin/system/ui_kit", "/wb": "workbench/layout"} {
-		data := adminTitleData(TranslateFunc("zh-CN"), "zh-CN")
-		data["jsVer"], data["title"], data["isBlock"], data["pageId"] = "test", "控件检查", false, "test"
+	entries := []struct{ path, name, selector, key string }{
+		{"/login", "admin/login", "#login-submit", "loginSubmit"},
+		{"/admin", "admin/system/roles", "#role-filter-keyword", "rolePhKeyword"},
+		{"/kit", "admin/system/ui_kit", `[data-modal-open="uikit-modal"]`, "uiKitModalOpen"},
+		{"/wb", "workbench/layout", "#wb-save-draft", "wbActSaveDraft"},
+	}
+	for _, entry := range entries {
+		path, name := entry.path, entry.name
+		data := adminTitleData(tr, lang)
+		data["editorLang"] = lang
+		data["jsVer"], data["title"], data["isBlock"], data["pageId"] = "test", tr("uiKitParts", "插槽部件"), false, "test"
 		data["document"] = `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"n1","type":"core.text","props":{"text":"页面正文"}}]}`
 		data["meta"], data["schemas"] = `{"pageId":"test","projectId":"test","draftPath":"/demo","version":1}`, `[]`
 		data["previewURL"] = "/workbench/preview?editor=1"
@@ -88,7 +122,10 @@ func TestConsoleThemeBrowser(t *testing.T) {
 	wait := func(expr string) {
 		t.Helper()
 		if err := s.WaitFor(expr, 3*time.Second); err != nil {
-			details, _ := browser.Eval[string](s, `JSON.stringify([location.pathname,document.documentElement.dataset,window.probe,innerWidth,document.documentElement.scrollWidth,Array.from(document.querySelectorAll('.wb-topbar, .wb-topbar-right, .wb-canvas-toolbar, .wb-canvas-toolbar > *, [data-theme-toggle]')).map(el=>[el.className,el.getBoundingClientRect().right,el.scrollWidth])])`)
+			details, diagnosticErr := browser.Eval[string](s, `JSON.stringify([location.pathname,document.documentElement.dataset,window.probe,innerWidth,document.documentElement.scrollWidth,Array.from(document.querySelectorAll('.wb-topbar, .wb-topbar-right, .wb-canvas-toolbar, .wb-canvas-toolbar > *, [data-theme-toggle]')).map(el=>[el.className,el.getBoundingClientRect().right,el.scrollWidth])])`)
+			if diagnosticErr != nil {
+				t.Fatalf("%s: %v，浏览器诊断失败 %v", expr, err, diagnosticErr)
+			}
 			t.Fatalf("%s: %v %s", expr, err, details)
 		}
 	}
@@ -104,7 +141,14 @@ func TestConsoleThemeBrowser(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	for _, path := range []string{"/login", "/admin", "/kit", "/wb"} {
+	for _, entry := range entries {
+		path := entry.path
+		expected := tr(entry.key, "")
+		zh, hasZH := seed.Lookup("zh-CN", entry.key)
+		en, hasEN := seed.Lookup("en-US", entry.key)
+		if !hasZH || !hasEN || expected == "" || expected == entry.key || zh.Value == en.Value {
+			t.Fatalf("未加载真实双语词条 %s (%s)", entry.key, expected)
+		}
 		if err := s.Navigate(srv.URL + path); err != nil {
 			t.Fatal(err)
 		}
@@ -117,6 +161,8 @@ func TestConsoleThemeBrowser(t *testing.T) {
 			click(`[data-theme-toggle]`)
 		}
 		if path == "/wb" {
+			wait(fmt.Sprintf(`document.getElementById('wb-status')?.textContent === %q &&
+                document.getElementById('wb-device-label')?.textContent === %q`, tr("wbStReady", ""), tr("wbSys228", "")))
 			wait(`!!window.__wb?.doc?.root?.length && probe?.line==='#08633e' && probe.mode==='light' && probe.site==='green' && probe.siteLine===''`)
 		}
 		for _, mode := range []string{"light", "dark"} {
@@ -150,14 +196,44 @@ func TestConsoleThemeBrowser(t *testing.T) {
 				if err := s.Do(chromedp.EmulateViewport(width, 900)); err != nil {
 					t.Fatal(err)
 				}
-				wait(`document.documentElement.scrollWidth <= innerWidth+1 && document.querySelector('[data-theme-toggle]').getBoundingClientRect().right <= innerWidth+1`)
+				// 字体加载、响应式断点、弹窗退出动画都可能迟于视口变更。
+				wait(`document.fonts.status==='loaded' && document.getAnimations().every(a=>a.playState!=='running' || a.effect?.getTiming().iterations===Infinity)`)
+				metrics, err := browser.Eval[string](s, fmt.Sprintf(`(() => {
+                    const root = document.documentElement;
+                    const target = document.querySelector(%q);
+                    const toggle = document.querySelector('[data-theme-toggle]');
+                    const visible = el => {
+                        if (!el || el.matches(':disabled') || el.closest('[hidden],[inert]')) return false;
+                        const css = getComputedStyle(el), r = el.getBoundingClientRect();
+                        if (css.visibility !== 'visible' || css.opacity === '0' ||
+                            r.width <= 0 || r.height <= 0 || r.left < 0 || r.right > innerWidth ||
+                            r.top < 0 || r.bottom > innerHeight) return false;
+                        return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+                    };
+                    const text = (target?.placeholder || target?.textContent || '').trim();
+                    const valid = innerWidth === %d && root.lang === %q && root.dataset.theme === %q &&
+                        root.scrollWidth <= root.clientWidth && document.body.scrollWidth <= root.clientWidth &&
+                        text === %q && visible(target) && visible(toggle);
+                    if (valid) return '';
+                    return JSON.stringify({lang:root.lang,mode:root.dataset.theme,text,
+                        width:[innerWidth,root.clientWidth,root.scrollWidth,document.body.scrollWidth],
+                        target:target?.getBoundingClientRect(),toggle:toggle?.getBoundingClientRect(),
+                        targetVisible:visible(target),toggleVisible:visible(toggle)});
+                })()`, entry.selector, width, lang, mode, expected))
+				if err != nil {
+					t.Fatal(err)
+				}
+				if metrics != "" {
+					t.Errorf("%s %s %s %d 布局或语言错误（预期 %s）%s", lang, path, mode, width, expected, metrics)
+				} else {
+					t.Logf("通过 %s %s %s %d %s", lang, path, mode, width, expected)
+				}
 				if dir := os.Getenv("GOWP_THEME_SHOTS"); dir != "" {
-					wait(`document.getAnimations().every(a=>a.playState!=='running' || a.effect?.getTiming().iterations===Infinity)`)
 					png, err := s.Screenshot()
 					if err != nil {
 						t.Fatal(err)
 					}
-					if err = os.WriteFile(filepath.Join(dir, fmt.Sprintf("%s-%s-%d.png", path[1:], mode, width)), png, 0600); err != nil {
+					if err = os.WriteFile(filepath.Join(dir, fmt.Sprintf("%s-%s-%s-%d.png", lang, path[1:], mode, width)), png, 0600); err != nil {
 						t.Fatal(err)
 					}
 				}
