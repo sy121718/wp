@@ -5,6 +5,7 @@ import (
 	productservice "go_wp/internal/module/product/service"
 
 	"go_wp/internal/middleware/builtin"
+	productcontract "go_wp/internal/module/product/contract"
 	productdto "go_wp/internal/module/product/dto"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/web"
@@ -361,19 +362,27 @@ const (
 
 // ---- 分类页面 ----
 
+func (h *ProductHandle) taxonomyPageQuery(c *web.Ctx) (*productdto.CatalogTaxonomyReq, *productcontract.CatalogScope, error) {
+	req, err := binding.Query[productdto.CatalogTaxonomyReq](c)
+	if err != nil {
+		return nil, nil, err
+	}
+	*req = productservice.NormalizeTaxonomyQuery(req)
+	scope, err := h.resolveScope(c.Context(), req.ProjectID)
+	if err != nil {
+		return nil, nil, err
+	}
+	req.ProjectID = scope.ProjectID
+	return req, scope, nil
+}
+
 // ProductCategoriesPage 渲染商品分类页。
 func (h *ProductHandle) ProductCategoriesPage(c *web.Ctx) (any, error) {
 	ctx := c.Context()
-	req, err := binding.Query[productdto.CatalogTaxonomyReq](c)
+	req, scope, err := h.taxonomyPageQuery(c)
 	if err != nil {
 		return nil, err
 	}
-	*req = productservice.NormalizeTaxonomyQuery(req)
-	scope, err := h.resolveScope(ctx, req.ProjectID)
-	if err != nil {
-		return nil, err
-	}
-	req.ProjectID = scope.ProjectID
 	result, err := h.terms.QueryCategories(ctx, req)
 	if err != nil {
 		return nil, err
@@ -442,16 +451,10 @@ func (h *ProductHandle) ProductCategoryEditPage(c *web.Ctx) (web.Result, error) 
 // ProductBrandsPage 渲染商品品牌页。
 func (h *ProductHandle) ProductBrandsPage(c *web.Ctx) (any, error) {
 	ctx := c.Context()
-	req, err := binding.Query[productdto.CatalogTaxonomyReq](c)
+	req, scope, err := h.taxonomyPageQuery(c)
 	if err != nil {
 		return nil, err
 	}
-	*req = productservice.NormalizeTaxonomyQuery(req)
-	scope, err := h.resolveScope(ctx, req.ProjectID)
-	if err != nil {
-		return nil, err
-	}
-	req.ProjectID = scope.ProjectID
 	result, err := h.terms.QueryBrands(ctx, req)
 	if err != nil {
 		return nil, err
@@ -514,16 +517,10 @@ func (h *ProductHandle) ProductBrandEditPage(c *web.Ctx) (web.Result, error) {
 // ProductAttributesPage 渲染商品属性页。
 func (h *ProductHandle) ProductAttributesPage(c *web.Ctx) (any, error) {
 	ctx := c.Context()
-	req, err := binding.Query[productdto.CatalogTaxonomyReq](c)
+	req, scope, err := h.taxonomyPageQuery(c)
 	if err != nil {
 		return nil, err
 	}
-	*req = productservice.NormalizeTaxonomyQuery(req)
-	scope, err := h.resolveScope(ctx, req.ProjectID)
-	if err != nil {
-		return nil, err
-	}
-	req.ProjectID = scope.ProjectID
 	result, err := h.terms.QueryAttributes(ctx, req)
 	if err != nil {
 		return nil, err
@@ -576,16 +573,10 @@ func (h *ProductHandle) ProductAttributeEditPage(c *web.Ctx) (web.Result, error)
 // ProductTagsPage 渲染商品标签页。
 func (h *ProductHandle) ProductTagsPage(c *web.Ctx) (any, error) {
 	ctx := c.Context()
-	req, err := binding.Query[productdto.CatalogTaxonomyReq](c)
+	req, scope, err := h.taxonomyPageQuery(c)
 	if err != nil {
 		return nil, err
 	}
-	*req = productservice.NormalizeTaxonomyQuery(req)
-	scope, err := h.resolveScope(ctx, req.ProjectID)
-	if err != nil {
-		return nil, err
-	}
-	req.ProjectID = scope.ProjectID
 	result, err := h.terms.QueryTags(ctx, req)
 	if err != nil {
 		return nil, err
