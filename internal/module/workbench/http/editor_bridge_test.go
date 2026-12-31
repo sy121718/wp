@@ -157,20 +157,29 @@ func TestEditorBridgeSourceFileExists(t *testing.T) {
 	}
 }
 
-// cssRuleBody 取出一条 CSS 规则的声明体（rule 必须以 "{" 结束）。
+// canvasChromeCSSSource 读取画布辅助层统一样式真源。
+func canvasChromeCSSSource(t *testing.T) string {
+	t.Helper()
+	data, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "pkg", "builder", "editor", "assets", "css", "canvas-chrome.css"))
+	if err != nil {
+		t.Fatalf("读取 canvas-chrome.css 失败: %v", err)
+	}
+	return string(data)
+}
+
+// cssRuleBody 取出一条 CSS 规则的声明体（兼容压缩与多行排版）。
 // 断言规则内容而不是整段样式文本：同名字符串可能出现在无关规则里。
 func cssRuleBody(src, rule string) (string, bool) {
-	head := rule + "{"
-	start := strings.Index(src, head)
-	if start < 0 {
+	re := regexp.MustCompile(`(?s)` + regexp.QuoteMeta(rule) + `\s*\{([^}]*)\}`)
+	m := re.FindStringSubmatch(src)
+	if m == nil {
 		return "", false
 	}
-	rest := src[start+len(head):]
-	end := strings.Index(rest, "}")
-	if end < 0 {
-		return "", false
-	}
-	return rest[:end], true
+	return m[1], true
+}
+
+func compactCSSDecls(s string) string {
+	return strings.ReplaceAll(strings.ReplaceAll(strings.ReplaceAll(s, " ", ""), "\n", ""), "\t", "")
 }
 
 // TestEditorCanvasStatesAreDrawnOutsideTheBox 守画布编辑器状态的视觉契约。
@@ -180,18 +189,18 @@ func cssRuleBody(src, rule string) (string, bool) {
 // 轮廓压住元素边界，与 border 同形同宽，作者无法用边框属性关掉它。
 //
 // 判据：编辑器状态（选中 / 悬停 / 槽位 / 拖放）一律画在盒模型外侧（正的 outline-offset），
-// 颜色用编辑器自己的主色，且悬停只落在最内层节点。
+// 样式统一落在 canvas-chrome.css，TS 桥脚本内不再拼接动态 <style>。
 func TestEditorCanvasStatesAreDrawnOutsideTheBox(t *testing.T) {
 	src := editorBridgeAuthorSource(t)
+	css := canvasChromeCSSSource(t)
 
-	// 只在 CSS 字符串字面量里查负 offset：注释里提到旧写法不算违规。
-	for _, bad := range []string{"'outline-offset:-", "\"outline-offset:-"} {
-		if i := strings.Index(src, bad); i >= 0 {
+	for _, bad := range []string{"outline-offset:-", "outline-offset: -"} {
+		if i := strings.Index(css, bad); i >= 0 {
 			end := i + 40
-			if end > len(src) {
-				end = len(src)
+			if end > len(css) {
+				end = len(css)
 			}
-			t.Fatalf("桥接样式里仍有贴边的负 outline-offset（%q）：与组件 border 同形，用户会读成「边框设 0 还在」", src[i:end])
+			t.Fatalf("canvas-chrome.css 仍有贴边的负 outline-offset（%q）：与组件 border 同形，用户会读成「边框设 0 还在」", css[i:end])
 		}
 	}
 
@@ -205,17 +214,17 @@ func TestEditorCanvasStatesAreDrawnOutsideTheBox(t *testing.T) {
 		{"[data-sky-id].wb-drop-inside", "outline-offset:2px", "拖放 inside 标记画在元素外侧"},
 	}
 	for _, c := range cases {
-		body, ok := cssRuleBody(src, c.rule)
+		body, ok := cssRuleBody(css, c.rule)
 		if !ok {
-			t.Fatalf("样式里找不到规则 %s：%s", c.rule, c.why)
+			t.Fatalf("canvas-chrome.css 找不到规则 %s：%s", c.rule, c.why)
 		}
-		if !strings.Contains(body, c.want) {
+		if !strings.Contains(compactCSSDecls(body), c.want) {
 			t.Fatalf("%s 的声明体 %q 里没有 %q：%s", c.rule, body, c.want, c.why)
 		}
 	}
 
 	// 纯 CSS :hover 会把整条祖先链一起描边，视觉上等于「每层都有边框」。
-	if strings.Contains(src, "[data-sky-id]:hover{outline") {
+	if strings.Contains(compactCSSDecls(css), "[data-sky-id]:hover{outline") {
 		t.Fatal("悬停轮廓必须由 JS 只落在最内层节点（mouseover + closest），CSS :hover 会让所有祖先同时描边")
 	}
 	for _, want := range []string{"addEventListener('mouseover'", "classList.add('wb-hover')"} {
@@ -224,14 +233,41 @@ func TestEditorCanvasStatesAreDrawnOutsideTheBox(t *testing.T) {
 		}
 	}
 
-	for _, retired := range []string{"className = 'wb-sel-ring'", "function positionSelRing", "[data-sky-id].wb-selected{outline", "querySelectorAll('[id]:not(dialog[data-dialog])')"} {
+	for _, retired := range []string{"className = 'wb-sel-ring'", "function positionSelRing", "[data-sky-id].wb-selected{outline", "querySelectorAll('[id]:not(dialog[data-dialog])')", "var stateStyle = document.createElement('style')", "var directStyle = document.createElement('style')", "var style = document.createElement('style')", "const toolStyle = document.createElement('style')"} {
 		if strings.Contains(src, retired) {
-			t.Fatalf("旧选框或任意 [id] 自动打标仍存在: %s", retired)
+			t.Fatalf("旧选框、内部 [id] 自动打标或动态 <style> 仍存在: %s", retired)
 		}
 	}
-	for _, want := range []string{"function clearStaleFocus(", "clearStaleFocus(", ":focus:not(:focus-visible){outline:none;}"} {
+	for _, want := range []string{"function clearStaleFocus(", "clearStaleFocus("} {
 		if !strings.Contains(src, want) {
 			t.Fatalf("桥接脚本缺少编辑态滞留焦点清理 %q", want)
+		}
+	}
+	if !strings.Contains(compactCSSDecls(css), ":focus:not(:focus-visible){outline:none;}") {
+		t.Fatal("canvas-chrome.css 缺少编辑态非键盘焦点抑制规则")
+	}
+	if !strings.Contains(css, ".wb-drop-indicator") {
+		t.Fatal("canvas-chrome.css 缺少独立拖放指示线 .wb-drop-indicator")
+	}
+	data := editorBridgeData(func(_, fallback string) string { return fallback })
+	if !strings.Contains(data.StyleURL, "canvas-chrome.css") {
+		t.Fatalf("桥接注入数据缺少 canvas-chrome.css 外链: %q", data.StyleURL)
+	}
+}
+
+func TestCanvasChromeNoStaticCSSTextInGeometryModules(t *testing.T) {
+	root := filepath.Join("..", "..", "..", "..", "pkg", "builder", "editor", "src", "js", "editor")
+	for _, name := range []string{"geometry-columns.ts", "geometry-handles.ts", "geometry-batch.ts", "geometry-spacing.ts", "geometry-marquee.ts"} {
+		raw, err := os.ReadFile(filepath.Join(root, name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		text := string(raw)
+		if strings.Contains(text, "style.cssText") {
+			t.Errorf("%s 仍含静态 style.cssText，应迁入 canvas-chrome.css", name)
+		}
+		if strings.Contains(text, "createElement('style')") || strings.Contains(text, `createElement("style")`) {
+			t.Errorf("%s 仍含动态 createElement('style')，应迁入 canvas-chrome.css", name)
 		}
 	}
 }
@@ -239,6 +275,7 @@ func TestEditorCanvasStatesAreDrawnOutsideTheBox(t *testing.T) {
 // 仅显式播放时采集 CSS 动画副本。原动画保留自己的时钟，避免重播破坏组件交互。
 func TestCanvasReplaysEntranceAnimation(t *testing.T) {
 	src := editorBridgeAuthorSource(t)
+	css := canvasChromeCSSSource(t)
 	if strings.Count(src, "replayAnimations(") != 2 || !strings.Contains(src, "d.type === 'wb-replay-anim'") {
 		t.Fatal("应仅通过显式消息进入重播")
 	}
@@ -255,11 +292,12 @@ func TestCanvasReplaysEntranceAnimation(t *testing.T) {
 			t.Errorf("重播不得改写原动画或依赖固定截止时间 %s", retired)
 		}
 	}
-	for _, code := range []string{src, editorBridgeJSSource} {
-		body, ok := cssRuleBody(code, ".wb-anim-replay,.wb-anim-replay *")
-		if !ok || !strings.Contains(body, "animation-fill-mode:both!important") || !strings.Contains(code, "wb-motion-state") {
-			t.Fatal("缺少已结束动画采集规则或播放状态回传，请检查桥接源码和生成物")
-		}
+	if !strings.Contains(src, "wb-motion-state") {
+		t.Fatal("缺少播放状态回传")
+	}
+	body, ok := cssRuleBody(css, ".wb-anim-replay,\n.wb-anim-replay *")
+	if !ok || !strings.Contains(compactCSSDecls(body), "animation-fill-mode:both!important") {
+		t.Fatal("canvas-chrome.css 缺少已结束动画采集规则")
 	}
 }
 

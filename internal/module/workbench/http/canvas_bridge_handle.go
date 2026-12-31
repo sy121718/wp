@@ -169,6 +169,7 @@ func (h *Handle) renderPreview(c *web.Ctx, document json.RawMessage, projectID, 
 // 桥脚本运行在 sandbox 不透明源的画布 iframe 里，只注入一份静态脚本链接与
 // 非执行的 JSON 数据块；脚本文案不再经服务端字符串替换写进内联脚本。
 type editorBridgePage struct {
+	StyleURL  string
 	ScriptURL string
 	I18nJSON  string
 }
@@ -184,8 +185,10 @@ func editorBridgeData(tr func(key, fallback string) string) editorBridgePage {
 	}
 	// JSON 数据块嵌在 <script type="application/json"> 里：转义 < > & 防止提前闭合标签。
 	safe := strings.NewReplacer("<", `\u003c`, ">", `\u003e`, "&", `\u0026`).Replace(string(raw))
+	ver := templates.StaticJSVersion()
 	return editorBridgePage{
-		ScriptURL: "/static/js/workbench/editor_bridge.js?v=" + templates.StaticJSVersion(),
+		StyleURL:  "/static/css/canvas-chrome.css?v=" + ver,
+		ScriptURL: "/static/js/workbench/editor_bridge.js?v=" + ver,
 		I18nJSON:  safe,
 	}
 }

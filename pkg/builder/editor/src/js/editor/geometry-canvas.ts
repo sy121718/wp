@@ -355,22 +355,16 @@ export function installGeometry(
   const overlay = doc.createElement("div");
   overlay.dataset.wbGeometry = "";
   overlay.setAttribute("aria-label", wbText('wbGeo027', '组件几何编辑'));
-  overlay.style.cssText =
-    "position:fixed;z-index:30;pointer-events:none;border:1px solid var(--wb-line,#08633e);box-sizing:border-box;display:none;";
   const helperHost = doc.createElement("div");
   helperHost.dataset.wbGeometryLayer = "";
-  helperHost.style.cssText =
-    `position:fixed;inset:0;overflow:clip;pointer-events:none;z-index:${docZBase + 20};transform:translateZ(0)`;
+  helperHost.style.zIndex = String(docZBase + 20);
   doc.body.append(helperHost);
   helperHost.append(overlay);
   const bar = outer.createElement("div");
-  bar.style.cssText =
-    `position:fixed;z-index:${outerZBase + 40};display:flex;flex-wrap:wrap;width:max-content;max-width:calc(100vw - 36px);gap:2px;pointer-events:auto;white-space:nowrap;background:var(--wb-action,#161617);color:var(--wb-contrast,#fff);font:12px system-ui;box-shadow:0 2px 8px #0003;border-radius:5px;padding:2px;box-sizing:border-box;`;
+  bar.style.zIndex = String(outerZBase + 40);
   bar.dataset.wbGeometryToolbar = "";
   bar.setAttribute("role", "toolbar");
   bar.setAttribute("aria-label",labels.tools);
-  bar.style.paddingLeft = "32px";
-  bar.style.borderRadius = "8px";
   outer.body.append(bar);
   const moveBadge = outer.createElement("button");
   moveBadge.type = "button";
@@ -379,20 +373,16 @@ export function installGeometry(
   moveBadge.title = labels.moving;
   moveBadge.innerHTML =
     '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M2 12h20M12 2l-3 3M12 2l3 3M12 22l-3-3M12 22l3-3M2 12l3-3M2 12l3 3M22 12l-3-3M22 12l-3 3"/></svg>';
-  moveBadge.style.cssText =
-    `position:fixed;z-index:${outerZBase + 40};display:none;width:26px;height:26px;padding:0;border:1px solid var(--wb-line,#08633e);border-radius:50%;background:var(--wb-surface,#fff);color:var(--wb-line,#08633e);box-shadow:0 2px 8px #0003;cursor:move;touch-action:none;place-items:center;`;
+  moveBadge.style.zIndex = String(outerZBase + 40);
   moveBadge.addEventListener("pointerdown", (e) => begin(e, "move"), { signal });
   outer.body.append(moveBadge);
   const readout = doc.createElement("output");
   readout.dataset.wbGeometryReadout = "";
-  readout.style.cssText =
-    `position:fixed;z-index:${docZBase + 40};pointer-events:none;background:var(--wb-action,#161617);color:var(--wb-contrast,#fff);font:12px system-ui;padding:6px;white-space:pre-wrap;max-width:calc(100vw - 36px);box-sizing:border-box;display:none`;
+  readout.style.zIndex = String(docZBase + 40);
   doc.body.append(readout);
   let buttonGroup = outer.createElement("div");
   function group(): void {
     buttonGroup = outer.createElement("div");
-    buttonGroup.style.cssText =
-      "display:flex;gap:2px;border-left:1px solid #ffffff33;padding-left:3px";
     bar.append(buttonGroup);
   }
   group();
@@ -406,8 +396,6 @@ export function installGeometry(
     b.textContent = label;
     b.title = title;
     b.setAttribute("aria-label", title);
-    b.style.cssText =
-      "color:inherit;background:transparent;border:0;padding:5px;cursor:pointer;";
     b.addEventListener(
       "click",
       (e) => {
@@ -657,8 +645,7 @@ export function installGeometry(
   }
   const guideLayer = outer.createElement("div");
   guideLayer.dataset.wbGuides = "";
-  guideLayer.style.cssText =
-    `position:fixed;inset:0;pointer-events:none;z-index:${outerZBase + 18};`;
+  guideLayer.style.zIndex = String(outerZBase + 18);
   outer.body.append(guideLayer);
   function guides(): Guide[] {
     return ((self.doc.editor?.guides?.[self.device] || []) as Guide[]).filter(
@@ -689,18 +676,6 @@ export function installGeometry(
           ? "hit"
           : "near"
         : "user";
-      l.style.cssText =
-        "position:absolute;pointer-events:" +
-        (auto ? "none" : "auto") +
-        ";touch-action:none;background:" +
-        (auto
-          ? l.dataset.state === "hit"
-            ? "var(--wb-line,#08633e)"
-            : "var(--wb-muted,#59595e)"
-          : "var(--wb-guide,#704e00)") +
-        ";opacity:" +
-        (l.dataset.state === "near" ? ".5" : "1") +
-        ";";
       if (g.axis === "x") {
         l.style.left = f.x + (g.position - frameScroll(win, 'scrollX')) * sx + "px";
         l.style.top = f.y + "px";
@@ -1427,7 +1402,6 @@ export function installGeometry(
       const marker = doc.createElement("div");
       marker.dataset.wbLayoutTool = "extension";
       marker.setAttribute("aria-hidden", "true");
-      marker.style.cssText = "position:absolute;top:0;left:0;width:1px;height:1px;visibility:hidden;pointer-events:none;";
       doc.body.append(marker);
       g.extension = marker;
     }

@@ -9,7 +9,6 @@ export function spacingPopover(self:EditorInstance, button:HTMLButtonElement, la
     const doc=button.ownerDocument;
     const panel=doc.createElement('div');
     panel.dataset.wbLayoutTool='spacing';
-    panel.style.cssText='position:fixed;display:none;z-index:100070;max-width:calc(100vw - 12px);box-sizing:border-box;padding:6px;gap:6px;flex-wrap:wrap;border-radius:8px;background:var(--wb-surface,#fff);color:var(--wb-ink,#17171b);font:12px system-ui;box-shadow:0 3px 15px #0003';
     button.setAttribute('aria-expanded','false');
     button.setAttribute('aria-haspopup','dialog');
     panel.setAttribute('role','dialog');
@@ -46,7 +45,6 @@ export function spacingPopover(self:EditorInstance, button:HTMLButtonElement, la
             const item=doc.createElement('button');
             item.type='button';
             item.dataset.wbSpacing=key;
-            item.style.cssText='display:grid;gap:2px;background:var(--wb-hover,#eee);color:inherit;font:inherit;font-variant-numeric:tabular-nums;border:0;border-radius:4px;padding:5px;min-width:45px;cursor:ew-resize;touch-action:none';
             const value=doc.createElement('strong');
             const start=Math.round(parseFloat(css.getPropertyValue(key))||0);
             let px=start;

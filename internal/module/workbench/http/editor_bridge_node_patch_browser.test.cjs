@@ -12,10 +12,14 @@ const test = require('node:test');
 const {launch}=require('../fixtures/puppeteer.cjs');
 
 const BRIDGE_JS = path.join(__dirname, '../../../templates/static/js/workbench/editor_bridge.js');
+const CHROME_CSS = path.join(__dirname, '../../../../pkg/builder/editor/assets/css/canvas-chrome.css');
 
 function bridgeSource() {
   // 词条占位符（{{Name}}）在 Go 侧被替换成译文；这里保留原样即可执行。
   return fs.readFileSync(BRIDGE_JS, 'utf8');
+}
+function chromeCSS() {
+  return fs.readFileSync(CHROME_CSS, 'utf8');
 }
 
 const PAGE = `<!doctype html><html><head><meta charset="utf-8">
@@ -40,6 +44,7 @@ test('bridge: 替换保留选中态与滚动、派发生命周期事件、同步
   t.after(() => new Promise((r) => server.close(r)));
   const page = await browser.newPage();
   await page.goto(`http://127.0.0.1:${server.address().port}`, { waitUntil: 'load' });
+  await page.addStyleTag({ content: chromeCSS() });
   await page.addScriptTag({ content: bridgeSource() });
 
   const out = await page.evaluate(() => {
@@ -98,6 +103,7 @@ test('bridge: 首次开启筛选、分页和指针效果分别补入公共资源
   t.after(() => browser.close());
   const page = await browser.newPage();
   await page.setContent(PAGE);
+  await page.addStyleTag({ content: chromeCSS() });
   await page.addScriptTag({ content: bridgeSource() });
   const result = await page.evaluate(async () => {
     const send = data => window.dispatchEvent(new MessageEvent('message', {
@@ -174,6 +180,7 @@ test('bridge: 动效副本覆盖已结束动画、后代、滚动与长轨道，
   <section data-sky-id="n2"><div id="long">long</div><div id="view">view</div></section></div>
   <aside data-sky-id="n3"><div id="loop">loop</div><div id="hold">hold</div><div id="device">mobile</div></aside>
   <div data-sky-slot="header"><div data-sky-id="n4" style="animation:fade 1s">slot</div></div>`);
+  await page.addStyleTag({content: chromeCSS()});
   await page.addScriptTag({content: bridgeSource()});
   await page.evaluate(async () => {
     window.sendBridge = data => window.dispatchEvent(new MessageEvent('message', {
@@ -329,6 +336,7 @@ test('bridge: 检查器选中导航子树时仅展开对应路径，退出编辑
       </div></li>
     </ul>
   </nav><div id="outside" class="sky-c-outside">其它</div><dialog id="sky-bs-1"><button id="inner-btn" type="button">内部按钮</button></dialog><button id="focus-btn" type="button">可聚焦按钮</button>`);
+  await page.addStyleTag({content:chromeCSS()});
   await page.addScriptTag({content:bridgeSource()});
   const owners = await page.$$eval('nav > input, nav li > input, #outside, #sky-bs-1, #inner-btn, #focus-btn', els =>
     els.map(el => [el.id, el.getAttribute('data-sky-id'), el.closest('[data-sky-id]')?.dataset.skyId || null, el.draggable]));

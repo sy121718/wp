@@ -26,8 +26,6 @@ export function createMarquee(
 ): MarqueeController {
   const el = doc.createElement("div");
   el.dataset.wbMarquee = "";
-  el.style.cssText =
-    "position:fixed;z-index:100034;display:none;pointer-events:none;border:1px solid var(--wb-line,#08633e);background:color-mix(in srgb,var(--wb-line,#08633e) 12%,transparent);box-sizing:border-box;";
   doc.body.append(el);
   let current: {
     id: number;

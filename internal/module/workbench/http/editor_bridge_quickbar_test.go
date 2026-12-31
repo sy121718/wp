@@ -52,7 +52,7 @@ func TestEditorBridgeQuickBarDoesNotCoverSmallElement(t *testing.T) {
 	}
 }
 
-const geometryToolbarHarness = `<!doctype html><html><head><style>
+const geometryToolbarHarness = `<!doctype html><html><head><link rel="stylesheet" href="/static/css/canvas-chrome.css"><style>
 html,body{margin:0;font:14px system-ui}#shell{width:800px;height:450px;margin:90px 30px 0}iframe{border:0;width:100%;height:100%}
 </style></head><body><div id="shell"><iframe id="frame"></iframe></div><pre id="out"></pre>
 <script type="module">

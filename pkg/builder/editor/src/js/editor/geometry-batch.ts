@@ -264,10 +264,7 @@ export function mountBatchToolbar(
   const inFrame = outer.body === frame.contentDocument?.body;
   const bar = outer.createElement("div");
   bar.dataset.wbBatchToolbar = "";
-  bar.style.cssText =
-    "position:fixed;z-index:" +
-    (inFrame ? 100060 : 60) +
-    ";display:none;align-items:center;gap:2px;padding:4px;background:var(--wb-action,#161617);color:var(--wb-contrast,#fff);border-radius:7px;box-shadow:0 4px 16px #0004;font:12px system-ui;white-space:nowrap;";
+  bar.style.zIndex = String(inFrame ? 100060 : 60);
   const actions: Array<[string, string, () => void]> = [
     [wbText('wbGeo005', '左'), wbText('wbGeo006', '左对齐'), () => batchAlignSelection(self, "left")],
     [wbText('wbGeo007', '中'), wbText('wbGeo008', '水平居中'), () => batchAlignSelection(self, "center")],
@@ -287,7 +284,6 @@ export function mountBatchToolbar(
     b.textContent = label;
     b.title = title;
     b.setAttribute("aria-label", title);
-    b.style.cssText = "color:inherit;background:transparent;border:0;padding:5px 6px;cursor:pointer;border-radius:4px;";
     b.addEventListener("pointerdown", (e) => e.stopPropagation(), { signal });
     b.addEventListener("click", (e) => {
       e.preventDefault();

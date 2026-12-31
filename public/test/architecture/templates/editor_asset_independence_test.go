@@ -16,7 +16,7 @@ func TestEditorAssetsHaveSingleOwner(t *testing.T) {
 	}
 	for _, key := range []string{
 		"js/editor/index.js", "js/editor/catalog.js", "js/editor/methods/canvas.js",
-		"js/editor-app/index.js", "css/editor.css", "css/editor-a11y.css",
+		"js/editor-app/index.js", "css/editor.css", "css/canvas-chrome.css", "css/editor-a11y.css",
 	} {
 		if _, err := fs.Stat(assets, key); err != nil {
 			t.Fatalf("复合资产缺少 %s: %v", key, err)

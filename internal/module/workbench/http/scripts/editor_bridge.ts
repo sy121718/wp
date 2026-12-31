@@ -275,10 +275,23 @@ function eventElement(target: EventTarget | null): Element | null {
     send('wb-editor-op', { op: 'rejected', cause: 'locked' });
     return true;
   }
+  var dropIndicator = document.createElement('div');
+  dropIndicator.className = 'wb-drop-indicator';
+  dropIndicator.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(dropIndicator);
+  function showDropIndicator(target: Element, placement: string): void {
+    var rect = target.getBoundingClientRect();
+    dropIndicator.style.left = Math.round(rect.left) + 'px';
+    dropIndicator.style.width = Math.max(0, Math.round(rect.width)) + 'px';
+    dropIndicator.style.top = Math.round((placement === 'before' ? rect.top : rect.bottom) - 1.5) + 'px';
+    dropIndicator.style.display = 'block';
+    applyToolPaletteTo(dropIndicator);
+  }
   function clearDropMarks(){
     showGridPreview();
-    document.querySelectorAll('.wb-drop-before,.wb-drop-after,.wb-drop-inside').forEach(function(el){
-      el.classList.remove('wb-drop-before','wb-drop-after','wb-drop-inside');
+    dropIndicator.style.display = 'none';
+    document.querySelectorAll('.wb-drop-inside').forEach(function(el){
+      el.classList.remove('wb-drop-inside');
     });
   }
   document.addEventListener('dragstart', function(ev: DragEvent){
@@ -323,7 +336,8 @@ function eventElement(target: EventTarget | null): Element | null {
       const count=grid ? (grid.split==='auto'? Math.min(3,(node?.children?.length||0)+1):gridCount(grid,editorState.device||'desktop')):2;
       showGridPreview(gridParent||target,String(count||2),editorState.layoutLabels||layoutLabels(),x<edge?'left':'right');
     }
-    if(placement!=='left' && placement!=='right') target.classList.add('wb-drop-' + placement);
+    if (placement === 'inside') target.classList.add('wb-drop-inside');
+    else if (placement === 'before' || placement === 'after') showDropIndicator(target, placement);
     dropCtx = { targetID: target.getAttribute('data-sky-id'), placement: placement, inMiddle: inMiddle, hasChildren: target.children.length > 0 };
   });
   document.addEventListener('dragleave', function(ev: DragEvent){
@@ -362,65 +376,37 @@ function eventElement(target: EventTarget | null): Element | null {
     });
   });
 
-  // 画布编辑器状态的视觉契约：组件 border 贴着盒模型边缘、由作者的颜色与粗细决定；
-  // 辅助层只接收经通道认证的色值，不在站点根节点设置主题或样式变量。
-  const toolStyle = document.createElement('style');
-  document.head.appendChild(toolStyle);
+  // 辅助层只接收经通道认证的十六进制色值，直接写入辅助容器变量，不在站点根节点设置主题或样式变量。
+  var CHROME_PALETTE_SEL = [
+    '.wb-grid-preview', '.wb-bridge-insert', '.wb-slot-bar', '.wb-ctx-menu',
+    '.wb-drop-indicator', '.wb-empty-placeholder',
+    '[data-wb-geometry]', '[data-wb-layout-tool]', '[data-wb-geometry-toolbar]',
+    '[data-wb-geometry-move-badge]', '[data-wb-geometry-readout]', '[data-wb-geometry-handle]',
+    '[data-wb-batch-toolbar]', '[data-wb-guides]', '[data-wb-marquee]',
+  ].join(',');
+  var toolPalette: Record<string, string> | null = null;
+  function applyToolPaletteTo(el: Element | null | undefined): void {
+    if (!toolPalette || !(el instanceof HTMLElement)) return;
+    Object.keys(toolPalette).forEach(function (name) {
+      el.style.setProperty('--wb-' + name, toolPalette![name]);
+    });
+  }
+  function applyToolPaletteAll(): void {
+    if (!toolPalette) return;
+    document.querySelectorAll(CHROME_PALETTE_SEL).forEach(applyToolPaletteTo);
+  }
   window.addEventListener('message', function (event) {
     const message = bridgeMessage(event);
     if (!message || message.type !== 'wb-tool-palette') return;
-    const values: string[] = [];
+    const next: Record<string, string> = {};
     for (const name of ['ink', 'surface', 'muted', 'divider', 'hover', 'action', 'contrast', 'line', 'guide']) {
       const color = message[name];
       if (typeof color !== 'string' || !/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(color)) return;
-      values.push(`--wb-${name}:${color}`);
+      next[name] = color;
     }
-    toolStyle.textContent = `
-      .wb-grid-preview,.wb-bridge-insert,.wb-slot-bar,.wb-ctx-menu,[data-wb-geometry],[data-wb-layout-tool],[data-wb-geometry-toolbar],
-      [data-wb-geometry-move-badge],[data-wb-geometry-readout],[data-wb-geometry-handle],
-      [data-wb-batch-toolbar],[data-wb-guides],[data-wb-marquee] {${values.join(';')}}
-      [data-sky-id].wb-hover,[data-sky-id].wb-editing,[data-sky-id].wb-drop-inside,
-      html:not([data-wb-preview]) .wb-empty-container:not(.wb-selected) {outline-color:${message.line} !important}
-      .wb-slot,.wb-slot:hover {outline-color:${message.guide} !important}
-      [data-sky-id].wb-drop-before {box-shadow:0 -3px ${message.line}}
-      [data-sky-id].wb-drop-after {box-shadow:0 3px ${message.line}}`;
+    toolPalette = next;
+    applyToolPaletteAll();
   });
-
-  //
-  // 为什么必须在外侧：outline-offset:-1px/-2px 的轮廓正好压住元素边界，与 border 同形同宽。
-  // 于是用户看到的是「边框宽度设 0 还留一圈黑线」「设了 89px 蓝边框，最外圈那条黑线还在」——
-  // 那圈线从来不由作者的边框属性控制，它是选中态。放到外侧、换主色、再加四角方点，
-  // 用户才能一眼读出「这是编辑器的选择框，不是我设的边」。
-  //
-  // 编辑标记不消费站点的 --sky-c-primary：作者可能把主色用作内容边框，不能混作编辑状态。
-  var style = document.createElement('style');
-  style.textContent = [
-    '[data-sky-id]{cursor:pointer;}',
-    'html.wb-geometry-sort [data-sky-id]{cursor:grab;}',
-    // 悬停用点线 + 更低透明度，并且只落在**最内层**节点上（JS 见下方 mouseover）：
-    // 纯 CSS :hover 会把整条祖先链都描一圈，视觉上就是「每层都有边框」。
-    '[data-sky-id].wb-hover{outline:1px dashed currentColor;outline-offset:2px;}',
-    '.wb-bridge-insert{',
-    '  position:fixed;z-index:99998;box-sizing:border-box;max-width:100%;overflow:clip;',
-    '  padding:4px 12px;font-size:12px;line-height:1.6;white-space:nowrap;',
-    '  color:var(--wb-contrast,#fff);background:var(--wb-action,#161617);border:none;border-radius:999px;cursor:pointer;',
-    '  box-shadow:0 2px 10px rgba(24,24,27,.4);',
-    '}',
-    '.wb-bridge-insert:hover{filter:brightness(.85);}',
-    // 拖放落点：before/after 是贴着元素外侧的 3px 色条，inside 是外侧虚线框。
-    '[data-sky-id].wb-drop-inside{outline:2px dashed currentColor;outline-offset:2px;}',
-    // 槽位使用参考线色，与普通节点区分。
-    // 选择器用 .wb-slot 而非 [data-sky-slot]，因为槽位框架（data-sky-slot-frame）也带这个类。
-    '.wb-slot{outline:1px dashed currentColor;outline-offset:2px;}',
-    '.wb-slot:hover{outline:2px dashed currentColor;}',
-    '.wb-slot[data-sky-degrade]{min-height:44px;box-sizing:border-box;}',
-    '.wb-slot-bar{position:fixed;z-index:99999;display:inline-flex;align-items:center;gap:4px;padding:3px 6px;background:var(--wb-action,#161617);color:var(--wb-contrast,#fff);border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.2);font:12px/1.4 system-ui,-apple-system,sans-serif;}',
-    '.wb-slot-bar-btn{border:0;background:transparent;color:inherit;font:inherit;padding:2px 4px;border-radius:4px;cursor:pointer;white-space:nowrap;}',
-    '.wb-slot-bar-btn:hover{background:rgba(255,255,255,.18);}',
-    '.wb-slot-bar-btn.is-alt{opacity:.9;border-left:1px solid rgba(255,255,255,.25);padding-left:8px;border-radius:0 4px 4px 0;}',
-    '.sky-preview-notice{display:none!important;}',
-  ].join('');
-  document.head.appendChild(style);
 
   function slotPayloadOf(type: string, slotEl: Element) {
     return {
@@ -1187,6 +1173,7 @@ function eventElement(target: EventTarget | null): Element | null {
       item('trash',bridgeText('bridge.delete','删除'),action('delete'));
     }
     document.body.appendChild(ctxMenu);
+    applyToolPaletteTo(ctxMenu);
     send('wb-context-menu', { open: true });
     const bounds=ctxMenu.getBoundingClientRect();
     ctxMenu.style.left=Math.max(4,Math.min(ev.clientX,innerWidth-bounds.width-4))+'px';
@@ -1197,30 +1184,7 @@ function eventElement(target: EventTarget | null): Element | null {
     if (ctxMenu && !ctxMenu.contains(ev.target as Node)) closeCtxMenu();
   }, true);
 
-  // 选择框与工具条由公共几何控制器统一管理。
-
-  // 直改样式（右键菜单/快捷条/编辑态）。
-  var directStyle = document.createElement('style');
-  directStyle.textContent = [
-    '[data-sky-id].wb-editing{outline:2px solid currentColor !important;outline-offset:2px;cursor:text;}',
-    '.wb-ctx-menu{position:fixed;z-index:100090;max-height:calc(100vh - 10px);overflow:auto;min-width:160px;background:var(--wb-surface,#fff);',
-    '  border:1px solid var(--wb-divider,#e5e7eb);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.14);',
-    '  padding:4px;font-size:13px;color:var(--wb-ink,#1a1d21);}',
-    '.wb-ctx-menu button{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:6px 10px;',
-    '  border:none;background:none;cursor:pointer;border-radius:6px;font-size:13px;color:inherit;}',
-    '.wb-ctx-menu button:hover{background:var(--wb-hover,#eceef1);}',
-    '.wb-ctx-ico{display:inline-flex;flex:none;width:15px;height:15px;color:var(--wb-muted,#6b7280);}',
-    '.wb-ctx-ico svg{width:15px;height:15px;display:block;}',
-    '.wb-ctx-sep{height:1px;background:var(--wb-divider,#e5e7eb);margin:4px 0;}',
-    '.wb-ctx-sub-wrap{position:relative;}',
-    '.wb-ctx-parent::after{content:"›";margin-left:auto;color:var(--wb-muted,#9ca3af);font-size:14px;line-height:1;}',
-    '.wb-ctx-sub{position:fixed;max-height:calc(100vh - 8px);overflow:auto;display:none;min-width:170px;background:var(--wb-surface,#fff);',
-    '  border:1px solid var(--wb-divider,#e5e7eb);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.14);padding:4px;z-index:100000;}',
-    '.wb-ctx-sub-wrap.is-open>.wb-ctx-sub{display:block;}',
-    '.wb-ctx-group{display:flex;align-items:center;gap:6px;padding:6px 10px 2px;font-size:11px;color:var(--wb-muted,#6b7280);font-weight:600;}',
-    '.wb-ctx-group svg{width:13px;height:13px;flex:none;}',
-  ].join('');
-  document.head.appendChild(directStyle);
+  // 画布编辑态、右键菜单与辅助浮层样式统一由外链 canvas-chrome.css 提供。
 
   // 节点样式的生命周期：每个节点一个 <style data-node-style="<id>">。
   // 节点删除时把它一起删掉，否则残留规则会继续命中后来新建的同名节点。
@@ -1351,8 +1315,11 @@ function eventElement(target: EventTarget | null): Element | null {
         el.dataset.wbLocked = String(node.locked);
         el.dataset.wbHidden = String(node.hidden);
         el.draggable = !editorState.preview && !node.locked;
-        element.classList.toggle('wb-empty-container', node.type === 'core.container' && !element.querySelector('[data-sky-id]') && !element.textContent.trim());
-        if (!editorState.preview && !node.locked && el.classList.contains('wb-empty-container') && !el.closest('[data-wb-locked="true"],[data-sky-slot]')) {
+        const isEmpty = node.type === 'core.container' && !element.querySelector('[data-sky-id]') && !element.textContent.trim();
+        element.classList.toggle('wb-empty-container', isEmpty);
+        if (isEmpty) el.dataset.wbEmptyLabel = '+ ' + bridgeText('bridge.insert', '插入组件');
+        else delete el.dataset.wbEmptyLabel;
+        if (!editorState.preview && !node.locked && isEmpty && !el.closest('[data-wb-locked="true"],[data-sky-slot]')) {
           empty.add(el);
           if (!emptyTargets.has(el)) {
             const button = document.createElement('button');
@@ -1363,6 +1330,7 @@ function eventElement(target: EventTarget | null): Element | null {
             button.hidden = true;
             emptyTargets.set(el,button);
             document.body.appendChild(button);
+            applyToolPaletteTo(button);
             insertObserver?.observe(el);
           }
         }
@@ -1382,25 +1350,9 @@ function eventElement(target: EventTarget | null): Element | null {
     syncEditedMenus();
     syncColumnHandles();
     syncFloatingTools();
+    applyToolPaletteAll();
     if (editorState.preview) { hideSlotBar(); closeCtxMenu(); clearDropMarks(); setHover(null); }
   }
-  var stateStyle = document.createElement('style');
-  stateStyle.textContent = [
-    // 只覆盖正在编辑的同级面板。保留原生复选框与焦点状态，不让兄弟项的悬停盖住选区。
-    '.sky-nav-list:has(> [data-wb-edit-panel]) > :not([data-wb-edit-panel]) > .sky-nav-panel{display:none!important;}',
-    '[data-wb-edit-panel] > .sky-nav-panel{display:block!important;translate:var(--wb-edit-panel-shift) 0!important;}',
-    // 画布内重播动效用的临时类：只在选中 / 局部刷新后挂 2.4s，不写进发布产物。
-    '.wb-anim-replay,.wb-anim-replay *{animation-fill-mode:both!important;}',
-    'html:not([data-wb-preview]) [data-wb-hidden="true"]{display:block!important;opacity:.35;}',
-    // 空容器占位：同样画在外侧；选中时让位给 .wb-selected 的实线轮廓（这条选择器权重更高）。
-    'html:not([data-wb-preview]) .wb-empty-container:not(.wb-selected){outline:1px dashed currentColor;outline-offset:2px;}',
-    '.wb-empty-placeholder{position:fixed;z-index:99997;height:24px;overflow:clip;white-space:nowrap;border:1px dashed currentColor;border-radius:4px;background:var(--wb-surface,#fff);color:var(--wb-muted,#656565);font:12px system-ui;cursor:pointer;}',
-    'html:not([data-wb-preview]) .wb-empty-container::after{content:"+ ' + bridgeText('bridge.insert', '插入组件') + '";position:absolute;inset:0;display:grid;place-items:center;overflow:clip;white-space:nowrap;font:12px system-ui;color:#888;pointer-events:none;}',
-    'html:not([data-wb-preview]) :is([data-sky-id],[data-sky-id] :is(button,a,.btn)):focus:not(:focus-visible){outline:none;}',
-    '[data-wb-preview] [data-sky-id],[data-wb-preview] [data-sky-slot]{outline:none!important;cursor:revert!important;}',
-    '[data-wb-preview] .wb-bridge-insert,[data-wb-preview] .wb-ctx-menu,[data-wb-preview] .wb-slot-bar{display:none!important;}'
-  ].join('');
-  document.head.appendChild(stateStyle);
   window.addEventListener('message', function (event) {
     var d = bridgeMessage(event);
     if (!d || d.type !== 'wb-editor-state') return;
@@ -1428,6 +1380,7 @@ function eventElement(target: EventTarget | null): Element | null {
       busy: !!d.busy,
       docRev: typeof d.docRev === 'number' ? d.docRev : 0,
     });
+    applyToolPaletteAll();
   });
   var scrollReportRaf = 0;
   function reportBridgeScroll() {

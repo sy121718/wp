@@ -349,6 +349,7 @@ internal/templates/static/js/editor-app/bundle.min.js.map
 /pkg/builder/components/timeline/assets/enhance.js
 /pkg/builder/components/video/assets/enhance.js
 /pkg/builder/components/voicepulse/assets/enhance.js
+/pkg/builder/editor/assets/css/canvas-chrome.css.gz
 /pkg/builder/editor/assets/css/editor-a11y.css.gz
 /pkg/builder/editor/assets/css/editor.css.gz
 /pkg/builder/editor/assets/js/editor/actions.js

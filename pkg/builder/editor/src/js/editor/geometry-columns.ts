@@ -39,24 +39,6 @@ export function installColumnHandles() {
     layer.dataset.wbLayoutTool='columns';
     layer.className='wb-column-handles';
     document.body.append(layer);
-    const style=document.createElement('style');
-    style.textContent=`
-    .wb-grid-preview{position:fixed;display:flex;gap:5px;z-index:100045;pointer-events:none;box-sizing:border-box;padding:3px}
-    .wb-grid-preview span{min-width:0;overflow:hidden;border-radius:4px;border:1.5px dashed var(--wb-line,#5145cf);background:rgba(100,92,224,.14);color:var(--wb-line,#5145cf);font:bold 14px/24px system-ui;text-align:center}
-    .wb-grid-preview .is-drop{background:rgba(100,92,224,.32);border-style:solid}
-    .wb-column-handles{position:fixed;inset:0;z-index:100050;pointer-events:none}
-    .wb-column-handles button{position:absolute;display:grid;place-items:center;pointer-events:auto;touch-action:none;transform:translateX(-50%);border:none;background:none;border-radius:0;cursor:col-resize;padding:0;width:14px;min-width:0;color:var(--wb-line,#5145cf)}
-    .wb-column-handles button:after{content:"";width:5px;height:min(36px,80%);background:currentColor;border-radius:5px;box-shadow:0 0 0 2px var(--wb-surface,#fff),0 1px 5px #0003}
-    .wb-column-handles button:is(:hover,:focus-visible,.dragging){background:linear-gradient(to right,transparent 6px,currentColor 6px 8px,transparent 8px)}
-    .wb-column-handles .dragging:before{position:absolute;top:0;content:attr(data-ratio);white-space:nowrap;padding:3px 7px;font:12px system-ui;background:var(--wb-line,#5145cf);color:#fff;border-radius:5px}
-    .wb-ctx-menu .wb-grid-picker{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;width:min(243px,84vw);padding:4px 6px;box-sizing:border-box}
-    .wb-ctx-menu .wb-grid-picker button{display:grid;gap:4px;text-align:center;justify-content:stretch;overflow-wrap:anywhere;min-width:0;padding:5px 2px;border:1px solid var(--wb-divider,#dcdfe5);font-size:11px}
-    .wb-ctx-menu .wb-grid-picker button[aria-pressed=true],.wb-ctx-menu .wb-grid-picker button:hover{color:var(--wb-line,#5145cf);border-color:currentColor}
-    .wb-ctx-menu .wb-grid-picker span{display:flex;gap:2px;height:17px;margin:0 3px}
-    .wb-ctx-menu .wb-grid-picker i{background:currentColor;border-radius:2px;opacity:.7}
-    .wb-ctx-menu .wb-grid-picker button[data-wb-split="auto-fit"] i{background:transparent;border:1px dashed currentColor}
-    `;
-    document.head.append(style);
     let selected:HTMLElement|null=null;
     let state:SplitState|undefined;
     let frame=0;

@@ -30,8 +30,9 @@ func TestRenderEditorBridgeInsertsBeforeBodyEnd(t *testing.T) {
 		t.Fatal(err)
 	}
 	if !strings.Contains(out, `id="wb-bridge-i18n"`) ||
+		!strings.Contains(out, `<link rel="stylesheet" href="/static/css/canvas-chrome.css?v=`) ||
 		!strings.Contains(out, `<script src="/static/js/workbench/editor_bridge.js?v=`) {
-		t.Fatalf("桥脚本数据块与外链脚本应在正文闭合之前输出: %q", out)
+		t.Fatalf("桥脚本样式、数据块与外链脚本应在正文闭合之前输出: %q", out)
 	}
 	if strings.Index(out, "editor_bridge.js") > strings.Index(out, suffix) {
 		t.Fatalf("桥脚本应插在 </body> 之前: %q", out)
