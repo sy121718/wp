@@ -90,7 +90,7 @@ Linux 下在仓库根运行 [Jet 内存压力测试](jet-memory.sh)，第二个�
 
 [压力用例](../pkg/view/engine/memory_stress_test.go)覆盖转义、结构体、映射、插槽、函数、故障恢复、串并行混合以及连续长跑。逐次核对输出与请求标记。相同工作集双次 GC 后堆比预热增长超过 8 MiB 或多出两个以上协程时失败。固定工作量下比较累计分配和 GC 次数，常驻内存还受 Go 运行时和系统回收策略影响。可用 `JETMEM_WORKERS`、`JETMEM_ROUNDS`、`JETMEM_SCALE` 和 `JETMEM_SAMPLE_MS` 修改并发、轮次、负载百分比及采样间隔。
 
-构建前端后，运行[访客页面测试](../internal/routers/visitor_profile_test.go)。常规测试检查样页内容、体积、编码及 304。基准的 publish 为未启用节点缓存，warmPublish 为可复用的预热静态子树。计时包含文档解析、组件编译与组装，不含数据库、发布切换和 Lighthouse。访客基准使用临时目录与本机 HTTP 请求，不能用于推算公网 LCP。
+构建前端后，运行[访客页面测试](../internal/routers/visitor_profile_test.go)。常规测试检查样页内容、体积、编码及 304。基准的 publish 为未启用节点缓存，warmPublish 为可复用的预热静态子树。计时包含文档解析、组件编译与组装，不含数据库、发布切换和成品检查。访客基准使用临时目录与本机 HTTP 请求，不能用于推算公网 LCP。
 
 ```bash
 go run ./cmd/assetbuild
