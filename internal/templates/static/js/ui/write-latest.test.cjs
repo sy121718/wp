@@ -9,7 +9,7 @@ test('请求代数默认隔离迟到网络失败，不需要 latest 开关', asy
     assert.equal(e.form.getAttribute('aria-busy'), 'true');
     await e.error(latest);
     assert.equal(e.status.textContent, '暂时无法确认是否保存成功。请先查看最新记录，避免重复提交。');
-    assert.equal(e.toasts.length, 1);
+    assert.equal(e.toasts.length, 0);
     assert.equal(e.form.getAttribute('aria-busy'), null);
 });
 
@@ -18,7 +18,7 @@ test('较新请求失败后旧请求收尾不能覆盖结论或重复提示', as
     await e.error(latest);
     assert.equal(e.form.getAttribute('aria-busy'), 'true');
     await e.error(old);
-    assert.equal(e.toasts.length, 1);
+    assert.equal(e.toasts.length, 0);
     assert.equal(e.form.getAttribute('aria-busy'), null);
 });
 

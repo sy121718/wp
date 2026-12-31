@@ -104,14 +104,16 @@ test('HTML 写基座的真实浏览器契约', async t => {
                 disabled: document.querySelector('#disabled')?.disabled, path: location.pathname }));
         }
         await t.test('回执丢失、协议冲突与服务端异常都要求先核实，手工解除不发请求', async () => {
-            for (const path of ['/commit-lost','/broken-action','/status/500']) {
-                const p = await setup(path);
+            for (const route of ['/commit-lost','/broken-action','/status/500']) {
+                const p = await setup(route, '', '', 390, true);
                 try {
-                    const count = () => received.filter(r => r.path === path).length;
+                    await p.addStyleTag({path:path.join(UI_SRC, '../../css/ui.css')});
+                    await p.addScriptTag({path:path.join(UI_SRC, 'toast.js')});
+                    const count = () => received.filter(r => r.path === route).length;
                     const before = count();
                     await p.click('#save');
                     await settle(p);
-                    assert.match((await state(p)).text, /无法确认/, path);
+                    assert.match((await state(p)).text, /无法确认/, route);
                     assert.equal((await state(p)).successes, 0);
                     assert.equal((await state(p)).title, 'keep');
                     assert.equal(await p.$eval('[data-write-status] a', a =>
@@ -122,7 +124,8 @@ test('HTML 写基座的真实浏览器契约', async t => {
                     await p.click('#save');
                     await settle(p, 3);
                     assert.equal(count(), before + 1);
-                    if (path !== '/broken-action') continue;
+                    assert.equal(await p.$('.wb-toast'), null);
+                    if (route !== '/broken-action') continue;
                     // 人工核实前不会重发。解除待核实状态本身也不能触发提交。
                     await p.click('[data-write-status] button');
                     assert.equal(count(), before + 1);
@@ -411,7 +414,7 @@ test('HTML 写基座的真实浏览器契约', async t => {
                 assert.equal(s.tone, 'error', path); assert.equal(s.successes, 0, path);
                 assert.equal(s.title, 'keep', path); assert.equal(s.result, 'original', path);
                 assert.equal(s.progress, false, path); assert.equal(s.path, '/', path); assert.equal(s.forbidden, 0, path);
-                assert.equal(s.toasts.length, path.startsWith('/status/4') ? 0 : 1, path);
+                assert.equal(s.toasts.length, 0, path);
                 assert.deepEqual(await p.evaluate(() => ({ file: document.querySelector('[type=file]').files[0].name,
                     editor: document.querySelector('textarea').value, focus: document.activeElement.name,
                     selection: [document.activeElement.selectionStart, document.activeElement.selectionEnd] })),
@@ -827,7 +830,7 @@ test('HTML 写基座的真实浏览器契约', async t => {
             await slow.evaluate(() => { const timer = window.setTimeout;
                 window.setTimeout = (fn, ms, ...args) => timer(fn, ms === 30000 ? 30 : ms, ...args); });
             await slow.click('#save'); await settle(slow);
-            assert.equal((await state(slow)).tone, 'error'); assert.equal((await state(slow)).toasts.length, 1);
+            assert.equal((await state(slow)).tone, 'error'); assert.equal((await state(slow)).toasts.length, 0);
             assert.equal((await state(slow)).result, 'original');
             assert.match((await state(slow)).text, /无法确认/);
             await slow.click('#save'); await settle(slow, 2);

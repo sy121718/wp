@@ -39,7 +39,7 @@ test('响应中的 HX 指令拒绝交换、导航及成功通知', async () => {
     const e = env({'data-write-reload':''});
     assert.equal(await e.finish(e.start(), {'HX-Redirect':'/wrong','HX-Trigger':'wrong'}), false);
     assert.match(e.status.textContent, /无法确认/);
-    assert.deepEqual(e.events, []); assert.deepEqual(e.nav, []); assert.equal(e.toasts.length, 1);
+    assert.deepEqual(e.events, []); assert.deepEqual(e.nav, []); assert.equal(e.toasts.length, 0);
 });
 
 test('访客轮换只更新明确访客会话，后台请求不混用 token', async () => {
@@ -111,5 +111,5 @@ test('传输异常只提示一次且不泄漏内部异常', async () => {
     assert.equal(await e.error(e.start()), false);
     assert.equal(e.status.getAttribute('data-tone'), 'error');
     assert.doesNotMatch(e.status.textContent, /private-network-detail/);
-    assert.equal(e.toasts.length, 1);
+    assert.equal(e.toasts.length, 0);
 });

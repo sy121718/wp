@@ -98,7 +98,8 @@
             box.append(check, release);
             box.scrollIntoView?.({block:'nearest'});
         }
-        toast(message);
+        // 窄屏上的浮动提示会挡住核实链接和解除按钮。已有可见反馈时仅在原位显示。
+        if (!box || box.getClientRects?.().length === 0) toast(message);
     }
     // 所有请求共享一次离页监听。只取消离页瞬间仍在途的请求，恢复页面后可继续发起。
     const inFlight = new Set<() => void>();
