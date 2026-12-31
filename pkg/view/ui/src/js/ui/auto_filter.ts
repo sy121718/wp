@@ -14,7 +14,7 @@
     WBUI.controls = WBUI.controls || [];
 
     var DEFAULT_DEBOUNCE_MS = 800;
-    var pendingControllers = new WeakMap<HTMLFormElement, AbortController>();
+    const pendingReads = new WeakMap<HTMLFormElement, { url: string; controller: AbortController | null }>();
     var refreshSeq = new WeakMap<HTMLFormElement, number>();
     var lastCommittedUrls = new WeakMap<HTMLFormElement, string>();
 
@@ -68,12 +68,19 @@
 
     WBUI.filterURL = buildFilterURL;
 
+    function invalidateRefresh(form: HTMLFormElement): number {
+        const seq = (refreshSeq.get(form) || 0) + 1;
+        refreshSeq.set(form, seq);
+        pendingReads.get(form)?.controller?.abort();
+        pendingReads.delete(form);
+        return seq;
+    }
+
     function navigate(form: HTMLFormElement, submitter?: HTMLElement | null): void {
         if (form.dataset.filterDraft) return;
         var url = buildFilterURL(form, submitter);
         if (!form.reportValidity()) return;
-        refreshSeq.set(form, (refreshSeq.get(form) || 0) + 1);
-        pendingControllers.get(form)?.abort();
+        invalidateRefresh(form);
         if (global.location) { global.location.assign(url); }
     }
 
@@ -84,12 +91,9 @@
             navigate(form);
             return;
         }
-        var seq = (refreshSeq.get(form) || 0) + 1;
-        refreshSeq.set(form, seq);
-        var prev = pendingControllers.get(form);
-        if (prev) { prev.abort(); }
+        const seq = invalidateRefresh(form);
         var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
-        if (ctrl) { pendingControllers.set(form, ctrl); }
+        pendingReads.set(form, { url, controller: ctrl });
 
         fetch(url, {
             credentials: 'same-origin',
@@ -160,6 +164,9 @@
             if (global.history && typeof global.history.replaceState === 'function') {
                 global.history.replaceState(null, '', url);
             }
+            // 仅把已显示的结果用于去重，取消中的关键词改回后仍须重新读取。
+            lastCommittedUrls.set(form, url);
+            pendingReads.delete(form);
             document.dispatchEvent(new CustomEvent('wb:rescan', { detail: { el: form } }));
         }).catch(function (err: unknown) {
             if (!form.isConnected || refreshSeq.get(form) !== seq) { return; }
@@ -181,7 +188,7 @@
 
         var timer: number | undefined;
         var composing = false;
-        var lastCommitted = input.value.trim();
+        if (form && !lastCommittedUrls.has(form)) lastCommittedUrls.set(form, buildFilterURL(form));
 
         function syncClear() {
             if (clearBtn) { clearBtn.hidden = input!.value === ''; }
@@ -203,11 +210,8 @@
                 return;
             }
             clearTimer();
-            var next = input!.value.trim();
-            lastCommitted = next;
             if (!form) { return; }
             if (useLive) {
-                lastCommittedUrls.set(form, buildFilterURL(form));
                 liveRefresh(form);
             } else {
                 navigate(form);
@@ -216,21 +220,21 @@
 
         function scheduleDebounce() {
             clearTimer();
-            if (!form || form.dataset.filterDraft || debounceMs <= 0 || composing) { return; }
+            if (!form || form.dataset.filterDraft) return;
+            // 输入和组字立即废弃旧读取，防抖只推迟新请求。
+            invalidateRefresh(form);
+            if (debounceMs <= 0 || composing) return;
             timer = global.setTimeout(function () {
                 timer = undefined;
                 if (composing) { return; }
-                var next = input!.value.trim();
-                if (next === lastCommitted) { return; }
-                lastCommitted = next;
-                lastCommittedUrls.set(form!, buildFilterURL(form!));
+                if (buildFilterURL(form!) === lastCommittedUrls.get(form!)) return;
                 liveRefresh(form!);
             }, debounceMs);
         }
 
         input.addEventListener('compositionstart', function () {
             composing = true;
-            clearTimer();
+            scheduleDebounce();
         });
         input.addEventListener('compositionend', function () {
             composing = false;
@@ -293,8 +297,7 @@
 
         form.addEventListener('wb:filter-draft', () => {
             clearMsTimer();
-            refreshSeq.set(form, (refreshSeq.get(form) || 0) + 1);
-            pendingControllers.get(form)?.abort();
+            invalidateRefresh(form);
             syncMultiselectSnapshots(form);
         });
 
@@ -302,11 +305,10 @@
             if (form.dataset.filterDraft) return;
             clearMsTimer();
             var nextUrl = buildFilterURL(form);
-            if (nextUrl === lastCommittedUrls.get(form)) {
+            if (nextUrl === (pendingReads.get(form)?.url ?? lastCommittedUrls.get(form))) {
                 syncMultiselectSnapshots(form);
                 return;
             }
-            lastCommittedUrls.set(form, nextUrl);
             syncMultiselectSnapshots(form);
             if (useLive) { liveRefresh(form); }
             else { navigate(form); }

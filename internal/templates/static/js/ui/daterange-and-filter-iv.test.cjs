@@ -158,3 +158,80 @@ test('C 组：非法日期顺序明确提示并保留输入、多语言切换更
         await browser.close();
     }
 });
+
+test('搜索输入立即废弃旧响应，组字、改回原词、清空和回车各自按需提交', async () => {
+    const browser = await puppeteer.launch({
+        executablePath: process.env.GOWP_CHROME || '/usr/bin/google-chrome',
+        headless: true, args: ['--no-sandbox']
+    });
+    try {
+        const page = await browser.newPage();
+        await page.setRequestInterception(true);
+        const navigations = [];
+        page.on('request', req => {
+            if (req.isNavigationRequest()) navigations.push(req.url());
+            return req.respond({ contentType: 'text/html', body: `<!doctype html><meta charset="utf-8">
+                <main id="adminMainContent"><div class="stack"><div class="filter-card">
+                <form data-auto-filter action="/items"><div data-wb-search data-debounce="80">
+                <input type="search" name="q"><button type="button" data-wb-search-clear>清空</button>
+                </div></form></div><div id="result">初始</div></div></main>` });
+        });
+        await page.goto('http://filter.test/items');
+        for (const file of ['_util.js', 'auto_filter.js']) {
+            await page.addScriptTag({ path: path.join(UI_DIR, file) });
+        }
+        await page.evaluate(() => {
+            WBUI.scan(document);
+            const q = document.querySelector('input');
+            window.pending = [];
+            // 故意忽略取消，让旧响应仍能完成，检查交换前的时序保护。
+            window.fetch = (url, { signal }) => new Promise(resolve => {
+                pending.push({ url, signal, finish(label) {
+                    resolve({ ok: true, text: async () => '<main id="adminMainContent"><div class="stack"><div class="filter-card"></div><div id="result">' + label + '</div></div></main>' });
+                } });
+            });
+            window.typeQuery = value => {
+                q.value = value;
+                q.dispatchEvent(new Event('input', { bubbles: true }));
+            };
+            typeQuery('咖啡');
+        });
+        const waitCount = n => page.waitForFunction(count => pending.length === count, { timeout: 2000 }, n);
+        await waitCount(1);
+        const before = await page.evaluate(async () => {
+            typeQuery('咖啡豆');
+            pending[0].finish('旧结果');
+            await new Promise(resolve => setTimeout(resolve, 0));
+            return [document.querySelector('#result').textContent, location.search, pending[0].signal.aborted];
+        });
+        assert.deepEqual(before, ['初始', '', true]);
+        await page.evaluate(() => typeQuery('咖啡'));
+        await waitCount(2);
+        assert.equal(await page.evaluate(() => pending[1].url === pending[0].url), true);
+        const composing = await page.evaluate(async () => {
+            const q = document.querySelector('input');
+            q.dispatchEvent(new CompositionEvent('compositionstart'));
+            pending[1].finish('组字前');
+            typeQuery('咖啡豆');
+            await new Promise(resolve => setTimeout(resolve, 120));
+            const state = [document.querySelector('#result').textContent, location.search, pending.length];
+            q.dispatchEvent(new CompositionEvent('compositionend'));
+            return state;
+        });
+        assert.deepEqual(composing, ['初始', '', 2]);
+        await waitCount(3);
+        await page.click('[data-wb-search-clear]');
+        await waitCount(4);
+        assert.equal(await page.evaluate(() => {
+            pending[2].finish('清空前');
+            pending[3].finish('全部');
+            return pending[3].url;
+        }), '/items');
+        await page.waitForFunction(() => document.querySelector('#result').textContent === '全部' && !location.search);
+        await page.evaluate(() => typeQuery('回车'));
+        await Promise.all([page.waitForNavigation(), page.keyboard.press('Enter')]);
+        assert.deepEqual(navigations, ['http://filter.test/items', 'http://filter.test/items?q=' + encodeURIComponent('回车')]);
+    } finally {
+        await browser.close();
+    }
+});
