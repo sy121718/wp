@@ -1,6 +1,7 @@
 package orderdto
 
 type VisitorOrderListReq struct {
+	SiteID    string `json:"-" form:"-"`
 	ProjectID string `json:"projectId" form:"projectId" binding:"required,uuid"`
 	Status    string `json:"status" form:"status"`
 	Page      int    `json:"page" form:"page" binding:"min=0"`
@@ -9,6 +10,7 @@ type VisitorOrderListReq struct {
 }
 
 type VisitorOrderDetailReq struct {
+	SiteID    string `json:"-" form:"-"`
 	OrderID   uint64 `json:"orderId" form:"orderId" binding:"required"`
 	ProjectID string `json:"projectId" form:"projectId" binding:"required,uuid"`
 	UserID    uint64 `json:"-" form:"-"`

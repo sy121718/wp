@@ -34,12 +34,16 @@ func (f *orderFixture) paidOrder(t *testing.T, email string, variantID string, q
 	return created.ID, *detail.Head.UserID, detail.Items[0].ID
 }
 
-func (f *orderFixture) returnReq(orderID uint64, items []orderdto.ReturnItemReq) *orderdto.ReturnRequestReq {
+func (f *orderFixture) returnReq(t *testing.T, orderID uint64, items []orderdto.ReturnItemReq) *orderdto.ReturnRequestReq {
+	t.Helper()
+	if err := f.patchOrder(t.Context(), orderID, map[string]any{"source_site_id": f.siteID}); err != nil {
+		t.Fatal(err)
+	}
 	return &orderdto.ReturnRequestReq{
-		ProjectID: f.projectID,
-		OrderID:   orderID,
-		Items:     items,
-		Reason:    "尺码不合适",
+		ProjectID: f.projectID, SiteID: f.siteID,
+		OrderID: orderID,
+		Items:   items,
+		Reason:  "尺码不合适",
 	}
 }
 
@@ -52,7 +56,7 @@ func TestReturnRequestScopedToOwnOrder(t *testing.T) {
 	orderID, _, itemID := f.paidOrder(t, "return-owner@example.com", vid, 1)
 	ctx := context.Background()
 
-	req := f.returnReq(orderID, []orderdto.ReturnItemReq{{OrderItemID: itemID, Quantity: 1}})
+	req := f.returnReq(t, orderID, []orderdto.ReturnItemReq{{OrderItemID: itemID, Quantity: 1}})
 	req.UserID = 999999
 	if _, err := f.orders.RequestReturn(ctx, req); err == nil || !strings.Contains(err.Error(), orderenums.ErrOrderNotFound) {
 		t.Fatalf("退别人的单应表现为「订单不存在」，实际: %v", err)
@@ -73,25 +77,25 @@ func TestReturnRequestRespectsReturnableQuantity(t *testing.T) {
 	orderID, userID, itemID := f.paidOrder(t, "return-quota@example.com", vid, 3)
 	ctx := context.Background()
 
-	first := f.returnReq(orderID, []orderdto.ReturnItemReq{{OrderItemID: itemID, Quantity: 2}})
+	first := f.returnReq(t, orderID, []orderdto.ReturnItemReq{{OrderItemID: itemID, Quantity: 2}})
 	first.UserID = userID
 	if _, err := f.orders.RequestReturn(ctx, first); err != nil {
 		t.Fatalf("首次申请 2 件应成功: %v", err)
 	}
 
-	second := f.returnReq(orderID, []orderdto.ReturnItemReq{{OrderItemID: itemID, Quantity: 2}})
+	second := f.returnReq(t, orderID, []orderdto.ReturnItemReq{{OrderItemID: itemID, Quantity: 2}})
 	second.UserID = userID
 	if _, err := f.orders.RequestReturn(ctx, second); err == nil || !strings.Contains(err.Error(), orderenums.ErrReturnQuantityExceeded) {
 		t.Fatalf("超出可退数量应被拒绝，实际: %v", err)
 	}
 
-	third := f.returnReq(orderID, []orderdto.ReturnItemReq{{OrderItemID: itemID, Quantity: 1}})
+	third := f.returnReq(t, orderID, []orderdto.ReturnItemReq{{OrderItemID: itemID, Quantity: 1}})
 	third.UserID = userID
 	if _, err := f.orders.RequestReturn(ctx, third); err != nil {
 		t.Fatalf("剩余 1 件应可退: %v", err)
 	}
 
-	fourth := f.returnReq(orderID, []orderdto.ReturnItemReq{{OrderItemID: itemID, Quantity: 1}})
+	fourth := f.returnReq(t, orderID, []orderdto.ReturnItemReq{{OrderItemID: itemID, Quantity: 1}})
 	fourth.UserID = userID
 	if _, err := f.orders.RequestReturn(ctx, fourth); err == nil {
 		t.Fatal("额度用尽后必须拒绝")
@@ -107,7 +111,7 @@ func TestReturnRequestIsIdempotentByRequestID(t *testing.T) {
 	orderID, userID, itemID := f.paidOrder(t, "return-idem@example.com", vid, 2)
 	ctx := context.Background()
 
-	req := f.returnReq(orderID, []orderdto.ReturnItemReq{{OrderItemID: itemID, Quantity: 1}})
+	req := f.returnReq(t, orderID, []orderdto.ReturnItemReq{{OrderItemID: itemID, Quantity: 1}})
 	req.UserID = userID
 	req.RequestID = "ret-req-1"
 	first, err := f.orders.RequestReturn(ctx, req)
@@ -121,7 +125,7 @@ func TestReturnRequestIsIdempotentByRequestID(t *testing.T) {
 	if second.ID != first.ID {
 		t.Fatalf("幂等键命中应返回同一张单，实际 %d / %d", first.ID, second.ID)
 	}
-	list, err := f.orders.ListVisitorReturns(ctx, &orderdto.VisitorReturnListReq{ProjectID: f.projectID, UserID: userID})
+	list, err := f.orders.ListVisitorReturns(ctx, &orderdto.VisitorReturnListReq{ProjectID: f.projectID, SiteID: f.siteID, UserID: userID})
 	if err != nil {
 		t.Fatalf("读访客退货列表失败: %v", err)
 	}
@@ -146,7 +150,7 @@ func TestReturnApproveAndReceiveReturnsStockAndRefund(t *testing.T) {
 		t.Fatalf("下单不得扣减在库数量，期望 10，实际 %d", got)
 	}
 
-	req := f.returnReq(orderID, []orderdto.ReturnItemReq{{OrderItemID: itemID, Quantity: 2}})
+	req := f.returnReq(t, orderID, []orderdto.ReturnItemReq{{OrderItemID: itemID, Quantity: 2}})
 	req.UserID = userID
 	created, err := f.orders.RequestReturn(ctx, req)
 	if err != nil {
@@ -187,7 +191,7 @@ func TestReturnReceiveIsIdempotent(t *testing.T) {
 	orderID, userID, itemID := f.paidOrder(t, "return-again@example.com", vid, 1)
 	ctx := context.Background()
 
-	req := f.returnReq(orderID, []orderdto.ReturnItemReq{{OrderItemID: itemID, Quantity: 1}})
+	req := f.returnReq(t, orderID, []orderdto.ReturnItemReq{{OrderItemID: itemID, Quantity: 1}})
 	req.UserID = userID
 	created, _ := f.orders.RequestReturn(ctx, req)
 	if _, err := f.orders.ApproveReturn(ctx, &orderdto.ReturnReviewReq{ReturnID: created.ID, Remark: "同意"}); err != nil {
@@ -228,7 +232,7 @@ func TestReturnReceiveRequiresApproval(t *testing.T) {
 	orderID, userID, itemID := f.paidOrder(t, "return-unapproved@example.com", vid, 1)
 	ctx := context.Background()
 
-	req := f.returnReq(orderID, []orderdto.ReturnItemReq{{OrderItemID: itemID, Quantity: 1}})
+	req := f.returnReq(t, orderID, []orderdto.ReturnItemReq{{OrderItemID: itemID, Quantity: 1}})
 	req.UserID = userID
 	created, _ := f.orders.RequestReturn(ctx, req)
 
@@ -254,7 +258,7 @@ func TestReturnRejectRequiresReason(t *testing.T) {
 	orderID, userID, itemID := f.paidOrder(t, "return-reject@example.com", vid, 1)
 	ctx := context.Background()
 
-	req := f.returnReq(orderID, []orderdto.ReturnItemReq{{OrderItemID: itemID, Quantity: 1}})
+	req := f.returnReq(t, orderID, []orderdto.ReturnItemReq{{OrderItemID: itemID, Quantity: 1}})
 	req.UserID = userID
 	created, _ := f.orders.RequestReturn(ctx, req)
 
@@ -269,7 +273,7 @@ func TestReturnRejectRequiresReason(t *testing.T) {
 		t.Fatalf("状态应为已拒绝，实际 %s", rejected.Status)
 	}
 
-	again := f.returnReq(orderID, []orderdto.ReturnItemReq{{OrderItemID: itemID, Quantity: 1}})
+	again := f.returnReq(t, orderID, []orderdto.ReturnItemReq{{OrderItemID: itemID, Quantity: 1}})
 	again.UserID = userID
 	if _, err := f.orders.RequestReturn(ctx, again); err != nil {
 		t.Fatalf("被拒后应可重新申请: %v", err)
@@ -285,7 +289,7 @@ func TestReturnPartialRefundKeepsOrderStatus(t *testing.T) {
 	orderID, userID, itemID := f.paidOrder(t, "return-partial@example.com", vid, 3)
 	ctx := context.Background()
 
-	req := f.returnReq(orderID, []orderdto.ReturnItemReq{{OrderItemID: itemID, Quantity: 1}})
+	req := f.returnReq(t, orderID, []orderdto.ReturnItemReq{{OrderItemID: itemID, Quantity: 1}})
 	req.UserID = userID
 	created, _ := f.orders.RequestReturn(ctx, req)
 	res, err := f.orders.ApproveReturn(ctx, &orderdto.ReturnReviewReq{ReturnID: created.ID, Remark: "同意", AutoReceive: true})
@@ -327,7 +331,7 @@ func TestReturnCancelOnlyBeforeReview(t *testing.T) {
 	orderID, userID, itemID := f.paidOrder(t, "return-cancel@example.com", vid, 1)
 	ctx := context.Background()
 
-	req := f.returnReq(orderID, []orderdto.ReturnItemReq{{OrderItemID: itemID, Quantity: 1}})
+	req := f.returnReq(t, orderID, []orderdto.ReturnItemReq{{OrderItemID: itemID, Quantity: 1}})
 	req.UserID = userID
 	created, _ := f.orders.RequestReturn(ctx, req)
 
@@ -345,7 +349,7 @@ func TestReturnCancelOnlyBeforeReview(t *testing.T) {
 	if err := f.orders.CancelReturn(ctx, &orderdto.ReturnCancelReq{ReturnID: created.ID, UserID: userID}); err == nil {
 		t.Fatal("已撤销的申请不能再次撤销")
 	}
-	again := f.returnReq(orderID, []orderdto.ReturnItemReq{{OrderItemID: itemID, Quantity: 1}})
+	again := f.returnReq(t, orderID, []orderdto.ReturnItemReq{{OrderItemID: itemID, Quantity: 1}})
 	again.UserID = userID
 	if _, err := f.orders.RequestReturn(ctx, again); err != nil {
 		t.Fatalf("撤销后应可重新申请: %v", err)
@@ -367,7 +371,7 @@ func TestReturnRequestRejectedForUnpaidOrder(t *testing.T) {
 	if detail.Head.UserID == nil {
 		t.Fatal("访客下单应自动开号")
 	}
-	req := f.returnReq(created.ID, []orderdto.ReturnItemReq{{OrderItemID: detail.Items[0].ID, Quantity: 1}})
+	req := f.returnReq(t, created.ID, []orderdto.ReturnItemReq{{OrderItemID: detail.Items[0].ID, Quantity: 1}})
 	req.UserID = *detail.Head.UserID
 	if _, err := f.orders.RequestReturn(ctx, req); err == nil || !strings.Contains(err.Error(), orderenums.ErrReturnOrderNotReturnable) {
 		t.Fatalf("未付款的订单不能退货，实际: %v", err)

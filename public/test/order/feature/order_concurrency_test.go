@@ -229,7 +229,7 @@ func TestConcurrentReturnRequestsDoNotOverReturn(t *testing.T) {
 
 	const workers = 8
 	success, _ := runConcurrently(workers, func(i int) error {
-		req := f.returnReq(orderID, []orderdto.ReturnItemReq{{OrderItemID: itemID, Quantity: 3}})
+		req := f.returnReq(t, orderID, []orderdto.ReturnItemReq{{OrderItemID: itemID, Quantity: 3}})
 		req.UserID = userID
 		req.RequestID = fmt.Sprintf("return-race-%d", i)
 		_, rerr := f.orders.RequestReturn(ctx, req)
@@ -239,7 +239,7 @@ func TestConcurrentReturnRequestsDoNotOverReturn(t *testing.T) {
 		t.Fatalf("可退 3 件、%d 个并发申请各要 3 件，只应有 1 个成功，实际 %d 个", workers, success)
 	}
 
-	again := f.returnReq(orderID, []orderdto.ReturnItemReq{{OrderItemID: itemID, Quantity: 1}})
+	again := f.returnReq(t, orderID, []orderdto.ReturnItemReq{{OrderItemID: itemID, Quantity: 1}})
 	again.UserID = userID
 	again.RequestID = "return-race-after"
 	if _, err := f.orders.RequestReturn(ctx, again); err == nil {

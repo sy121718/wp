@@ -4,7 +4,9 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	projectservice "go_wp/internal/module/project/service"
 	userservice "go_wp/internal/module/user/service"
+	"go_wp/internal/routers"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
 	"mime/multipart"
@@ -46,7 +48,14 @@ func TestOrderPublicDataProtocol(t *testing.T) {
 	if err := userMod.Setup(); err != nil {
 		t.Fatal(err)
 	}
-	orderGroup := p.BaseAPI.JSON().Group("/api/site/orders",
+	const host = "order-protocol.example.test"
+	siteID := support.ActivateBrowserSite(t, f.db, f.projectID, host)
+	bindings, err := projectservice.LoadHostBindings(t.Context(), f.db, false)
+	registry := projectservice.NewHostRegistry()
+	if err != nil || !registry.Replace(1, bindings) {
+		t.Fatalf("装载可信站点: %v", err)
+	}
+	orderGroup := p.BaseAPI.JSON().Group("/api/site/orders", routers.HostScopeMiddleware(registry),
 		userhttp.VisitorIdentityMiddleware(users), userhttp.VisitorCSRFMiddleware())
 	orderGroup.Use(mw.RequestRateLimitMiddleware(90, time.Minute), orderhttp.RequireVisitorOrderUser())
 	orderHandle := orderhttp.NewPublicHandle(f.orders)
@@ -58,6 +67,11 @@ func TestOrderPublicDataProtocol(t *testing.T) {
 	_, variant := f.addProduct(t, "订单JSON商品", 23.45, 10)
 	orderID, _, itemID := f.paidOrder(t, "order-json-owner@example.com", variant, 3)
 	otherOrder, _, _ := f.paidOrder(t, "order-json-other@example.com", variant, 1)
+	for _, id := range []uint64{orderID, otherOrder} {
+		if err := f.patchOrder(t.Context(), id, map[string]any{"source_site_id": siteID}); err != nil {
+			t.Fatal(err)
+		}
+	}
 	if err := f.patchOrder(context.Background(), orderID, map[string]any{"admin_note": "后台私有备注", "ip_address": "192.0.2.45", "user_agent": "private-agent"}); err != nil {
 		t.Fatal(err)
 	}
@@ -66,6 +80,7 @@ func TestOrderPublicDataProtocol(t *testing.T) {
 	request := func(method, path, contentType, body, token string, want int) *httptest.ResponseRecorder {
 		t.Helper()
 		req := httptest.NewRequest(method, path, strings.NewReader(body))
+		req.Host = host
 		req.RemoteAddr = "198.51.100.47:3456"
 		if contentType != "" {
 			req.Header.Set("Content-Type", contentType)
@@ -158,9 +173,16 @@ func TestOrderPublicDataProtocol(t *testing.T) {
 	var notFound string
 	for _, name := range []string{"detail", "returnable", "returns"} {
 		foreign := request("GET", path(name, otherOrder, f.projectID), "", "", "", 404)
-		missing := request("GET", path(name, orderID, uuid.NewString()), "", "", "", 404)
-		if foreign.Body.String() != missing.Body.String() {
-			t.Fatal("跨用户与跨工程不能泄漏存在性")
+		// 可信Host与请求工程不一致由scope guard先拒绝，不进入订单查询。
+		req := httptest.NewRequest(http.MethodGet, path(name, orderID, uuid.NewString()), nil)
+		req.Host = host
+		for _, cookie := range cookies {
+			req.AddCookie(cookie)
+		}
+		denied := httptest.NewRecorder()
+		router.ServeHTTP(denied, req)
+		if denied.Code != http.StatusForbidden || denied.Body.Len() != 0 || denied.Header().Get("Location") != "" {
+			t.Fatalf("跨工程请求必须先拒绝且不泄漏订单: %d %s", denied.Code, denied.Body.String())
 		}
 		notFound = foreign.Body.String()
 	}
@@ -187,7 +209,7 @@ func TestOrderPublicDataProtocol(t *testing.T) {
 			"orderItemId": {fmt.Sprint(itemID)}, "quantity": {"1"},
 			"reason": {"尺码不合适"}, "requestId": {requestID},
 			// 客户端伪造的可信字段必须被服务端忽略。
-			"userId": {"999999"},
+			"userId": {"999999"}, "siteId": {uuid.NewString()},
 		}
 	}
 	request("POST", "/api/site/orders/returns", "application/x-www-form-urlencoded", baseReturnForm().Encode(), "", 403)

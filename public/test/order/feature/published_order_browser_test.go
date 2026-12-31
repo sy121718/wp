@@ -12,6 +12,7 @@ import (
 	orderhttp "go_wp/internal/module/order/http"
 	pagedto "go_wp/internal/module/page/dto"
 	pageservice "go_wp/internal/module/page/service"
+	projectdto "go_wp/internal/module/project/dto"
 	projectservice "go_wp/internal/module/project/service"
 	pubservice "go_wp/internal/module/publication/service"
 	userhttp "go_wp/internal/module/user/http"
@@ -75,6 +76,24 @@ func TestPublishedOrderReturnBrowser(t *testing.T) {
 
 	const host = "orders.example.test"
 	siteID := support.ActivateBrowserSite(t, f.db, f.projectID, host)
+	for _, id := range []uint64{orderID, otherID} {
+		if err := f.patchOrder(t.Context(), id, map[string]any{"source_site_id": siteID}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// 同一访客另一站订单和无来源历史不进入已发布本站列表。
+	otherSite, err := projectservice.NewSiteService(f.db, nil).CreateSite(t.Context(), &projectdto.SiteCreateReq{ProjectID: f.projectID, Code: "other", Name: "其他站", PrimaryDomain: "orders-other.example.test", DefaultLang: "zh-CN", EnabledLangs: []string{"zh-CN"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	foreignSiteOrder, _, _ := f.paidOrder(t, email, variant, 1)
+	if err := f.patchOrder(t.Context(), foreignSiteOrder, map[string]any{"source_site_id": otherSite.ID}); err != nil {
+		t.Fatal(err)
+	}
+	history, _, _ := f.paidOrder(t, email, variant, 1)
+	if err := f.patchOrder(t.Context(), history, map[string]any{"source_site_id": nil}); err != nil {
+		t.Fatal(err)
+	}
 	sites := projectservice.NewSiteService(f.db, nil)
 	registry := projectservice.NewHostRegistry()
 	bindings, err := projectservice.LoadHostBindings(t.Context(), f.db, false)
@@ -156,7 +175,7 @@ func TestPublishedOrderReturnBrowser(t *testing.T) {
 	} else {
 		t.Logf("%s", out)
 	}
-	got, err := f.orders.ListVisitorReturns(t.Context(), &orderdto.VisitorReturnListReq{ProjectID: f.projectID, UserID: userID, OrderID: orderID})
+	got, err := f.orders.ListVisitorReturns(t.Context(), &orderdto.VisitorReturnListReq{ProjectID: f.projectID, SiteID: siteID, UserID: userID, OrderID: orderID})
 	if err != nil || got.Total != 1 || len(got.List) != 1 || len(got.List[0].Items) != 1 || got.List[0].Items[0].OrderItemID != itemID || got.List[0].Items[0].Quantity != 2 || got.List[0].RefundAmount != 4690 {
 		t.Fatalf("本人的两件退货与服务退款金额必须只落一次：%+v，%v", got, err)
 	}

@@ -28,7 +28,10 @@ func TestCreateReturnRejectsDuplicateLinesForSameItem(t *testing.T) {
 		return count
 	}
 	before := countReturns()
-	req := &orderdto.ReturnRequestReq{
+	if err := f.patchOrder(ctx, orderID, map[string]any{"source_site_id": f.siteID}); err != nil {
+		t.Fatal(err)
+	}
+	req := &orderdto.ReturnRequestReq{SiteID: f.siteID,
 		ProjectID: f.projectID, OrderID: orderID, UserID: userID, Reason: "重复行放大测试",
 		Items: []orderdto.ReturnItemReq{
 			{OrderItemID: itemID, Quantity: 2},

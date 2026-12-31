@@ -54,7 +54,7 @@ func (f *orderFixture) paidOrderWithLines(t *testing.T, email string, lines []or
 
 func (f *orderFixture) requestReturn(t *testing.T, orderID, userID, itemID uint64, qty int) *orderdto.VisitorReturnResp {
 	t.Helper()
-	req := f.returnReq(orderID, []orderdto.ReturnItemReq{{OrderItemID: itemID, Quantity: qty}})
+	req := f.returnReq(t, orderID, []orderdto.ReturnItemReq{{OrderItemID: itemID, Quantity: qty}})
 	req.UserID = userID
 	created, err := f.orders.RequestReturn(context.Background(), req)
 	if err != nil {

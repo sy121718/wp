@@ -16,14 +16,17 @@ import (
 	"go_wp/pkg/web/actor"
 )
 
-func enforceVisitorSiteProject(c *web.Ctx, projectID *string) bool {
-	if trustedProjectID, _, _, _, ok := builtin.SiteScopeFromCtx(c); ok && trustedProjectID != "" {
-		if strings.TrimSpace(*projectID) != "" && *projectID != trustedProjectID {
-			c.AbortWithStatus(http.StatusForbidden)
-			return false
-		}
-		*projectID = trustedProjectID
+func enforceVisitorSiteScope(c *web.Ctx, projectID, siteID *string) bool {
+	trustedProjectID, trustedSiteID, _, _, ok := builtin.SiteScopeFromCtx(c)
+	if !ok || trustedProjectID == "" || trustedSiteID == "" {
+		c.AbortWithStatus(http.StatusForbidden)
+		return false
 	}
+	if strings.TrimSpace(*projectID) != "" && *projectID != trustedProjectID {
+		c.AbortWithStatus(http.StatusForbidden)
+		return false
+	}
+	*projectID, *siteID = trustedProjectID, trustedSiteID
 	return true
 }
 
@@ -40,7 +43,7 @@ func (h *PublicHandle) VisitorList(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	if !enforceVisitorSiteProject(c, &req.ProjectID) {
+	if !enforceVisitorSiteScope(c, &req.ProjectID, &req.SiteID) {
 		return nil, response.ErrHandled
 	}
 	req.UserID = actor.VisitorID(c.Context())
@@ -51,7 +54,7 @@ func (h *PublicHandle) VisitorDetail(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	if !enforceVisitorSiteProject(c, &req.ProjectID) {
+	if !enforceVisitorSiteScope(c, &req.ProjectID, &req.SiteID) {
 		return nil, response.ErrHandled
 	}
 	req.UserID = actor.VisitorID(c.Context())
@@ -62,7 +65,7 @@ func (h *PublicHandle) VisitorReturnable(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	if !enforceVisitorSiteProject(c, &req.ProjectID) {
+	if !enforceVisitorSiteScope(c, &req.ProjectID, &req.SiteID) {
 		return nil, response.ErrHandled
 	}
 	req.UserID = actor.VisitorID(c.Context())
@@ -73,7 +76,7 @@ func (h *PublicHandle) VisitorReturns(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	if !enforceVisitorSiteProject(c, &req.ProjectID) {
+	if !enforceVisitorSiteScope(c, &req.ProjectID, &req.SiteID) {
 		return nil, response.ErrHandled
 	}
 	req.UserID = actor.VisitorID(c.Context())
@@ -105,7 +108,7 @@ func (h *PublicHandle) VisitorRequestReturn(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	if !enforceVisitorSiteProject(c, &req.ProjectID) {
+	if !enforceVisitorSiteScope(c, &req.ProjectID, &req.SiteID) {
 		return nil, response.ErrHandled
 	}
 	req.UserID = actor.VisitorID(c.Context())
@@ -126,7 +129,7 @@ func (h *PublicHandle) VisitorTools(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	if !enforceVisitorSiteProject(c, &req.ProjectID) {
+	if !enforceVisitorSiteScope(c, &req.ProjectID, &req.SiteID) {
 		return nil, response.ErrHandled
 	}
 	_, req.SiteID, _, req.SalesMode, _ = builtin.SiteScopeFromCtx(c)

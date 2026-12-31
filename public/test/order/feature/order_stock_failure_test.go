@@ -150,7 +150,7 @@ func TestReturnReceiveStockFailureKeepsApproved(t *testing.T) {
 		t.Fatalf("下单并付款后在库应为 5（只预占），实际 %d", got)
 	}
 
-	req := f.returnReq(orderID, []orderdto.ReturnItemReq{{OrderItemID: itemID, Quantity: 1}})
+	req := f.returnReq(t, orderID, []orderdto.ReturnItemReq{{OrderItemID: itemID, Quantity: 1}})
 	req.UserID = userID
 	created, err := f.orders.RequestReturn(ctx, req)
 	if err != nil {

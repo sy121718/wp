@@ -57,7 +57,7 @@ func TestReturnPageShowsWarehouseFacts(t *testing.T) {
 	}); serr != nil {
 		t.Fatalf("发货失败: %v", serr)
 	}
-	retReq := f.returnReq(orderID, []orderdto.ReturnItemReq{{OrderItemID: itemID, Quantity: 2}})
+	retReq := f.returnReq(t, orderID, []orderdto.ReturnItemReq{{OrderItemID: itemID, Quantity: 2}})
 
 	retReq.UserID = userID
 	created, rerr := f.orders.RequestReturn(ctx, retReq)

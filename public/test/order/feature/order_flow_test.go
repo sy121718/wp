@@ -40,6 +40,7 @@ type orderFixture struct {
 	mail      *fakeMail
 	db        *gorm.DB
 	projectID string
+	siteID    string
 	warehouse string
 
 	projects *projectservice.Service
@@ -142,7 +143,7 @@ func newOrderFixtureWithStock(t *testing.T, stock inventorycontract.InventorySer
 
 	return &orderFixture{
 		orders: orders, products: products, inventory: inv, users: users, mail: mail,
-		db: db, projectID: project.ID, warehouse: wh.ID, projects: projects,
+		db: db, projectID: project.ID, siteID: defaultSite.ID, warehouse: wh.ID, projects: projects,
 		orderModel: orderModel, itemModel: itemModel, logModel: logModel,
 		couponModel: couponModel, returnModel: returnModel,
 	}

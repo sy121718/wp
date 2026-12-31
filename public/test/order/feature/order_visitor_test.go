@@ -39,13 +39,18 @@ func TestVisitorOrdersScopedToOwnUser(t *testing.T) {
 	if detailB == nil || detailB.Head.UserID == nil {
 		t.Fatal("B 的订单未开号")
 	}
+	for _, id := range []uint64{orderA.ID, orderB.ID} {
+		if err := f.patchOrder(ctx, id, map[string]any{"source_site_id": f.siteID}); err != nil {
+			t.Fatal(err)
+		}
+	}
 	uidB := *detailB.Head.UserID
 	if uidA == uidB {
 		t.Fatalf("两个邮箱应各自开号，实际都落到 %d", uidA)
 	}
 
 	listA, err := f.orders.ListVisitorOrders(ctx, &orderdto.VisitorOrderListReq{
-		ProjectID: f.projectID, UserID: uidA,
+		ProjectID: f.projectID, SiteID: f.siteID, UserID: uidA,
 	})
 	if err != nil {
 		t.Fatalf("A 查列表失败: %v", err)
@@ -55,7 +60,7 @@ func TestVisitorOrdersScopedToOwnUser(t *testing.T) {
 	}
 
 	_, err = f.orders.GetVisitorOrder(ctx, &orderdto.VisitorOrderDetailReq{
-		OrderID: orderB.ID, ProjectID: f.projectID, UserID: uidA,
+		OrderID: orderB.ID, ProjectID: f.projectID, SiteID: f.siteID, UserID: uidA,
 	})
 	if err == nil {
 		t.Fatal("访客取他人订单详情必须失败")
@@ -65,7 +70,7 @@ func TestVisitorOrdersScopedToOwnUser(t *testing.T) {
 	}
 
 	got, err := f.orders.GetVisitorOrder(ctx, &orderdto.VisitorOrderDetailReq{
-		OrderID: orderA.ID, ProjectID: f.projectID, UserID: uidA,
+		OrderID: orderA.ID, ProjectID: f.projectID, SiteID: f.siteID, UserID: uidA,
 	})
 	if err != nil || got == nil || got.Head == nil || len(got.Items) != 1 {
 		t.Fatalf("取自己的订单失败: %v / %+v", err, got)
@@ -101,10 +106,10 @@ func TestVisitorOrdersRequireUserID(t *testing.T) {
 	}
 	ctx := context.Background()
 
-	if _, err := f.orders.ListVisitorOrders(ctx, &orderdto.VisitorOrderListReq{ProjectID: f.projectID}); err == nil {
+	if _, err := f.orders.ListVisitorOrders(ctx, &orderdto.VisitorOrderListReq{ProjectID: f.projectID, SiteID: f.siteID}); err == nil {
 		t.Fatal("缺少 userID 的访客列表查询必须报错")
 	}
-	if _, err := f.orders.GetVisitorOrder(ctx, &orderdto.VisitorOrderDetailReq{OrderID: 1, ProjectID: f.projectID}); err == nil {
+	if _, err := f.orders.GetVisitorOrder(ctx, &orderdto.VisitorOrderDetailReq{OrderID: 1, ProjectID: f.projectID, SiteID: f.siteID}); err == nil {
 		t.Fatal("缺少 userID 的访客详情查询必须报错")
 	}
 	if _, err := f.orders.ListVisitorOrders(ctx, &orderdto.VisitorOrderListReq{UserID: 7}); err == nil {

@@ -2,6 +2,7 @@ package orderservice
 
 import (
 	"context"
+	"github.com/google/uuid"
 	projectcontract "go_wp/internal/module/project/contract"
 	"strconv"
 	"strings"
@@ -249,15 +250,16 @@ func (s *Service) ListVisitorOrders(ctx context.Context, req *orderdto.VisitorOr
 	if req == nil || strings.TrimSpace(req.ProjectID) == "" {
 		return nil, orderenums.Err(orderenums.ErrProjectRequired)
 	}
-	if req.UserID == 0 {
+	if req.UserID == 0 || uuid.Validate(req.SiteID) != nil {
 		return nil, orderenums.Err(orderenums.ErrInvalidParam)
 	}
 	uid := req.UserID
 	page, limit := pagination.NormalizePageOrDefault(req.Page, req.Limit, 20, 50)
 	list, total, err := s.orders.List(ctx, ordermodel.OrderFilter{
-		ProjectID: req.ProjectID,
-		Status:    req.Status,
-		UserID:    &uid,
+		ProjectID:    req.ProjectID,
+		SourceSiteID: req.SiteID,
+		Status:       req.Status,
+		UserID:       &uid,
 	}, pagination.ByPage(page, limit))
 	if err != nil {
 		return nil, err
@@ -277,16 +279,9 @@ func (s *Service) GetVisitorOrder(ctx context.Context, req *orderdto.VisitorOrde
 	if req == nil || req.OrderID == 0 || req.UserID == 0 {
 		return nil, orderenums.Err(orderenums.ErrInvalidParam)
 	}
-	head, err := s.orders.GetByIDForUser(ctx, req.ProjectID, req.OrderID, req.UserID)
+	head, err := s.visitorOrderAtSite(ctx, req.ProjectID, req.SiteID, req.UserID, req.OrderID)
 	if err != nil {
 		return nil, err
-	}
-	if head == nil {
-
-		return nil, orderenums.Err(orderenums.ErrOrderNotFound)
-	}
-	if pid := strings.TrimSpace(req.ProjectID); pid != "" && head.ProjectID != pid {
-		return nil, orderenums.Err(orderenums.ErrOrderNotFound)
 	}
 	items, err := s.items.ListByOrderID(ctx, head.ID)
 	if err != nil {

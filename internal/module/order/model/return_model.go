@@ -89,6 +89,8 @@ type ReturnItemEntity struct {
 func (ReturnItemEntity) TableName() string { return "order_return_items" }
 
 type ReturnFilter struct {
+	// SourceSiteID 只限制访客读口；后台留空可保留无来源历史。
+	SourceSiteID string
 	ProjectID    string
 	Status       string
 	Keyword      string
@@ -210,6 +212,10 @@ func (m *ReturnModel) List(ctx context.Context, f ReturnFilter, resolve paginati
 
 func (m *ReturnModel) listLocked(tx *gorm.DB, f ReturnFilter, resolve pagination.Range, list *[]*ReturnEntity, total *int64) error {
 	q := tx.Model(&ReturnEntity{}).Where("project_id = ?", f.ProjectID)
+	if f.SourceSiteID != "" {
+		orders := tx.Model(&OrderEntity{}).Select("id").Where("project_id = ? AND source_site_id = ?", f.ProjectID, f.SourceSiteID)
+		q = q.Where("order_id IN (?)", orders)
+	}
 	if f.Status != "" {
 		q = q.Where("status = ?", f.Status)
 	}

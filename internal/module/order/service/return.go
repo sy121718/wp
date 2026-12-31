@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"fmt"
+	"github.com/google/uuid"
 	"strings"
 	"time"
 
@@ -64,6 +65,10 @@ func (s *Service) RequestReturn(ctx context.Context, req *orderdto.ReturnRequest
 		seen[line.OrderItemID] = true
 	}
 	projectID := strings.TrimSpace(req.ProjectID)
+	order, oerr := s.visitorOrderAtSite(ctx, projectID, req.SiteID, req.UserID, req.OrderID)
+	if oerr != nil {
+		return nil, oerr
+	}
 
 	if reqID := strings.TrimSpace(req.RequestID); reqID != "" {
 		existing, gerr := s.returns.GetByRequestID(ctx, projectID, reqID)
@@ -85,18 +90,6 @@ func (s *Service) RequestReturn(ctx context.Context, req *orderdto.ReturnRequest
 		}
 	}
 
-	order, oerr := s.orders.GetByID(ctx, req.OrderID, projectID)
-	if oerr != nil {
-		return nil, oerr
-	}
-	if order == nil || order.ProjectID != projectID {
-
-		return nil, orderenums.Err(orderenums.ErrOrderNotFound)
-	}
-
-	if order.UserID == nil || *order.UserID != req.UserID {
-		return nil, orderenums.Err(orderenums.ErrOrderNotFound)
-	}
 	if !returnableOrderStatuses[order.Status] {
 		return nil, orderenums.Err(orderenums.ErrReturnOrderNotReturnable)
 	}
@@ -146,6 +139,9 @@ func (s *Service) RequestReturn(ctx context.Context, req *orderdto.ReturnRequest
 			return lerr
 		}
 		if locked == nil || locked.UserID == nil || *locked.UserID != req.UserID {
+			return orderenums.Err(orderenums.ErrOrderNotFound)
+		}
+		if ptrString(locked.SourceSiteID) != req.SiteID {
 			return orderenums.Err(orderenums.ErrOrderNotFound)
 		}
 		if locked.FrozenAt != nil {
@@ -266,11 +262,11 @@ func (s *Service) ListVisitorReturns(ctx context.Context, req *orderdto.VisitorR
 	if req == nil || strings.TrimSpace(req.ProjectID) == "" {
 		return nil, orderenums.Err(orderenums.ErrProjectRequired)
 	}
-	if req.UserID == 0 {
+	if req.UserID == 0 || uuid.Validate(req.SiteID) != nil {
 		return nil, orderenums.Err(orderenums.ErrInvalidParam)
 	}
 	if req.OrderID != 0 {
-		order, readErr := s.orders.GetByIDForUser(ctx, req.ProjectID, req.OrderID, req.UserID)
+		order, readErr := s.visitorOrderAtSite(ctx, req.ProjectID, req.SiteID, req.UserID, req.OrderID)
 		if readErr != nil {
 			return nil, readErr
 		}
@@ -281,9 +277,10 @@ func (s *Service) ListVisitorReturns(ctx context.Context, req *orderdto.VisitorR
 	uid := req.UserID
 	_, resolve := orderListRange(0, req.Offset, req.Limit)
 	list, total, lerr := s.returns.List(ctx, ordermodel.ReturnFilter{
-		ProjectID: req.ProjectID,
-		OrderID:   req.OrderID,
-		UserID:    &uid,
+		ProjectID:    req.ProjectID,
+		SourceSiteID: req.SiteID,
+		OrderID:      req.OrderID,
+		UserID:       &uid,
 	}, resolve)
 	if lerr != nil {
 		return nil, lerr
@@ -501,7 +498,7 @@ func (s *Service) ReturnableOfOrder(ctx context.Context, req *orderdto.VisitorOr
 		return nil, orderenums.Err(orderenums.ErrInvalidParam)
 	}
 
-	order, oerr := s.orders.GetByIDForUser(ctx, req.ProjectID, req.OrderID, req.UserID)
+	order, oerr := s.visitorOrderAtSite(ctx, req.ProjectID, req.SiteID, req.UserID, req.OrderID)
 	if oerr != nil {
 		return nil, oerr
 	}

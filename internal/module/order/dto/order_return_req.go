@@ -6,6 +6,7 @@ type ReturnItemReq struct {
 }
 
 type ReturnRequestReq struct {
+	SiteID    string          `json:"-" form:"-"`
 	ProjectID string          `json:"projectId" form:"projectId" binding:"required,uuid"`
 	OrderID   uint64          `json:"orderId" form:"orderId" binding:"required"`
 	Items     []ReturnItemReq `json:"items" form:"items,json"`
@@ -62,6 +63,7 @@ type ReturnListReq struct {
 }
 
 type VisitorReturnListReq struct {
+	SiteID    string `json:"-" form:"-"`
 	ProjectID string `form:"projectId" json:"projectId" binding:"required,uuid"`
 	OrderID   uint64 `form:"orderId" json:"orderId" binding:"required"`
 	Offset    int    `form:"offset" json:"offset" binding:"min=0"`

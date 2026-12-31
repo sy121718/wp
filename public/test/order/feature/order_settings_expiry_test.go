@@ -98,13 +98,13 @@ func TestRequestReturnEnforcesReturnWindowDaysSnapshot(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	expiredReq := f.returnReq(expiredOrderID, []orderdto.ReturnItemReq{{OrderItemID: expiredItemID, Quantity: 1}})
+	expiredReq := f.returnReq(t, expiredOrderID, []orderdto.ReturnItemReq{{OrderItemID: expiredItemID, Quantity: 1}})
 	expiredReq.UserID = expiredUID
 	if _, err := f.orders.RequestReturn(ctx, expiredReq); err == nil || !strings.Contains(err.Error(), orderenums.ErrReturnOrderNotReturnable) {
 		t.Fatalf("expected return past 3-day snapshot rejected with %s, got %v", orderenums.ErrReturnOrderNotReturnable, err)
 	}
 
-	validReq := f.returnReq(validOrderID, []orderdto.ReturnItemReq{{OrderItemID: validItemID, Quantity: 1}})
+	validReq := f.returnReq(t, validOrderID, []orderdto.ReturnItemReq{{OrderItemID: validItemID, Quantity: 1}})
 	validReq.UserID = validUID
 	if _, err := f.orders.RequestReturn(ctx, validReq); err != nil {
 		t.Fatalf("expected return within 3-day snapshot to succeed, got %v", err)

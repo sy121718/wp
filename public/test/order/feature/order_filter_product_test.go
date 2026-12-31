@@ -55,7 +55,7 @@ func TestReturnListFiltersByProduct(t *testing.T) {
 	pid, vid := f.addProduct(t, "退货筛选商品", 50, 10)
 	otherPID, _ := f.addProduct(t, "无关商品", 60, 10)
 	orderID, userID, itemID := f.paidOrder(t, "ret-filter@example.com", vid, 1)
-	req := f.returnReq(orderID, []orderdto.ReturnItemReq{{OrderItemID: itemID, Quantity: 1}})
+	req := f.returnReq(t, orderID, []orderdto.ReturnItemReq{{OrderItemID: itemID, Quantity: 1}})
 	req.UserID = userID
 	if _, err := f.orders.RequestReturn(ctx, req); err != nil {
 		t.Fatalf("申请退货失败: %v", err)
