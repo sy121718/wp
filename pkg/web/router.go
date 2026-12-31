@@ -894,7 +894,12 @@ func (r *Router) dispatch(w http.ResponseWriter, req *http.Request, rt *route, r
 	c.chain = &rt.handlerChain
 	c.index = -1
 	c.Next()
+	c.RenderPending()
+}
 
+// RenderPending 将处理器返回的结果写入当前响应。需读取最终响应的中间件在 Next 后调用，
+// 路由收尾时会跳过已经写出的响应。
+func (c *Ctx) RenderPending() {
 	result := c.result
 	if c.Written() {
 		// 处理函数自己写了响应（流式下载、SSE、提前写出）：正文已发给客户端，
@@ -914,8 +919,8 @@ func (r *Router) dispatch(w http.ResponseWriter, req *http.Request, rt *route, r
 		return
 	}
 	if err := result.Render(c); err != nil && !c.Written() {
-		if r.hooks != nil && r.hooks.errorHandler != nil {
-			r.hooks.errorHandler(c, "template", err)
+		if c.hooks != nil && c.hooks.errorHandler != nil {
+			c.hooks.errorHandler(c, "template", err)
 			return
 		}
 		writeFallback(c.Writer(), http.StatusInternalServerError, "internal error")
