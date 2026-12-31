@@ -102,6 +102,7 @@ var Trees = []Tree{
 		Src:         "internal/module/workbench/http/scripts",
 		Out:         "internal/templates/static/js/workbench",
 		Key:         "js/workbench",
+		Exclude:     []string{"bridge"},
 		BundleFiles: []string{"editor_bridge.ts"},
 	},
 }

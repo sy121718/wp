@@ -11,22 +11,23 @@ import (
 	"go_wp/pkg/builder/core"
 )
 
-// editorBridgeAuthorSource 取桥接脚本的**作者代码**文本。
-//
-// 为什么读 .ts 而不是 embed 的产物：产物是 esbuild 重新排版的（单引号统一成
-// 双引号、语句换行），对作者写法的断言在产物上会成片误报。判据按任务书分两类：
-// 检查作者代码的门禁读 TS，检查发布行为的门禁读 JS/HTTP。
-//
-// 读不到 .ts 时退回产物：这样在只拿到构建产物的环境里，断言至少还会执行，
-// 不会静默通过。
+// 源码门禁覆盖入口与桥接模块，行为门禁使用实际打包后的脚本。
 func editorBridgeAuthorSource(t *testing.T) string {
 	t.Helper()
-	tsPath := filepath.Join("scripts", "editor_bridge.ts")
-	data, err := os.ReadFile(tsPath)
-	if err != nil {
-		return editorBridgeJSSource
+	modules, err := filepath.Glob(filepath.Join("scripts", "bridge", "*.ts"))
+	if err != nil || len(modules) == 0 {
+		t.Fatalf("桥接模块缺失: %v", err)
 	}
-	return string(data)
+	var source strings.Builder
+	for _, file := range append(modules, filepath.Join("scripts", "editor_bridge.ts")) {
+		data, err := os.ReadFile(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		source.Write(data)
+		source.WriteByte('\n')
+	}
+	return source.String()
 }
 
 func TestEditorBridgeStripsNodeClassPrefixByLength(t *testing.T) {
@@ -44,7 +45,7 @@ func TestEditorBridgeStripsNodeClassPrefixByLength(t *testing.T) {
 	if !strings.Contains(src, "cls.slice(WB_SKY_PREFIX.length)") {
 		t.Fatal("桥接源码未按 WB_SKY_PREFIX.length 截断节点类名")
 	}
-	if !strings.Contains(src, "var WB_SKY_PREFIX = 'sky-c-'") {
+	if !strings.Contains(src, "const WB_SKY_PREFIX = 'sky-c-'") {
 		t.Fatal("桥接源码未声明 WB_SKY_PREFIX（前缀真源）")
 	}
 }

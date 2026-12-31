@@ -3,8 +3,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 if (process.argv[2] === '--contracts') {
- const source = fs.readFileSync(path.join(__dirname, '../http/scripts/editor_bridge.ts'), 'utf8');
- for (const variable of ['slotEl', 'slotHit']) {
+ for (const [variable, moduleName] of [['slotEl', 'interaction'], ['slotHit', 'menu']]) {
+  const source = fs.readFileSync(path.join(__dirname, '../http/scripts/bridge', moduleName + '.ts'), 'utf8');
   const start = source.indexOf("send('wb-slot-select', {", source.indexOf('if (' + variable + ')'));
   const end = source.indexOf('});',start);
   assert.ok(start>=0&&end>start);const block=source.slice(start,end+3);
