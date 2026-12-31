@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>鹈鹕骑自行车 · 海边</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    display: grid;
+    place-items: center;
+    background: radial-gradient(120% 120% at 50% 20%, #16324f 0%, #0a1a2b 70%);
+    overflow: hidden;
+  }
+  canvas {
+    width: min(96vw, 1100px, 158vh);
+    aspect-ratio: 5 / 3;
+    height: auto;
+    display: block;
+    border-radius: 18px;
+    box-shadow: 0 24px 70px rgba(0, 0, 0, .55), 0 0 0 1px rgba(255, 255, 255, .06);
+  }
+</style>
+</head>
+<body>
+<canvas id="scene" role="img" aria-label="夕阳下的海边，一只鹈鹕骑着自行车沿着沙滩前行"></canvas>
+<script>
+(() => {
+  'use strict';
+
+  const cv = document.getElementById('scene');
+  const ctx = cv.getContext('2d');
+  const W = 1000, H = 600;
+  const HORIZON = 318, SHORE = 438, GROUND = 550;
+  const sun = { x: 858, y: 290, r: 56 };
+
+  // ---------- 画布尺寸 ----------
+  function resize() {
+    const rect = cv.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cv.width = Math.max(1, Math.round(rect.width * dpr));
+    cv.height = Math.max(1, Math.round(rect.height * dpr));
+  }
+  resize();
+
+  // ---------- 天空 / 太阳 / 云 / 飞鸟 ----------
+  function drawSky() {
+    const g = ctx.createLinearGradient(0, 0, 0, HORIZON + 40);
+    g.addColorStop(0, '#132a4a');
+    g.addColorStop(0.3, '#39407c');
+    g.addColorStop(0.52, '#8a4f86');
+    g.addColorStop(0.7, '#d76a72');
+    g.addColorStop(0.85, '#f29f6d');
+    g.addColorStop(1, '#ffd08f');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, HORIZON + 40);
+  }
+
+  function drawSun() {
+    const glow = ctx.createRadialGradient(sun.x, sun.y, 8, sun.x, sun.y, 250);
+    glow.addColorStop(0, 'rgba(255, 238, 178, 0.9)');
+    glow.addColorStop(0.32, 'rgba(255, 190, 122, 0.42)');
+    glow.addColorStop(1, 'rgba(255, 150, 100, 0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(sun.x - 250, sun.y - 250, 500, 500);
+
+    const dg = ctx.createRadialGradient(sun.x - 16, sun.y - 18, 6, sun.x, sun.y, sun.r);
+    dg.addColorStop(0, '#fffdf0');
+    dg.addColorStop(0.55, '#ffe59a');
+    dg.addColorStop(1, '#ffb94a');
+    ctx.beginPath();
+    ctx.arc(sun.x, sun.y, sun.r, 0, Math.PI * 2);
+    ctx.fillStyle = dg;
+    ctx.fill();
+  }
+
+  const clouds = [
+    { x: 120, y: 92, s: 1.05, v: 4 },
+    { x: 420, y: 62, s: 0.72, v: 2.5 },
+    { x: 640, y: 138, s: 0.9, v: 3.2 },
+    { x: 900, y: 70, s: 0.62, v: 2 },
+    { x: 280, y: 186, s: 0.55, v: 1.6 },
+  ];
+
+  function drawClouds(t) {
+    for (const c of clouds) {
+      const x = ((c.x + t * c.v + 160) % (W + 320)) - 160;
+      ctx.save();
+      ctx.translate(x, c.y);
+      ctx.scale(c.s, c.s);
+      ctx.fillStyle = 'rgba(255, 209, 190, 0.5)';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 96, 20, 0, 0, Math.PI * 2);
+      ctx.ellipse(-34, -13, 50, 19, 0, 0, Math.PI * 2);
+      ctx.ellipse(30, -10, 46, 16, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(90, 70, 130, 0.22)';
+      ctx.beginPath();
+      ctx.ellipse(0, 10, 82, 11, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  function drawBirds(t) {
+    const flock = [
+      { x: 250, y: 128, s: 1, ph: 0.2 },
+      { x: 316, y: 156, s: 0.72, ph: 1.4 },
+      { x: 552, y: 92, s: 0.85, ph: 2.6 },
+    ];
+    ctx.strokeStyle = 'rgba(34, 38, 64, 0.72)';
+    ctx.lineCap = 'round';
+    ctx.lineWidth = 2.6;
+    for (const b of flock) {
+      const x = ((b.x + t * 5) % (W + 80)) - 40;
+      const flap = Math.sin(t * 3.1 + b.ph);
+      const lift = (10 + flap * 4) * b.s;
+      ctx.beginPath();
+      ctx.moveTo(x - 18 * b.s, b.y);
+      ctx.quadraticCurveTo(x - 8 * b.s, b.y - lift, x, b.y);
+      ctx.quadraticCurveTo(x + 8 * b.s, b.y - lift, x + 18 * b.s, b.y);
+      ctx.stroke();
+    }
+  }
+
+  // ---------- 大海 ----------
+  function drawSailboat(x, y, t) {
+    const bob = Math.sin(t * 1.2) * 1.5;
+    ctx.save();
+    ctx.translate(x, y + bob);
+    ctx.fillStyle = 'rgba(28, 44, 66, 0.85)';
+    ctx.beginPath();
+    ctx.moveTo(-26, 0);
+    ctx.lineTo(30, 0);
+    ctx.lineTo(20, 8);
+    ctx.lineTo(-16, 8);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.strokeStyle = 'rgba(28, 44, 66, 0.85)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(2, 0);
+    ctx.lineTo(2, -42);
+    ctx.stroke();
+
+    ctx.fillStyle = 'rgba(255, 244, 226, 0.9)';
+    ctx.beginPath();
+    ctx.moveTo(4, -40);
+    ctx.quadraticCurveTo(26, -22, 22, -4);
+    ctx.lineTo(4, -4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(0, -34);
+    ctx.quadraticCurveTo(-18, -18, -16, -4);
+    ctx.lineTo(0, -4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawSea(t) {
+    const g = ctx.createLinearGradient(0, HORIZON, 0, SHORE + 10);
+    g.addColorStop(0, '#28587a');
+    g.addColorStop(0.3, '#2a7896');
+    g.addColorStop(0.7, '#43a3b0');
+    g.addColorStop(1, '#84d1c4');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, HORIZON, W, SHORE - HORIZON + 20);
+
+    // 海面暖色倒影光
+    const glow = ctx.createRadialGradient(sun.x, HORIZON, 0, sun.x, HORIZON, 240);
+    glow.addColorStop(0, 'rgba(255, 205, 130, 0.5)');
+    glow.addColorStop(1, 'rgba(255, 180, 110, 0)');
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, HORIZON, W, SHORE - HORIZON);
+    ctx.clip();
+    ctx.fillStyle = glow;
+    ctx.fillRect(sun.x - 240, HORIZON, 480, SHORE - HORIZON);
+    ctx.restore();
+
+    drawSailboat(206, HORIZON + 12, t);
+
+    // 波纹
+    for (let row = 0; row < 6; row++) {
+      const y0 = HORIZON + 16 + row * 18;
+      const amp = 1.4 + row * 0.55;
+      const freq = 0.02 + row * 0.0022;
+      const speed = 0.8 + row * 0.22;
+      ctx.beginPath();
+      for (let x = -10; x <= W + 10; x += 8) {
+        const y = y0 + Math.sin(x * freq + t * speed + row * 1.7) * amp;
+        if (x === -10) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = row % 2 === 0 ? 'rgba(226, 248, 250, 0.32)' : 'rgba(255, 255, 255, 0.22)';
+      ctx.lineWidth = 1.2 + row * 0.35;
+      ctx.stroke();
+    }
+
+    // 太阳在水面的碎光
+    for (let i = 0; i < 8; i++) {
+      const yy = HORIZON + 10 + i * 13;
+      const w = 26 + i * 9 + Math.sin(t * 2 + i * 1.3) * 7;
+      const xx = sun.x + Math.sin(t * 1.5 + i * 0.9) * 8;
+      ctx.beginPath();
+      ctx.ellipse(xx, yy, Math.max(4, w), 2 + i * 0.35, 0, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(255, 226, 166, ${0.5 - i * 0.045})`;
+      ctx.fill();
+    }
+  }
+
+  // ---------- 沙滩 ----------
+  function drawShell(x, y, s) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(s, s);
+    ctx.fillStyle = '#f7e3c8';
+    ctx.strokeStyle = '#c99a6b';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-14, 6);
+    ctx.quadraticCurveTo(-16, -12, 0, -14);
+    ctx.quadraticCurveTo(16, -12, 14, 6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    for (let i = -2; i <= 2; i++) {
+      ctx.moveTo(0, 4);
+      ctx.lineTo(i * 6, -10);
+    }
+    ctx.strokeStyle = 'rgba(190, 140, 95, 0.7)';
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawFoam(t) {
+    const base = SHORE + 4;
+
+    ctx.beginPath();
+    ctx.moveTo(0, base + 12);
+    for (let x = 0; x <= W; x += 16) {
+      const y = base + Math.sin(x * 0.028 + t * 1.4) * 5 + Math.sin(x * 0.071 - t * 2.1) * 2;
+      ctx.lineTo(x, y);
+    }
+    ctx.lineTo(W, base + 24);
+    for (let x = W; x >= 0; x -= 16) {
+      const y = base + 14 + Math.sin(x * 0.021 + t * 1.1 + 1.4) * 4;
+      ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.82)';
+    ctx.fill();
+
+    ctx.beginPath();
+    for (let x = 0; x <= W; x += 12) {
+      const y = base + Math.sin(x * 0.028 + t * 1.4) * 5 + Math.sin(x * 0.071 - t * 2.1) * 2;
+      if (x === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+  }
+
+  function drawSand(t) {
+    const g = ctx.createLinearGradient(0, SHORE, 0, H);
+    g.addColorStop(0, '#f1d6a2');
+    g.addColorStop(0.45, '#e9c286');
+    g.addColorStop(1, '#d6a666');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, SHORE, W, H - SHORE);
+
+    // 湿沙
+    ctx.fillStyle = 'rgba(160, 112, 62, 0.16)';
+    ctx.beginPath();
+    ctx.moveTo(0, SHORE + 4);
+    for (let x = 0; x <= W; x += 20) {
+      const y = SHORE + 20 + Math.sin(x * 0.018 + 1) * 9;
+      ctx.lineTo(x, y);
+    }
+    ctx.lineTo(W, SHORE + 40);
+    ctx.lineTo(0, SHORE + 40);
+    ctx.closePath();
+    ctx.fill();
+
+    // 沙粒斑点
+    const dots = [
+      [80, 470], [150, 530], [240, 486], [330, 520], [420, 575],
+      [510, 530], [610, 585], [700, 510], [790, 545], [880, 470],
+      [930, 560], [60, 565], [450, 470], [760, 580],
+    ];
+    ctx.fillStyle = 'rgba(150, 100, 50, 0.25)';
+    for (const [dx, dy] of dots) {
+      ctx.beginPath();
+      ctx.ellipse(dx, dy, 4, 2, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    drawShell(120, 545, 1);
+    drawShell(872, 512, 0.8);
+    drawShell(300, 575, 0.65);
+
+    drawFoam(t);
+  }
+
+  // ---------- 棕榈树剪影 ----------
+  function drawFrond(x, y, angle, len, droop, color) {
+    const dx = Math.cos(angle), dy = Math.sin(angle);
+    const ex = x + dx * len;
+    const ey = y + dy * len + droop * Math.max(0.25, 0.4 + Math.abs(dx) * 0.7);
+    const cx = x + dx * len * 0.62;
+    const cy = y + dy * len * 0.62 + droop * 0.18;
+    const nx = -dy, ny = dx;
+    const w = 15;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.quadraticCurveTo(cx + nx * w, cy + ny * w, ex, ey);
+    ctx.quadraticCurveTo(cx - nx * w, cy - ny * w, x, y);
+    ctx.closePath();
+    ctx.fillStyle = color;
+    ctx.fill();
+  }
+
+  function drawPalm(t) {
+    const baseX = 62, baseY = 600, topX = 148, topY = 322;
+
+    // 树干
+    ctx.beginPath();
+    ctx.moveTo(baseX - 18, baseY);
+    ctx.quadraticCurveTo(baseX + 24, 470, topX - 9, topY);
+    ctx.lineTo(topX + 9, topY);
+    ctx.quadraticCurveTo(baseX + 54, 470, baseX + 18, baseY);
+    ctx.closePath();
+    ctx.fillStyle = '#16293a';
+    ctx.fill();
+
+    // 树干纹理
+    ctx.strokeStyle = 'rgba(255, 205, 150, 0.12)';
+    ctx.lineWidth = 3;
+    for (let i = 1; i <= 6; i++) {
+      const u = i / 7;
+      const bx = (1 - u) * (1 - u) * (baseX - 18) + 2 * (1 - u) * u * (baseX + 24) + u * u * (topX - 9);
+      const by = (1 - u) * (1 - u) * baseY + 2 * (1 - u) * u * 470 + u * u * topY;
+      const bx2 = (1 - u) * (1 - u) * (baseX + 18) + 2 * (1 - u) * u * (baseX + 54) + u * u * (topX + 9);
+      ctx.beginPath();
+      ctx.moveTo(bx + 2, by);
+      ctx.lineTo(bx2 - 2, by);
+      ctx.stroke();
+    }
+
+    // 椰子
+    ctx.fillStyle = '#16293a';
+    ctx.beginPath();
+    ctx.arc(topX - 4, topY + 10, 9, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(topX + 12, topY + 6, 8, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 棕榈叶
+    const sway = Math.sin(t * 0.9) * 0.05;
+    const fronds = [-2.8, -2.35, -1.85, -1.35, -0.85, -0.4, 0.05, 0.5];
+    for (let i = 0; i < fronds.length; i++) {
+      const a = fronds[i] + sway;
+      const len = 128 + (i % 3) * 16;
+      drawFrond(topX, topY, a, len, 34 + (i % 2) * 10, i % 2 ? '#1a3043' : '#16293a');
+    }
+  }
+
+  // ---------- 自行车 ----------
+  const R = 72;
+  const rear = { x: 412, y: 478 };
+  const front = { x: 668, y: 478 };
+  const bb = { x: 522, y: 482 };
+  const seatTop = { x: 494, y: 360 };
+  const headTop = { x: 606, y: 352 };
+  const crankR = 34;
+
+  function drawWheel(cx, cy, angle) {
+    ctx.save();
+    ctx.translate(cx, cy);
+
+    ctx.beginPath();
+    ctx.arc(0, 0, R, 0, Math.PI * 2);
+    ctx.strokeStyle = '#1f2e3c';
+    ctx.lineWidth = 11;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(0, 0, R - 7, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(230, 240, 248, 0.85)';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+
+    ctx.rotate(angle);
+    ctx.strokeStyle = 'rgba(228, 238, 246, 0.8)';
+    ctx.lineWidth = 1.8;
+    for (let i = 0; i < 12; i++) {
+      const a = i * Math.PI / 6;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * 8, Math.sin(a) * 8);
+      ctx.lineTo(Math.cos(a) * (R - 10), Math.sin(a) * (R - 10));
+      ctx.stroke();
+    }
+
+    // 反光片
+    ctx.beginPath();
+    ctx.arc(R - 20, 0, 4.5, 0, Math.PI * 2);
+    ctx.fillStyle = '#ffb457';
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.arc(0, 0, 7.5, 0, Math.PI * 2);
+    ctx.fillStyle = '#263848';
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  function drawBikeFrame() {
+    ctx.save();
+    ctx.strokeStyle = '#1e3f52';
+    ctx.lineWidth = 7;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    const seg = (a, b) => {
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.stroke();
+    };
+
+    seg(rear, bb);
+    seg(rear, seatTop);
+    seg(bb, seatTop);
+    seg(seatTop, headTop);
+    seg(headTop, bb);
+    seg(headTop, front);
+    seg(seatTop, { x: seatTop.x - 4, y: seatTop.y - 16 });
+
+    // 把立与车把
+    seg(headTop, { x: 604, y: 334 });
+    ctx.beginPath();
+    ctx.moveTo(582, 334);
+    ctx.quadraticCurveTo(604, 322, 628, 334);
+    ctx.stroke();
+    ctx.restore();
+
+    // 把套
+    ctx.fillStyle = '#7b4a28';
+    ctx.beginPath();
+    ctx.arc(582, 334, 6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(628, 334, 6, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 车座
+    ctx.beginPath();
+    ctx.moveTo(456, 342);
+    ctx.quadraticCurveTo(486, 330, 520, 338);
+    ctx.quadraticCurveTo(530, 342, 522, 348);
+    ctx.quadraticCurveTo(486, 356, 456, 350);
+    ctx.closePath();
+    ctx.fillStyle = '#7b4a28';
+    ctx.fill();
+    ctx.strokeStyle = '#5b3418';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+
+  function drawPedal(p) {
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.fillStyle = '#263848';
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(-15, -4.5, 30, 9, 4.5);
+    else ctx.rect(-15, -4.5, 30, 9);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.18)';
+    ctx.fillRect(-11, -3.5, 22, 2);
+    ctx.restore();
+  }
+
+  function drawDrivetrain(pa, pb) {
+    // 链条
+    ctx.strokeStyle = 'rgba(30, 46, 60, 0.75)';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(bb.x, bb.y - 22);
+    ctx.lineTo(rear.x, rear.y - 9);
+    ctx.moveTo(bb.x, bb.y + 22);
+    ctx.lineTo(rear.x, rear.y + 9);
+    ctx.stroke();
+
+    // 牙盘
+    ctx.strokeStyle = '#1e3f52';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.arc(bb.x, bb.y, 26, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.setLineDash([4, 5]);
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(bb.x, bb.y, 31, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // 曲柄
+    ctx.strokeStyle = '#1e3f52';
+    ctx.lineWidth = 6;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(bb.x, bb.y);
+    ctx.lineTo(pa.x, pa.y);
+    ctx.moveTo(bb.x, bb.y);
+    ctx.lineTo(pb.x, pb.y);
+    ctx.stroke();
+
+    drawPedal(pa);
+    drawPedal(pb);
+
+    ctx.beginPath();
+    ctx.arc(bb.x, bb.y, 6, 0, Math.PI * 2);
+    ctx.fillStyle = '#1e3f52';
+    ctx.fill();
+  }
+
+  // ---------- 鹈鹕 ----------
+  function solveKnee(hip, foot, l1, l2) {
+    let dx = foot.x - hip.x;
+    let dy = foot.y - hip.y;
+    let d = Math.hypot(dx, dy) || 1;
+    const maxD = l1 + l2 - 1;
+    const minD = Math.abs(l1 - l2) + 1;
+    if (d > maxD) { dx *= maxD / d; dy *= maxD / d; d = maxD; }
+    if (d < minD) { dx *= minD / d; dy *= minD / d; d = minD; }
+    const a = (l1 * l1 - l2 * l2 + d * d) / (2 * d);
+    const h = Math.sqrt(Math.max(0, l1 * l1 - a * a));
+    const ux = dx / d, uy = dy / d;
+    return {
+      x: hip.x + ux * a + uy * h,
+      y: hip.y + uy * a - ux * h,
+    };
+  }
+
+  function drawLeg(hip, knee, foot, color, width) {
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = '#b56d1c';
+    ctx.lineWidth = width + 4;
+    ctx.beginPath();
+    ctx.moveTo(hip.x, hip.y);
+    ctx.lineTo(knee.x, knee.y);
+    ctx.lineTo(foot.x, foot.y);
+    ctx.stroke();
+
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    ctx.moveTo(hip.x, hip.y);
+    ctx.lineTo(knee.x, knee.y);
+    ctx.lineTo(foot.x, foot.y);
+    ctx.stroke();
+
+    // 蹼足
+    ctx.fillStyle = color;
+    ctx.strokeStyle = '#b56d1c';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(foot.x - 12, foot.y + 6);
+    ctx.quadraticCurveTo(foot.x - 6, foot.y - 5, foot.x + 4, foot.y - 5);
+    ctx.quadraticCurveTo(foot.x + 20, foot.y - 1, foot.x + 24, foot.y + 7);
+    ctx.quadraticCurveTo(foot.x + 8, foot.y + 11, foot.x - 12, foot.y + 6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  function drawPelican(rot) {
+    const bob = Math.sin(rot * 2) * 2.2;
+    const wob = Math.sin(rot * 3) * 3;
+
+    ctx.save();
+    ctx.translate(0, bob);
+
+    // 尾巴
+    ctx.fillStyle = '#f2f6fa';
+    ctx.strokeStyle = '#c3d0dc';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(452, 292);
+    ctx.quadraticCurveTo(420, 280, 386, 284);
+    ctx.quadraticCurveTo(404, 296, 420, 306);
+    ctx.quadraticCurveTo(398, 312, 384, 326);
+    ctx.quadraticCurveTo(420, 326, 452, 334);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // 身体
+    const bg = ctx.createLinearGradient(0, 244, 0, 366);
+    bg.addColorStop(0, '#ffffff');
+    bg.addColorStop(0.55, '#f3f7fb');
+    bg.addColorStop(1, '#d9e4ee');
+    ctx.beginPath();
+    ctx.ellipse(516, 302, 86, 62, -0.12, 0, Math.PI * 2);
+    ctx.fillStyle = bg;
+    ctx.fill();
+    ctx.strokeStyle = '#c3d0dc';
+    ctx.lineWidth = 2.4;
+    ctx.stroke();
+
+    // 腹部阴影
+    ctx.beginPath();
+    ctx.ellipse(508, 324, 62, 30, -0.12, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(196, 212, 226, 0.45)';
+    ctx.fill();
+
+    // 翅膀
+    ctx.beginPath();
+    ctx.moveTo(552, 280);
+    ctx.bezierCurveTo(586, 280, 610, 302, 622, 330);
+    ctx.bezierCurveTo(608, 338, 586, 328, 566, 318);
+    ctx.bezierCurveTo(548, 310, 538, 296, 552, 280);
+    ctx.closePath();
+    ctx.fillStyle = '#eef3f8';
+    ctx.fill();
+    ctx.strokeStyle = '#c3d0dc';
+    ctx.lineWidth = 2.4;
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(150, 172, 192, 0.6)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(566, 292);
+    ctx.quadraticCurveTo(590, 302, 606, 324);
+    ctx.moveTo(556, 300);
+    ctx.quadraticCurveTo(578, 310, 592, 324);
+    ctx.stroke();
+
+    // 脖子
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = '#c3d0dc';
+    ctx.lineWidth = 34;
+    ctx.beginPath();
+    ctx.moveTo(556, 290);
+    ctx.quadraticCurveTo(596, 272, 612, 240);
+    ctx.stroke();
+    ctx.strokeStyle = '#f7fafd';
+    ctx.lineWidth = 28;
+    ctx.beginPath();
+    ctx.moveTo(556, 290);
+    ctx.quadraticCurveTo(596, 272, 612, 240);
+    ctx.stroke();
+
+    // 围巾
+    const wave = Math.sin(rot * 4.2) * 7;
+    ctx.fillStyle = '#d9534a';
+    ctx.beginPath();
+    ctx.moveTo(574, 266);
+    ctx.quadraticCurveTo(548, 250 + wave, 520, 258 - wave * 0.6);
+    ctx.quadraticCurveTo(546, 270 + wave * 0.6, 574, 278);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(574, 274);
+    ctx.quadraticCurveTo(548, 272 - wave, 525, 286 + wave * 0.6);
+    ctx.quadraticCurveTo(552, 286 - wave * 0.4, 578, 282);
+    ctx.closePath();
+    ctx.fill();
+    ctx.save();
+    ctx.translate(584, 273);
+    ctx.rotate(0.9);
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 18, 7.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // 头
+    ctx.beginPath();
+    ctx.arc(628, 226, 33, 0, Math.PI * 2);
+    ctx.fillStyle = '#fbfdff';
+    ctx.fill();
+    ctx.strokeStyle = '#c3d0dc';
+    ctx.lineWidth = 2.4;
+    ctx.stroke();
+
+    // 喉囊
+    ctx.beginPath();
+    ctx.moveTo(646, 240);
+    ctx.lineTo(788, 244);
+    ctx.bezierCurveTo(770, 292 + wob, 694, 306 + wob, 644, 266);
+    ctx.closePath();
+    ctx.fillStyle = '#ffd47d';
+    ctx.fill();
+    ctx.strokeStyle = '#d08a22';
+    ctx.lineWidth = 2.4;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(664, 252);
+    ctx.quadraticCurveTo(704, 276 + wob * 0.6, 752, 262);
+    ctx.strokeStyle = 'rgba(214, 142, 42, 0.45)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // 上喙
+    const billG = ctx.createLinearGradient(640, 206, 792, 252);
+    billG.addColorStop(0, '#ffde7e');
+    billG.addColorStop(1, '#f09d31');
+    ctx.beginPath();
+    ctx.moveTo(646, 210);
+    ctx.quadraticCurveTo(728, 212, 796, 238);
+    ctx.quadraticCurveTo(742, 252, 646, 242);
+    ctx.quadraticCurveTo(636, 226, 646, 210);
+    ctx.closePath();
+    ctx.fillStyle = billG;
+    ctx.fill();
+    ctx.strokeStyle = '#cf871d';
+    ctx.lineWidth = 2.4;
+    ctx.stroke();
+
+    // 喙尖小钩
+    ctx.beginPath();
+    ctx.moveTo(796, 238);
+    ctx.quadraticCurveTo(800, 246, 792, 250);
+    ctx.strokeStyle = '#b86a12';
+    ctx.lineWidth = 3;
+    ctx.lineCap = 'round';
+    ctx.stroke();
+
+    // 眼睛
+    ctx.beginPath();
+    ctx.arc(636, 216, 4.6, 0, Math.PI * 2);
+    ctx.fillStyle = '#1b2733';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(637.4, 214.5, 1.5, 0, Math.PI * 2);
+    ctx.fillStyle = '#fff';
+    ctx.fill();
+
+    // 头顶羽冠
+    ctx.strokeStyle = '#dfe8f0';
+    ctx.lineWidth = 4;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(612, 200);
+    ctx.quadraticCurveTo(606, 184, 590, 180);
+    ctx.moveTo(622, 198);
+    ctx.quadraticCurveTo(624, 182, 614, 174);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  // ---------- 主绘制 ----------
+  function draw(t, rot) {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, cv.width, cv.height);
+
+    const s = Math.min(cv.width / W, cv.height / H);
+    const ox = (cv.width - W * s) / 2;
+    const oy = (cv.height - H * s) / 2;
+    ctx.setTransform(s, 0, 0, s, ox, oy);
+
+    drawSky();
+    drawSun();
+    drawClouds(t);
+    drawBirds(t);
+    drawSea(t);
+    drawSand(t);
+    drawPalm(t);
+
+    // 车与鹈鹕的影子
+    ctx.fillStyle = 'rgba(70, 45, 25, 0.22)';
+    ctx.beginPath();
+    ctx.ellipse(540, GROUND + 2, 216, 15, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    const crankA = rot * 0.55;
+    const pa = { x: bb.x + Math.cos(crankA) * crankR, y: bb.y + Math.sin(crankA) * crankR };
+    const pb = { x: bb.x - Math.cos(crankA) * crankR, y: bb.y - Math.sin(crankA) * crankR };
+
+    const bob = Math.sin(rot * 2) * 2.2;
+    const hipFar = { x: 528, y: 344 + bob };
+    const hipNear = { x: 540, y: 348 + bob };
+    const footFar = { x: pb.x, y: pb.y - 9 };
+    const footNear = { x: pa.x, y: pa.y - 9 };
+    const kneeFar = solveKnee(hipFar, footFar, 84, 90);
+    const kneeNear = solveKnee(hipNear, footNear, 88, 94);
+
+    drawWheel(rear.x, rear.y, rot);
+    drawWheel(front.x, front.y, rot);
+
+    drawLeg(hipFar, kneeFar, footFar, '#e08a2f', 9);
+
+    drawBikeFrame();
+    drawPelican(rot);
+    drawDrivetrain(pa, pb);
+
+    drawLeg(hipNear, kneeNear, footNear, '#f5a23e', 11);
+  }
+
+  // ---------- 动画循环 ----------
+  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let rot = 0.85;
+  let last = 0;
+
+  function tick(now) {
+    if (!last) last = now;
+    let dt = (now - last) / 1000;
+    last = now;
+    dt = Math.min(dt, 0.05);
+    rot += dt * 3.6;
+    draw(now / 1000, rot);
+    requestAnimationFrame(tick);
+  }
+
+  const ro = new ResizeObserver(() => {
+    resize();
+    if (reduce) draw(0.9, rot);
+  });
+  ro.observe(cv);
+
+  draw(0.9, rot);
+  if (!reduce) requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
