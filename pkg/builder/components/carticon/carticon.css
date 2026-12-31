@@ -93,10 +93,21 @@
   font-size: 0.9rem;
 }
 
+/* 缺工程时的文字替代了紧凑图标，不继承工具栏为图标标签设置的单行排版。 */
 & .sky-cart-icon-notice {
   margin: 0;
   color: var(--sky-c-text-muted, #6b7280);
   font-size: 0.9rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+}
+
+@media (max-width: 767px) {
+  & .sky-cart-icon-notice {
+    max-width: min(5em, 18vw);
+    font-size: 0.8125rem;
+  }
 }
 
 & .sky-cart-icon-details[open] > .sky-cart-icon-panel {

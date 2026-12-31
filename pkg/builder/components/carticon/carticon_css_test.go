@@ -235,3 +235,21 @@ func TestCartIconTouchArea(t *testing.T) {
 		}
 	}
 }
+
+func TestFloatingCartNoticeWrapsWithoutChangingTrigger(t *testing.T) {
+	for _, mode := range []string{ModeDropdown, ModeDrawer, ModeHover, ModeModal} {
+		css := cartIconCSSFor(t, &Props{Mode: mode})
+		notice := cssRuleText(t, css, ".sky-c-t .sky-cart-icon-notice {")
+		if !strings.Contains(notice, "white-space: normal") || !strings.Contains(notice, "overflow-wrap: anywhere") {
+			t.Fatalf("%s 的无工程提示不能继承工具栏的单行限制：%s", mode, notice)
+		}
+		mobile := cssMediaBlocks(t, css, "@media (max-width: 767px)")
+		if !strings.Contains(cssRuleText(t, mobile, ".sky-c-t .sky-cart-icon-notice {"), "max-width: min(5em, 18vw)") {
+			t.Fatalf("%s 的无工程提示缺少手机宽度限制：%s", mode, mobile)
+		}
+		trigger := cssRuleText(t, css, ".sky-c-t .sky-cart-icon-trigger {")
+		if !strings.Contains(trigger, "min-width: 44px") || strings.Contains(trigger, "18vw") {
+			t.Fatalf("%s 的可用图标应保留原触控宽度：%s", mode, trigger)
+		}
+	}
+}
