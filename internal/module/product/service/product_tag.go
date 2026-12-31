@@ -376,7 +376,11 @@ func (s *Service) DeleteTag(ctx context.Context, req *productdto.DeleteTagReq) (
 }
 
 func (s *Service) ListTagRuleTypes(ctx context.Context) (list []*productdto.TagRuleTypeResp) {
-	return tagRuleTypeOptions()
+	list = make([]*productdto.TagRuleTypeResp, 0, len(tagRules))
+	for _, r := range tagRules {
+		list = append(list, &productdto.TagRuleTypeResp{Type: r.Type, ParamKeys: r.ParamKeys})
+	}
+	return list
 }
 
 func (s *Service) RecalcTags(ctx context.Context, req *productdto.RecalcTagsReq) (res *productdto.RecalcTagsResp, err error) {
@@ -790,14 +794,6 @@ func lookupTagRule(ruleType string) *tagRule {
 		}
 	}
 	return nil
-}
-
-func tagRuleTypeOptions() (out []*productdto.TagRuleTypeResp) {
-	out = make([]*productdto.TagRuleTypeResp, 0, len(tagRules))
-	for _, r := range tagRules {
-		out = append(out, &productdto.TagRuleTypeResp{Type: r.Type, ParamKeys: r.ParamKeys})
-	}
-	return out
 }
 
 func normalizeTagRuleParams(ruleType string, params json.RawMessage) (out json.RawMessage, err error) {

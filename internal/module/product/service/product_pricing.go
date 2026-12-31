@@ -252,11 +252,19 @@ func (s *Service) writePricingPlansTx(ctx context.Context, tx *gorm.DB, plans []
 }
 
 func (s *Service) ListPricingRuleTypes(ctx context.Context) (list []*productdto.PricingRuleTypeResp) {
-	return pricingRuleTypeOptions()
+	list = make([]*productdto.PricingRuleTypeResp, 0, len(pricingRules))
+	for _, r := range pricingRules {
+		list = append(list, &productdto.PricingRuleTypeResp{Type: r.Type, RequiresCost: r.RequiresCost})
+	}
+	return list
 }
 
 func (s *Service) ListPricingRoundingOptions(ctx context.Context) (list []*productdto.PricingRoundingOptionResp) {
-	return pricingRoundingOptions()
+	list = make([]*productdto.PricingRoundingOptionResp, 0, len(pricingRoundings))
+	for _, r := range pricingRoundings {
+		list = append(list, &productdto.PricingRoundingOptionResp{Value: r.Value})
+	}
+	return list
 }
 
 func (s *Service) ListPriceAdjustments(ctx context.Context, req *productdto.ListPriceAdjustmentReq) (list []*productdto.PriceAdjustmentResp, err error) {
@@ -969,22 +977,6 @@ func normalizePricingScope(scope string) (out string, err error) {
 		return productenums.PricingScopeFilter, nil
 	}
 	return "", productenums.Err(productenums.ErrPricingScopeInvalid)
-}
-
-func pricingRuleTypeOptions() (out []*productdto.PricingRuleTypeResp) {
-	out = make([]*productdto.PricingRuleTypeResp, 0, len(pricingRules))
-	for _, r := range pricingRules {
-		out = append(out, &productdto.PricingRuleTypeResp{Type: r.Type, RequiresCost: r.RequiresCost})
-	}
-	return out
-}
-
-func pricingRoundingOptions() (out []*productdto.PricingRoundingOptionResp) {
-	out = make([]*productdto.PricingRoundingOptionResp, 0, len(pricingRoundings))
-	for _, r := range pricingRoundings {
-		out = append(out, &productdto.PricingRoundingOptionResp{Value: r.Value})
-	}
-	return out
 }
 
 func formatPricingNumber(v float64) string { return strconv.FormatFloat(v, 'f', -1, 64) }

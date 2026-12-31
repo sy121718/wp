@@ -168,14 +168,6 @@ func (s *Service) crossProjectRefScope(ctx context.Context) (projectIDs []string
 	return ids, nil
 }
 
-func (s *Service) crossProjectRefs(ctx context.Context, scan func(projectIDs []string) (*productmodel.CrossProjectRef, error)) (*productmodel.CrossProjectRef, error) {
-	scope, err := s.crossProjectRefScope(ctx)
-	if err != nil {
-		return nil, err
-	}
-	return scan(scope)
-}
-
 func crossProjectRefBlocked(key string, ref *productmodel.CrossProjectRef) error {
 	if detail := refGuardDetail(ref); detail != "" {
 		return fmt.Errorf("%w: %s", productenums.Err(key), detail)
