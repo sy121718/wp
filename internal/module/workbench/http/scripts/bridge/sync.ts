@@ -1,3 +1,5 @@
+import { effective } from "../../../../../../pkg/builder/editor/src/js/editor/geometry.js";
+import { canvasBreakpoint } from "../../../../../../pkg/builder/editor/src/js/editor/geometry-viewport.js";
 import { bridgeText, send, onBridgeMessage } from "./channel.js";
 import { type BridgeState, editorState, selectedInstance, queryElement, syncColumnHandles, resetInstance, replaceState, markCanvasNodes } from "./nodes.js";
 import { syncEditedMenus, syncFloatingTools, setHover, hideSlotBar, reconcileEmptyTargets } from "./tools.js";
@@ -230,8 +232,7 @@ onBridgeMessage(d => {
     applyEditorState();
     // 局部替换的元素没有执行过期脚本：把整页增强初始化重跑一遍，
     // 新元素上的开关 / 分段 / 滑块才有绑定。增强函数自带幂等守卫。
-    var reinit = (window as unknown as { __WB_REINIT_ENHANCE__?: () => void }).__WB_REINIT_ENHANCE__;
-    if (typeof reinit === 'function') reinit();
+    document.dispatchEvent(new CustomEvent('wb:content-ready', { detail: { el: fresh, immediate: true } }));
     // 新节点子树重扫一遍（画布内的控件走同一套 scan 约定），并广播就绪事件。
     var scan = (window as unknown as { WBUI?: { scan?: (root: Element) => void } }).WBUI;
     if (scan && typeof scan.scan === 'function') {
@@ -249,21 +250,31 @@ onBridgeMessage(d => {
 function applyEditorState() {
   document.documentElement.toggleAttribute('data-wb-preview', !!editorState.preview);
   markCanvasNodes();
+  const viewport = canvasBreakpoint(window.innerWidth);
+  const emptySpacers = new Set<string>();
+  const hiddenTabs = new Set<string>();
   const grids=new Map<string,boolean>();
-  function readGrids(nodes:ComponentNode[]){
+  function readNodeLayout(nodes:ComponentNode[]){
     for (const node of nodes) {
+      if (node.type === 'core.tabs' && node.props?.navStyle === 'hidden') hiddenTabs.add(node.id);
+      if (node.type === 'core.spacer') {
+        const advanced = node.props?.advanced as Record<string, unknown> | undefined;
+        if (!effective(advanced?.height, viewport) && !effective(advanced?.minHeight, viewport)) emptySpacers.add(node.id);
+      }
       const grid=gridOf(node);
       if (grid)grids.set(node.id,!!grid.split);
-      if(node.children)readGrids(node.children);
+      if(node.children)readNodeLayout(node.children);
     }
   }
-  readGrids(editorState.doc?.root||[]);
+  readNodeLayout(editorState.doc?.root||[]);
   const empty = new Map<HTMLElement, string>();
   editorState.nodes.forEach(function (node) {
     const instances=document.querySelectorAll('[data-sky-id="' + node.id + '"]');
     const current=selectedInstance(node.id) || instances[0];
     instances.forEach(function (element) {
       var el = element as HTMLElement;
+      el.toggleAttribute('data-wb-show-nav', !editorState.preview && hiddenTabs.has(node.id));
+      el.toggleAttribute('data-wb-spacer-hit', !editorState.preview && emptySpacers.has(node.id));
       el.dataset.wbGrid=String(grids.has(node.id));
       el.dataset.wbSplitParent=String(grids.get(node.id)===true);
       el.dataset.wbContainer=String(node.type==='core.container');

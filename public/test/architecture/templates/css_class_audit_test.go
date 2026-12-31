@@ -431,16 +431,6 @@ func collectCSSAuditFacts(t *testing.T) cssAuditFacts {
 		t.Fatalf("遍历静态资产失败: %v", assetErr)
 	}
 
-	// 编辑器工具区域的样式属主在 pkg/builder/editor/assets/css，
-	// 不在这份复合静态资产 FS 里 —— 编辑器检查器模板用到的类（如 wb-field-gridpos）
-	// 由它定义。不扫这一处，编辑器新增控件类就会被误报成「用了但没定义」。
-	editorCSS := walkFiles(t, "../../pkg/builder/editor/assets/css", func(p string) bool {
-		return strings.HasSuffix(p, ".css") && !strings.HasSuffix(p, ".min.css")
-	})
-	for _, p := range editorCSS {
-		addDefined(rel(t, p), readFile(t, p), true)
-	}
-
 	tplFiles := walkFiles(t, ".", func(p string) bool {
 		return strings.HasSuffix(p, ".html")
 	})
@@ -488,6 +478,13 @@ func collectCSSAuditFacts(t *testing.T) cssAuditFacts {
 		t.Fatalf("遍历 JS 资产失败: %v", jsErr)
 	}
 
+	// 画布桥由多个模块打包成一个经典脚本，SourceOf 只返回编排入口。
+	for _, p := range walkFiles(t, "../module/workbench/http/scripts/bridge", func(p string) bool {
+		return strings.HasSuffix(p, ".ts")
+	}) {
+		jsFiles = append(jsFiles, auditJS{key: rel(t, p), text: readFile(t, p)})
+	}
+
 	for _, tpl := range tplFiles {
 		src := readFile(t, tpl)
 		for _, tok := range reAuditLooseToken.FindAllString(src, -1) {
@@ -504,6 +501,23 @@ func collectCSSAuditFacts(t *testing.T) cssAuditFacts {
 		src := readFile(t, p)
 		for _, m := range reAuditInlineCSS.FindAllStringSubmatch(src, -1) {
 			addDefined(rel(t, p)+" (内联 <style>)", reAuditJetExpr.ReplaceAllString(m[1], " "), true)
+		}
+	}
+
+	// 只有画布专用选择器可以将站点模板作为消费证据。若后台样式也定义同名类，
+	// 仍须从后台模板与脚本中找到使用点，不能拿站点组件给后台死样式作证。
+	canvasTemplates := walkFiles(t, "../../pkg/builder/components", func(p string) bool {
+		return strings.HasSuffix(p, ".html")
+	})
+	canvasTemplates = append(canvasTemplates, "../../pkg/builder/document.html")
+	for _, tpl := range canvasTemplates {
+		for _, attr := range reAuditClassAttr.FindAllStringSubmatch(readFile(t, tpl), -1) {
+			for _, cls := range strings.Fields(attr[1]) {
+				files := f.definedOwn[cls]
+				if strings.HasPrefix(cls, "sky-") && len(files) == 1 && files[0] == "css/canvas-chrome.css" {
+					f.looseTokens[cls] = true
+				}
+			}
 		}
 	}
 
@@ -816,8 +830,6 @@ var cssUndefinedAllowed = map[string]string{
 
 var cssUnusedAllowed = map[string]string{
 	"mt-lg":                 "构建器基座的工具类对照：pkg/builder 的基座清单测试要求它存在且不触发 ui.css 注入；不在后台模板里使用是设计如此",
-	"sky-nav-list":          "站点产物侧：由构建期导航组件 pkg/builder/components/nav 渲染，canvas-chrome.css 仅在画布编辑态抑制非当前编辑项的下拉面板",
-	"sky-preview-notice":    "站点产物侧：由构建期文档骨架 pkg/builder/document.html 在只读预览态渲染，canvas-chrome.css 在画布编辑态内隐藏它",
 	"sky-image-missing":     "站点产物侧：workbench.css:536 注释「媒体缺失占位（媒体库已删除时渲染，不阻塞编译）」—— 消费者是构建期产出的占位片段，本仓模板/JS 静态扫不到是正常的（同族实例见 internal/builder/components/socialbuttons/socialbuttons.html 渲染的 .sky-social-fallback），**不是死样式，勿删**",
 	"sky-social-fallback":   "站点产物侧：由构建期组件 internal/builder/components/socialbuttons/socialbuttons.html:1 渲染（`<span class=\"sky-social-fallback\">`），消费者在前台产物里，本仓模板/JS 零命中是正常的，**不是死样式，勿删**",
 	"sky-video-missing":     "站点产物侧：workbench.css:536 注释「媒体缺失占位（媒体库已删除时渲染，不阻塞编译）」—— 消费者是构建期产出的占位片段，本仓模板/JS 静态扫不到是正常的，**不是死样式，勿删**",

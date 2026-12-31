@@ -346,13 +346,6 @@
 & > .sky-tabs-nav {
   display: none;
 }
-&[data-sky-id] > .sky-tabs-nav, [data-sky-id] > & > .sky-tabs-nav {
-  display: flex;
-  opacity: .78;
-  border-bottom: 1px dashed var(--sky-c-border, #e5e7eb);
-  margin-bottom: 8px;
-  padding: 2px 0 6px;
-}
 & > .sky-tab-panel {
   min-width: 0;
   padding: 0;

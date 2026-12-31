@@ -1,5 +1,5 @@
 {* 对话框：原生 <dialog> 开合，遮罩（::backdrop）、Esc、焦点陷阱与层级由浏览器提供；支持自由子组件容器与外部按钮通过 ModalID 唤起。 *}
-<div class="{{ .Classes }} sky-dlg-wrap"{{ if !.V.HasTrigger }} data-dialog-hidden-trigger="1"{{ end }}>
+<div class="{{ .Classes }} sky-dlg-wrap">
 {{- dialogID := .V.ModalID ? .V.ModalID : "sky-dlg-" + .NodeID }}
 {{- if .V.HasTrigger -}}
     <button type="button" class="sky-dlg-trigger btn btn-primary" data-dialog-open="#{{ dialogID }}">{{ .V.Trigger }}</button>

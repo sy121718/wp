@@ -95,5 +95,5 @@
 & .sky-ab-close { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; cursor: pointer; font-size: 16px; line-height: 1; opacity: .8; }
 @hover & .sky-ab-close:hover { opacity: 1; background: rgba(255,255,255,.15); }
 @active & .sky-ab-close:active { opacity: 1; background: rgba(255,255,255,.22); }
-&:not([data-sky-id]):has(.sky-ab-close-toggle:checked) { display: none; }
+&:has(.sky-ab-close-toggle:checked) { display: none; }
 @endif

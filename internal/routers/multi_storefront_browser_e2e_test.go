@@ -77,13 +77,13 @@ type browserLoadFailure struct {
 }
 
 type browserRuntimeCheck struct {
-	ReadyState      string   `json:"readyState"`
-	ScriptSrcs      []string `json:"scriptSrcs"`
-	StyleHrefs      []string `json:"styleHrefs"`
-	LoadedResources []string `json:"loadedResources"`
-	HasReinitFn     bool     `json:"hasReinitFn"`
-	CookieNames     []string `json:"cookieNames"`
-	RuntimeScriptOK bool     `json:"runtimeScriptOk"`
+	ReadyState       string   `json:"readyState"`
+	ScriptSrcs       []string `json:"scriptSrcs"`
+	StyleHrefs       []string `json:"styleHrefs"`
+	LoadedResources  []string `json:"loadedResources"`
+	EnhanceSwapBound bool     `json:"enhanceSwapBound"`
+	CookieNames      []string `json:"cookieNames"`
+	RuntimeScriptOK  bool     `json:"runtimeScriptOk"`
 }
 
 type browserTelemetry struct {
@@ -612,7 +612,7 @@ func TestMultiStorefrontBrowserE2E(t *testing.T) {
 				scriptSrcs,
 				styleHrefs,
 				loadedResources,
-				hasReinitFn: typeof window.__WB_REINIT_ENHANCE__ === 'function',
+				enhanceSwapBound: document.documentElement.dataset.skyEnhanceSwapBound === '1',
 				cookieNames,
 				runtimeScriptOk,
 			};
@@ -620,8 +620,8 @@ func TestMultiStorefrontBrowserE2E(t *testing.T) {
 		if err != nil {
 			t.Fatalf("[%s] inspect runtime state failed: %v", label, err)
 		}
-		t.Logf("[%s] runtime readyState=%s scriptSrcs=%v styleHrefs=%v runtimeScriptOk=%v hasReinitFn=%v cookies=%v",
-			label, rtCheck.ReadyState, rtCheck.ScriptSrcs, rtCheck.StyleHrefs, rtCheck.RuntimeScriptOK, rtCheck.HasReinitFn, rtCheck.CookieNames)
+		t.Logf("[%s] runtime readyState=%s scriptSrcs=%v styleHrefs=%v runtimeScriptOk=%v enhanceSwapBound=%v cookies=%v",
+			label, rtCheck.ReadyState, rtCheck.ScriptSrcs, rtCheck.StyleHrefs, rtCheck.RuntimeScriptOK, rtCheck.EnhanceSwapBound, rtCheck.CookieNames)
 		hasRuntimeTag := false
 		for _, src := range rtCheck.ScriptSrcs {
 			if strings.Contains(src, "/_assets/js/runtime-") {

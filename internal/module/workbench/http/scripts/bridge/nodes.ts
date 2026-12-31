@@ -76,6 +76,15 @@ const WB_SKY_PREFIX = 'sky-c-';
 export function resetInstance(): void { hitInstance = null; }
 export function replaceState(next: BridgeState): void { editorState = next; }
 export function markCanvasNodes(): void {
+  // 首次挂载和局部替换都在站点增强初始化前处理，保留轮播翻页等手动交互。
+  for (const attr of ['data-autoplay', 'data-countdown']) {
+    document.querySelectorAll('[' + attr + ']').forEach(el => el.removeAttribute(attr));
+  }
+  document.querySelectorAll<HTMLElement>('[data-cookie-banner]').forEach(el => { el.dataset.cookieBannerBound = '1'; });
+  document.querySelectorAll<HTMLElement>('[data-sky-header][data-header-sticky="smart"]').forEach(el => { el.dataset.headerSticky = 'stick'; });
+  document.querySelectorAll<HTMLElement>('[data-imgcarousel]').forEach(el => { el.dataset.scrollBehavior = 'instant'; });
+  // 弹窗在画布中静态展开，复用增强脚本的幂等标记，禁止自动弹出与跳转。
+  document.querySelectorAll<HTMLElement>('dialog[data-dialog]').forEach(el => { el.dataset.dialogBound = '1'; });
   document.querySelectorAll('[class]').forEach(function(el){
     el.classList.forEach(function(cls){
       if (cls.indexOf(WB_SKY_PREFIX) !== 0) return;
@@ -86,24 +95,6 @@ export function markCanvasNodes(): void {
 markCanvasNodes();
 // 画布节点只由编译器产出的 .sky-c-<id> 与显式 data-sky-id 识别，不对任意内部 DOM id 自动打标。
 document.querySelectorAll('[data-sky-id]').forEach(function(el){ el.setAttribute('draggable', 'true'); });
-
-// 画布标记：站点增强脚本据此区分「编辑态」与「发布态」。
-// 桥接脚本只在 editor=1 的预览里注入，发布产物没有这一段，所以标记天然只在画布出现。
-(window as unknown as { __WB_CANVAS__?: boolean }).__WB_CANVAS__ = true;
-
-// 画布内增强脚本的三分法（改行为前先读这段，别再逐组件猜）：
-//   跑      —— 纯导航/视觉、不影响文档数据：轮播箭头与圆点、键盘翻页、lightbox、
-//              图集与表格的滚动。它们由下面的 CANVAS_INTERACTIVE 放行。
-//   不跑    —— 会自己驱动页面或持续改写 DOM：autoplay（作者编辑时自己翻页）、
-//              countdown（每秒重渲染，而作者要看的是静态排版）。做法就是剥掉触发属性。
-//   有条件跑 —— counter 数字滚动、container 背景视差、入场动画：进画面触发一次就停在
-//              终态，作者正好确认效果，所以照常跑，这里不做处理。
-// 剥掉触发属性后，组件脚本读到的是「没有配置」，页面停在静态初始值。
-// 必须在增强脚本的 DOMContentLoaded 回调之前执行 —— 本脚本是解析期同步执行的，
-// 早于该回调，所以这里剥除是有效的。
-['data-autoplay', 'data-countdown'].forEach(function(attr){
-  document.querySelectorAll('[' + attr + ']').forEach(function(el){ el.removeAttribute(attr); });
-});
 
 // 结构槽位（页眉 / 页脚）在画布里是**只读边界**，不是可编辑节点。
 //

@@ -60,7 +60,7 @@ func TestEditorBridgePassesSemanticControls(t *testing.T) {
 		`[role="slider"]`,
 		"document.addEventListener('submit'",
 		// 局部刷新后必须重跑增强初始化，否则被替换的节点失去全部交互绑定。
-		"__WB_REINIT_ENHANCE__",
+		"wb:content-ready",
 	} {
 		if !strings.Contains(src, want) {
 			t.Errorf("画布桥接缺少语义交互放行/提交拦截：%q", want)

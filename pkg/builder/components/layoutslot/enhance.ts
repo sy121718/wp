@@ -1,17 +1,10 @@
 // 页眉结构壳滚动与菜单展开增强：
 // 1) overlap 态动态测量自身高度写入 --sky-hdr-height，在不遮挡顶部公告栏的前提下叠压 Hero；
-// 2) sticky 态按滚动距离与方向切换 .is-scrolled / .is-hidden（编辑态不自动隐藏）；
+// 2) sticky 态按滚动距离与方向切换 .is-scrolled / .is-hidden；
 // 3) 展开 Mega Menu 或下拉子菜单时同步切换 .is-menu-open，让透明页眉转实底。
 function initHeaderShells() {
     var shells = document.querySelectorAll<HTMLElement>('[data-sky-header]');
     if (!shells.length) return;
-    var inEditor = false;
-    try {
-        inEditor = new URLSearchParams(window.location.search).get('editor') === '1' || !!document.querySelector('[data-sky-id]');
-    } catch (_) {
-        inEditor = false;
-    }
-
     shells.forEach(function (el) {
         if (el.dataset.skyHeaderBound === '1') return;
         el.dataset.skyHeaderBound = '1';
@@ -72,7 +65,7 @@ function initHeaderShells() {
             var y = window.scrollY || 0;
             var scrolled = y > threshold;
             el.classList.toggle('is-scrolled', scrolled);
-            if (stickyMode === 'smart' && !inEditor) {
+            if (stickyMode === 'smart') {
                 var goingDown = y > lastY && y > threshold + 40;
                 if (goingDown) el.classList.add('is-hidden');
                 else if (y < lastY || !scrolled) el.classList.remove('is-hidden');

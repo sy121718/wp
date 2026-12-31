@@ -1,5 +1,5 @@
 {{ if .V.IsPlaceholder -}}
-    <div class="sky-layoutslot {{ .Classes }}" data-sky-id="{{ .V.NodeID }}"
+    <div class="sky-layoutslot {{ .Classes }}"{{ if .SlotFrame }} data-sky-id="{{ .SlotFrame.NodeID }}"{{ end }}
         {{- if .V.Slot }} data-sky-slot="{{ .V.Slot }}"{{ end }}
         {{- if .SlotFrame }} data-sky-slot-ref-kind="{{ .SlotFrame.RefKind }}"{{ end }}
         {{- if .V.RefID }} data-sky-ref="{{ .V.RefID }}"{{ end }}

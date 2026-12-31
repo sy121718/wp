@@ -24,6 +24,12 @@ import (
 
 // TestEditorButtonPolishBrowser 的草稿、发布文件和浏览器均与运行中的工作台隔离。
 func TestEditorButtonPolishBrowser(t *testing.T) {
+	runButtonCanvasBrowser(t, "button_polish_browser.cjs", "BUTTON-POLISH-OK", false)
+}
+
+// 每次运行均使用独立的内存草稿与临时发布目录，AI 夹具仅开放写页面入口。
+func runButtonCanvasBrowser(t *testing.T, fixture, marker string, ai bool) {
+	t.Helper()
 	if os.Getenv("GOWP_EDITOR_BROWSER") != "1" {
 		t.Skip("设置 GOWP_EDITOR_BROWSER=1 使用独立 Chromium")
 	}
@@ -60,6 +66,9 @@ func TestEditorButtonPolishBrowser(t *testing.T) {
 	base := ""
 	var compilations atomic.Int64
 	saved := buttonPolishDocument(t, "editor")
+	if ai {
+		saved = []byte(`{"settings":{"layout":{"mode":"full"}},"root":[]}`)
+	}
 	compile := func(raw []byte, mode builder.CompileMode) (string, error) {
 		compilations.Add(1)
 		raw = []byte(strings.ReplaceAll(string(raw), "BASE", base))
@@ -117,7 +126,9 @@ func TestEditorButtonPolishBrowser(t *testing.T) {
 		v := version
 		mu.Unlock()
 		meta, _ := json.Marshal(map[string]any{"pageId": "button-polish", "projectId": "proj", "version": v, "draftPath": "/published", "target": map[string]any{"type": "page", "save": map[string]any{"path": "/api/page/draft/save"}, "saveBody": map[string]any{"versionKey": "expectedVersion"}}})
-		c.HTML(200, "workbench/layout.html", map[string]any{"title": "按钮验收", "pageId": "button-polish", "csrf_token": "test", "lang": "zh-CN", "jsVer": "test", "previewURL": "/workbench/preview?editor=1", "document": string(raw), "meta": string(meta), "schemas": string(schemaJSON), "isBlock": false, "isTemplate": false, "t": func(_, f string) string { return f }})
+		c.HTML(200, "workbench/layout.html", map[string]any{"canAccess": func(path string, methods ...string) bool {
+			return ai && path == "/api/ai/chat" && len(methods) == 1 && methods[0] == "POST"
+		}, "title": "按钮验收", "pageId": "button-polish", "csrf_token": "test", "lang": "zh-CN", "jsVer": "test", "previewURL": "/workbench/preview?editor=1", "document": string(raw), "meta": string(meta), "schemas": string(schemaJSON), "isBlock": false, "isTemplate": false, "t": func(_, f string) string { return f }})
 	})
 	preview := func(c *web.Ctx) {
 		raw := []byte(c.PostFormValue("draftDocument"))
@@ -206,14 +217,14 @@ func TestEditorButtonPolishBrowser(t *testing.T) {
 	saved = []byte(strings.ReplaceAll(string(saved), "BASE", base))
 	ctx, cancel := context.WithTimeout(t.Context(), 480*time.Second)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, "node", "../fixtures/button_polish_browser.cjs", server.URL)
+	cmd := exec.CommandContext(ctx, "node", "../fixtures/"+fixture, server.URL)
 	cmd.Env = os.Environ()
 	out, e := cmd.CombinedOutput()
 	t.Log(string(out))
 	if e != nil {
-		t.Fatalf("按钮浏览器验收失败: %v", e)
+		t.Fatalf("%s 浏览器验收失败: %v", fixture, e)
 	}
-	if !strings.Contains(string(out), "BUTTON-POLISH-OK") {
+	if !strings.Contains(string(out), marker) {
 		t.Fatal("浏览器未完成全部断言")
 	}
 }

@@ -14,10 +14,12 @@ import (
 
 	"go_wp/internal/templates"
 	"go_wp/pkg/builder"
+	"go_wp/pkg/builder/core"
 )
 
 // canvasEnhanceDriver 在画布文档里点一次图片轮播的右箭头，并观察自动播放是否被静默。
 const canvasEnhanceDriver = `window.__msgs = [];
+localStorage.setItem('canvas-consent', 'reject');
 window.addEventListener("message", function (e) {
   var d = e.data;
   if (!d) return;
@@ -29,10 +31,12 @@ window.postMessage({wb: "editor-bridge", v: 1, token: "test-token", type: "wb-br
 window.addEventListener("load", function () {
 try {
   var root = document.querySelector("[data-imgcarousel]");
-  var out = { marker: !!window.__WB_CANVAS__, autoplay: root.getAttribute("data-autoplay"), start: root.dataset.page };
+  var header = document.querySelector("[data-sky-header]");
+  var out = { sticky: header.dataset.headerSticky, overlap: header.style.getPropertyValue("--sky-hdr-height"), autoplay: root.getAttribute("data-autoplay"), start: root.dataset.page };
   var startPage = root.dataset.page;
   var waited = 0;
   root.querySelector("[data-next]").click();
+  out.instant = root.querySelector('.sky-ifc-viewport').scrollLeft > 0;
   // 翻页断言是「点了会前进」，不是「900ms 内必须前进」：并行跑时合成帧会被挤压，
   // 固定等待会把慢机器判成功能回归。这里轮询到页面变化或 3s 上限，再等 2.6s 看自动播放。
   (function poll() {
@@ -41,7 +45,18 @@ try {
       out.afterClick = now;
       setTimeout(function () {
         out.afterWait = root.dataset.page;
-        out.sel = window.__msgs;
+        out.sel = window.__msgs.slice();
+        var banner = document.querySelector('[data-cookie-banner]');
+        if (banner) {
+          // 切到沉浸预览，让点击到达组件本身。旧同意记录不应隐藏组件，点击也不能改写记录。
+          window.dispatchEvent(new MessageEvent('message', {source:window, origin:location.origin,
+            data:{wb:'editor-bridge',v:1,token:'test-token',type:'wb-editor-state',nodes:[],preview:true}}));
+          var accept = banner.querySelector('[data-cookie-choice="accept"]');
+          var clicked = false;
+          accept.addEventListener('click', function(){ clicked = true; });
+          accept.click();
+          out.cookieSafe = clicked && document.documentElement.hasAttribute('data-wb-preview') && banner.isConnected && localStorage.getItem('canvas-consent') === 'reject';
+        }
         document.getElementById("out").textContent = JSON.stringify(out);
       }, 2600);
       return;
@@ -72,7 +87,10 @@ func canvasEnhanceHarness(t *testing.T, doc, driver string) string {
 	if err != nil {
 		t.Fatalf("解析草稿失败: %v", err)
 	}
-	compiled, err := builder.Compile(page, builder.WithComponentSet(set), builder.WithEnhanceSource(enhance))
+	blocks := globalrefPolishBlocks{"header": {{ID: "brand", Type: "core.text", Props: json.RawMessage(`{"text":"站点名称"}`)}}}
+	compiled, err := builder.Compile(page, builder.WithComponentSet(set), builder.WithEnhanceSource(enhance),
+		builder.WithCompileMode(builder.CompileModePreview), builder.WithCanvasSlotFrames(), builder.WithBlockResolver(blocks),
+		builder.WithStructureSlots(builder.StructureSlot{Slot: builder.SlotHeader, BlockID: "header", Header: &core.HeaderBehavior{StickyMode: "smart", Overlap: true}}))
 	if err != nil {
 		t.Fatalf("编译草稿失败: %v", err)
 	}
@@ -143,7 +161,7 @@ func TestCanvasEnhanceCarouselArrowInBrowser(t *testing.T) {
 	}))
 	defer server.Close()
 	base := server.URL
-	doc := `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"imgcT","type":"core.imagecarousel","props":{"items":[{"url":"` + base + `/slide-1.svg","alt":"一","title":"第一张"},{"url":"` + base + `/slide-2.svg","alt":"二","title":"第二张"},{"url":"` + base + `/slide-3.svg","alt":"三","title":"第三张"}],"perView":{"desktop":1},"effect":"slide","slidesToScroll":1,"autoplay":1,"showArrows":true,"showDots":true,"gap":"16px"}}]}`
+	doc := `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"consent","type":"core.cookiebanner","props":{"text":"Cookie","persist":true,"storageKey":"canvas-consent","acceptText":"同意"}},{"id":"imgcT","type":"core.imagecarousel","props":{"items":[{"url":"` + base + `/slide-1.svg","alt":"一","title":"第一张"},{"url":"` + base + `/slide-2.svg","alt":"二","title":"第二张"},{"url":"` + base + `/slide-3.svg","alt":"三","title":"第三张"}],"perView":{"desktop":1},"effect":"slide","slidesToScroll":1,"autoplay":1,"showArrows":true,"showDots":true,"gap":"16px"}}]}`
 	harnessDoc := canvasEnhanceHarness(t, doc, canvasEnhanceDriver)
 	harness.Store(&harnessDoc)
 	// 固定幻灯片宽度：无头环境里图片解码可能晚于脚本初始化，宽度算成 0 时点击后的落位与
@@ -166,7 +184,10 @@ func TestCanvasEnhanceCarouselArrowInBrowser(t *testing.T) {
 	}
 
 	var got struct {
-		Marker     bool     `json:"marker"`
+		Instant    bool     `json:"instant"`
+		Sticky     string   `json:"sticky"`
+		Overlap    string   `json:"overlap"`
+		CookieSafe bool     `json:"cookieSafe"`
 		Autoplay   *string  `json:"autoplay"`
 		Start      string   `json:"start"`
 		AfterClick string   `json:"afterClick"`
@@ -177,8 +198,8 @@ func TestCanvasEnhanceCarouselArrowInBrowser(t *testing.T) {
 		t.Fatalf("解析浏览器输出失败: %v\n%s", err, payload)
 	}
 
-	if !got.Marker {
-		t.Errorf("画布没有 window.__WB_CANVAS__ 标记：增强脚本无法区分编辑态与发布态")
+	if !got.Instant || !got.CookieSafe || got.Sticky != "stick" || got.Overlap == "" {
+		t.Errorf("画布须立即翻页、保护 Cookie 选择、保留吸顶与页眉高度测量：%s", payload)
 	}
 	if got.Autoplay != nil {
 		t.Errorf("画布内 data-autoplay 仍在（%q）：自动播放会打断编辑", *got.Autoplay)

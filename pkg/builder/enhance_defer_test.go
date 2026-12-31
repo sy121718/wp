@@ -48,13 +48,14 @@ const belowFold = { getBoundingClientRect: () => ({ top: 2400, bottom: 2800 }) }
 const aboveFold = { getBoundingClientRect: () => ({ top: 100, bottom: 400 }) };
 const nodesBySel = { '[data-below]': [belowFold], '[data-above]': [aboveFold] };
 
-const called = [];
+const called = [], events = {};
 const context = vm.createContext({
-  window: { innerHeight: 900, IntersectionObserver: FakeIO },
+  window: { innerHeight: 900, IntersectionObserver: FakeIO, addEventListener() {} },
   document: {
     readyState: 'complete',
     querySelectorAll: sel => nodesBySel[sel] || [],
-    addEventListener: () => {},
+    documentElement: { dataset: {}, style: { removeProperty() {} } },
+    addEventListener: (name, fn) => { events[name] = fn; },
   },
   called,
 });
@@ -78,10 +79,38 @@ ioCallback([{ isIntersecting: true }]);
 assert.deepEqual(called, ['immediate', 'above', 'below'], '滚近视口后应触发初始化');
 assert.equal(disconnected, 1, '触发后应断开观察器');
 
-context.window.__WB_REINIT_ENHANCE__();
-assert.equal(called.filter(x => x === 'below').length, 2, '画布局部刷新重扫应同步执行全部项');
+const ready = events['wb:content-ready'];
+const count = () => called.filter(x => x === 'below').length;
+ready({});
+ready({});
+assert.equal(count(), 1, '普通局部更新应合并到微任务');
+queueMicrotask(() => {
+  assert.equal(count(), 2, '多次局部交换只重扫一次');
+  ready({});
+  ready({detail: {immediate:true}});
+  assert.equal(count(), 3, '同步替换须在返回前增强全部项');
+  queueMicrotask(() => assert.equal(count(), 3, '先前排队的重扫不得重复执行'));
+});
 `
 	if res, err := exec.Command(node, "--eval", script, src).CombinedOutput(); err != nil {
 		t.Fatalf("enhance.js 视口延迟运行时验证失败: %v\n%s", err, res)
+	}
+}
+
+// 同时命中三个组件，核对真实压缩产物。访客 URL 与第三方 DOM 不应改变业务交互。
+func TestPublishedEnhancementsExcludeCanvas(t *testing.T) {
+	js, err := enhanceScriptFor(htmlFeatures{"data-cookie-banner": {}, "data-sky-header": {}, "data-imgcarousel": {}}, enhanceSrcForTest(t), true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"initCookieBanners", "initHeaderShells", "initImageCarousels", "wb:content-ready"} {
+		if !strings.Contains(js, name) {
+			t.Errorf("发布增强缺少 %q", name)
+		}
+	}
+	for _, marker := range []string{"__WB_CANVAS__", "__WB_REINIT_ENHANCE__", "data-sky-id", `get("editor")`, "editor=1"} {
+		if strings.Contains(js, marker) {
+			t.Errorf("发布增强仍含编辑标记 %q", marker)
+		}
 	}
 }

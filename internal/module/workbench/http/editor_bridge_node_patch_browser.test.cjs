@@ -47,6 +47,8 @@ test('bridge: 替换保留选中态与滚动、派发生命周期事件、同步
   await page.addStyleTag({ content: chromeCSS() });
   await page.addScriptTag({ content: bridgeSource() });
 
+  const enhance = fs.readFileSync(path.join(__dirname, '../../../templates/static/js/enhance.js'), 'utf8');
+  await page.addScriptTag({content: enhance + `\nrunSiteEnhancements([() => { if (document.querySelector('[data-sky-id="n1"]').textContent === "新内容") window.__ev.push("enhanced"); }]);`});
   const out = await page.evaluate(() => {
     const el = document.querySelector('[data-sky-id="n1"]');
     el.classList.add('wb-selected');
@@ -89,7 +91,8 @@ test('bridge: 替换保留选中态与滚动、派发生命周期事件、同步
   assert.equal(out.text, '新内容');
   assert.equal(out.selected, true, '选中态必须在替换后保留');
   assert.equal(out.scrollY, 120, '局部替换不能改变画布滚动位置');
-  assert.deepEqual(out.events, ['dispose', 'ready'], '替换前后各派发一次生命周期事件');
+  assert.deepEqual(out.events, ['dispose', 'enhanced', 'ready'], '替换前后各派发一次生命周期事件');
+  assert.deepEqual(await page.evaluate(() => window.__ev), out.events, '补丁重扫不应在微任务中再次执行');
   assert.equal(out.nodeStyle, '.sky-c-n1{color:orange}');
   assert.equal(out.liveCSS, '.global{color:black}');
   assert.equal(out.staleStillThere, true, '未在 styles 清单里的节点样式不该被动');

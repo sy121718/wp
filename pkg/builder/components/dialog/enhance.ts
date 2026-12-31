@@ -2,7 +2,6 @@
 // 这里只补三件事 —— 打开入口（自带按钮 / 页面按钮 / 自动触发）、关闭入口
 // （关闭按钮 / 点遮罩）与自动触发的本地频控。
 function initDialogs() {
-    if ((window as Window & { __WB_CANVAS__?: boolean }).__WB_CANVAS__) return;
     var dialogs = document.querySelectorAll<HTMLDialogElement>('[data-dialog]');
 
     function popupCapped(key: string, freq: string, days: number): boolean {

@@ -58,34 +58,3 @@
   & .sky-dlg { padding: 18px; }
   & .sky-dlg-trigger { min-height: 44px; }
 }
-
-/* 画布编辑态：无自带触发按钮的弹窗未选中时折叠为轻量标题条，选中自身或其内部组件时完整展开。 */
-&[data-sky-id] > .sky-dlg:not([open]) {
-  display: block;
-  position: static;
-  max-width: 100%;
-  max-height: none;
-  margin: 12px auto;
-  opacity: 1;
-  transform: none;
-  transition: none;
-}
-body:has(.wb-selected) &[data-sky-id][data-dialog-hidden-trigger="1"]:not(.wb-selected):not(:has(.wb-selected)) > .sky-dlg:not([open]) {
-  width: auto;
-  min-width: min(100%, 220px);
-  padding: 10px 14px;
-  border: 1px dashed var(--sky-c-border, #e5e7eb);
-  box-shadow: none;
-  background: var(--sky-c-bg-soft, #f4f5f6);
-}
-body:has(.wb-selected) &[data-sky-id][data-dialog-hidden-trigger="1"]:not(.wb-selected):not(:has(.wb-selected)) > .sky-dlg:not([open]) .sky-dlg-head {
-  margin: 0;
-  align-items: center;
-}
-body:has(.wb-selected) &[data-sky-id][data-dialog-hidden-trigger="1"]:not(.wb-selected):not(:has(.wb-selected)) > .sky-dlg:not([open]) .sky-dlg-title {
-  font-size: 13px;
-  font-weight: 500;
-}
-body:has(.wb-selected) &[data-sky-id][data-dialog-hidden-trigger="1"]:not(.wb-selected):not(:has(.wb-selected)) > .sky-dlg:not([open]) :is(.sky-dlg-body, .sky-dlg-content, .sky-dlg-close) {
-  display: none;
-}

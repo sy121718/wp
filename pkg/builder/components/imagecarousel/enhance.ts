@@ -17,7 +17,8 @@
         var viewport = (root.querySelector('.sky-ifc-viewport') as HTMLElement | null) || root;
         var slides = [].slice.call(root.querySelectorAll<HTMLElement>('.sky-ifc-slide')) as HTMLElement[];
         var total = slides.length;
-        if (!track || total === 0) return;
+        if (!track || total === 0 || root.dataset.imgcarouselBound === '1') return;
+        root.dataset.imgcarouselBound = '1';
 
         var effect = root.dataset.effect || 'slide';
         var step = Math.max(1, parseInt(root.dataset.step || '1', 10) || 1);
@@ -122,9 +123,7 @@
             if (effect !== 'slide') return;
             var w = slides[0].offsetWidth;
             if (w <= 0) return;
-            // 画布内立即落位，避免焦点切换打断平滑滚动后，滚动监听把页码同步回旧位置。
-            var inCanvas = (window as Window & { __WB_CANVAS__?: boolean }).__WB_CANVAS__;
-            viewport.scrollTo({ left: idx * w, behavior: skyScrollBehavior(smooth && !inCanvas && document.hasFocus(), mq) });
+            viewport.scrollTo({ left: idx * w, behavior: skyScrollBehavior(smooth && root.dataset.scrollBehavior !== 'instant' && document.hasFocus(), mq) });
         }
 
         function go(page: number, smooth: boolean, fromSync?: boolean) {

@@ -225,3 +225,30 @@ func TestStructureSlotsCanvasFramesOnlyForEditor(t *testing.T) {
 		t.Fatalf("结构模板绑定的 ref 应为虚拟引用 ID，实际:\n%s", tmpl)
 	}
 }
+
+func TestEmptyStructureSlotOnlyMarksCanvas(t *testing.T) {
+	set, err := templates.NewEmbeddedComponentSet()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, canvas := range []bool{false, true} {
+		opts := []CompileOption{WithComponentSet(set), WithBlockResolver(stubBlocks{"empty": `{"settings":{},"root":[]}`}), WithStructureSlots(StructureSlot{Slot: SlotHeader, BlockID: "empty"})}
+		if canvas {
+			opts = append(opts, WithCompileMode(CompileModePreview), WithCanvasSlotFrames())
+		} else {
+			opts = append(opts, WithCompileMode(CompileModePublish))
+		}
+		res, err := Compile(&Page{Settings: PageSettings{Layout: PageLayout{Mode: LayoutFull}}, Root: []*core.Node{node("content", "正文")}}, opts...)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, want := range []string{`data-sky-slot="header"`, `data-sky-ref="empty"`, `data-sky-degrade="ref_empty"`} {
+			if !strings.Contains(res.HTML, want) {
+				t.Fatalf("空槽丢失降级信息 %s：%s", want, res.HTML)
+			}
+		}
+		if strings.Contains(res.HTML, `data-sky-id="__layout_header"`) != canvas {
+			t.Fatalf("空槽编辑标记与画布模式 %v 不符：%s", canvas, res.HTML)
+		}
+	}
+}

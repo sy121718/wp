@@ -302,7 +302,7 @@ const { launch } = require('./puppeteer.cjs');
         dpar: dsvg ? dsvg.getAttribute('preserveAspectRatio') : '',
         dvb: dsvg ? dsvg.getAttribute('viewBox') : '',
         sky: document.querySelectorAll('[data-sky-id]').length,
-        bridge: (typeof window.__WB_CANVAS__ === 'undefined' ? 0 : 1) + document.querySelectorAll('#wb-inspector, .wb-bridge-insert').length,
+        bridge: document.querySelectorAll('[data-wb-chrome-root], #wb-inspector, .wb-bridge-insert').length,
         page: document.documentElement.scrollWidth,
         width: innerWidth,
       };

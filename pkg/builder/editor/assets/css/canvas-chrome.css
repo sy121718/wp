@@ -545,3 +545,47 @@ html:not([data-wb-preview]) :is([data-sky-id], [data-sky-id] :is(button, a, .btn
   width: max-content !important;
   height: auto !important;
 }
+
+/* 画布编辑态：无自带触发按钮的弹窗未选中时折叠为轻量标题条，选中自身或其内部组件时完整展开。 */
+html:not([data-wb-preview]) .sky-dlg-wrap[data-sky-id] > .sky-dlg:not([open]) {
+  display: block;
+  position: static;
+  max-width: 100%;
+  max-height: none;
+  margin: 12px auto;
+  opacity: 1;
+  transform: none;
+  transition: none;
+}
+html:not([data-wb-preview]) body:has(.wb-selected) .sky-dlg-wrap[data-sky-id]:not(:has(> .sky-dlg-trigger)):not(.wb-selected):not(:has(.wb-selected)) > .sky-dlg:not([open]) {
+  width: auto;
+  min-width: min(100%, 220px);
+  padding: 10px 14px;
+  border: 1px dashed var(--sky-c-border, #e5e7eb);
+  box-shadow: none;
+  background: var(--sky-c-bg-soft, #f4f5f6);
+}
+html:not([data-wb-preview]) body:has(.wb-selected) .sky-dlg-wrap[data-sky-id]:not(:has(> .sky-dlg-trigger)):not(.wb-selected):not(:has(.wb-selected)) > .sky-dlg:not([open]) .sky-dlg-head {
+  margin: 0;
+  align-items: center;
+}
+html:not([data-wb-preview]) body:has(.wb-selected) .sky-dlg-wrap[data-sky-id]:not(:has(> .sky-dlg-trigger)):not(.wb-selected):not(:has(.wb-selected)) > .sky-dlg:not([open]) .sky-dlg-title {
+  font-size: 13px;
+  font-weight: 500;
+}
+html:not([data-wb-preview]) body:has(.wb-selected) .sky-dlg-wrap[data-sky-id]:not(:has(> .sky-dlg-trigger)):not(.wb-selected):not(:has(.wb-selected)) > .sky-dlg:not([open]) :is(.sky-dlg-body, .sky-dlg-content, .sky-dlg-close) {
+  display: none;
+}
+
+/* 受控标签页在编辑时仍可切换面板。 */
+.sky-tabs[data-wb-show-nav] > .sky-tabs-nav {
+  display: flex;
+  opacity: .78;
+  border-bottom: 1px dashed var(--sky-c-border, #e5e7eb);
+  margin-bottom: 8px;
+  padding: 2px 0 6px;
+}
+
+/* 空间隔保留编辑命中区，公告条在画布中保持可编辑。 */
+[data-wb-spacer-hit] { min-height: 28px; }
+html:not([data-wb-preview]) .sky-ab[data-sky-id]:has(.sky-ab-close-toggle:checked) { display: flex; }
