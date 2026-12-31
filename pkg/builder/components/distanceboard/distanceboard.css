@@ -9,7 +9,7 @@
 & .sky-db-read button { min-height:34px; }
 & .sky-db-map { position:relative;aspect-ratio:3/2;margin:12px 0;background-image:linear-gradient(#35547066 1px,transparent 1px),linear-gradient(90deg,#35547066 1px,transparent 1px);background-size:8.33333% 12.5%;border:1px solid #35547066; }
 & .sky-db-map svg { display:block;position:absolute;inset:0;width:100%;height:100%; }
-& .sky-db-map .sky-db-point, & .sky-db-map span { position:absolute;transform:translate(-50%,-50%) rotate(var(--aim,0rad));width:clamp(40px,4vw,58px);aspect-ratio:1;display:grid;place-items:center;border-radius:7px;background:linear-gradient(#294462,#0b1a2d);border:1px solid #7fa6c9;box-shadow:0 4px #89ecff,0 8px 14px #030915;cursor:grab;touch-action:none;user-select:none;font:bold 16px monospace; }
+& .sky-db-map .sky-db-point, & .sky-db-map span { position:absolute;transform:translate(-50%,-50%) rotate(var(--aim,0rad));width:clamp(40px,4vw,58px);aspect-ratio:1;display:grid;place-items:center;border-radius:7px;background:linear-gradient(#294462,#0b1a2d);border:1px solid #7fa6c9;box-shadow:0 4px #89ecff,0 8px 14px #030915;cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none;font:bold 16px monospace; }
 & .sky-db-map span { left:50%;top:82.5%;border-radius:50%;background:#abf4ff;color:#05172e;font:12px system-ui;cursor:default;box-shadow:none; }
 & .sky-db-dist { color:#8debff;font:14px monospace;margin-bottom:6px; }
 & small { color:#abc1df;font-size:12px; }

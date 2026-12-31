@@ -1,6 +1,6 @@
 & { color:#e8f9ff;font:14px/1.5 system-ui,sans-serif;width:100%;box-sizing:border-box; }
 & { display:flex;align-items:center;gap:clamp(14px,2vw,32px);padding:20px 0;border-top:1px solid #86caff39;border-bottom:1px solid #86caff39;max-width:510px; }
-& .sky-dial-wheel { position:relative;flex:none;width:clamp(100px,10vw,142px);aspect-ratio:1;border-radius:50%;touch-action:none;cursor:grab;user-select:none;background:radial-gradient(circle,#030d1e 55%,transparent 56%),repeating-conic-gradient(#81badd 0 1deg,transparent 1deg 7.5deg); }
+& .sky-dial-wheel { position:relative;flex:none;width:clamp(100px,10vw,142px);aspect-ratio:1;border-radius:50%;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none;background:radial-gradient(circle,#030d1e 55%,transparent 56%),repeating-conic-gradient(#81badd 0 1deg,transparent 1deg 7.5deg); }
 & .sky-dial-wheel:before { content:'';position:absolute;inset:0;background:conic-gradient(from 75deg,transparent 0 60deg,#091528 60deg 150deg,transparent 150deg); }
 & .sky-dial-disc { position:absolute;inset:13%;border-radius:50%;transform:rotate(var(--angle,-105deg));transition:transform .3s cubic-bezier(.25,.81,.24,1.15);background:repeating-radial-gradient(circle,transparent 0 1px,#ffffff12 1px 2px),conic-gradient(#8c9eaf,#e6f4ff,#778a9e,#d6e4ed,#687a8d,#d1dfed,#8c9eaf);box-shadow:0 0 0 2px #53667c,inset 0 0 0 1px #cbdfed,0 0 14px #000; }
 & .sky-dial-disc:after { content:'';position:absolute;top:4%;left:48%;width:4%;height:24%;background:#00eeff;box-shadow:0 0 0 1px #0d4762,0 0 8px #00cfff;border-radius:4px; }
