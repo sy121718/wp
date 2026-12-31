@@ -1,7 +1,10 @@
 package contenttemplateservice
 
 import (
+	"context"
 	"embed"
+	"go_wp/internal/builder/extensions/presets"
+	"strconv"
 	"strings"
 
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
@@ -61,11 +64,32 @@ func PresetRequestOf(form *contenttemplatedto.TemplateCreateFormReq) (*contentte
 		return nil, contenttemplateenums.Err(contenttemplateenums.ErrInvalidParam)
 	}
 	role := resolveDefaultTemplateRole(entityType, form.TemplateRole)
+	document := json.RawMessage(defaultTemplateDocument(entityType, role))
+	if form.HeaderPreset != "" || form.FooterPreset != "" {
+		if form.FromFields || role != "detail" || (form.HeaderPreset != "" && form.FooterPreset != "") {
+			return nil, contenttemplateenums.Err(contenttemplateenums.ErrInvalidParam)
+		}
+		choice := form.HeaderPreset
+		if entityType == "footer" && choice == "" {
+			choice = form.FooterPreset
+		} else if entityType != "header" || form.FooterPreset != "" {
+			return nil, contenttemplateenums.Err(contenttemplateenums.ErrInvalidParam)
+		}
+		key, rawVersion, found := strings.Cut(choice, "@")
+		version, err := strconv.Atoi(rawVersion)
+		if !found || err != nil || version < 1 {
+			return nil, contenttemplateenums.Err(contenttemplateenums.ErrInvalidParam)
+		}
+		document, err = presets.ResolveStructurePreset(context.Background(), key, version, entityType)
+		if err != nil {
+			return nil, contenttemplateenums.Err(contenttemplateenums.ErrInvalidParam)
+		}
+	}
 	return &contenttemplatedto.CreateReq{
 		EntityType: entityType, Name: name, TemplateRole: role,
 		ProjectID:     strings.TrimSpace(form.ProjectID),
 		FromFields:    form.FromFields,
-		DraftDocument: json.RawMessage(defaultTemplateDocument(entityType, role)),
+		DraftDocument: document,
 	}, nil
 }
 

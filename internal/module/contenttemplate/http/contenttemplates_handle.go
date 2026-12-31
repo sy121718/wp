@@ -93,8 +93,12 @@ func (h *Handle) ContentTemplateNewPage(c *web.Ctx) (any, error) {
 		return nil, contenttemplateenums.Err(contenttemplateenums.ErrInvalidParam)
 	}
 
+	headers, footers, err := contenttemplateservice.StructurePresetGroups()
+	if err != nil {
+		return nil, err
+	}
 	return &contenttemplatedto.ContentTemplateFormPageResp{
-		SelectedProject: projectID,
+		SelectedProject: projectID, EntityType: req.EntityType, HeaderPresets: headers, FooterPresets: footers,
 	}, nil
 }
 

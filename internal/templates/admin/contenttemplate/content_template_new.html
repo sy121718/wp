@@ -14,26 +14,45 @@
         <input x-field t:label="tplNameLabel|新模板名" class="form-input" type="text" id="ct-template-name" name="name" maxlength="100" required autocomplete="off">
         <select x-field t:label="tplTypeLabel|模板类型" class="form-select" id="ct-template-type" name="entityType" required>
             <optgroup t:label="tplCatStruct|外壳与弹窗">
-                <option value="header" t="tplEntityHeader">页眉（结构模板）</option>
-                <option value="footer" t="tplEntityFooter">页脚（结构模板）</option>
-                <option value="announcement" t="tplEntAnn">公告条（结构模板）</option>
-                <option value="popup" t="tplEntPopup">全站弹窗</option>
+                <option value="header" :selected='.EntityType == "header"' t="tplEntityHeader">页眉（结构模板）</option>
+                <option value="footer" :selected='.EntityType == "footer"' t="tplEntityFooter">页脚（结构模板）</option>
+                <option value="announcement" :selected='.EntityType == "announcement"' t="tplEntAnn">公告条（结构模板）</option>
+                <option value="popup" :selected='.EntityType == "popup"' t="tplEntPopup">全站弹窗</option>
             </optgroup>
             <optgroup t:label="tplCatProd|商品模板">
-                <option value="product" t="tplEntityProd">商品模板</option>
-                <option value="product_category" t="tplEntityCat">分类归档</option>
-                <option value="product_brand" t="tplEntityBrand">品牌归档</option>
-                <option value="product_tag" t="tplEntityTag">标签归档</option>
+                <option value="product" :selected='.EntityType == "product"' t="tplEntityProd">商品模板</option>
+                <option value="product_category" :selected='.EntityType == "product_category"' t="tplEntityCat">分类归档</option>
+                <option value="product_brand" :selected='.EntityType == "product_brand"' t="tplEntityBrand">品牌归档</option>
+                <option value="product_tag" :selected='.EntityType == "product_tag"' t="tplEntityTag">标签归档</option>
             </optgroup>
             <optgroup t:label="tplCatArt|文章模板">
-                <option value="article" selected t="tplEntityArt">文章模板</option>
-                <option value="article_category" t="ctEntArtCat">文章分类</option>
+                <option value="article" :selected='.EntityType == "" || .EntityType == "article"' t="tplEntityArt">文章模板</option>
+                <option value="article_category" :selected='.EntityType == "article_category"' t="ctEntArtCat">文章分类</option>
             </optgroup>
             <optgroup t:label="tplCatCom|电商与系统页">
-                <option value="commerce" t="tplEntCom">电商核心页</option>
-                <option value="system" t="tplEntSys">系统功能页</option>
+                <option value="commerce" :selected='.EntityType == "commerce"' t="tplEntCom">电商核心页</option>
+                <option value="system" :selected='.EntityType == "system"' t="tplEntSys">系统功能页</option>
             </optgroup>
         </select>
+        <select x-field t:label="tplPresetPick|选择页眉预设" class="form-select" id="ct-header-preset" name="headerPreset"
+                data-show-if-field="entityType" data-show-if-value="header" field-hidden>
+            <option value="" t="tplPresetBase">使用默认骨架</option>
+            {{range _, group := .HeaderPresets ?? nil}}
+            <optgroup :label="group.Name">
+                <option x-for="p in group.Presets" value="{{p.Key}}@{{p.Version}}">{{p.Label}}</option>
+            </optgroup>
+            {{end}}
+        </select>
+        <select x-field t:label="tplFooterPick|选择页脚预设" class="form-select" id="ct-footer-preset" name="footerPreset"
+                data-show-if-field="entityType" data-show-if-value="footer" field-hidden>
+            <option value="" t="tplPresetBase">使用默认骨架</option>
+            {{range _, group := .FooterPresets ?? nil}}
+            <optgroup :label="group.Name">
+                <option x-for="p in group.Presets" value="{{p.Key}}@{{p.Version}}">{{p.Label}}</option>
+            </optgroup>
+            {{end}}
+        </select>
+        <p class="text-mute" data-show-if-field="entityType" data-show-if-value="header,footer" hidden t="tplPresetHelp">预设按结构分组，组内保留全部样式。创建后可在主题设置中绑定并进入画布编辑；字体继承目标站点，导航链接请按本站路径确认。</p>
         <select x-field t:label="tplRoleField|模板角色" class="form-select" id="ct-template-role" name="templateRole">
             <option value="" selected t="tplRoleAuto">自动（按模板类型默认）</option>
             <option value="detail" t="tplRoleDetail">详情页</option>

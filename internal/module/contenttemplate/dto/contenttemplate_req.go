@@ -81,6 +81,8 @@ type TemplateCreateFormReq struct {
 	EntityType   string `form:"entityType" binding:"required"`
 	TemplateRole string `form:"templateRole"`
 	FromFields   bool   `form:"fromFields"`
+	HeaderPreset string `form:"headerPreset" binding:"max=160"`
+	FooterPreset string `form:"footerPreset" binding:"max=160"`
 }
 
 type GetReq struct {

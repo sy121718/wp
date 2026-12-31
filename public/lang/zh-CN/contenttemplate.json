@@ -275,6 +275,13 @@
       "remark": "admin/contenttemplate/content_templates.html"
     },
     {
+      "key": "tplFooterPick",
+      "value": "选择页脚预设",
+      "scope": "admin_ui",
+      "category": "contenttemplate",
+      "remark": "admin/contenttemplate/content_template_new.html"
+    },
+    {
       "key": "tplFromFields",
       "value": "按实体字段白名单自动生成双栏绑定骨架",
       "scope": "admin_ui",
@@ -305,6 +312,34 @@
       "httpCode": 200,
       "category": "contenttemplate",
       "remark": "internal/templates/admin/contenttemplate/content_template_new.html"
+    },
+    {
+      "key": "tplPickPreset",
+      "value": "从预设新建",
+      "scope": "admin_ui",
+      "category": "contenttemplate",
+      "remark": "admin/project/theme_settings.html"
+    },
+    {
+      "key": "tplPresetBase",
+      "value": "使用默认骨架",
+      "scope": "admin_ui",
+      "category": "contenttemplate",
+      "remark": "admin/contenttemplate/content_template_new.html"
+    },
+    {
+      "key": "tplPresetHelp",
+      "value": "预设按结构分组，组内保留全部样式。创建后可在主题设置中绑定并进入画布编辑；字体继承目标站点，导航链接请按本站路径确认。",
+      "scope": "admin_ui",
+      "category": "contenttemplate",
+      "remark": "admin/contenttemplate/content_template_new.html"
+    },
+    {
+      "key": "tplPresetPick",
+      "value": "选择页眉预设",
+      "scope": "admin_ui",
+      "category": "contenttemplate",
+      "remark": "admin/contenttemplate/content_template_new.html"
     },
     {
       "key": "tplRefDown",

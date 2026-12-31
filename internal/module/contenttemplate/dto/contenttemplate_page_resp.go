@@ -61,9 +61,24 @@ type TemplateConditionsDrawerResp struct {
 }
 
 // ContentTemplateFormPageResp 是新建文章详情模板独立页的渲染数据。
+type ContentTemplatePresetOption struct {
+	Key     string
+	Version int
+	Label   string
+}
+
+type ContentTemplatePresetGroup struct {
+	ID      string
+	Name    string
+	Presets []ContentTemplatePresetOption
+}
+
 type ContentTemplateFormPageResp struct {
+	EntityType      string
 	SelectedProject string
 	CancelHref      string
+	HeaderPresets   []ContentTemplatePresetGroup
+	FooterPresets   []ContentTemplatePresetGroup
 }
 
 type ContentTemplatesPageResp struct {

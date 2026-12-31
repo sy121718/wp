@@ -275,6 +275,13 @@
       "remark": "admin/contenttemplate/content_templates.html"
     },
     {
+      "key": "tplFooterPick",
+      "value": "Choose footer preset",
+      "scope": "admin_ui",
+      "category": "contenttemplate",
+      "remark": "admin/contenttemplate/content_template_new.html"
+    },
+    {
       "key": "tplFromFields",
       "value": "Auto-generate bound layout skeleton from entity fields",
       "scope": "admin_ui",
@@ -305,6 +312,34 @@
       "httpCode": 200,
       "category": "contenttemplate",
       "remark": "internal/templates/admin/contenttemplate/content_template_new.html"
+    },
+    {
+      "key": "tplPickPreset",
+      "value": "Create from preset",
+      "scope": "admin_ui",
+      "category": "contenttemplate",
+      "remark": "admin/project/theme_settings.html"
+    },
+    {
+      "key": "tplPresetBase",
+      "value": "Use the default layout",
+      "scope": "admin_ui",
+      "category": "contenttemplate",
+      "remark": "admin/contenttemplate/content_template_new.html"
+    },
+    {
+      "key": "tplPresetHelp",
+      "value": "Presets are grouped by structure with all style variants retained. Bind the created template in theme settings and edit it on the canvas. Fonts inherit from the target site; check navigation paths before use.",
+      "scope": "admin_ui",
+      "category": "contenttemplate",
+      "remark": "admin/contenttemplate/content_template_new.html"
+    },
+    {
+      "key": "tplPresetPick",
+      "value": "Choose header preset",
+      "scope": "admin_ui",
+      "category": "contenttemplate",
+      "remark": "admin/contenttemplate/content_template_new.html"
     },
     {
       "key": "tplRefDown",

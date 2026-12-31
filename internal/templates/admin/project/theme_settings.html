@@ -25,6 +25,9 @@
                 t:title="themeCustEmpty|先选一个模板再自定义" data-block-customize-empty t="themeCustomize">自定义</button>
         {{end}}
     </div>
+    <span x-if='entity == "header" || entity == "footer"' x-can="POST /api/contenttemplate/create">
+        <a class="btn btn-sm" :href='queryURL("/admin/content-templates/new", "project", .ProjectID, "entityType", entity)' t="tplPickPreset">从预设新建</a>
+    </span>
 </div>
 {{end}}
 {{block toolbarLabel(key)}}
