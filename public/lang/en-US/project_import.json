@@ -1,0 +1,198 @@
+{
+  "module": "project",
+  "lang": "en-US",
+  "entries": [
+    {
+      "key": "packButtons",
+      "value": "Button styles",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packColors",
+      "value": "Colors and backgrounds",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packCss",
+      "value": "Custom CSS",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packCustom",
+      "value": "Customize",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packCustomHint",
+      "value": "Select at least one group to inherit. Other groups keep their original styles.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packDesign",
+      "value": "Import design strategy",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packEffects",
+      "value": "Corners and shadows",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packEntrance",
+      "value": "Entrance animations",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packGroups",
+      "value": "Styles to inherit",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packInteract",
+      "value": "Microinteractions",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packKeep",
+      "value": "Keep the original design",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packKeepHint",
+      "value": "Keep page and component styles. You can restore inheritance later in theme settings.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packLayout",
+      "value": "Layout and positioning",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packMotion",
+      "value": "Keep the layout and use site motion",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packMotionHint",
+      "value": "Use site entrances, microinteractions and scroll effects. Keep the original colors, typography and layout.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packOrigin",
+      "value": "Only new pages and templates use this strategy. The theme library keeps the original theme settings.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packResponsive",
+      "value": "Responsive styles",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packScroll",
+      "value": "Scroll effects",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packSpacing",
+      "value": "Spacing and dimensions",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packStripHint",
+      "value": "Remove recognized style overrides, including spacing, positioning, responsive styles and custom CSS. Keep the component tree, content and bindings.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packStructure",
+      "value": "Keep structure and content only",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packTheme",
+      "value": "Keep the layout and use site design",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packThemeHint",
+      "value": "Use site colors, typography, corners, shadows, buttons and motion. Keep layout, spacing, responsive settings and custom CSS.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packTypography",
+      "value": "Typography",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    }
+  ]
+}

@@ -5,10 +5,13 @@ import (
 	"strings"
 	"testing"
 
+	"go_wp/internal/builder/publish"
 	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
 	pagedto "go_wp/internal/module/page/dto"
 	projectdto "go_wp/internal/module/project/dto"
 	projectservice "go_wp/internal/module/project/service"
+	"go_wp/pkg/builder"
+	"go_wp/pkg/builder/designreset"
 	json "go_wp/pkg/jsonx"
 )
 
@@ -139,4 +142,62 @@ func TestSiteThemeInstall(t *testing.T) {
 		t.Fatalf("模板读取不完整 %v", err)
 	}
 
+}
+
+// 页面和模板均须在校验、序列化与数据库回读之后仍能区分来源，不可把本站设计固化进草稿。
+func TestSiteThemeInstallDesignInheritance(t *testing.T) {
+	db, pages, pid := newPageService(t)
+	ctx := t.Context()
+	templates := injectStructureTemplatePort(t, db, pages)
+	sites := projectservice.NewSiteService(db, nil)
+	sites.Link(projectservice.SiteLinkDeps{TemplateExistence: templates, ThemePages: pages, ThemeTemplates: templates})
+	sid := defaultSiteIDForProject(t, db, pid)
+	const doc = `{"settings":{"layout":{"mode":"full"}},"root":[{"type":"core.text","id":"sample","props":{"text":"保留文字","advanced":{"backgroundColor":{"desktop":"#112233"},"interaction":{"entrance":"fade-in-up"}}}}]}`
+	req := projectdto.SiteThemeInstallReq{
+		ProjectID: pid, SiteID: sid, Format: "go-wp-site-theme-v1", Name: "跟随本站动效", DesignMode: "motion",
+		Settings:  json.RawMessage(`{"headerTemplateId":"header","colors":{"primary":"#345678"},"motion":{"scrollProgress":"top-bar"}}`),
+		Templates: []projectdto.ThemeTemplateDraft{{Key: "header", Name: "导航", EntityType: "header", TemplateRole: "detail", DraftDocument: json.RawMessage(doc)}},
+		Pages:     []projectdto.ThemePageDraft{{Key: "home", Kind: "home", DraftPath: "/follow-motion", DraftDocument: json.RawMessage(doc)}},
+	}
+	created, err := sites.InstallTheme(ctx, &req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	page, err := pages.Detail(ctx, &pagedto.DetailReq{ProjectID: pid, ID: created.Pages["home"]})
+	if err != nil {
+		t.Fatal(err)
+	}
+	header, err := templates.Get(ctx, &contenttemplatedto.GetReq{ProjectID: pid, ID: created.Templates["header"]})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, draft := range []json.RawMessage{page.DraftDocument, header.DraftDocument} {
+		if !bytes.Contains(draft, []byte("保留文字")) || bytes.Contains(draft, []byte("fade-in-up")) || bytes.Contains(draft, []byte("top-bar")) {
+			t.Fatalf("内容或动效不符合导入选择 %s", draft)
+		}
+		if !bytes.Contains(draft, []byte("#112233")) {
+			t.Fatal("来源配色丢失")
+		}
+		next, report, err := designreset.Apply(draft, designreset.Options{Mode: "smart", ImportedOnly: true})
+		if err != nil || report.Changed == 0 || bytes.Contains(next, []byte("#112233")) {
+			t.Fatalf("来源记录不完整 %v %v", report, err)
+		}
+	}
+	for _, progress := range []string{"off", "top-bar"} {
+		merged, err := pipeline.MergeAppearanceIntoDocument(page.DraftDocument, json.RawMessage(`{"colors":{"primary":"#999999"},"motion":{"scrollProgress":"`+progress+`"}}`))
+		if err != nil {
+			t.Fatal(err)
+		}
+		var actual struct {
+			Settings struct {
+				Theme builder.ThemeSettings `json:"theme"`
+			} `json:"settings"`
+		}
+		if err = json.Unmarshal(merged, &actual); err != nil {
+			t.Fatal(err)
+		}
+		if actual.Settings.Theme.Motion.ScrollProgress != progress || actual.Settings.Theme.Colors.Primary != "#345678" {
+			t.Fatalf("站点动效与来源配色未分开继承 %s", merged)
+		}
+	}
 }

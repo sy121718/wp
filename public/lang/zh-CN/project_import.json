@@ -1,0 +1,198 @@
+{
+  "module": "project",
+  "lang": "zh-CN",
+  "entries": [
+    {
+      "key": "packButtons",
+      "value": "按钮样式",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packColors",
+      "value": "颜色与背景",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packCss",
+      "value": "自定义 CSS",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packCustom",
+      "value": "自定义",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packCustomHint",
+      "value": "至少选择一类需要恢复继承的样式，其余保留来源设计。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packDesign",
+      "value": "导入设计策略",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packEffects",
+      "value": "圆角与阴影",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packEntrance",
+      "value": "入场动画",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packGroups",
+      "value": "恢复继承的样式",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packInteract",
+      "value": "微交互",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packKeep",
+      "value": "保留来源设计",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packKeepHint",
+      "value": "保留来源的页面和组件样式，之后可在主题设置中恢复继承。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packLayout",
+      "value": "布局与定位",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packMotion",
+      "value": "保留布局，跟随本站动效",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packMotionHint",
+      "value": "入场动画、微交互和滚动效果跟随本站，保留来源配色、字体和布局。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packOrigin",
+      "value": "所选策略只影响新建的页面和模板，主题库保留原始主题设置。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packResponsive",
+      "value": "响应式样式",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packScroll",
+      "value": "滚动动效",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packSpacing",
+      "value": "间距与尺寸",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packStripHint",
+      "value": "移除可识别的样式覆盖，包括间距、定位、响应式样式和自定义 CSS。保留组件层级、内容与业务绑定。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packStructure",
+      "value": "仅保留结构与内容",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packTheme",
+      "value": "保留布局，跟随本站设计",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packThemeHint",
+      "value": "配色、字体、圆角、阴影、按钮和动效跟随本站。保留布局、间距、响应式设置和自定义 CSS。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packTypography",
+      "value": "字体与排版",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    }
+  ]
+}

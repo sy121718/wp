@@ -10,6 +10,9 @@
     const picker = dialog.querySelector<HTMLElement>('[data-pack-picker]');
     let file: HTMLInputElement | undefined;
     const site = dialog.querySelector<HTMLSelectElement>('#pack-site');
+    const design = dialog.querySelector<HTMLSelectElement>('#pack-design');
+    const groups = dialog.querySelector<HTMLFieldSetElement>('#pack-groups');
+    const hints = dialog.querySelectorAll<HTMLElement>('[data-pack-hint]');
     const name = dialog.querySelector<HTMLInputElement>('#pack-name')!;
     const info = dialog.querySelector<HTMLElement>('[data-pack-info]')!;
     const summary = dialog.querySelector<HTMLElement>('[data-pack-summary]')!;
@@ -49,12 +52,20 @@
     function showFailure(error: unknown): void {
         status.textContent = '';
         errorBox.textContent = error instanceof Error && !(error instanceof TypeError) && !(error instanceof SyntaxError)
-            ? error.message : message(error instanceof SyntaxError ? 'invalid' : 'error');
+            ? error.message || message('error') : message(error instanceof SyntaxError ? 'invalid' : 'error');
         errorBox.hidden = false;
         errorBox.scrollIntoView({block: 'nearest'});
     }
     function enable(): void {
-        run.disabled = !pack || writing || installed || !name.value.trim() || (!!site && !site.value);
+        const custom = design?.value === 'custom';
+        if (design) design.disabled = writing || installed;
+        if (groups) {
+            groups.hidden = !custom;
+            groups.disabled = !custom || writing || installed;
+        }
+        hints.forEach(hint => { hint.hidden = hint.dataset.packHint !== design?.value; });
+        run.disabled = !pack || writing || installed || !name.value.trim() || (!!site && !site.value)
+            || (custom && !groups?.querySelector('input:checked'));
     }
     function begin(): number {
         errorBox.hidden = info.hidden = true;
@@ -204,6 +215,7 @@
             if (Array.isArray(editor.themeTemplateIds)) for (const id of editor.themeTemplateIds) refs.add(text(id));
             delete editor.sourceThemeId;
             delete editor.themeTemplateIds;
+            delete editor.designOrigins;
             inspect(draftDocument, draftPath, refs, urls);
             pages.push({key: text(page.id), kind: text(page.kind), draftPath, draftDocument});
         }
@@ -234,6 +246,8 @@
                 if (loaded.has(key) || !batch.includes(key)) fail();
                 loaded.add(key);
                 const {name, entityType, templateRole, draftDocument} = template;
+                const editor = row(row(draftDocument).editor ?? {});
+                delete editor.designOrigins;
                 inspect(draftDocument, text(name), refs, urls);
                 templates.push({key, name, entityType, templateRole, draftDocument});
             }
@@ -263,6 +277,12 @@
     }
     async function install(data: Pack): Promise<void> {
         const siteId = text(site?.value), title = text(name.value.trim());
+        // 设计指令只读取当前对话框，上传素材前确定本次用户选择。
+        const designMode = text(design?.value);
+        const designGroups = designMode === 'custom'
+            ? Array.from(groups!.querySelectorAll<HTMLInputElement>('input:checked'), field => field.value)
+            : undefined;
+        if (designGroups && !designGroups.length) fail();
         if ((data.media.length && words.mediaAllowed !== 'yes') || (data.products.length && words.productsAllowed !== 'yes'))
             fail(message('denied'));
         const existing = rows(await read(words.themeList!));
@@ -288,7 +308,7 @@
         }
         const rewrite = (value: unknown): unknown => JSON.parse(JSON.stringify(value, resolve));
         status.textContent = message('saving');
-        const body = {format, projectId, siteId, name: title, pages: data.pages, settings: data.settings, templates: data.templates};
+        const body = {format, projectId, siteId, name: title, designMode, designGroups, pages: data.pages, settings: data.settings, templates: data.templates};
         const result = row(await request(words.install!, row(rewrite(body))));
         text(result.id);
         const pageIDs = row(result.pages), templateIDs = row(result.templates);
@@ -350,6 +370,8 @@
     });
     name.addEventListener('input', enable);
     site?.addEventListener('change', enable);
+    design?.addEventListener('change', enable);
+    groups?.addEventListener('change', enable);
     async function selectFile(): Promise<void> {
         const ticket = begin(), source = file?.files?.[0];
         try {
@@ -363,6 +385,7 @@
         if (!file || !site) { download(pack); return; }
         errorBox.hidden = true;
         writing = true;
+        enable();
         info.querySelector('details')?.removeAttribute('open');
         status.textContent = message('loading');
         run.disabled = file.disabled = site.disabled = name.disabled = true;

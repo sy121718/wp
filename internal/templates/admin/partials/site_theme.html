@@ -38,6 +38,37 @@
                 <option x-if="len(sites) > 1" value="" t="packChoose">请选择站点</option>
                 <option x-for="site in sites" :value="site.ID">{{site.Name}} ({{site.Code}})</option>
             </select>
+            <select x-field t:label="packDesign|导入设计策略" class="form-select" id="pack-design" name="designMode" aria-describedby="pack-design-help">
+                <option value="source" t="packKeep">保留来源设计</option>
+                <option value="motion" selected t="packMotion">保留布局，跟随本站动效</option>
+                <option value="theme" t="packTheme">保留布局，跟随本站设计</option>
+                <option value="structure" t="packStructure">仅保留结构与内容</option>
+                <option value="custom" t="packCustom">自定义</option>
+            </select>
+            <div id="pack-design-help" class="form-hint">
+                <p data-pack-hint="source" hidden t="packKeepHint">保留来源的页面和组件样式，之后可在主题设置中恢复继承。</p>
+                <p data-pack-hint="motion" t="packMotionHint">入场动画、微交互和滚动效果跟随本站，保留来源配色、字体和布局。</p>
+                <p data-pack-hint="theme" hidden t="packThemeHint">配色、字体、圆角、阴影、按钮和动效跟随本站。保留布局、间距、响应式设置和自定义 CSS。</p>
+                <p data-pack-hint="structure" hidden t="packStripHint">移除可识别的样式覆盖，包括间距、定位、响应式样式和自定义 CSS。保留组件层级、内容与业务绑定。</p>
+                <p data-pack-hint="custom" hidden t="packCustomHint">至少选择一类需要恢复继承的样式，其余保留来源设计。</p>
+                <p t="packOrigin">所选策略只影响新建的页面和模板，主题库保留原始主题设置。</p>
+            </div>
+            <fieldset id="pack-groups" hidden disabled>
+                <legend class="form-label" t="packGroups">恢复继承的样式</legend>
+                <div class="form-inline">
+                    <label class="checkbox"><input type="checkbox" name="designGroups" value="colors" checked><span t="packColors">颜色与背景</span></label>
+                    <label class="checkbox"><input type="checkbox" name="designGroups" value="typography" checked><span t="packTypography">字体与排版</span></label>
+                    <label class="checkbox"><input type="checkbox" name="designGroups" value="effects" checked><span t="packEffects">圆角与阴影</span></label>
+                    <label class="checkbox"><input type="checkbox" name="designGroups" value="buttons" checked><span t="packButtons">按钮样式</span></label>
+                    <label class="checkbox"><input type="checkbox" name="designGroups" value="entrance" checked><span t="packEntrance">入场动画</span></label>
+                    <label class="checkbox"><input type="checkbox" name="designGroups" value="interaction" checked><span t="packInteract">微交互</span></label>
+                    <label class="checkbox"><input type="checkbox" name="designGroups" value="scroll" checked><span t="packScroll">滚动动效</span></label>
+                    <label class="checkbox"><input type="checkbox" name="designGroups" value="spacing"><span t="packSpacing">间距与尺寸</span></label>
+                    <label class="checkbox"><input type="checkbox" name="designGroups" value="responsive"><span t="packResponsive">响应式样式</span></label>
+                    <label class="checkbox"><input type="checkbox" name="designGroups" value="layout"><span t="packLayout">布局与定位</span></label>
+                    <label class="checkbox"><input type="checkbox" name="designGroups" value="css"><span t="packCss">自定义 CSS</span></label>
+                </div>
+            </fieldset>
             <label class="form-field" data-pack-picker><span class="form-label" t="packFile">整站主题文件</span></label>
             {{end}}
             <input x-field t:label="themeNameLabel|主题名称" class="form-input" type="text" id="pack-name" maxlength="100" required>

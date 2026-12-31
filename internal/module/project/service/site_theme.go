@@ -12,6 +12,7 @@ import (
 	projectdto "go_wp/internal/module/project/dto"
 	projectenums "go_wp/internal/module/project/enums"
 	"go_wp/pkg/builder"
+	"go_wp/pkg/builder/designreset"
 	"go_wp/pkg/enums"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/rls"
@@ -64,6 +65,10 @@ type siteThemePlan struct {
 
 // 先分配整包的新 ID，再解析引用。支持前向页面动作，不以旧站主键或路径查找其他工程的数据。
 func prepareSiteTheme(req *projectdto.SiteThemeInstallReq) (*siteThemePlan, error) {
+	design, err := importDesignOptions(req.DesignMode, req.DesignGroups)
+	if err != nil {
+		return nil, err
+	}
 	p := &siteThemePlan{ids: projectdto.SiteThemeInstallResp{ID: uuid.NewString(), Pages: map[string]string{}, Templates: map[string]string{}}}
 	for _, t := range req.Templates {
 		if strings.TrimSpace(t.Key) == "" || t.Key == "none" || p.ids.Templates[t.Key] != "" {
@@ -91,6 +96,10 @@ func prepareSiteTheme(req *projectdto.SiteThemeInstallReq) (*siteThemePlan, erro
 		if err != nil {
 			return nil, err
 		}
+		t.DraftDocument, err = importDesignDocument(t.DraftDocument, design)
+		if err != nil {
+			return nil, err
+		}
 		p.templates = append(p.templates, t)
 	}
 	templateIDs := make([]string, 0, len(p.templates))
@@ -107,9 +116,55 @@ func prepareSiteTheme(req *projectdto.SiteThemeInstallReq) (*siteThemePlan, erro
 		if err != nil {
 			return nil, err
 		}
+		page.DraftDocument, err = importDesignDocument(page.DraftDocument, design)
+		if err != nil {
+			return nil, err
+		}
 		p.pages = append(p.pages, page)
 	}
 	return p, nil
+}
+
+// 整站包只是内容。沿用来源设计时也记录导入属性，后续可由用户主动恢复继承。
+// 页面和模板清洗后跟随目标站点，主题库仍保留来源设置，不写入目标站点的样式快照。
+func importDesignOptions(mode string, groups []string) (designreset.Options, error) {
+	opt := designreset.Options{Mode: "full"}
+	if mode != "custom" && len(groups) != 0 {
+		return opt, ErrInvalidThemeSettings
+	}
+	switch mode {
+	case "", "source":
+		opt.Mode = "fill"
+	case "motion":
+		opt.Groups = []string{"entrance", "interaction", "scroll"}
+	case "theme":
+		// 默认组覆盖视觉设计，保留构图、响应式尺寸和自定义样式。
+	case "structure":
+		opt.Groups = designreset.Groups()
+	case "custom":
+		opt.Mode, opt.Groups = mode, groups
+	default:
+		return opt, ErrInvalidThemeSettings
+	}
+	if err := designreset.Validate(opt); err != nil {
+		return opt, ErrInvalidThemeSettings
+	}
+	return opt, nil
+}
+
+func importDesignDocument(doc json.RawMessage, opt designreset.Options) (json.RawMessage, error) {
+	marked, err := designreset.Mark(doc, "import")
+	if err != nil {
+		return nil, ErrInvalidThemeSettings
+	}
+	if opt.Mode == "fill" {
+		return marked, nil
+	}
+	cleaned, _, err := designreset.Apply(marked, opt)
+	if err != nil {
+		return nil, ErrInvalidThemeSettings
+	}
+	return cleaned, nil
 }
 
 func (p *siteThemePlan) remap(raw json.RawMessage) (json.RawMessage, error) {
