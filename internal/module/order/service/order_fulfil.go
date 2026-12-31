@@ -818,13 +818,6 @@ func operatorIDText(id uint64) string {
 	return fmt.Sprintf("%d", id)
 }
 
-func orFallback(v, fallback string) string {
-	if strings.TrimSpace(v) == "" {
-		return fallback
-	}
-	return v
-}
-
 func orAppendRemark(base, extra string) string {
 	if strings.TrimSpace(base) == "" {
 		return extra

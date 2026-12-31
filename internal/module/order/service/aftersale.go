@@ -156,10 +156,6 @@ func validAdjustmentDay(day string) bool {
 	return err == nil
 }
 
-func (s *Service) createAftersaleTx(ctx context.Context, tx *gorm.DB, order *ordermodel.OrderEntity, req *orderdto.AftersaleCreateForm) (uint64, error) {
-	return s.createAftersaleTxWithOps(ctx, tx, order, req, s.defaultAftersaleTxOps())
-}
-
 func (s *Service) createAftersaleTxWithOps(ctx context.Context, tx *gorm.DB, order *ordermodel.OrderEntity, req *orderdto.AftersaleCreateForm, ops aftersaleTxOps) (uint64, error) {
 	ctx = database.WithTxCtx(ctx, tx, order.ProjectID)
 	stage := afterPreComplete

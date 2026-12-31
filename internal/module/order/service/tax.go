@@ -438,31 +438,6 @@ func (s *Service) recordTaxRefundTx(ctx context.Context, tx *gorm.DB, row *order
 	return s.orders.CreateTaxRefundTx(ctx, tx, &ordermodel.TaxRefundEntity{ID: uuid.NewString(), ProjectID: row.ProjectID, OrderID: row.ID, SourceRef: source, RefundAmount: amount, TaxAmount: delta, CreateTime: at})
 }
 
-func (s *Service) verifyTaxDraftTx(ctx context.Context, d *orderDraft, req *orderdto.CreateOrderReq) error {
-	if !s.enabledFeatures(d.projectID, req.SourceSiteID).Has(projectcontract.FeatureTax) {
-		if len(d.head.TaxSnapshot) > 0 {
-			return orderenums.Err(orderenums.ErrPurchaseChanged)
-		}
-		return nil
-	}
-	copy := *d
-	head := *d.head
-	copy.head = &head
-	copy.items = make([]*ordermodel.OrderItemEntity, 0, len(d.items))
-	for _, it := range d.items {
-		v := *it
-		copy.items = append(copy.items, &v)
-	}
-	head.Total = d.subtotal - d.head.DiscountAmount + d.shippingTotal
-	if err := s.applyTaxes(ctx, &copy, req); err != nil {
-		return err
-	}
-	if string(head.TaxSnapshot) != string(d.head.TaxSnapshot) || head.Total != d.head.Total {
-		return orderenums.Err(orderenums.ErrPurchaseChanged)
-	}
-	return nil
-}
-
 func hasFrozenTaxRule(order *ordermodel.OrderEntity) bool {
 	if order.TaxTotal > 0 {
 		return true

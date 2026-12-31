@@ -23,7 +23,6 @@ import (
 
 	"gorm.io/gorm"
 
-	inventorycontract "go_wp/internal/module/inventory/contract"
 	membershipcontract "go_wp/internal/module/membership/contract"
 	orderdto "go_wp/internal/module/order/dto"
 	orderenums "go_wp/internal/module/order/enums"
@@ -781,14 +780,6 @@ func (s *Service) verifyPurchaseDraftTx(ctx context.Context, tx *gorm.DB, req *o
 	return nil
 }
 
-func variantIDsOf(req *orderdto.CreateOrderReq) []string {
-	out := make([]string, 0, len(req.Items))
-	for _, it := range req.Items {
-		out = append(out, strings.TrimSpace(it.VariantID))
-	}
-	return out
-}
-
 func (s *Service) provisionGuestAccountTx(ctx context.Context, tx *gorm.DB, req *orderdto.CreateOrderReq) (*uint64, *usercontract.GuestAccountMail, error) {
 	if req == nil {
 		return nil, nil, nil
@@ -909,27 +900,6 @@ func (s *Service) persistOrderTx(ctx context.Context, tx *gorm.DB, d *orderDraft
 	}
 
 	return s.reserveOrderDraftTx(ctx, tx, d)
-}
-
-func (s *Service) reserveStockTx(ctx context.Context, tx *gorm.DB, d *orderDraft) error {
-	if s.inventory == nil {
-		return nil
-	}
-	lines := buildOrderReserveLines(d.items)
-	if len(lines) == 0 {
-		return nil
-	}
-	rErr := s.inventory.ReserveStockTx(ctx, tx, &inventorycontract.ReserveStockReq{
-		ProjectID:  d.projectID,
-		SourceType: "order",
-		SourceRef:  d.head.OrderNo,
-		Remark:     "订单预占",
-		Lines:      lines,
-	})
-	if rErr == nil {
-		return nil
-	}
-	return mapStockError(rErr)
 }
 
 func mapStockError(err error) error {
