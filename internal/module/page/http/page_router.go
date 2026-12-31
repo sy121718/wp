@@ -66,6 +66,7 @@ func setupPageRoutes(api *web.Router, adminPages, workbenchPages *web.Router,
 	if adminPages != nil {
 		adminPages = adminPages.Scene(pageErrScene)
 		adminHandle.sites = sites
+		adminPages.JSON().POST("/themes/design-reset", web.NoStore, mw.CasbinMiddlewareForPath("/api/theme/update"), mw.CasbinMiddlewareForPathAs("/api/theme/list", "GET"), mw.CasbinMiddlewareForPathAs("/api/page/list", "GET"), mw.CasbinMiddlewareForPath("/api/page/draft/save"), mw.CasbinMiddlewareForPathAs("/api/contenttemplate/get", "GET"), mw.CasbinMiddlewareForPath("/api/contenttemplate/update"), handle.DesignReset).Name("admin.page.designReset")
 		adminPages.JSON().GET("/pages/theme-drafts", web.NoStore, mw.PageAuthz("/api/page/list"), mw.PageAuthz("/api/page/detail"), handle.SiteDrafts).Name("admin.page.themeDrafts")
 		adminPages.GET("/pages", mw.PageAuthz("/api/page/list"), adminHandle.PagesList).Name("admin.page.index")
 

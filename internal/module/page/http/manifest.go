@@ -9,12 +9,13 @@ func Manifest() modulekit.Manifest {
 		Name: "page",
 		Tables: []string{
 			"page_dependencies",
+			"page_design_resets",
 			"page_publication_plans",
 			"page_publications",
 			"page_revisions",
 			"pages",
 		},
-		I18nShards: []string{"page"},
+		I18nShards: []string{"page", "design_reset"},
 	}
 }
 

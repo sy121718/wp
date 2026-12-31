@@ -1,0 +1,330 @@
+{
+  "module": "page",
+  "lang": "zh-CN",
+  "entries": [
+    {
+      "key": "drAll",
+      "value": "整站页面",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drApply",
+      "value": "执行接管",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drAskUndo",
+      "value": "确认还原这一批草稿？如有后续编辑，整批还原将取消。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drBack",
+      "value": "已还原为接管前的草稿。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drBusy",
+      "value": "正在核对草稿…",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drChanged",
+      "value": "待清除属性",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drComponent",
+      "value": "组件类型（可选）",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drConfirm",
+      "value": "确认清除预览中列出的覆盖值并创建恢复快照？",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drCount",
+      "value": "受影响文档",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drCustom",
+      "value": "自定义接管",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drDone",
+      "value": "接管成功，已保留恢复快照。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drEmpty",
+      "value": "没有可接管的属性，草稿保持不变。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drFail",
+      "value": "操作未完成，请刷新后重新预览。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drFill",
+      "value": "仅补齐默认值",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drFillInfo",
+      "value": "缺省属性已自动继承，无需写入草稿。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drFooter",
+      "value": "页脚",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drForceInfo",
+      "value": "所选属性中的手动设置和来源不明的值也会被清除。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drFull",
+      "value": "完全接管",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drGroups",
+      "value": "要恢复继承的属性",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drHeader",
+      "value": "页眉",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drHistory",
+      "value": "最近的接管记录",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drIntro",
+      "value": "清除草稿中的设计覆盖，让组件重新继承页面和站点外观。请先保存主题并在目标站点应用，接管不会切换站点主题或发布页面。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drKind",
+      "value": "按页面类型",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drMode",
+      "value": "接管方式",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drNoTarget",
+      "value": "请先选择有效对象和至少一组属性。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drNodes",
+      "value": "受影响组件",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drOnly",
+      "value": "仅限导入属性",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drPage",
+      "value": "单个页面",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drPreview",
+      "value": "预览变更",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drProtected",
+      "value": "已保护属性",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drRefresh",
+      "value": "刷新列表",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drRestored",
+      "value": "已还原",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drSample",
+      "value": "首个受影响页面预览",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drScope",
+      "value": "范围",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drShared",
+      "value": "共享模板的修改可能影响多个站点。请确认模板名称与使用范围。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drSite",
+      "value": "目标站点",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drSmart",
+      "value": "智能接管",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drSmartInfo",
+      "value": "只清除可确认未被手动修改的导入或 AI 样式。保护手动设置和来源不明的值。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drTarget",
+      "value": "选择对象",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drTitle",
+      "value": "主题接管",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drTpl",
+      "value": "内容模板",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drUndo",
+      "value": "还原快照",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drUnknown",
+      "value": "来源不明",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drbuttons",
+      "value": "按钮样式",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drcolors",
+      "value": "颜色与背景",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drcss",
+      "value": "自定义 CSS",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "dreffects",
+      "value": "圆角与阴影",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drentrance",
+      "value": "入场动画",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drinteraction",
+      "value": "微交互",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drlayout",
+      "value": "布局与定位",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drresponsive",
+      "value": "响应式覆盖",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drscroll",
+      "value": "滚动动画",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drspacing",
+      "value": "间距与尺寸",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drtypography",
+      "value": "字体与排版",
+      "scope": "admin_ui",
+      "category": "ui"
+    }
+  ]
+}

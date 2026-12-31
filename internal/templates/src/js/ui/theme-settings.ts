@@ -652,3 +652,166 @@
             });
         }
     })();
+
+// 接管只发送选择条件和预览摘要，服务端重新计算变更，浏览器不提交文档。
+(function () {
+    const el = document.getElementById('theme-design-reset') as HTMLDetailsElement | null;
+    if (!el || el.dataset.ready) return;
+    const root = el;
+    root.dataset.ready = '1';
+    const get = <T extends HTMLElement = HTMLElement>(s:string) => root.querySelector<T>(s)!;
+    const msg = (key:string) => get('[data-msg="'+key+'"]').textContent || '';
+    const field = (key:string) => get<HTMLSelectElement>('[data-dr="'+key+'"]');
+    const site = field('Site'), scope = field('Scope'), target = field('Target'), mode = field('Mode');
+    const inputs = get<HTMLFieldSetElement>('[data-dr-inputs]');
+    const preview = get<HTMLButtonElement>('[data-dr-preview]'), apply = get<HTMLButtonElement>('[data-dr-apply]');
+    const refresh = get<HTMLButtonElement>('[data-dr-refresh]');
+    const status = get('[data-dr-status]'), result = get('[data-dr-result]'), history = get('[data-dr-history]');
+    const frame = get<HTMLIFrameElement>('iframe');
+    type Target = {id:string; name:string; kind:string; siteId?:string};
+    type Catalog = {sites:Target[]; pages:Target[]; templates:Target[]; history:{id:string;scope:string;targetName?:string;siteId?:string;affected:number;created:number;restored:boolean}[]};
+    type Preview = {digest:string;affected:number;changed:number;protected:number;unknown:number;components:number;documents:{name:string;paths:string[]}[]|null;preview?:string;previewName?:string};
+    let catalog:Catalog | undefined;
+    let digest = '';
+    let busy = false;
+    const pages = () => ['site','page','kind'].includes(scope.value);
+    function clear() {
+        digest = '';
+        result.hidden = true;
+        apply.disabled = true;
+        status.textContent = '';
+        frame.removeAttribute('srcdoc');
+    }
+    function setOptions(select:HTMLSelectElement, rows:Target[]) {
+        const old = select.value;
+        select.replaceChildren(...rows.map(r=>new Option(r.name,r.id)));
+        if (rows.some(r=>r.id===old)) select.value = old;
+    }
+    function targets() {
+        if (!catalog) return;
+        site.parentElement!.hidden = !pages();
+        target.parentElement!.hidden = scope.value==='site';
+        get('[data-dr-shared]').hidden = pages();
+        const list = (catalog.pages || []).filter(x=>x.siteId===site.value);
+        const kinds = [...new Set(list.map(x=>x.kind))].map(k=>({name:k,kind:k,id:k}));
+        setOptions(target, pages() ? (scope.value==='kind' ? kinds : list) :
+            (catalog.templates || []).filter(x=>scope.value==='template'||scope.value===x.kind));
+    }
+    function showMode() {
+        get('[data-dr-force]').hidden = !['custom','full'].includes(mode.value);
+        get('[data-dr-fill]').hidden = mode.value!=='fill';
+        get('[data-dr-smart]').hidden = mode.value!=='smart';
+    }
+    function showCatalog(data:Catalog) {
+        catalog = data;
+        setOptions(site,data.sites || []);
+        targets();
+        showMode();
+        history.replaceChildren();
+        for (const row of data.history || []) {
+            const p = document.createElement('p');
+            const kind = Array.from(scope.options).find(x=>x.value===row.scope)?.text || row.scope;
+            const name = (data.sites || []).find(x=>x.id===row.siteId)?.name || '';
+            p.textContent = [new Date(row.created).toLocaleString(), name, kind, row.targetName, row.affected].filter(Boolean).join(' · ');
+            if (row.restored) p.append(' · '+msg('Restored'));
+            else {
+                const undo = document.createElement('button');
+                undo.type='button'; undo.className='btn btn-sm'; undo.textContent=msg('Undo');
+                undo.onclick=()=>{if (!busy && window.confirm(msg('AskUndo'))) void run('restore',{snapshot:row.id});};
+                p.append(undo);
+            }
+            history.append(p);
+        }
+    }
+    function showPreview(data:Preview) {
+        const docs=data.documents || [];
+        const stats={Count:data.affected,Nodes:data.components,Changed:data.changed,Protected:data.protected,Unknown:data.unknown};
+        for (const [key,value] of Object.entries(stats)) get('[data-stat="'+key+'"]').textContent=String(value);
+        const diff=get('[data-dr-diff]');
+        diff.replaceChildren();
+        for (const doc of docs) {
+            const group=document.createElement('details'), label=document.createElement('summary');
+            label.textContent=doc.name+' · '+doc.paths.length;
+            group.append(label);
+            group.ontoggle=()=>{
+                if (!group.open||group.childElementCount>1) return;
+                for (const path of doc.paths) {
+                    const line=document.createElement('div'); line.textContent=path; group.append(line);
+                }
+            };
+            diff.append(group);
+        }
+        get('figure').hidden=!data.preview;
+        if (data.preview) {
+            get('figcaption strong').textContent=data.previewName || '';
+            frame.srcdoc=data.preview;
+        }
+        status.textContent=data.changed ? '' : msg('Empty');
+        result.hidden=false;
+        digest=data.changed ? data.digest : '';
+    }
+    async function post<T>(action:string, payload:object):Promise<T> {
+        const token=window.WBUI?.pageToken?.('input') || document.querySelector<HTMLInputElement>('#theme-settings-form input[name="csrf_token"]')?.value || '';
+        const response=await fetch(root.dataset.endpoint!,{
+            method:'POST',mode:'same-origin',credentials:'same-origin',cache:'no-store',redirect:'error',
+            headers:{'Content-Type':'application/json',Accept:'application/json','X-CSRF-Token':token},
+            body:JSON.stringify({themeId:root.dataset.themeId,action,...payload})
+        });
+        const reply=await response.json();
+        if (!response.ok || reply?.code!==response.status || !reply.data) throw typeof reply?.message==='string' ? reply.message : msg('Fail');
+        return reply.data;
+    }
+    async function run(action:string,payload:object={}) {
+        if (busy) return;
+        busy=true;
+        clear();
+        inputs.disabled=preview.disabled=refresh.disabled=true;
+        status.textContent=msg('Busy');
+        try {
+            if (action==='preview') showPreview(await post<Preview>(action,payload));
+            else {
+                if (action!=='catalog') {
+                    await post(action,payload);
+                    status.textContent=msg(action==='apply'?'Done':'Back');
+                    catalog=undefined;
+                    history.replaceChildren();
+                } else status.textContent='';
+                showCatalog(await post<Catalog>('catalog',{}));
+            }
+        } catch (err) {
+            status.textContent=typeof err==='string' ? err : msg('Fail');
+        } finally {
+            busy=false;
+            inputs.disabled=preview.disabled=!catalog;
+            refresh.disabled=false;
+            apply.disabled=!digest;
+        }
+    }
+    function submit(commit:boolean) {
+        const groups=Array.from(inputs.querySelectorAll<HTMLInputElement>('[data-group]:checked')).map(x=>x.dataset.group!);
+        if ((pages()&&!site.value)||(scope.value!=='site'&&!target.value)||!groups.length) {
+            clear();status.textContent=msg('NoTarget');return;
+        }
+        if (commit && (!digest || !window.confirm(msg('Confirm')))) return;
+        void run(commit?'apply':'preview',{scope:scope.value,siteId:pages()?site.value:'',target:scope.value==='site'?'':target.value,
+            mode:mode.value,groups,component:field('Component').value.trim(),importedOnly:get<HTMLInputElement>('[data-import-only]').checked,digest:commit?digest:''});
+    }
+    root.addEventListener('toggle',()=>{if (root.open&&!catalog) void run('catalog');});
+    inputs.addEventListener('input',clear);
+    inputs.addEventListener('change',event=>{
+        clear();
+        if (event.target===scope||event.target===site) targets();
+        if (event.target===mode && (mode.value==='full' || mode.value==='smart')) {
+            for (const box of Array.from(inputs.querySelectorAll<HTMLInputElement>('[data-group]'))) {
+                box.checked = mode.value==='full' || box.defaultChecked;
+            }
+        }
+        if (mode.value==='full' && event.target instanceof HTMLInputElement && event.target.hasAttribute('data-group')) {
+            mode.value='custom';
+        }
+        showMode();
+    });
+    preview.onclick=()=>submit(false);
+    apply.onclick=()=>submit(true);
+    refresh.onclick=()=>void run('catalog');
+})();

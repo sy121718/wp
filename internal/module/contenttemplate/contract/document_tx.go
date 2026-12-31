@@ -18,3 +18,9 @@ type DraftDocumentWriterTx interface {
 	LockDraftsTx(context.Context, *gorm.DB, string, []string) (map[string]*LockedDraft, error)
 	SaveDraftDocumentTx(context.Context, *gorm.DB, string, string, int64, json.RawMessage) error
 }
+
+// DesignDrafts 提供工程内可单独接管的共享模板草稿。
+type DesignDrafts interface {
+	DraftDocumentWriterTx
+	List(context.Context, *ListReq) ([]*TemplateResp, error)
+}

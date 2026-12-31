@@ -1,0 +1,330 @@
+{
+  "module": "page",
+  "lang": "en-US",
+  "entries": [
+    {
+      "key": "drAll",
+      "value": "All site pages",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drApply",
+      "value": "Apply reset",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drAskUndo",
+      "value": "Restore these drafts? Any later edits will prevent the entire restore.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drBack",
+      "value": "The previous drafts were restored.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drBusy",
+      "value": "Checking drafts…",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drChanged",
+      "value": "Overrides to remove",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drComponent",
+      "value": "Component type (optional)",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drConfirm",
+      "value": "Remove the listed overrides and create a recovery snapshot?",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drCount",
+      "value": "Documents affected",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drCustom",
+      "value": "Custom reset",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drDone",
+      "value": "Reset complete. A recovery snapshot was saved.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drEmpty",
+      "value": "No matching properties. Drafts were left unchanged.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drFail",
+      "value": "The action could not be completed. Refresh and preview again.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drFill",
+      "value": "Use inherited defaults",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drFillInfo",
+      "value": "Missing values already inherit automatically. No draft changes are needed.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drFooter",
+      "value": "Footer",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drForceInfo",
+      "value": "Manual and unknown overrides will also be removed in the selected groups.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drFull",
+      "value": "Full reset",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drGroups",
+      "value": "Properties to reset",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drHeader",
+      "value": "Header",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drHistory",
+      "value": "Recent resets",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drIntro",
+      "value": "Remove draft overrides to inherit page and site styles. Save and apply the theme to your site first. This action does not switch themes or publish pages.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drKind",
+      "value": "By page type",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drMode",
+      "value": "Mode",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drNoTarget",
+      "value": "Select a valid target and at least one group.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drNodes",
+      "value": "Components affected",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drOnly",
+      "value": "Imported properties only",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drPage",
+      "value": "One page",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drPreview",
+      "value": "Preview changes",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drProtected",
+      "value": "Protected properties",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drRefresh",
+      "value": "Reload list",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drRestored",
+      "value": "Restored",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drSample",
+      "value": "First affected page preview",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drScope",
+      "value": "Scope",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drShared",
+      "value": "A shared template can affect multiple sites. Check the template and where it is used.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drSite",
+      "value": "Site",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drSmart",
+      "value": "Smart reset",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drSmartInfo",
+      "value": "Only remove unchanged imported or AI styles. Protect manual and unknown values.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drTarget",
+      "value": "Target",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drTitle",
+      "value": "Restore theme inheritance",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drTpl",
+      "value": "Content template",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drUndo",
+      "value": "Restore snapshot",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drUnknown",
+      "value": "Unknown origin",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drbuttons",
+      "value": "Buttons",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drcolors",
+      "value": "Colors and backgrounds",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drcss",
+      "value": "Custom CSS",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "dreffects",
+      "value": "Corners and shadows",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drentrance",
+      "value": "Entrance effects",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drinteraction",
+      "value": "Interactions",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drlayout",
+      "value": "Layout and positioning",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drresponsive",
+      "value": "Responsive overrides",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drscroll",
+      "value": "Scroll effects",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drspacing",
+      "value": "Spacing and sizing",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "drtypography",
+      "value": "Typography",
+      "scope": "admin_ui",
+      "category": "ui"
+    }
+  ]
+}

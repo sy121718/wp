@@ -262,3 +262,27 @@ dialog.theme-preview-card {
 .theme-preview-card:modal::backdrop { background: rgb(0 0 0 / 56%); }
 .theme-preview-card:modal [data-theme-nav] { display: none; }
 .theme-preview-card:modal .theme-preview-viewport { height: max(240px, calc(96dvh - 210px)); }
+
+.design-reset { min-width:0; }
+.design-reset summary { cursor:pointer; padding-block:.45rem; }
+.design-reset[open] > :not([hidden],summary,:empty) { margin-block:14px; }
+.design-reset [data-dr-result] > .dr-groups { padding:14px; background:var(--sky-c-bg-soft); border-radius:var(--ui-r-md); }
+.design-reset [data-dr-result] strong { font-variant-numeric:tabular-nums; color:var(--sky-c-primary); }
+.design-reset [data-dr-diff] details { border-bottom:1px solid var(--sky-c-border); }
+.design-reset [data-dr-diff] details div { font: .85rem/1.75 monospace; }
+.design-reset [data-dr-force], .design-reset [data-dr-shared] { padding:12px; border-inline-start:3px solid var(--sky-c-warning,currentColor); background:var(--sky-c-bg-soft); }
+.design-reset [data-group] { accent-color:var(--sky-c-primary); }
+.design-reset [data-dr-inputs], .design-reset [data-dr-result], .design-reset figure { min-width:0; }
+.design-reset .form-inline { flex-wrap:wrap; }
+.design-reset fieldset { min-inline-size:0; border:0; padding:0; margin:0; }
+.design-reset .dr-fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,204px),1fr)); gap:14px; }
+.design-reset .dr-fields label:not([hidden]) { display:grid; gap:6px; min-width:0; }
+.design-reset .dr-fields :is(input,select) { width:100%; min-width:0; box-sizing:border-box; }
+.design-reset .dr-groups { display:flex; flex-wrap:wrap; gap:10px 20px; }
+.design-reset .dr-groups label { display:inline-flex; align-items:center; gap:6px; }
+.design-reset [data-dr-diff], .design-reset [data-dr-history] { overflow:auto; max-height:320px; overflow-wrap:anywhere; }
+.design-reset [data-dr-history] p { display:flex; flex-wrap:wrap; align-items:center; gap:.75rem; }
+.design-reset figure { margin:12px 0 0; }
+.design-reset iframe { width:100%; height:min(58vh,680px); border:0; }
+.design-reset [data-dr-force], .design-reset [data-dr-shared] { font-weight:600; }
+.design-reset [data-dr-status]:empty { display:none; }

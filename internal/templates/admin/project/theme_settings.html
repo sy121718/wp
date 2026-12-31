@@ -100,6 +100,38 @@
         </div>
     </header>
 
+    {{if canUpdateTheme && .CanPreviewPages && canAccess("/api/contenttemplate/get","GET") && canAccess("/api/contenttemplate/update","POST")}}
+    <details id="theme-design-reset" class="card card-body design-reset" data-design-reset :data-theme-id=".ThemeID" data-endpoint="/admin/themes/design-reset">
+        <summary><strong><span t="drTitle">主题接管</span></strong></summary>
+        <p><span t="drIntro">清除草稿中的设计覆盖，让组件重新继承页面和站点外观。请先保存主题并在目标站点应用，接管不会切换站点主题或发布页面。</span></p>
+        <div hidden><span data-msg="Busy" t="drBusy">正在核对草稿…</span><span data-msg="Fail" t="drFail">操作未完成，请刷新后重新预览。</span><span data-msg="Done" t="drDone">接管成功，已保留恢复快照。</span><span data-msg="Back" t="drBack">已还原为接管前的草稿。</span><span data-msg="Empty" t="drEmpty">没有可接管的属性，草稿保持不变。</span><span data-msg="Confirm" t="drConfirm">确认清除预览中列出的覆盖值并创建恢复快照？</span><span data-msg="AskUndo" t="drAskUndo">确认还原这一批草稿？如有后续编辑，整批还原将取消。</span><span data-msg="Restored" t="drRestored">已还原</span><span data-msg="Undo" t="drUndo">还原快照</span><span data-msg="NoTarget" t="drNoTarget">请先选择有效对象和至少一组属性。</span></div>
+        <fieldset class="stack" disabled data-dr-inputs>
+            <div class="dr-fields">
+                <label><span t="drScope">范围</span><select class="form-select" data-wb-native data-dr="Scope"><option value="site" t="drAll">整站页面</option><option value="page" t="drPage">单个页面</option><option value="kind" t="drKind">按页面类型</option><option value="header" t="drHeader">页眉</option><option value="footer" t="drFooter">页脚</option><option value="template" t="drTpl">内容模板</option></select></label><label><span t="drSite">目标站点</span><select class="form-select" data-wb-native data-dr="Site"></select></label><label><span t="drTarget">选择对象</span><select class="form-select" data-wb-native data-dr="Target"></select></label><label><span t="drMode">接管方式</span><select class="form-select" data-wb-native data-dr="Mode"><option value="smart" t="drSmart">智能接管</option><option value="fill" t="drFill">仅补齐默认值</option><option value="full" t="drFull">完全接管</option><option value="custom" t="drCustom">自定义接管</option></select></label>
+                <label><span t="drComponent">组件类型（可选）</span><input class="form-input" data-dr="Component" placeholder="core.button" maxlength="96"></label>
+            </div>
+            <p hidden data-dr-shared><span t="drShared">共享模板的修改可能影响多个站点。请确认模板名称与使用范围。</span></p>
+            <p data-dr-smart><span t="drSmartInfo">只清除可确认未被手动修改的导入或 AI 样式。保护手动设置和来源不明的值。</span></p><p hidden data-dr-force><span t="drForceInfo">所选属性中的手动设置和来源不明的值也会被清除。</span></p><p hidden data-dr-fill><span t="drFillInfo">缺省属性已自动继承，无需写入草稿。</span></p>
+            <strong><span t="drGroups">要恢复继承的属性</span></strong>
+            <div class="dr-groups"><label><input type="checkbox" data-wb-native data-group="colors" checked><span t="drcolors">颜色与背景</span></label><label><input type="checkbox" data-wb-native data-group="typography" checked><span t="drtypography">字体与排版</span></label><label><input type="checkbox" data-wb-native data-group="effects" checked><span t="dreffects">圆角与阴影</span></label><label><input type="checkbox" data-wb-native data-group="buttons" checked><span t="drbuttons">按钮样式</span></label><label><input type="checkbox" data-wb-native data-group="entrance" checked><span t="drentrance">入场动画</span></label><label><input type="checkbox" data-wb-native data-group="interaction" checked><span t="drinteraction">微交互</span></label><label><input type="checkbox" data-wb-native data-group="scroll" checked><span t="drscroll">滚动动画</span></label><label><input type="checkbox" data-wb-native data-group="spacing"><span t="drspacing">间距与尺寸</span></label><label><input type="checkbox" data-wb-native data-group="responsive"><span t="drresponsive">响应式覆盖</span></label><label><input type="checkbox" data-wb-native data-group="layout"><span t="drlayout">布局与定位</span></label><label><input type="checkbox" data-wb-native data-group="css"><span t="drcss">自定义 CSS</span></label></div>
+            <label><input type="checkbox" data-wb-native data-import-only><span t="drOnly">仅限导入属性</span></label>
+        </fieldset>
+        <div class="form-inline">
+            <button type="button" class="btn" data-dr-preview disabled><span t="drPreview">预览变更</span></button>
+            <button type="button" class="btn btn-primary" data-dr-apply disabled><span t="drApply">执行接管</span></button>
+            <button type="button" class="btn btn-ghost" data-dr-refresh><span t="drRefresh">刷新列表</span></button>
+        </div>
+        <p aria-live="polite" role="status" data-dr-status></p>
+        <div hidden data-dr-result>
+            <div class="dr-groups"><div><span t="drCount">受影响文档</span> <strong data-stat="Count"></strong></div><div><span t="drNodes">受影响组件</span> <strong data-stat="Nodes"></strong></div><div><span t="drChanged">待清除属性</span> <strong data-stat="Changed"></strong></div><div><span t="drProtected">已保护属性</span> <strong data-stat="Protected"></strong></div><div><span t="drUnknown">来源不明</span> <strong data-stat="Unknown"></strong></div></div>
+            <div data-dr-diff></div>
+            <figure hidden><figcaption><span t="drSample">首个受影响页面预览</span> <strong></strong></figcaption>
+                <iframe sandbox="" referrerpolicy="no-referrer" t:title="drSample|首个受影响页面预览"></iframe>
+            </figure>
+        </div>
+        <details><summary><span t="drHistory">最近的接管记录</span></summary><div data-dr-history></div></details>
+    </details>
+    {{end}}
     <div x-if="len(.ContrastWarnings) > 0" class="stack" data-theme-contrast-warnings role="status" aria-live="polite">
         <p x-for="w in .ContrastWarnings" class="badge badge-warning">{{t("themeAAWarn", "可读性告警：对比度低于 WCAG AA")}} · {{w.Pair}} {{fixed(w.Ratio, 2)}}:1 &lt; {{fixed(w.Target, 1)}}:1</p>
     </div>

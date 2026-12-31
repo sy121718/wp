@@ -87,6 +87,7 @@ func (w *moduleWiring) providePage() pagehttp.PageDeps {
 			Entities:          w.content.Entities,
 			StructureTemplate: w.templates.Service,
 			TemplateExistence: w.templates.Service,
+			DesignDrafts:      w.templates.Service,
 			ActionInvalidator: w.a.fanout,
 			CheckoutCountries: w.sysconfig.Service.Countries,
 			L10n:              w.l10n,

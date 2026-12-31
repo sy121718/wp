@@ -66,6 +66,7 @@ type Service struct {
 
 	// templateCheck 是写事务内的模板存在性复核端口；文档引用结构模板时必需。
 	templateCheck contenttemplatecontract.TemplateExistenceTxReader
+	designDrafts  contenttemplatecontract.DesignDrafts
 
 	publisher *publish.Publisher
 	store     *publish.LocalStore
@@ -237,6 +238,7 @@ type PageLinkDeps struct {
 	ActionReferences  source.ActionTargetReferenceReader
 	ActionInvalidator source.ActionTargetInvalidator
 	TemplateExistence contenttemplatecontract.TemplateExistenceTxReader
+	DesignDrafts      contenttemplatecontract.DesignDrafts
 }
 
 // Link 接齐 page 的晚接端口；nil 字段不会覆盖已接好的端口。
@@ -284,6 +286,9 @@ func (s *Service) Link(d PageLinkDeps) {
 	}
 	if d.ActionInvalidator != nil {
 		s.actionTargetInvalidator = d.ActionInvalidator
+	}
+	if d.DesignDrafts != nil {
+		s.designDrafts = d.DesignDrafts
 	}
 	if d.TemplateExistence != nil {
 		s.templateCheck = d.TemplateExistence
