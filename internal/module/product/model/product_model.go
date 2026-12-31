@@ -923,10 +923,6 @@ func (m *Model) SKUExists(ctx context.Context, productID, skuCode, excludeID str
 	return n > 0, nil
 }
 
-func (m *Model) CreateVariant(ctx context.Context, e *VariantEntity) (err error) {
-	return m.CreateVariantTx(ctx, m.db, e)
-}
-
 func (m *Model) CreateVariantTx(ctx context.Context, tx *gorm.DB, e *VariantEntity) (err error) {
 	return tx.WithContext(ctx).Create(e).Error
 }
@@ -960,34 +956,6 @@ func (m *Model) UpdateVariantWarehouseSKUsTx(ctx context.Context, tx *gorm.DB, v
 
 func (m *Model) DeleteVariantTx(ctx context.Context, tx *gorm.DB, id string) (err error) {
 	return tx.WithContext(ctx).Model(&VariantEntity{}).Where("id = ?", id).Delete(&VariantEntity{}).Error
-}
-
-func (m *Model) UpdateVariant(ctx context.Context, e *VariantEntity) (err error) {
-	return m.UpdateVariantTx(ctx, m.db, e)
-}
-
-func (m *Model) DeleteVariant(ctx context.Context, id string) (err error) {
-	return m.DeleteVariantTx(ctx, m.db, id)
-}
-
-func (m *Model) UpdateVariantCost(ctx context.Context, variantID string, cost float64, at time.Time) (err error) {
-	return m.UpdateVariantCostTx(ctx, nil, variantID, cost, at)
-}
-
-func (m *Model) UpdateVariantCostTx(ctx context.Context, tx *gorm.DB, variantID string, cost float64, at time.Time) (err error) {
-	handle := tx
-	if handle == nil {
-		handle = m.db.WithContext(ctx)
-	}
-	res := handle.WithContext(ctx).Model(&VariantEntity{}).Where("id = ?", variantID).
-		Updates(map[string]any{"cost_price": cost, "update_time": at})
-	if res.Error != nil {
-		return res.Error
-	}
-	if res.RowsAffected == 0 {
-		return gorm.ErrRecordNotFound
-	}
-	return nil
 }
 
 func (m *Model) SaveVariantsTx(tx *gorm.DB, updated, created []*VariantEntity) (err error) {

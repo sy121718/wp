@@ -602,6 +602,8 @@ func TestCategoryArchiveTemplateRejectsNonCollectionCrossSourceBinding(t *testin
 	}
 }
 
+var errInjectedProductAuditTx = errors.New("事务留痕端口故障（用例注入）")
+
 type failingMasterData struct {
 	masterdatacontract.MasterDataService
 }
@@ -611,7 +613,7 @@ func (failingMasterData) RecordChanges(context.Context, []*masterdatacontract.Ch
 }
 
 func (failingMasterData) RecordChangesTx(context.Context, *gorm.DB, []*masterdatacontract.ChangeInput) error {
-	return errors.New("留痕端口故障（用例注入）")
+	return errInjectedProductAuditTx
 }
 
 func TestProductWriteRollbackLeavesNoEvent(t *testing.T) {
@@ -624,8 +626,8 @@ func TestProductWriteRollbackLeavesNoEvent(t *testing.T) {
 	_, err := f.products.Create(context.Background(), &productdto.CreateReq{
 		ProjectID: f.projectID, Name: "回滚商品", Slug: "rollback-item", DefaultPrice: &price,
 	})
-	if err == nil {
-		t.Fatalf("留痕失败时商品创建应整体失败（事务回滚）")
+	if !errors.Is(err, errInjectedProductAuditTx) {
+		t.Fatalf("创建商品未命中事务留痕故障，实际错误 %v", err)
 	}
 	var products, events int64
 	if err := f.db.Raw("SELECT COUNT(*) FROM products WHERE slug = ?", "rollback-item").Scan(&products).Error; err != nil {
@@ -639,6 +641,37 @@ func TestProductWriteRollbackLeavesNoEvent(t *testing.T) {
 	}
 	if events != 0 {
 		t.Fatalf("事务回滚后不应产生失效事件，实际 %d 条", events)
+	}
+}
+
+func TestCreateVariantAuditFailureRollsBackVariantAndOutbox(t *testing.T) {
+	f := newOutboxFixture(t)
+	if f == nil {
+		return
+	}
+	ctx := context.Background()
+	id := f.createProduct(t, "变体回滚商品", "variant-rollback")
+	m := productmodel.NewModel(f.db)
+	counts := func() (int, int) {
+		t.Helper()
+		variants, err := m.ListVariants(ctx, id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		events, err := m.ListOutboxEvents(ctx, productcontract.EntityTypeProduct, id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return len(variants), len(events)
+	}
+	beforeVariants, beforeEvents := counts()
+	f.rewireProductChanges(t, failingMasterData{})
+	_, err := f.products.CreateVariant(ctx, &productdto.CreateVariantReq{ProjectID: f.projectID, ProductID: id})
+	if !errors.Is(err, errInjectedProductAuditTx) {
+		t.Fatalf("创建变体未命中留痕故障，实际错误 %v", err)
+	}
+	if variants, events := counts(); variants != beforeVariants || events != beforeEvents {
+		t.Fatalf("留痕失败后变体或失效事件未回滚，变体 %d→%d，事件 %d→%d", beforeVariants, variants, beforeEvents, events)
 	}
 }
 
