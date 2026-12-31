@@ -271,6 +271,12 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 		return nil, err
 	}
 
+	// 自定义滤镜、缩放或恢复原色优先于主题的图片悬浮。
+	if ctx.MotionDefaults.Hover != "" && (p.Hover != (Hover{}) || p.Filters != (Filters{}) || p.BlurUp) {
+		local := *ctx
+		local.MotionDefaults.Hover = ""
+		ctx = &local
+	}
 	classes := core.AdvancedClasses(node, &p, ctx, CompileCSS)
 	classStr := strings.Join(classes, " ")
 

@@ -1,0 +1,134 @@
+{
+  "module": "project",
+  "lang": "en-US",
+  "entries": [
+    {
+      "key": "tmBtnActive",
+      "value": "Button press",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "主题与画布动效设置"
+    },
+    {
+      "key": "tmByStyle",
+      "value": "Use style defaults",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "主题与画布动效设置"
+    },
+    {
+      "key": "tmDefHover",
+      "value": "Default hover",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "主题与画布动效设置"
+    },
+    {
+      "key": "tmElegant",
+      "value": "Elegant",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "主题与画布动效设置"
+    },
+    {
+      "key": "tmImmersive",
+      "value": "Immersive",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "主题与画布动效设置"
+    },
+    {
+      "key": "tmInherit",
+      "value": "Inherit from page and theme",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "主题与画布动效设置"
+    },
+    {
+      "key": "tmMinimal",
+      "value": "Reduced",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "主题与画布动效设置"
+    },
+    {
+      "key": "tmNatural",
+      "value": "Natural",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "主题与画布动效设置"
+    },
+    {
+      "key": "tmNoInherit",
+      "value": "Use explicit effects only",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "主题与画布动效设置"
+    },
+    {
+      "key": "tmNone",
+      "value": "No automatic choreography",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "主题与画布动效设置"
+    },
+    {
+      "key": "tmOff",
+      "value": "Disable defaults",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "主题与画布动效设置"
+    },
+    {
+      "key": "tmPageHint",
+      "value": "Inherit each setting from the site or override it here. Explicit component effects take priority.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "主题与画布动效设置"
+    },
+    {
+      "key": "tmPlayful",
+      "value": "Playful",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "主题与画布动效设置"
+    },
+    {
+      "key": "tmProfile",
+      "value": "Motion style",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "主题与画布动效设置"
+    },
+    {
+      "key": "tmProfileHint",
+      "value": "Styles choreograph headings, text, images, cards and buttons on scroll, with button feedback. Turning defaults off keeps explicit effects.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "主题与画布动效设置"
+    },
+    {
+      "key": "tmTech",
+      "value": "Technical",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "主题与画布动效设置"
+    }
+  ]
+}

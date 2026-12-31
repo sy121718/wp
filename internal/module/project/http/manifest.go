@@ -15,7 +15,7 @@ func Manifest() modulekit.Manifest {
 			"sites",
 			"themes",
 		},
-		I18nShards: []string{"project"},
+		I18nShards: []string{"project", "theme_motion"},
 	}
 }
 

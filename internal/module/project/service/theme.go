@@ -85,7 +85,11 @@ func (s *Service) CreateTheme(ctx context.Context, req *projectdto.ThemeCreateRe
 		return nil, ErrThemeProjectIDEmpty
 	}
 
-	settings, err := normalizeThemeSettings(req.Settings)
+	raw := req.Settings
+	if len(raw) == 0 {
+		raw = json.RawMessage(`{"motion":{"profile":"natural"}}`)
+	}
+	settings, err := normalizeThemeSettings(raw)
 	if err != nil {
 		return nil, ErrInvalidThemeSettings
 	}
@@ -213,7 +217,9 @@ func (s *Service) ensureDefaultThemeNamed(ctx context.Context, projectID, themeN
 	if name == "" {
 		name = builder.DefaultThemeName
 	}
-	raw, err := json.Marshal(builder.DefaultThemeSettings())
+	settings := builder.DefaultThemeSettings()
+	settings.Motion.Profile = "natural"
+	raw, err := json.Marshal(settings)
 	if err != nil {
 		return false, err
 	}

@@ -9,7 +9,7 @@ import type {
   EditorDocument,
   EditorMeta,
 } from "../../../../../pkg/builder/editor/src/js/editor/contracts.ts";
-import type { TargetSaveBody } from "../../../../../pkg/builder/editor/src/js/editor/contracts.generated.d.ts";
+import type { TargetSaveBody, ThemeSettings } from "../../../../../pkg/builder/editor/src/js/editor/contracts.generated.d.ts";
 import type { EditorInstance } from "../../../../../pkg/builder/editor/src/js/editor/instance.ts";
 import type {
   ArticleOption,
@@ -253,7 +253,9 @@ interface TreeNodeLike {
 
 // 节点片段端点仅提供集合，不包含站点语言、结算国家、当前实体或引用块。
 // 这些子树由画布从完整预览提取局部补丁，避免先发必然失败的片段请求。
-function needsPagePreview(node: ComponentNode): boolean {
+function needsPagePreview(node: ComponentNode, motion: boolean): boolean {
+  // 自动入场依赖祖先和兄弟顺序，单节点编译没有这些信息。
+  if (motion && ["core.heading", "core.text", "core.counter", "core.image", "core.card", "core.statcard", "core.infobox", "core.button"].includes(node.type)) return true;
   switch (node.type) {
     case "core.userForms":
     case "core.cartIcon":
@@ -268,7 +270,7 @@ function needsPagePreview(node: ComponentNode): boolean {
       if (node.props?.dataMode === "current") return true;
       break;
   }
-  return !!node.children?.some(needsPagePreview);
+  return !!node.children?.some(child => needsPagePreview(child, motion));
 }
 
 function missingProductCommerceWidgets(doc: EditorDocument): string[] {
@@ -1069,7 +1071,11 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
     fetchNodePreview: function (wb: EditorInstance, nodeId: string): Promise<{ html: string; css: string }> {
       var node = wb.findNode(nodeId);
       if (!node) return Promise.reject(new Error(wbText('wbNodeAbsent', '找不到待刷新节点')));
-      if (needsPagePreview(node)) return Promise.resolve({ html: "", css: "" });
+      const theme = (meta.themeSettings as ThemeSettings | undefined)?.motion;
+      const page = wb.doc?.settings?.themeOverride?.motion;
+      const profile = page?.profile || theme?.profile;
+      const motion = profile !== "off" && !!(profile || page?.defaultHover || theme?.defaultHover || page?.defaultActive || theme?.defaultActive || page?.scrollRevealDefault || theme?.scrollRevealDefault);
+      if (needsPagePreview(node, motion)) return Promise.resolve({ html: "", css: "" });
       const path = "/workbench/preview/node";
       type Endpoint = WPBrowserEndpoints[`POST ${typeof path}`];
       var payload = {

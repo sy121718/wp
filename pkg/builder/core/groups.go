@@ -393,7 +393,10 @@ func isTypographyValue(v string) bool {
 }
 
 type InteractionProps struct {
-	Entrance string `json:"entrance,omitempty" l10n:"-"`
+	DefaultsOff bool `json:"defaultsOff,omitempty" l10n:"-"`
+	// 编译期同级交错按视口滚动范围偏移，首屏无需等待计时器。
+	defaultStagger int
+	Entrance       string `json:"entrance,omitempty" l10n:"-"`
 
 	EntranceDelay float64 `json:"entranceDelay,omitempty"`
 
@@ -743,6 +746,9 @@ func CompileInteraction(sel string, p InteractionProps, b *CSSBuckets) {
 		if p.ScrollReveal == "reveal" {
 			entry.timeline = "view()"
 			entry.rangeVal = "entry 0% cover 22%"
+			if p.defaultStagger > 0 {
+				entry.rangeVal = fmt.Sprintf("entry %d%% cover %d%%", p.defaultStagger*3, 22+p.defaultStagger*3)
+			}
 		}
 		anims = append(anims, entry)
 		b.NeedKeyframes(kf)

@@ -646,6 +646,7 @@ func Compile(p *Page, opts ...CompileOption) (res *CompiledPage, err error) {
 			LazyLoad: cfg.theme.LazyLoadEnabled(),
 			Skeleton: cfg.theme.SkeletonEnabled(),
 		},
+		MotionDefaults:        cfg.theme.motionDefaults(),
 		RevealInherit:         cfg.theme.RevealInheritOf(),
 		RevealDefaultEntrance: cfg.theme.RevealDefaultEntranceOf(),
 

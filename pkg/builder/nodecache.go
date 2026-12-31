@@ -121,7 +121,7 @@ func nodeCacheScope(cfg *compileConfig, ctx *core.RenderContext, css *core.CSSBu
 	return appendNodeKeyFields(make([]byte, 0, 1024), "static-node-v3",
 		cfg.projectID, ctx.ProjectID, cfg.siteID, cfg.siteName, cfg.siteBaseURL, ctx.CurrentPath,
 		ctx.Lang, i18n.Revision(), entity.Type, entity.ID,
-		cfg.theme.GetThemeID(), ctx.RevealInherit, ctx.RevealDefaultEntrance,
+		cfg.theme.GetThemeID(), ctx.RevealInherit, ctx.RevealDefaultEntrance, ctx.MotionDefaults.Profile, ctx.MotionDefaults.Hover, ctx.MotionDefaults.Active,
 		strconv.FormatBool(ctx.ImageDefaults.LazyLoad), strconv.FormatBool(ctx.ImageDefaults.Skeleton))
 }
 
@@ -364,6 +364,9 @@ func (r *nodeUsageRecorder) Captured() []NodeUsageFact {
 func renderRoot(cfg *compileConfig, ctx *core.RenderContext, node *core.Node, scope []byte) (rootView, string, error) {
 	if scope == nil {
 		return renderRootView(cfg.set, ctx, node)
+	}
+	if ctx.MotionDefaults.Profile != "" {
+		scope = appendNodeKeyFields(scope, strconv.Itoa(min(ctx.MotionIndex, 3)))
 	}
 	raw, count := appendStaticNode(scope, node, ctx)
 	if count == 0 {

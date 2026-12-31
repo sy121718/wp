@@ -34,6 +34,37 @@
     {{yield themeOverrideColor(path="button.hoverBackground",label=t("thmHoverBg", "悬停背景"))}}
     {{yield themeOverrideColor(path="button.hoverColor",label=t("thmHoverColor", "悬停文字色"))}}
 
+    <div class="wb-palette-group" t="thmMotion">动效</div>
+    <p class="wb-field-hint" t="tmPageHint">逐项跟随站点或为本页选择效果，组件单独设置的效果优先。</p>
+    <div class="wb-field">
+        <label for="wb-motion-profile" t="tmProfile">动效风格</label>
+        <select id="wb-motion-profile" class="form-select form-select--compact" data-page-motion="motion.profile">
+            <option value="" t="wbTokenRevert">跟随站点</option>
+            {{yield motionProfile()}}
+        </select>
+    </div>
+    <div class="wb-field">
+        <label for="wb-motion-defaultEntrance" t="thmEntrance">默认入场</label>
+        <select id="wb-motion-defaultEntrance" class="form-select form-select--compact" data-page-motion="motion.defaultEntrance">
+            <option value="" t="wbTokenRevert">跟随站点</option>
+            {{yield motionEntrance()}}
+        </select>
+    </div>
+    <div class="wb-field">
+        <label for="wb-motion-defaultHover" t="tmDefHover">默认悬浮</label>
+        <select id="wb-motion-defaultHover" class="form-select form-select--compact" data-page-motion="motion.defaultHover">
+            <option value="" t="wbTokenRevert">跟随站点</option>
+            {{yield motionHover()}}
+        </select>
+    </div>
+    <div class="wb-field">
+        <label for="wb-motion-defaultActive" t="tmBtnActive">按钮按压</label>
+        <select id="wb-motion-defaultActive" class="form-select form-select--compact" data-page-motion="motion.defaultActive">
+            <option value="" t="wbTokenRevert">跟随站点</option>
+            {{yield motionActive()}}
+        </select>
+    </div>
+
     <div class="wb-palette-group" t="thmGlobalParts">全局区块</div>
     <button type="button" data-page-structure class="wb-btn wb-btn-secondary" t="wbEditSlots">设置页眉、页脚、公告和弹窗</button>
     <p class="wb-field-hint" t="wbBlockColors">引用区块内的组件沿用本页配色。组件单独指定的样式优先，清空自定义值可恢复继承。</p>

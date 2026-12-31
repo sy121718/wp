@@ -61,9 +61,13 @@ func TestThemeSettingsSavePersistsThroughProductionHandler(t *testing.T) {
 	engine.Group("").SuccessFragment().POST("/admin/themes/import", h.ImportTheme).OnSuccess(projectenums.ThemeSettingsOKSaved, "主题设置已保存，该主题下页面已标记待重建 —— 重新构建后新样式才会出现在访问面。")
 	engine.Group("").SuccessFragment().POST("/admin/themes/preset", h.PresetTheme).OnSuccess(projectenums.ThemeSettingsOKSaved, "主题设置已保存，该主题下页面已标记待重建 —— 重新构建后新样式才会出现在访问面。")
 	form := url.Values{
-		"id":             {theme.ID},
-		"colors.primary": {"#0f766e"},
-		"colors.text":    {"#111827"},
+		"id":                   {theme.ID},
+		"colors.primary":       {"#0f766e"},
+		"colors.text":          {"#111827"},
+		"motion.profile":       {"tech"},
+		"motion.defaultHover":  {"lift"},
+		"motion.defaultActive": {"ring"},
+		"motion.entrance":      {"mask-in"},
 	}
 	req := httptest.NewRequest(http.MethodPost, "/admin/themes/settings/save", strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
@@ -81,6 +85,10 @@ func TestThemeSettingsSavePersistsThroughProductionHandler(t *testing.T) {
 	raw := string(got.Settings)
 	if !strings.Contains(raw, "#0f766e") || !strings.Contains(raw, "#111827") {
 		t.Fatalf("主题设置未落库: %s", raw)
+	}
+	motion, err := projectservice.ParseThemeSettings(got.Settings)
+	if err != nil || motion.Motion.Profile != "tech" || motion.Motion.DefaultHover != "lift" || motion.Motion.DefaultActive != "ring" || motion.Motion.DefaultEntrance != "mask-in" {
+		t.Fatalf("动效设置回读错误: %v %s", err, raw)
 	}
 	if pages.markedTheme != theme.ID {
 		t.Fatalf("保存后应批量标记该主题页面 stale，实际 %q", pages.markedTheme)

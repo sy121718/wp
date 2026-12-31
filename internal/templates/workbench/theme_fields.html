@@ -55,6 +55,103 @@
     {{end}}
 {{end}}
 
+{{block motionProfile(current="")}}
+    <option value="off" :selected='current == "off"' t="tmOff">关闭默认效果</option>
+    <option value="natural" :selected='current == "natural"' t="tmNatural">自然灵动</option>
+    <option value="elegant" :selected='current == "elegant"' t="tmElegant">精致优雅</option>
+    <option value="minimal" :selected='current == "minimal"' t="tmMinimal">轻柔减弱</option>
+    <option value="tech" :selected='current == "tech"' t="tmTech">科技感</option>
+    <option value="playful" :selected='current == "playful"' t="tmPlayful">活力弹跳</option>
+    <option value="immersive" :selected='current == "immersive"' t="tmImmersive">沉浸叙事</option>
+{{end}}
+
+{{block motionEntrance(current="")}}
+    <option value="off" :selected='current == "off"' t="tmOff">关闭默认效果</option>
+    <option value="fade-in" :selected='current == "fade-in"' t="wbIns097">淡入</option>
+    <option value="fade-in-up" :selected='current == "fade-in-up"' t="wbIns098">淡入·上</option>
+    <option value="fade-in-down" :selected='current == "fade-in-down"' t="wbIns099">淡入·下</option>
+    <option value="fade-in-left" :selected='current == "fade-in-left"' t="wbIns100">淡入·右移</option>
+    <option value="fade-in-right" :selected='current == "fade-in-right"' t="wbIns101">淡入·左移</option>
+    <option value="zoom-in" :selected='current == "zoom-in"' t="wbIns102">缩放进入</option>
+    <option value="zoom-in-out" :selected='current == "zoom-in-out"' t="wbIns103">缩放退出</option>
+    <option value="slide-in-up" :selected='current == "slide-in-up"' t="wbIns104">上滑</option>
+    <option value="slide-in-down" :selected='current == "slide-in-down"' t="wbIns105">下滑</option>
+    <option value="slide-in-left" :selected='current == "slide-in-left"' t="wbIns106">右滑</option>
+    <option value="slide-in-right" :selected='current == "slide-in-right"' t="wbIns107">左滑</option>
+    <option value="flip-in-x" :selected='current == "flip-in-x"' t="wbIns108">翻转 X</option>
+    <option value="flip-in-y" :selected='current == "flip-in-y"' t="wbIns109">翻转 Y</option>
+    <option value="blur-in" :selected='current == "blur-in"' t="wbIns110">模糊入场</option>
+    <option value="bounce-in" :selected='current == "bounce-in"' t="wbIns111">弹跳入场</option>
+    <option value="rotate-in" :selected='current == "rotate-in"' t="wbIns112">旋转入场</option>
+    <option value="mask-in" :selected='current == "mask-in"' t="wbIns113">遮罩揭示</option>
+    <option value="pop-in" :selected='current == "pop-in"' t="wbIns114">弹性弹入</option>
+    <option value="anticipate-in" :selected='current == "anticipate-in"' t="wbIns115">预备动作</option>
+    <option value="glitch-in" :selected='current == "glitch-in"' t="wbIns116">故障干扰</option>
+    <option value="back-in-up" :selected='current == "back-in-up"' t="moBackUp">回拉 · 向上</option>
+    <option value="back-in-down" :selected='current == "back-in-down"' t="moBackDown">回拉 · 向下</option>
+    <option value="back-in-left" :selected='current == "back-in-left"' t="moBackLeft">回拉 · 向左</option>
+    <option value="back-in-right" :selected='current == "back-in-right"' t="moBackRight">回拉 · 向右</option>
+    <option value="bounce-in-up" :selected='current == "bounce-in-up"' t="moBounceUp">弹跳 · 向上</option>
+    <option value="bounce-in-down" :selected='current == "bounce-in-down"' t="moBounceDown">弹跳 · 向下</option>
+    <option value="bounce-in-left" :selected='current == "bounce-in-left"' t="moBounceLeft">弹跳 · 向左</option>
+    <option value="bounce-in-right" :selected='current == "bounce-in-right"' t="moBounceRight">弹跳 · 向右</option>
+    <option value="zoom-in-up" :selected='current == "zoom-in-up"' t="moZoomUp">缩放 · 向上</option>
+    <option value="zoom-in-down" :selected='current == "zoom-in-down"' t="moZoomDown">缩放 · 向下</option>
+    <option value="zoom-in-left" :selected='current == "zoom-in-left"' t="moZoomLeft">缩放 · 向左</option>
+    <option value="zoom-in-right" :selected='current == "zoom-in-right"' t="moZoomRight">缩放 · 向右</option>
+    <option value="fade-in-top-left" :selected='current == "fade-in-top-left"' t="moFadeTL">淡入 · 左上</option>
+    <option value="fade-in-top-right" :selected='current == "fade-in-top-right"' t="moFadeTR">淡入 · 右上</option>
+    <option value="fade-in-bottom-left" :selected='current == "fade-in-bottom-left"' t="moFadeBL">淡入 · 左下</option>
+    <option value="fade-in-bottom-right" :selected='current == "fade-in-bottom-right"' t="moFadeBR">淡入 · 右下</option>
+    <option value="rotate-in-down-left" :selected='current == "rotate-in-down-left"' t="moRotateDL">旋转 · 左下</option>
+    <option value="rotate-in-down-right" :selected='current == "rotate-in-down-right"' t="moRotateDR">旋转 · 右下</option>
+    <option value="rotate-in-up-left" :selected='current == "rotate-in-up-left"' t="moRotateUL">旋转 · 左上</option>
+    <option value="rotate-in-up-right" :selected='current == "rotate-in-up-right"' t="moRotateUR">旋转 · 右上</option>
+    <option value="light-speed-in-left" :selected='current == "light-speed-in-left"' t="moSpeedLeft">闪入 · 向左</option>
+    <option value="light-speed-in-right" :selected='current == "light-speed-in-right"' t="moSpeedRight">闪入 · 向右</option>
+    <option value="roll-in" :selected='current == "roll-in"' t="moRollIn">滚动入场</option>
+    <option value="jack-in-the-box" :selected='current == "jack-in-the-box"' t="moJackIn">弹盒入场</option>
+{{end}}
+
+{{block motionHover(current="")}}
+    <option value="off" :selected='current == "off"' t="tmOff">关闭默认效果</option>
+    <option value="lift" :selected='current == "lift"' t="wbIns139">上浮</option>
+    <option value="scale" :selected='current == "scale"' t="wbIns140">放大</option>
+    <option value="glow" :selected='current == "glow"' t="wbIns141">发光</option>
+    <option value="shadow" :selected='current == "shadow"' t="wbIns142">阴影加深</option>
+    <option value="underline" :selected='current == "underline"' t="wbIns143">下划线生长</option>
+    <option value="shine" :selected='current == "shine"' t="wbIns144">扫光</option>
+    <option value="wipe-up" :selected='current == "wipe-up"' t="wbIns145">向上擦除填充</option>
+    <option value="sink" :selected='current == "sink"' t="wbIns146">下沉</option>
+    <option value="grow" :selected='current == "grow"' t="wbIns147">放大加强</option>
+    <option value="border-glow" :selected='current == "border-glow"' t="wbIns148">边框发光</option>
+    <option value="text-glow" :selected='current == "text-glow"' t="wbIns149">文字发光</option>
+    <option value="skew" :selected='current == "skew"' t="wbIns150">倾斜</option>
+    <option value="img-zoom" :selected='current == "img-zoom"' t="wbIns151">图片放大</option>
+    <option value="img-zoom-out" :selected='current == "img-zoom-out"' t="wbIns152">图片缩小回位</option>
+    <option value="img-gray" :selected='current == "img-gray"' t="wbIns153">图片去灰</option>
+    <option value="img-blur" :selected='current == "img-blur"' t="wbIns154">图片去模糊</option>
+    <option value="img-bright" :selected='current == "img-bright"' t="wbIns155">图片提亮</option>
+    <option value="img-sepia" :selected='current == "img-sepia"' t="wbIns156">图片去旧色</option>
+    <option value="img-rotate" :selected='current == "img-rotate"' t="wbIns157">图片轻旋</option>
+    <option value="img-flip" :selected='current == "img-flip"' t="wbIns158">图片翻转</option>
+    <option value="img-hue" :selected='current == "img-hue"' t="wbIns159">图片色相流动</option>
+    <option value="tilt" :selected='current == "tilt"' t="wbIns160">3D 倾斜</option>
+    <option value="hard-lift" :selected='current == "hard-lift"' t="wbHoverHardLift">硬影抬升</option>
+    <option value="straighten" :selected='current == "straighten"' t="wbHoverReset">悬停回正</option>
+    <option value="card-light" :selected='current == "card-light"' t="wbCardLight">卡片光影</option>
+    <option value="card-glow" :selected='current == "card-glow"' t="wbCardGlow">卡片光影与图片放大</option>
+{{end}}
+
+{{block motionActive(current="")}}
+    <option value="off" :selected='current == "off"' t="tmOff">关闭默认效果</option>
+    <option value="press" :selected='current == "press"' t="wbIns181">按下缩小</option>
+    <option value="sink" :selected='current == "sink"' t="wbIns182">按下下沉</option>
+    <option value="pop" :selected='current == "pop"' t="wbIns183">按下放大</option>
+    <option value="glow" :selected='current == "glow"' t="wbIns184">按下发光</option>
+    <option value="ring" :selected='current == "ring"' t="wbIns185">按下光环</option>
+{{end}}
+
 {{block themeFields(values, workbench)}}
 <div class="theme-fields-partial" {{if workbench}}data-theme-fields-workbench="1"{{else}}data-theme-fields-admin="1"{{end}}>
     {{yield themeGroup(title=t("thmColors", "颜色"), count=12) content}}
@@ -287,7 +384,32 @@
         {{end}}
     {{end}}
 
-    {{yield themeGroup(title=t("thmMotion", "动效"), count=5) content}}
+    {{yield themeGroup(title=t("thmMotion", "动效"), count=8) content}}
+        <p class="hint" t="tmProfileHint">风格为标题、正文、图片、卡片和按钮编排滚动入场与按钮反馈。关闭默认效果仍会保留手动设置。</p>
+        {{yield themeField(name="motion.profile", path="motion.profile", label=t("tmProfile", "动效风格")) content}}
+            <select name="{{name}}" :value="values[path]" {{yield themeControl()}}>
+                <option value="" t="tmNone">不启用自动编排</option>
+                {{yield motionProfile(current=values[path])}}
+            </select>
+        {{end}}
+        {{yield themeField(name="motion.entrance", path="motion.defaultEntrance", label=t("thmEntrance", "默认入场")) content}}
+            <select name="{{name}}" :value="values[path]" {{yield themeControl()}}>
+                <option value="" t="tmByStyle">沿用风格</option>
+                {{yield motionEntrance(current=values[path])}}
+            </select>
+        {{end}}
+        {{yield themeField(name="motion.defaultHover", path="motion.defaultHover", label=t("tmDefHover", "默认悬浮")) content}}
+            <select name="{{name}}" :value="values[path]" {{yield themeControl()}}>
+                <option value="" t="tmByStyle">沿用风格</option>
+                {{yield motionHover(current=values[path])}}
+            </select>
+        {{end}}
+        {{yield themeField(name="motion.defaultActive", path="motion.defaultActive", label=t("tmBtnActive", "按钮按压")) content}}
+            <select name="{{name}}" :value="values[path]" {{yield themeControl()}}>
+                <option value="" t="tmByStyle">沿用风格</option>
+                {{yield motionActive(current=values[path])}}
+            </select>
+        {{end}}
         {{yield themeField(name="motion.duration", path="motion.transitionDuration", label=t("thmTransDur", "过渡时长")) content}}
             <select name="{{name}}" :value="values[path]" {{yield themeControl()}}>
                 <option value="" t="thmOptDefault">默认</option>
@@ -305,15 +427,6 @@
                 <option value="ease">Ease</option>
                 <option value="ease-out">Ease Out</option>
                 <option value="linear">Linear</option>
-            </select>
-        {{end}}
-        {{yield themeField(name="motion.entrance", path="motion.defaultEntrance", label=t("thmEntrance", "默认入场")) content}}
-            <select name="{{name}}" :value="values[path]" {{yield themeControl()}}>
-                <option value="" t="thmOptNone">无</option>
-                <option value="fade-in" t="thmOptFadeIn">淡入</option>
-                <option value="fade-in-up" t="thmOptFadeUp">淡入·上</option>
-                <option value="slide-in-up" t="thmOptSlideUp">上滑</option>
-                <option value="zoom-in" t="thmOptZoomIn">缩放</option>
             </select>
         {{end}}
         {{yield themeField(name="motion.viewTransitionStyle", label=t("thmVtTitle", "页面转场")) content}}

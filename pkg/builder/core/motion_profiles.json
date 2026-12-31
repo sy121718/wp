@@ -1,0 +1,8 @@
+{
+  "natural":   {"heading":"fade-in-up","text":"fade-in","image":"mask-in","card":"fade-in-up","button":"fade-in","hover":"lift","active":"press","easing":"soft"},
+  "elegant":   {"heading":"mask-in","text":"fade-in","image":"zoom-in","card":"fade-in","button":"fade-in-up","hover":"shine","active":"sink","easing":"circ-out"},
+  "minimal":   {"heading":"fade-in","image":"fade-in","hover":"shadow","active":"press","easing":"classic"},
+  "tech":      {"heading":"slide-in-up","text":"fade-in","image":"blur-in","card":"mask-in","button":"zoom-in","hover":"border-glow","active":"ring","easing":"quint-in-out"},
+  "playful":   {"heading":"pop-in","text":"fade-in-up","image":"rotate-in","card":"zoom-in","button":"pop-in","hover":"scale","active":"pop","easing":"bouncy"},
+  "immersive": {"heading":"mask-in","text":"fade-in-up","image":"zoom-in-out","card":"slide-in-up","button":"fade-in","hover":"wipe-up","active":"glow","easing":"circ-in-out"}
+}

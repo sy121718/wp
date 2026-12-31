@@ -3,6 +3,7 @@
 {{dictLang := textOr(.editorLang, lang)}}
 {{t := tFor(dictLang)}}
 {{range _, key := slice(
+    "tmNoInherit", "tmInherit",
     "moBackUp", "moBackDown", "moBackLeft", "moBackRight", "moBounceUp", "moBounceDown",
     "moBounceLeft", "moBounceRight", "moZoomUp", "moZoomDown", "moZoomLeft", "moZoomRight",
     "moFadeTL", "moFadeTR", "moFadeBL", "moFadeBR", "moRotateDL", "moRotateDR",

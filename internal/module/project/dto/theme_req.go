@@ -133,6 +133,9 @@ type ThemeSettingsFormReq struct {
 	SurfaceBorderColor string `form:"surface.borderColor"`
 	SurfaceShadow      string `form:"surface.shadow"`
 
+	MotionProfile             string `form:"motion.profile"`
+	MotionDefaultHover        string `form:"motion.defaultHover"`
+	MotionDefaultActive       string `form:"motion.defaultActive"`
 	MotionTransitionDuration  string `form:"motion.duration"`
 	MotionEasing              string `form:"motion.easing"`
 	MotionDefaultEntrance     string `form:"motion.entrance"`

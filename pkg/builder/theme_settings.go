@@ -159,7 +159,19 @@ func (t *ThemeSettings) ViewTransitionsCSS() string {
 	}
 }
 
+func (t *ThemeSettings) motionDefaults() core.MotionDefaults {
+	if t == nil {
+		return core.MotionDefaults{}
+	}
+	return core.MotionDefaults{Profile: t.Motion.Profile, Hover: t.Motion.DefaultHover, Active: t.Motion.DefaultActive}
+}
 func (t *ThemeSettings) RevealInheritOf() string {
+	if t != nil && t.Motion.Profile != "" {
+		if t.Motion.Profile == "off" || t.Motion.DefaultEntrance == "off" {
+			return "off"
+		}
+		return "on"
+	}
 	if t != nil && t.Motion.ScrollRevealDefault != nil && *t.Motion.ScrollRevealDefault {
 		return "on"
 	}
@@ -167,6 +179,12 @@ func (t *ThemeSettings) RevealInheritOf() string {
 }
 
 func (t *ThemeSettings) RevealDefaultEntranceOf() string {
+	if t != nil && (t.Motion.Profile == "off" || t.Motion.DefaultEntrance == "off") {
+		return ""
+	}
+	if t != nil && t.Motion.Profile != "" {
+		return t.Motion.DefaultEntrance
+	}
 	if t == nil || t.Motion.DefaultEntrance == "" {
 		return "fade-in-up"
 	}
@@ -262,6 +280,10 @@ type ThemeSurface struct {
 }
 
 type ThemeMotion struct {
+	Profile       string `json:"profile,omitempty"`
+	DefaultHover  string `json:"defaultHover,omitempty"`
+	DefaultActive string `json:"defaultActive,omitempty"`
+
 	TransitionDuration string `json:"transitionDuration,omitempty"`
 
 	Easing string `json:"easing,omitempty"`
@@ -785,6 +807,12 @@ func ValidateThemeSettings(t *ThemeSettings) (err error) {
 		}
 	}
 	m := t.Motion
+	if err := t.motionDefaults().Validate(); err != nil {
+		return err
+	}
+	if m.DefaultEntrance != "off" && !core.EffectAllowed(core.KindEntrance, m.DefaultEntrance) {
+		return fmt.Errorf("无效的默认入场 %q", m.DefaultEntrance)
+	}
 	if !allowedViewTransitionStyles[strings.TrimSpace(m.ViewTransitionStyle)] {
 		return fmt.Errorf("无效的跨页转场预设: %q", m.ViewTransitionStyle)
 	}

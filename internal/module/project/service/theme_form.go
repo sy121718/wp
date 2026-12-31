@@ -164,6 +164,9 @@ func themeSettingsFromForm(form *projectdto.ThemeSettingsFormReq, currentToolbar
 			Density:     current.Surface.Density,
 		},
 		Motion: builder.ThemeMotion{
+			Profile:             strings.TrimSpace(form.MotionProfile),
+			DefaultHover:        strings.TrimSpace(form.MotionDefaultHover),
+			DefaultActive:       strings.TrimSpace(form.MotionDefaultActive),
 			TransitionDuration:  strings.TrimSpace(form.MotionTransitionDuration),
 			Easing:              strings.TrimSpace(form.MotionEasing),
 			DefaultEntrance:     strings.TrimSpace(form.MotionDefaultEntrance),

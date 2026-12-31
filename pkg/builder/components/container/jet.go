@@ -161,7 +161,7 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 
 	isChrome := p.Tag == "header" || p.Tag == "footer" || p.Drawer.Enabled || containsOverlayOrChrome(node.Children)
 	effective := p.Advanced.Interaction
-	if !isChrome {
+	if !isChrome && ctx.MotionDefaults.Profile == "" {
 		ctx.ApplyScrollReveal(&effective)
 	}
 	hasSelfReveal := effective.Entrance != "" || effective.ScrollReveal != "" || effective.ScrollStory != ""

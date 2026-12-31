@@ -38,7 +38,13 @@ func AdvancedClasses[P any](node *Node, p *P, ctx *RenderContext, compileCSS fun
 
 func compileAdvancedClasses(node *Node, adv *AdvancedProps, ctx *RenderContext, classes []string) []string {
 	if adv != nil {
-		ctx.ApplyScrollReveal(&adv.Interaction)
+		explicit := adv.Interaction.Entrance
+		ctx.applyMotionDefaults(node, &adv.Interaction)
+		if explicit == "" && adv.Interaction.Entrance != "" && ctx.MotionDefaults.Profile != "" {
+			// 滚动时间线由进度驱动，单纯缩短时长不能让内容立即可见。
+			classes = append(classes, "sky-motion-auto")
+			ctx.CSS.AddLocalReducedMotion(".sky-motion-auto.sky-motion-auto", []string{"animation: none"})
+		}
 		CompileAdvanced(node.ID, adv, ctx.CSS)
 		compileMotionParts(node, adv.Interaction, ctx.CSS)
 		ctx.compileStagger(node.ID, adv.Interaction)
@@ -124,7 +130,7 @@ func DecodeNodeProps[P any](node *Node) (P, error) {
 
 // ApplyScrollReveal 在未显式设置入场时套用当前渲染上下文的默认值。
 func (c *RenderContext) ApplyScrollReveal(inter *InteractionProps) {
-	if c == nil || c.RevealInherit != "on" || c.RevealDefaultEntrance == "" {
+	if c == nil || inter.DefaultsOff || c.RevealInherit != "on" || c.RevealDefaultEntrance == "" {
 		return
 	}
 	if inter.Entrance != "" || inter.ScrollStory != "" || inter.ScrollReveal != "" {

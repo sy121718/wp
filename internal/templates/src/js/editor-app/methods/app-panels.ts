@@ -714,7 +714,7 @@ function bindPagePalette(panel: HTMLElement, editor: EditorInstance): void {
         }
     }
     function pathFor(field: HTMLElement): string {
-        return 'settings.themeOverride.' + field.dataset.pageColor;
+        return 'settings.themeOverride.' + (field.dataset.pageMotion || field.dataset.pageColor);
     }
     function apply(changes: Map<HTMLElement, string>, refreshControls: boolean): void {
         let changed = false;
@@ -756,6 +756,10 @@ function bindPagePalette(panel: HTMLElement, editor: EditorInstance): void {
         };
     }
     fields.forEach(render);
+    panel.querySelectorAll<HTMLSelectElement>('[data-page-motion]').forEach(select => {
+        select.value = String(readByPath(editor.doc, pathFor(select)) || '');
+        select.onchange = () => apply(new Map([[select, select.value]]), false);
+    });
     panel.querySelectorAll<HTMLButtonElement>('[data-page-preset]').forEach(button => {
         button.onclick = () => {
             const key = button.dataset.pagePreset || '';

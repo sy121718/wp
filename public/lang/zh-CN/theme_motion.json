@@ -1,0 +1,134 @@
+{
+  "module": "project",
+  "lang": "zh-CN",
+  "entries": [
+    {
+      "key": "tmBtnActive",
+      "value": "按钮按压",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "主题与画布动效设置"
+    },
+    {
+      "key": "tmByStyle",
+      "value": "沿用风格",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "主题与画布动效设置"
+    },
+    {
+      "key": "tmDefHover",
+      "value": "默认悬浮",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "主题与画布动效设置"
+    },
+    {
+      "key": "tmElegant",
+      "value": "精致优雅",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "主题与画布动效设置"
+    },
+    {
+      "key": "tmImmersive",
+      "value": "沉浸叙事",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "主题与画布动效设置"
+    },
+    {
+      "key": "tmInherit",
+      "value": "跟随页面与主题",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "主题与画布动效设置"
+    },
+    {
+      "key": "tmMinimal",
+      "value": "轻柔减弱",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "主题与画布动效设置"
+    },
+    {
+      "key": "tmNatural",
+      "value": "自然灵动",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "主题与画布动效设置"
+    },
+    {
+      "key": "tmNoInherit",
+      "value": "不使用默认动效，保留手动效果",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "主题与画布动效设置"
+    },
+    {
+      "key": "tmNone",
+      "value": "不启用自动编排",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "主题与画布动效设置"
+    },
+    {
+      "key": "tmOff",
+      "value": "关闭默认效果",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "主题与画布动效设置"
+    },
+    {
+      "key": "tmPageHint",
+      "value": "逐项跟随站点或为本页选择效果，组件单独设置的效果优先。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "主题与画布动效设置"
+    },
+    {
+      "key": "tmPlayful",
+      "value": "活力弹跳",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "主题与画布动效设置"
+    },
+    {
+      "key": "tmProfile",
+      "value": "动效风格",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "主题与画布动效设置"
+    },
+    {
+      "key": "tmProfileHint",
+      "value": "风格为标题、正文、图片、卡片和按钮编排滚动入场与按钮反馈。关闭默认效果仍会保留手动设置。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "主题与画布动效设置"
+    },
+    {
+      "key": "tmTech",
+      "value": "科技感",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "主题与画布动效设置"
+    }
+  ]
+}

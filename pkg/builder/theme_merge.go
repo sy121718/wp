@@ -156,6 +156,10 @@ func mergeThemeMotion(base, override ThemeMotion) ThemeMotion {
 	out := base
 	out.TransitionDuration = mergeThemeString(base.TransitionDuration, override.TransitionDuration)
 	out.Easing = mergeThemeString(base.Easing, override.Easing)
+	out.Profile = mergeThemeString(base.Profile, override.Profile)
+	out.DefaultHover = mergeThemeString(base.DefaultHover, override.DefaultHover)
+	out.DefaultActive = mergeThemeString(base.DefaultActive, override.DefaultActive)
+	out.ScrollProgress = mergeThemeString(base.ScrollProgress, override.ScrollProgress)
 	out.DefaultEntrance = mergeThemeString(base.DefaultEntrance, override.DefaultEntrance)
 	out.ViewTransitionStyle = mergeThemeString(base.ViewTransitionStyle, override.ViewTransitionStyle)
 	out.ViewTransitions = mergeBoolPtr(base.ViewTransitions, override.ViewTransitions)

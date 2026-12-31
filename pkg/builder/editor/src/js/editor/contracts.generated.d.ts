@@ -417,6 +417,9 @@ export interface ThemeSurface {
 }
 
 export interface ThemeMotion {
+    profile?: string;
+    defaultHover?: string;
+    defaultActive?: string;
     transitionDuration?: string;
     easing?: string;
     defaultEntrance?: string;

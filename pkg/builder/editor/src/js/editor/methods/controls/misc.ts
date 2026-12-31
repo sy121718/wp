@@ -579,13 +579,7 @@ function themeSettingsObj(): Record<string, Record<string, unknown>> {
     return raw as Record<string, Record<string, unknown>>;
 }
 
-function entranceLabelOf(code: string): string {
-    var options = entranceOptions();
-    for (var i = 0; i < options.length; i++) {
-        if (options[i][0] === code) return options[i][1];
-    }
-    return code || wbText('wbIns098', '淡入·上');
-}
+
 
 /**
  * hydrateThemeInheritOptions 把属性面板里抽象的「默认（继承主题）」「跟随主题主色」
@@ -658,16 +652,9 @@ export function interactionPanel(ctx: ControlContext): void {
     if (ctx.node.type === 'core.slot' || ctx.node.type === 'core.layoutSlot') return;
     motionPlayer(ctx);
     var IA = 'props.advanced.interaction';
-    var ts = themeSettingsObj();
-    var motion = ts.motion || {};
-    var revealOn = !!motion.scrollRevealDefault;
-    var defaultEnt = entranceLabelOf(String(motion.defaultEntrance || 'fade-in-up'));
-    var entranceFollow = revealOn
-        ? wbFormat(wbText('wbIns119', '跟随主题（当前：{value}）'), { value: defaultEnt })
-        : wbFormat(wbText('wbIns119', '跟随主题（当前：{value}）'), { value: wbText('wbIns008', '无') });
-    var revealFollow = wbFormat(wbText('wbIns119', '跟随主题（当前：{value}）'), {
-        value: revealOn ? wbText('wbIns130', '滚动到视口时') : wbText('wbIns131', '加载即播')
-    });
+    checkbox(ctx, wbText('tmNoInherit', '不使用默认动效，保留手动效果'), IA + '.defaultsOff', () => ctx.self.syncInspector());
+    const entranceFollow = get(ctx, IA + '.defaultsOff') ? wbText('wbIns008', '无') : wbText('tmInherit', '跟随页面与主题');
+    const revealFollow = entranceFollow;
     field(ctx, wbText('wbIns123', '入场动画'), IA + '.entrance', 'select', ([['', entranceFollow]] as [string, string][]).concat(entranceOptions()), (_,value)=>{
         ctx.panel.querySelectorAll<HTMLButtonElement>('[data-entrance]').forEach(btn=>btn.setAttribute('aria-pressed',String(btn.dataset.entrance===value)));
     });
@@ -698,7 +685,7 @@ export function interactionPanel(ctx: ControlContext): void {
         'curtain': wbText('wbIns137', '随滚动扫开'),
         'stage': wbText('wbScrollStage', '分层滚动舞台'),
     } satisfies Record<MotionChoices['scrollStory'], string>)]);
-    field(ctx, wbText('wbIns138', '悬浮效果'), IA + '.hoverEffect', 'select', [['', wbText('wbIns008', '无')], ...Object.entries({
+    field(ctx, wbText('wbIns138', '悬浮效果'), IA + '.hoverEffect', 'select', [['', entranceFollow], ...Object.entries({
         'lift': wbText('wbIns139', '上浮'),
         'scale': wbText('wbIns140', '放大'),
         'glow': wbText('wbIns141', '发光'),
@@ -756,7 +743,7 @@ export function interactionPanel(ctx: ControlContext): void {
         'neon': wbText('wbIns178', '霓虹闪烁'),
         'squash': wbText('wbIns179', '挤压回弹'),
     } satisfies Record<MotionChoices['loopEffect'], string>)]);
-    field(ctx, wbText('wbIns180', '按压反馈'), IA + '.activeEffect', 'select', [['', wbText('wbIns008', '无')], ...Object.entries({
+    field(ctx, wbText('wbIns180', '按压反馈'), IA + '.activeEffect', 'select', [['', entranceFollow], ...Object.entries({
         'press': wbText('wbIns181', '按下缩小'),
         'sink': wbText('wbIns182', '按下下沉'),
         'pop': wbText('wbIns183', '按下放大'),

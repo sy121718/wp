@@ -75,7 +75,8 @@ type RenderContext struct {
 	// Forms 只在严格发布编译时接入；派生渲染上下文共享本次实例身份。
 	Forms *publish.FormRecorder
 
-	RevealInherit string
+	MotionDefaults MotionDefaults
+	RevealInherit  string
 
 	RevealDefaultEntrance string
 
