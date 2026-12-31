@@ -264,18 +264,8 @@ func (h *Handle) ordersPage(c *web.Ctx, mineOnly bool) (*orderdto.OrderListResul
 }
 
 func countryLabelFunc(c *web.Ctx, dict sysconfigcontract.DictReader) func(string) string {
-	label := countryLabelFn(c, dict)
-	if label == nil {
-		return func(code string) string { return strings.TrimSpace(code) }
-	}
-	return label
-}
-
-// ------------------------------------------------------------ 共享事实与出口
-
-func countryLabelFn(c *web.Ctx, dict sysconfigcontract.DictReader) func(string) string {
 	if c == nil || dict == nil {
-		return nil
+		return func(code string) string { return strings.TrimSpace(code) }
 	}
 	ctx := c.Context()
 	lang := response.RequestLanguage(c)
@@ -290,6 +280,8 @@ func countryLabelFn(c *web.Ctx, dict sysconfigcontract.DictReader) func(string) 
 		return code
 	}
 }
+
+// ------------------------------------------------------------ 共享事实与出口
 
 func orderQueryID(raw string) uint64 {
 	id, err := strconv.ParseUint(strings.TrimSpace(raw), 10, 64)

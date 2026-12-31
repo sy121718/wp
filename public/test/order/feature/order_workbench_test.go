@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	aiservice "go_wp/internal/module/ai/service"
 	inventorydto "go_wp/internal/module/inventory/dto"
 	orderdto "go_wp/internal/module/order/dto"
 	orderhttp "go_wp/internal/module/order/http"
@@ -40,6 +41,7 @@ func workbenchEngine(t *testing.T, f *orderFixture, user *int64, middleware ...w
 	pageview.InstallOnRouter(e)
 	e.Use(func(c *web.Ctx) {
 		c.Set("user_id", *user)
+		c.Set("username", "order-browser-fixture")
 		viewjet.AttachScope(c)
 		c.Next()
 		if errs := c.Errors(); len(errs) > 0 {
@@ -47,7 +49,8 @@ func workbenchEngine(t *testing.T, f *orderFixture, user *int64, middleware ...w
 		}
 	})
 	e.Use(middleware...)
-	p := &platform.Platform{DB: f.db, Router: e, API: e.Group("/api", mw.CasbinMiddleware()).WithMeta(mw.RouteAuthzMetaKey, mw.AuthzTarget{}), AdminPages: e.Group("/admin").Page()}
+	claim := mw.AdminIdempotencyMiddleware(aiservice.NewOpenAPIIdempotencyStore(f.db))
+	p := &platform.Platform{DB: f.db, Router: e, API: e.Group("/api", mw.CasbinMiddleware()).WithMeta(mw.RouteAuthzMetaKey, mw.AuthzTarget{}).WithBeforeHandler(claim), AdminPages: e.Group("/admin").Page().WithBeforeHandler(claim)}
 	m := &orderhttp.OrderModule{Service: f.orders, Deps: orderhttp.OrderDeps{Platform: p, Projects: f.projects}}
 	m.Setup()
 	for _, prefix := range []string{"/admin/order-taxes", "/admin/orders", "/admin/returns", "/admin/discounts", "/admin/order-carriers", "/admin/coupons", "/admin/my", "/admin/products"} {

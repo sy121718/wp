@@ -24,10 +24,3 @@ func TestAllocateLineDiscounts(t *testing.T) {
 		t.Fatalf("行实付之和应为 8000，实际 %d", totalSum)
 	}
 }
-
-func TestLineRefundAmountUsesLineTotal(t *testing.T) {
-	it := &ordermodel.OrderItemEntity{LineSubtotal: 10000, LineTotal: 8000, Quantity: 2}
-	if got := lineRefundAmount(it, 1); got != 4000 {
-		t.Fatalf("退 1 件应退 4000 分，实际 %d", got)
-	}
-}

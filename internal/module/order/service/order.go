@@ -998,16 +998,6 @@ func mulDivInt64(a, b, denom int64) int64 {
 	return q.Int64()
 }
 
-func lineRefundAmount(it *ordermodel.OrderItemEntity, qty int) int64 {
-	if it == nil || qty <= 0 {
-		return 0
-	}
-	if it.Quantity <= 0 {
-		return 0
-	}
-	return mulDivInt64(it.LineTotal, int64(qty), int64(it.Quantity))
-}
-
 func membershipDiscountAmount(subtotal, remaining, percent int64) int64 {
 	if percent <= 0 || subtotal <= 0 || remaining <= 0 {
 		return 0

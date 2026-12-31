@@ -64,7 +64,7 @@ func (h *Handle) fulfilDrawerData(c *web.Ctx, q *orderdto.OrderActionPageQuery) 
 		if err != nil {
 			logger.Scene(orderErrScene).With("project_id", projectID).With("order_id", orderID).Error(err, "预估利润计算失败")
 		} else {
-			estimateText = formatCents(estimate)
+			estimateText = money.FormatCentsFixed(estimate)
 		}
 	} else {
 		clearDetailFinance(detail)
@@ -73,9 +73,4 @@ func (h *Handle) fulfilDrawerData(c *web.Ctx, q *orderdto.OrderActionPageQuery) 
 		SelectedProject: projectID, Order: detail, EstimateProfitText: estimateText,
 		OrderStatusLabels: orderservice.OrderStatusFacts(nil),
 	}, nil
-}
-
-// formatCents 分转元两位文本（模板展示）。
-func formatCents(cents int64) string {
-	return money.FormatCentsFixed(cents)
 }

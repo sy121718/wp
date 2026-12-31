@@ -126,14 +126,6 @@ func (m *OrderShipmentModel) FindByRequestID(ctx context.Context, projectID, req
 	return e, nil
 }
 
-func (m *OrderShipmentModel) CountShipmentsOnDayTx(ctx context.Context, tx *gorm.DB,
-	projectID string, dayStart, dayEnd time.Time) (n int64, err error) {
-	err = tx.WithContext(ctx).Model(&OrderShipmentEntity{}).
-		Where("project_id = ? AND create_time >= ? AND create_time < ?", projectID, dayStart, dayEnd).
-		Count(&n).Error
-	return n, err
-}
-
 // NextShipmentSeqTx 在事务级顾问锁下为当天发货单分配严格递增序号，避免并发 COUNT(*)+1 撞号。
 func (m *OrderShipmentModel) NextShipmentSeqTx(ctx context.Context, tx *gorm.DB,
 	projectID, prefix string, dayStart, dayEnd time.Time) (int64, error) {

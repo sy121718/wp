@@ -54,10 +54,6 @@ type OrderSalesFilter struct {
 	Statuses []string
 }
 
-func (f OrderSalesFilter) statusesText() string {
-	return salesStatusesText(f.Statuses)
-}
-
 // salesStatusesText 是「状态筛选为空就用已成交口径」的唯一实现：销售额、
 // 客户增长、运费合计都走它，不要另写第二份兜底。
 func salesStatusesText(statuses []string) string {
@@ -114,7 +110,7 @@ func salesScope(q *gorm.DB, projectID string, from, to time.Time, f OrderSalesFi
 		Where("o.project_id = ?", projectID).
 		Where("o.create_time >= ?", from).
 		Where("o.create_time < ?", to).
-		Where("o.status = ANY(string_to_array(?, ',')::text[])", f.statusesText())
+		Where("o.status = ANY(string_to_array(?, ',')::text[])", salesStatusesText(f.Statuses))
 }
 
 func (m *OrderModel) SalesOverviewByRange(ctx context.Context, projectID string, from, to time.Time, f OrderSalesFilter) (row OrderSalesOverviewRow, err error) {
