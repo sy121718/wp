@@ -3,6 +3,7 @@
 package builder
 
 import (
+	"bytes"
 	"context"
 	"net/http"
 	"net/http/httptest"
@@ -28,7 +29,15 @@ func TestWorkflowDialogBrowser(t *testing.T) {
 		}
 		pages["/"+string(mode)] = renderOrFatal(t, cp)
 	}
+	canvasCSS, err := templates.AssetFile("css/canvas-chrome.css")
+	if err != nil {
+		t.Fatal(err)
+	}
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/static/css/canvas-chrome.css" {
+			http.ServeContent(w, r, "canvas-chrome.css", time.Time{}, bytes.NewReader(canvasCSS))
+			return
+		}
 		if body, ok := pages[r.URL.Path]; ok {
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
 			_, _ = w.Write([]byte(body))
@@ -89,7 +98,27 @@ func TestWorkflowDialogBrowser(t *testing.T) {
 		t.Fatal(err)
 	}
 	wait(`!!document.querySelector('script[data-wb-wf-preview]') && !window.__wbWorkflow && !document.querySelector('dialog[open]')`)
-	// 与画布桥为组件根标记 ID 的行为一致，内容在原处展开，不产生模态焦点陷阱。
-	wait(`(() => {document.querySelectorAll('.sky-dlg-wrap').forEach(el => el.dataset.skyId='canvas');
-		return !!document.querySelector('.sky-c-next').offsetWidth && !document.querySelector('dialog[open]')})()`)
+	// 普通预览即使标记了组件 ID，也不应携带画布专用的弹窗展开规则。
+	wait(`(() => {
+		document.querySelectorAll('.sky-dlg-wrap').forEach((el, i) => el.dataset.skyId = 'canvas-' + i);
+		return !!document.querySelector('.sky-dlg-wrap[data-sky-id] > #firstModal') &&
+			!document.querySelector('.sky-c-next').offsetWidth;
+	})()`)
+	// 画布加载实际编辑样式后，内容在原处可见，焦点可移回弹窗外的按钮。
+	wait(`(() => {
+		let sheet = document.querySelector('link[href="/static/css/canvas-chrome.css"]');
+		if (!sheet) {
+			sheet = document.createElement('link');
+			sheet.rel = 'stylesheet';
+			sheet.href = '/static/css/canvas-chrome.css';
+			document.head.append(sheet);
+		}
+		if (!sheet.sheet || !document.querySelector('.sky-c-next').offsetWidth) return false;
+		document.querySelector('.sky-c-start').focus();
+		return document.activeElement.matches('.sky-c-start') && !document.querySelector('dialog[open],dialog:modal');
+	})()`)
+	wait(`(() => {
+		document.documentElement.dataset.wbPreview = '1';
+		return !document.querySelector('.sky-c-next').offsetWidth && !document.querySelector('dialog[open]');
+	})()`)
 }
