@@ -21,11 +21,16 @@ const puppeteer=require(process.env.GOWP_PUPPETEER_MODULE||'/home/sky/.dsh/profi
    await page.click('.sky-c-modal [data-search-open]');
    await page.waitForFunction(()=>document.activeElement.matches('.sky-c-modal dialog:modal input'));
    assert.equal(await page.$$eval('dialog[open]',els=>els.length),1,'多实例隔离');
+   // 原生焦点归还早于 close 回调，等回调完成再进行下一次键盘操作。
    await page.keyboard.press('Escape');
-   await page.waitForFunction(()=>!document.querySelector('dialog[open]')&&document.activeElement.matches('.sky-c-modal [data-search-open]'));
+   await page.waitForFunction(()=>document.querySelector('.sky-c-modal dialog').dataset.state==='closed'&&!document.querySelector('dialog[open]')&&document.activeElement.matches('.sky-c-modal [data-search-open]'));
    await page.click('.sky-c-modal [data-search-open]');await page.click('.sky-c-modal [data-search-close]');
-   await page.waitForFunction(()=>!document.querySelector('dialog[open]')&&document.activeElement.matches('.sky-c-modal [data-search-open]'));
+   await page.waitForFunction(()=>document.querySelector('.sky-c-modal dialog').dataset.state==='closed'&&!document.querySelector('dialog[open]')&&document.activeElement.matches('.sky-c-modal [data-search-open]'));
    await page.keyboard.press('Tab');await page.keyboard.down('Shift');await page.keyboard.press('Tab');await page.keyboard.up('Shift');
+   // 按钮阴影有过渡，首帧可能仍是 none，检查过渡结束后的焦点环。
+   await page.$eval('.sky-c-modal [data-search-open]',async el=>{
+    await Promise.all(el.getAnimations().filter(a=>a.transitionProperty==='box-shadow').map(a=>a.finished));
+   });
    assert.ok(await page.$eval('.sky-c-modal [data-search-open]',el=>el.matches(':focus-visible')&&getComputedStyle(el).boxShadow!=='none'),'键盘焦点可见');
   }
   assert.deepEqual(errors,[]);console.log('PASS 1440/390 图标输入框内部、44px触摸、单次搜索与结果、文字默认、多实例/重复初始化、Esc/关闭焦点归还与focus-visible');
