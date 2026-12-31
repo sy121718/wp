@@ -102,3 +102,33 @@ func TestShowcaseMockEndpoints(t *testing.T) {
 		t.Errorf("switch-demo 409 异常: code=%d body=%s", rec.Code, rec.Body.String())
 	}
 }
+
+func TestTreeSelectNativeDefaults(t *testing.T) {
+	h, err := newShowcaseHandler()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, language := range []struct{ code, search, empty string }{
+		{"en-US", "Search options…", "No matching options"},
+		{"zh-CN", "搜索选项…", "没有匹配项"},
+	} {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/?lang="+language.code+"&item=scenario-v-tree-cascader", nil))
+		if rec.Code != http.StatusOK {
+			t.Fatalf("展示页返回 %d", rec.Code)
+		}
+		page := stripSourcePre(rec.Body.String())
+		for id, value := range map[string]string{"sc-v-tree-sel": "tea-cup", "sc-v-casc-sel": "cn-zj-hz"} {
+			selectHTML := regexp.MustCompile("(?s)<select id=\"" + id + "\".*?</select>").FindString(page)
+			for _, attr := range []string{"data-wbs-search=\"" + language.search + "\"", "data-wbs-empty=\"" + language.empty + "\""} {
+				if !strings.Contains(selectHTML, attr) {
+					t.Errorf("%s %s 取词缺失 %s，实际 %s", language.code, id, attr, selectHTML)
+				}
+			}
+			selected := regexp.MustCompile("<option [^>]* selected[^>]*>").FindAllString(selectHTML, -1)
+			if len(selected) != 1 || !strings.Contains(selected[0], "value=\""+value+"\"") {
+				t.Errorf("%s %s 无脚本选中项错误 %v", language.code, id, selected)
+			}
+		}
+	}
+}

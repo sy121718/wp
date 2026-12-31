@@ -2,13 +2,16 @@
    底层保留单一原生 <select class="form-select">，无脚本时以缩进选项正常回显、提交和重置；
    mode="tree" 渲染可折叠搜索树，mode="cascader" 渲染多列分栏级联面板；
    每个 <option> 用 value 与 data-parent 表达父子关系，data-label 可选覆盖纯节点名。 *}
-{{block treeSelect(id, name, mode="tree", allowParent=false, placeholder="", cls="form-select") -}}
-<select id="{{id}}" name="{{name}}" class="{{cls}}"
-        data-wb-tree-select="{{mode}}"
+{{block treeSelectAttrs(mode, allowParent=false, placeholder="") -}}
+data-wb-tree-select="{{mode}}"
         {{if allowParent}}data-allow-parent="1"{{end}}
         {{if placeholder != ""}}data-placeholder="{{placeholder}}"{{end}}
-        t:data-wbs-search="uiSelectSearch|搜索选项…"
-        t:data-wbs-empty="uiSelectEmpty|没有匹配项">
+        data-wbs-search="{{t("uiSelectSearch", "搜索选项…")}}"
+        data-wbs-empty="{{t("uiSelectEmpty", "没有匹配项")}}"
+{{- end}}
+{{block treeSelect(id, name, mode="tree", allowParent=false, placeholder="", cls="form-select") -}}
+<select id="{{id}}" name="{{name}}" class="{{cls}}"
+        {{yield treeSelectAttrs(mode=mode, allowParent=allowParent, placeholder=placeholder)}}>
     {{- yield content -}}
 </select>
 {{- end}}

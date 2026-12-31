@@ -5,10 +5,8 @@
       <span x-if="not .Props.Compact">{{ .Props.Text }}</span><b data-plan-count>0</b>
     {{ else }}{{ .Props.Text }}{{ end }}
   </button>
-  {{ if .V.Hub }}
-  <dialog class="sky-plan-modal" data-plan-modal aria-label="{{ .Props.Text }}" t:data-add="planAdd|加入清单" t:data-edit="planEdit|更新规格" t:data-remove="planRemove|移除" t:data-empty="planEmpty|还没有选中商品。" t:data-total="planEstimate|预估合计" t:data-more="planMore|查看商品详情" t:data-return="planReturn|继续挑选" t:data-fail="planMissing|当前组合暂不可用，请重新选择。">
-    <div class="sky-plan-top"><span>{{ .Props.Text }}</span><button type="button" data-plan-close t:aria-label="navActClose|关闭">×</button></div>
+  <dialog x-if=".V.Hub" class="sky-plan-modal" data-plan-modal aria-label="{{ .Props.Text }}" t:data-add="planAdd|加入清单" t:data-edit="planEdit|更新规格" t:data-remove="planRemove|移除" t:data-empty="planEmpty|还没有选中商品。" t:data-total="planEstimate|预估合计" t:data-more="planMore|查看商品详情" t:data-return="planReturn|继续挑选" t:data-fail="planMissing|当前组合暂不可用，请重新选择。">
+    <div class="sky-plan-top"><span>{{ .Props.Text }}</span><button type="button" class="btn" data-plan-close t:aria-label="navActClose|关闭">×</button></div>
     <div data-plan-body></div>
   </dialog>
-  {{ end }}
 </div>

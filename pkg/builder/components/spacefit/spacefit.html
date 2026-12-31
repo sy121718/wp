@@ -4,12 +4,12 @@
     <p x-if=".V.Hint">{{ .V.Hint }}</p>
     <div data-fit-inputs hidden>
       <div class="sky-fit-sizes">
-        <label>{{ t("spaceFitWidth", "净宽 (cm)") }}<input type="number" inputmode="decimal" min="1" max="999" step="0.1" required value="{{ .V.Width }}"></label>
-        <label>{{ t("spaceFitDepth", "净深 (cm)") }}<input type="number" inputmode="decimal" min="1" max="999" step="0.1" required value="{{ .V.Depth }}"></label>
+        <label>{{ t("spaceFitWidth", "净宽 (cm)") }}<input type="number" class="form-input" inputmode="decimal" min="1" max="999" step="0.1" required value="{{ .V.Width }}"></label>
+        <label>{{ t("spaceFitDepth", "净深 (cm)") }}<input type="number" class="form-input" inputmode="decimal" min="1" max="999" step="0.1" required value="{{ .V.Depth }}"></label>
       </div>
       <div class="sky-fit-choices">
         {{ range _, item := .V.Items }}
-        <button type="button" data-fit-width="{{ item.Width }}" data-fit-depth="{{ if item.Depth }}{{ item.Depth }}{{ else }}{{ item.Width }}{{ end }}" data-fit-round="{{ if item.Depth }}0{{ else }}1{{ end }}">{{ item.Label }}</button>
+        <button type="button" class="btn" data-fit-width="{{ item.Width }}" data-fit-depth="{{ if item.Depth }}{{ item.Depth }}{{ else }}{{ item.Width }}{{ end }}" data-fit-round="{{ if item.Depth }}0{{ else }}1{{ end }}">{{ item.Label }}</button>
         {{ end }}
       </div>
       <output aria-live="polite" t:data-invalid="spaceFitBad|请输入 1 至 999 厘米的净宽和净深，最多一位小数。"

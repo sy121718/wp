@@ -38,7 +38,7 @@
 
 {{block inspectorSegmentButton(value, label, selected, path="")}}
     <button type="button" :class='classList("wb-seg-btn", "is-active", selected)' role="radio"
-            :aria-checked="selected" :data-wb-seg-value="value">{{if path == "cardSkin"}}<span class="wb-card-sample" aria-hidden="true"></span>{{end}}{{yield inspectorChoice(path=path, value=value, label=label)}}</button>
+            :aria-checked="selected" :data-wb-seg-value="value"><span x-if='path == "cardSkin"' class="wb-card-sample" aria-hidden="true"></span>{{yield inspectorChoice(path=path, value=value, label=label)}}</button>
 {{end}}
 
 {{block inspectorGridCell(cell)}}

@@ -2,20 +2,20 @@
 <form class="sc-grid-2" action="#item-scenario-v-tree-cascader" method="get">
     <div class="form-field">
         <label class="form-label" for="sc-v-tree-sel">{{t("scVTreeLabel", "树形类目选择器（Tree）")}}</label>
-        {{yield treeSelect(id="sc-v-tree-sel", name="category_id", mode="tree", placeholder=t("scVTreePh", "请选择商品分类")) content}}
+        <select id="sc-v-tree-sel" name="category_id" class="form-select" :value='"tea-cup"' {{yield treeSelectAttrs(mode="tree", placeholder=t("scVTreePh", "请选择商品分类"))}}>
             <option value="">{{t("scVTreePh", "请选择商品分类")}}</option>
             {{range _, n := .TreeNodes}}
-            <option value="{{n.Value}}" data-parent="{{n.Parent}}" data-label="{{n.Label}}" :selected='n.Value == "tea-cup"'>{{n.Display}}</option>
+            <option :value="n.Value" data-parent="{{n.Parent}}" data-label="{{n.Label}}">{{n.Display}}</option>
             {{end}}
-        {{end}}
+        </select>
     </div>
     <div class="form-field">
         <label class="form-label" for="sc-v-casc-sel">{{t("scVCascLabel", "多列级联选择器（Cascader）")}}</label>
-        {{yield treeSelect(id="sc-v-casc-sel", name="region_code", mode="cascader", placeholder=t("scVCascPh", "请选择仓库区域")) content}}
+        <select id="sc-v-casc-sel" name="region_code" class="form-select" :value='"cn-zj-hz"' {{yield treeSelectAttrs(mode="cascader", placeholder=t("scVCascPh", "请选择仓库区域"))}}>
             <option value="">{{t("scVCascPh", "请选择仓库区域")}}</option>
             {{range _, r := .RegionNodes}}
-            <option value="{{r.Value}}" data-parent="{{r.Parent}}" data-label="{{r.Label}}" :selected='r.Value == "cn-zj-hz"'>{{r.Display}}</option>
+            <option :value="r.Value" data-parent="{{r.Parent}}" data-label="{{r.Label}}">{{r.Display}}</option>
             {{end}}
-        {{end}}
+        </select>
     </div>
 </form>

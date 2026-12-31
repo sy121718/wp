@@ -21,7 +21,9 @@ func BuildView(p *Props) View {
 	}
 	return v
 }
-func (View) DeclareFeatures() ([]string, []string) { return []string{"data-stepmeter"}, nil }
+func (View) DeclareFeatures() ([]string, []string) {
+	return []string{"data-stepmeter"}, []string{"btn"}
+}
 func nodeViewOf(n *core.Node, top bool, c *core.RenderContext) (*core.NodeView, error) {
 	return core.AtomViewOf(n, top, c, Type, "stepmeter", CompileCSS, BuildView)
 }

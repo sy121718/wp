@@ -9,7 +9,7 @@
 <button type="button" class="sky-ph-dot" data-ph-dot :aria-expanded="sp.Initial" aria-controls="ph-pop-{{ .NodeID }}-{{ sp.ID }}" aria-label="{{ sp.Title }}">+</button>
 <div :class='classList("sky-ph-pop", "is-left", sp.FlipLeft, "is-mid", sp.CenterMob, "is-up", sp.FlipUp)' id="ph-pop-{{ .NodeID }}-{{ sp.ID }}" data-ph-pop :hidden="!sp.Initial">
 <button type="button" class="sky-ph-close" data-ph-close t:aria-label="phclose|关闭商品浮窗">×</button>
-{{ if sp.Image }}<picture><source x-if="sp.Candidates.SourceWebP" type="image/webp" :srcset="sp.Candidates.SourceWebP"><img class="sky-ph-thumb" :src="sp.Image" alt="{{ sp.Title }}" loading="lazy" decoding="async"{{ if sp.Candidates.Srcset }} srcset="{{ sp.Candidates.Srcset }}" sizes="auto, 100px"{{ end }}{{ if sp.Candidates.Width }} width="{{ sp.Candidates.Width }}" height="{{ sp.Candidates.Height }}"{{ end }}></picture>{{ end }}
+<picture x-if="sp.Image"><source x-if="sp.Candidates.SourceWebP" type="image/webp" :srcset="sp.Candidates.SourceWebP"><img class="sky-ph-thumb" :src="sp.Image" alt="{{ sp.Title }}" loading="lazy" decoding="async"{{ if sp.Candidates.Srcset }} srcset="{{ sp.Candidates.Srcset }}" sizes="auto, 100px"{{ end }}{{ if sp.Candidates.Width }} width="{{ sp.Candidates.Width }}" height="{{ sp.Candidates.Height }}"{{ end }}></picture>
 <div class="sky-ph-info">
 <span x-if="sp.Badge" class="sky-ph-badge">{{ sp.Badge }}</span>
 <strong class="sky-ph-title">{{ sp.Title }}</strong>

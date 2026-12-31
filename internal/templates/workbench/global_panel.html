@@ -38,31 +38,19 @@
     <p class="wb-field-hint" t="tmPageHint">逐项跟随站点或为本页选择效果，组件单独设置的效果优先。</p>
     <div class="wb-field">
         <label for="wb-motion-profile" t="tmProfile">动效风格</label>
-        <select id="wb-motion-profile" class="form-select form-select--compact" data-page-motion="motion.profile">
-            <option value="" t="wbTokenRevert">跟随站点</option>
-            {{yield motionProfile()}}
-        </select>
+        {{yield motionSelect(field="motion.profile", pageID="wb-motion-profile")}}
     </div>
     <div class="wb-field">
         <label for="wb-motion-defaultEntrance" t="thmEntrance">默认入场</label>
-        <select id="wb-motion-defaultEntrance" class="form-select form-select--compact" data-page-motion="motion.defaultEntrance">
-            <option value="" t="wbTokenRevert">跟随站点</option>
-            {{yield motionEntrance()}}
-        </select>
+        {{yield motionSelect(field="motion.defaultEntrance", pageID="wb-motion-defaultEntrance")}}
     </div>
     <div class="wb-field">
         <label for="wb-motion-defaultHover" t="tmDefHover">默认悬浮</label>
-        <select id="wb-motion-defaultHover" class="form-select form-select--compact" data-page-motion="motion.defaultHover">
-            <option value="" t="wbTokenRevert">跟随站点</option>
-            {{yield motionHover()}}
-        </select>
+        {{yield motionSelect(field="motion.defaultHover", pageID="wb-motion-defaultHover")}}
     </div>
     <div class="wb-field">
         <label for="wb-motion-defaultActive" t="tmBtnActive">按钮按压</label>
-        <select id="wb-motion-defaultActive" class="form-select form-select--compact" data-page-motion="motion.defaultActive">
-            <option value="" t="wbTokenRevert">跟随站点</option>
-            {{yield motionActive()}}
-        </select>
+        {{yield motionSelect(field="motion.defaultActive", pageID="wb-motion-defaultActive")}}
     </div>
 
     <div class="wb-palette-group" t="thmGlobalParts">全局区块</div>

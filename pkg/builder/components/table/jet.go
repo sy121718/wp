@@ -91,7 +91,7 @@ func BuildView(p *Props) View {
 }
 func (v View) DeclareFeatures() ([]string, []string) {
 	if len(v.CompareSlots) > 0 {
-		return []string{"data-table-compare"}, nil
+		return []string{"data-table-compare"}, []string{"form-select"}
 	}
 	return nil, nil
 }

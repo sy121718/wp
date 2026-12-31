@@ -38,7 +38,9 @@ type View struct {
 	Items, Scope string
 }
 
-func (View) DeclareFeatures() ([]string, []string) { return []string{"data-productplan"}, nil }
+func (View) DeclareFeatures() ([]string, []string) {
+	return []string{"data-productplan"}, []string{"btn"}
+}
 
 // 清单只携带当前站点公开的展示字段，库存与结算继续由原入口核验。
 func BuildView(p *Props, ctx *core.RenderContext) (View, error) {

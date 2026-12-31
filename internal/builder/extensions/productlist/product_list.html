@@ -246,9 +246,7 @@
     </{{ card.TitleTag }}>
 {{- end }}
 <p x-if="card.Subtitle" class="sky-card-summary">{{ card.Subtitle }}</p>
-{{ if len(card.OptionLabels) }}
-<div class="sky-card-options">{{ range _, label := card.OptionLabels }}<span>{{ label }}</span>{{ end }}</div>
-{{ end }}
+<div x-if="len(card.OptionLabels)" class="sky-card-options">{{ range _, label := card.OptionLabels }}<span>{{ label }}</span>{{ end }}</div>
 {{ if card.HasPrice && !.V.CatalogMode -}}
     <div class="sky-product-list-price-row"><span class="sky-product-list-price">{{ card.Price }}</span>
     {{- if card.HasComparePrice -}}

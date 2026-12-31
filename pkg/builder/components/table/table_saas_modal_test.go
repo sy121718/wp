@@ -195,8 +195,10 @@ trigger.click();
 
 const modal = doc.getElementById('wb-table-modal');
 assert.ok(modal, '应挂载模态框');
-assert.equal(modal.className, 'wb-modal');
-assert.match(modal.style.cssText, /min\(92vw,\s*1080px\)/);
+assert.equal(modal.className, 'wb-modal wb-table-modal');
+assert.equal(modal.style.cssText, '');
+const css = fs.readFileSync(process.argv[2], 'utf8');
+assert.match(css, /\.wb-modal\.wb-table-modal\s*\{[^}]*\bwidth:\s*min\(92vw,\s*1080px\)/);
 
 // 1. 将第 3 列左移到第 2 列（交换基础版与旗舰版）
 const moveLeft3 = modal.findAll(el => el.getAttribute('aria-label') === '左移第3列')[0];
@@ -241,7 +243,8 @@ assert.deepEqual(commits[0].value.rows, [
 assert.equal(syncCount, 1);
 assert.equal(doc.getElementById('wb-table-modal'), null);
 `
-	cmd := exec.Command("node", "-e", script, modalPath)
+	cssPath := filepath.Join("..", "..", "editor", "assets", "css", "editor.css")
+	cmd := exec.Command("node", "-e", script, modalPath, cssPath)
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		t.Fatalf("table-modal.ts 行为测试失败: %v\n%s", err, string(out))

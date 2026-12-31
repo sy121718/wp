@@ -166,8 +166,6 @@
 </div>
 <div class="wb-field"><label>{{t("wbHdrThresh", "滚动变色阈值(px)")}}</label><input type="number" min="0" max="600" step="10" data-wb-setting="settings.headerBehavior.scrollThresholdPx" data-wb-kind="int" value="{{.Settings.HeaderScrollThreshold}}" class="form-input form-input--sm"></div>
 {{end}}
-{{if .Settings.ShowStructureOverrides}}
-<button type="button" class="wb-btn wb-btn-secondary" data-wb-page-colors t="wbPaletteEdit">调整本页配色</button>
-{{end}}
+<button x-if=".Settings.ShowStructureOverrides" type="button" class="wb-btn wb-btn-secondary" data-wb-page-colors t="wbPaletteEdit">调整本页配色</button>
 {* 评分区占位：客户端随后请求 /workbench/seo-score-panel 填入 *}
 <div class="wb-seo-score" id="wb-seo-score"></div>

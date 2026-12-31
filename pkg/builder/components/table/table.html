@@ -2,7 +2,7 @@
 {{ options := .V.CompareOptions }}
 <div class="sky-table-compare-controls" data-compare-controls hidden>
 {{ range i, _ := .V.CompareSlots }}
-<label><span>{{ t("tablePickModel","选择型号") }} {{ i+1 }}</span><select data-compare-slot="{{ i }}">
+<label><span>{{ t("tablePickModel","选择型号") }} {{ i+1 }}</span><select class="form-select" data-compare-slot="{{ i }}">
 {{ range _, option := options }}<option value="{{ option.Index }}" :selected="option.Index == i+1">{{ option.Label }}</option>{{ end }}
 </select></label>
 {{ end }}

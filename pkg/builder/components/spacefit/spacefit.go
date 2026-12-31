@@ -22,7 +22,9 @@ var componentCSS string
 //go:embed assets/enhance.js
 var enhanceJS string
 
-func (View) DeclareFeatures() ([]string, []string) { return []string{"data-space-fit"}, nil }
+func (View) DeclareFeatures() ([]string, []string) {
+	return []string{"data-space-fit"}, []string{"btn", "form-input"}
+}
 
 func init() {
 	core.Register(Widget, nodeViewOf)

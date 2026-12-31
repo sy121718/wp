@@ -69,7 +69,9 @@ func CompileCSS(id string, _ *Props, b *core.CSSBuckets) {
 		core.ReportCSSCompileFailure("tabdial", err)
 	}
 }
-func (v View) DeclareFeatures() (attrs, classes []string) { return []string{"data-tabdial"}, nil }
+func (v View) DeclareFeatures() (attrs, classes []string) {
+	return []string{"data-tabdial"}, []string{"btn"}
+}
 func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.NodeView, error) {
 	return core.AtomViewOf(node, topLevel, ctx, Type, "tabdial", CompileCSS, BuildView)
 }

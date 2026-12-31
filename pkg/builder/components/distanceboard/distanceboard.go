@@ -76,7 +76,9 @@ func CompileCSS(id string, _ *Props, b *core.CSSBuckets) {
 		core.ReportCSSCompileFailure("distanceboard", err)
 	}
 }
-func (v View) DeclareFeatures() (attrs, classes []string) { return []string{"data-distanceboard"}, nil }
+func (v View) DeclareFeatures() (attrs, classes []string) {
+	return []string{"data-distanceboard"}, []string{"btn"}
+}
 func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.NodeView, error) {
 	return core.AtomViewOf(node, topLevel, ctx, Type, "distanceboard", CompileCSS, BuildView)
 }

@@ -44,7 +44,7 @@
 {{- end}}
 
 {{block sseTimelineTool(toolId, name, summary="", open=false) -}}
-<details class="wb-tl-tool" data-tl-tool="{{toolId}}"{{if open}} open{{end}}>
+<details class="wb-tl-tool" data-tl-tool="{{toolId}}" :open="open">
     <summary class="wb-tl-tool-sum">
         <code class="wb-tl-tool-name" data-tl-tool-name>{{name}}</code>
         <span class="wb-tl-tool-note" data-tl-tool-summary>{{summary}}</span>

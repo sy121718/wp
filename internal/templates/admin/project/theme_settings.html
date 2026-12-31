@@ -100,8 +100,7 @@
         </div>
     </header>
 
-    {{if canUpdateTheme && .CanPreviewPages && canAccess("/api/contenttemplate/get","GET") && canAccess("/api/contenttemplate/update","POST")}}
-    <details id="theme-design-reset" class="card card-body design-reset" data-design-reset :data-theme-id=".ThemeID" data-endpoint="/admin/themes/design-reset">
+    <details x-if='canUpdateTheme && .CanPreviewPages && canAccess("/api/contenttemplate/get","GET") && canAccess("/api/contenttemplate/update","POST")' id="theme-design-reset" class="card card-body design-reset" data-design-reset :data-theme-id=".ThemeID" data-endpoint="/admin/themes/design-reset">
         <summary><strong><span t="drTitle">主题接管</span></strong></summary>
         <p><span t="drIntro">清除草稿中的设计覆盖，让组件重新继承页面和站点外观。请先保存主题并在目标站点应用，接管不会切换站点主题或发布页面。</span></p>
         <div hidden><span data-msg="Busy" t="drBusy">正在核对草稿…</span><span data-msg="Fail" t="drFail">操作未完成，请刷新后重新预览。</span><span data-msg="Done" t="drDone">接管成功，已保留恢复快照。</span><span data-msg="Back" t="drBack">已还原为接管前的草稿。</span><span data-msg="Empty" t="drEmpty">没有可接管的属性，草稿保持不变。</span><span data-msg="Confirm" t="drConfirm">确认清除预览中列出的覆盖值并创建恢复快照？</span><span data-msg="AskUndo" t="drAskUndo">确认还原这一批草稿？如有后续编辑，整批还原将取消。</span><span data-msg="Restored" t="drRestored">已还原</span><span data-msg="Undo" t="drUndo">还原快照</span><span data-msg="NoTarget" t="drNoTarget">请先选择有效对象和至少一组属性。</span></div>
@@ -113,8 +112,8 @@
             <p hidden data-dr-shared><span t="drShared">共享模板的修改可能影响多个站点。请确认模板名称与使用范围。</span></p>
             <p data-dr-smart><span t="drSmartInfo">只清除可确认未被手动修改的导入或 AI 样式。保护手动设置和来源不明的值。</span></p><p hidden data-dr-force><span t="drForceInfo">所选属性中的手动设置和来源不明的值也会被清除。</span></p><p hidden data-dr-fill><span t="drFillInfo">缺省属性已自动继承，无需写入草稿。</span></p>
             <strong><span t="drGroups">要恢复继承的属性</span></strong>
-            <div class="dr-groups"><label><input type="checkbox" data-wb-native data-group="colors" checked><span t="drcolors">颜色与背景</span></label><label><input type="checkbox" data-wb-native data-group="typography" checked><span t="drtypography">字体与排版</span></label><label><input type="checkbox" data-wb-native data-group="effects" checked><span t="dreffects">圆角与阴影</span></label><label><input type="checkbox" data-wb-native data-group="buttons" checked><span t="drbuttons">按钮样式</span></label><label><input type="checkbox" data-wb-native data-group="entrance" checked><span t="drentrance">入场动画</span></label><label><input type="checkbox" data-wb-native data-group="interaction" checked><span t="drinteraction">微交互</span></label><label><input type="checkbox" data-wb-native data-group="scroll" checked><span t="drscroll">滚动动画</span></label><label><input type="checkbox" data-wb-native data-group="spacing"><span t="drspacing">间距与尺寸</span></label><label><input type="checkbox" data-wb-native data-group="responsive"><span t="drresponsive">响应式覆盖</span></label><label><input type="checkbox" data-wb-native data-group="layout"><span t="drlayout">布局与定位</span></label><label><input type="checkbox" data-wb-native data-group="css"><span t="drcss">自定义 CSS</span></label></div>
-            <label><input type="checkbox" data-wb-native data-import-only><span t="drOnly">仅限导入属性</span></label>
+            <div class="dr-groups"><label class="checkbox"><input type="checkbox" data-wb-native data-group="colors" checked><span t="drcolors">颜色与背景</span></label><label class="checkbox"><input type="checkbox" data-wb-native data-group="typography" checked><span t="drtypography">字体与排版</span></label><label class="checkbox"><input type="checkbox" data-wb-native data-group="effects" checked><span t="dreffects">圆角与阴影</span></label><label class="checkbox"><input type="checkbox" data-wb-native data-group="buttons" checked><span t="drbuttons">按钮样式</span></label><label class="checkbox"><input type="checkbox" data-wb-native data-group="entrance" checked><span t="drentrance">入场动画</span></label><label class="checkbox"><input type="checkbox" data-wb-native data-group="interaction" checked><span t="drinteraction">微交互</span></label><label class="checkbox"><input type="checkbox" data-wb-native data-group="scroll" checked><span t="drscroll">滚动动画</span></label><label class="checkbox"><input type="checkbox" data-wb-native data-group="spacing"><span t="drspacing">间距与尺寸</span></label><label class="checkbox"><input type="checkbox" data-wb-native data-group="responsive"><span t="drresponsive">响应式覆盖</span></label><label class="checkbox"><input type="checkbox" data-wb-native data-group="layout"><span t="drlayout">布局与定位</span></label><label class="checkbox"><input type="checkbox" data-wb-native data-group="css"><span t="drcss">自定义 CSS</span></label></div>
+            <label class="checkbox"><input type="checkbox" data-wb-native data-import-only><span t="drOnly">仅限导入属性</span></label>
         </fieldset>
         <div class="form-inline">
             <button type="button" class="btn" data-dr-preview disabled><span t="drPreview">预览变更</span></button>
@@ -131,7 +130,6 @@
         </div>
         <details><summary><span t="drHistory">最近的接管记录</span></summary><div data-dr-history></div></details>
     </details>
-    {{end}}
     <div x-if="len(.ContrastWarnings) > 0" class="stack" data-theme-contrast-warnings role="status" aria-live="polite">
         <p x-for="w in .ContrastWarnings" class="badge badge-warning">{{t("themeAAWarn", "可读性告警：对比度低于 WCAG AA")}} · {{w.Pair}} {{fixed(w.Ratio, 2)}}:1 &lt; {{fixed(w.Target, 1)}}:1</p>
     </div>
@@ -142,10 +140,8 @@
             <div class="form-inline" role="group" t:aria-label="thmPreviewSize|预览宽度" data-theme-widths hidden>
                 <button type="button" class="btn btn-sm" aria-pressed="true" data-theme-width="auto"><span data-theme-sample t="thmFullWidth">自适应</span><span data-theme-real hidden t="thmDesktop">桌面</span></button>
                 <button type="button" class="btn btn-sm" aria-pressed="false" data-theme-width="phone" t="thmPhoneWidth">手机</button>
-                {{if canUpdateTheme && .CanPreviewPages && len(.PreviewPages) > 0}}
-                <button type="button" class="btn btn-sm" data-theme-real data-theme-expand hidden aria-expanded="false"
+                <button x-if='canUpdateTheme && .CanPreviewPages && len(.PreviewPages) > 0' type="button" class="btn btn-sm" data-theme-real data-theme-expand hidden aria-expanded="false"
                         t:data-collapse="thmShrink|收起预览" t="thmExpand">放大预览</button>
-                {{end}}
             </div>
         </div>
         {{if canUpdateTheme && .CanPreviewPages}}
@@ -222,8 +218,7 @@
            用 jsonScript 转义 < / > / & / U+2028 / U+2029，防止 script 块注入。 *}
         <script type="application/json" id="theme-settings-json">{{ .ThemeSettings | jsonScript }}</script>
         {{if canUpdateTheme}}
-        {{if .Presets}}
-        <section data-theme-presets hidden>
+        <section x-if='.Presets' data-theme-presets hidden>
             <h3 class="card-title" t="thmTryDesign">风格预设</h3>
             <div class="theme-presets">
                 {{range _, p := .Presets}}
@@ -236,7 +231,6 @@
             <p class="hint" t="thmTryHint">切换预设将替换预设涉及的配色、字体、按钮、卡片和动效设置，保留区块绑定。保存前可放弃修改。</p>
             <script type="application/json" id="theme-design-presets">{{ .PresetsJSON | jsonScript }}</script>
         </section>
-        {{end}}
         <form data-write data-dirty-guard method="post" :action='queryURL("/admin/themes/settings/save", "id", .ThemeID)' class="theme-form form-stack" id="theme-settings-form" :data-project-id=".ProjectID" t:data-theme-reset="thmFieldReset|复位">
             <input x-csrf type="hidden">
             <input type="hidden" name="id" :value=".ThemeID">
