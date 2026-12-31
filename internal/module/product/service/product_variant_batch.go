@@ -310,9 +310,7 @@ func resolveContainerSKU(p *productmodel.ProductEntity, existing []*productmodel
 		return container, nil
 	}
 
-	return buildProductContainerSKU(containerSKUInput{
-		Slug: p.Slug, WarehouseCode: warehouseCode,
-	})
+	return buildContainerSKU(p.Slug, "", warehouseCode)
 }
 
 func normalizeVariantSKU(raw string) string {

@@ -377,7 +377,7 @@ func (s *Service) newVariantFromDefaults(ctx context.Context, p *productmodel.Pr
 
 	base := strings.TrimSpace(p.SKUCode)
 	if base == "" {
-		if base, err = buildProductContainerSKU(containerSKUInput{Slug: p.Slug}); err != nil {
+		if base, err = buildContainerSKU(p.Slug, "", ""); err != nil {
 			return nil, err
 		}
 	}
@@ -416,18 +416,6 @@ func (s *Service) uniqueSKUCode(ctx context.Context, productID, base string, tak
 		}
 	}
 	return "", productenums.Err(productenums.ErrSkuTaken)
-}
-
-type containerSKUInput struct {
-	Slug string
-
-	Custom string
-
-	WarehouseCode string
-}
-
-func buildProductContainerSKU(in containerSKUInput) (string, error) {
-	return buildContainerSKU(in.Slug, in.Custom, in.WarehouseCode)
 }
 
 func buildContainerSKU(slug, custom, warehouseCode string) (string, error) {

@@ -116,7 +116,7 @@ func (s *Service) Create(ctx context.Context, req *productdto.CreateReq) (res *p
 	if e.ProductType == productenums.ProductTypeBundle && !s.purchaseReads(projectID, "").Bundles {
 		return nil, productenums.Err(productenums.ErrInvalidParam)
 	}
-	if e.SKUCode, err = buildProductContainerSKU(containerSKUInput{Slug: slug, Custom: customSKU}); err != nil {
+	if e.SKUCode, err = buildContainerSKU(slug, customSKU, ""); err != nil {
 		return nil, err
 	}
 	if err = s.ensureContainerSKUFree(ctx, projectID, e.SKUCode, ""); err != nil {
