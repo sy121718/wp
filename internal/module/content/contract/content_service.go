@@ -93,31 +93,6 @@ func IsValidField(entityType, field string) bool {
 	return false
 }
 
-func ContentTypes() []string {
-	out := make([]string, 0, len(fieldWhitelist))
-	for t := range fieldWhitelist {
-		out = append(out, t)
-	}
-	sort.Strings(out)
-	return out
-}
-
-func AllFields() []string {
-	seen := map[string]bool{}
-	out := make([]string, 0, 8)
-	for _, fields := range fieldWhitelist {
-		for _, f := range fields {
-			if seen[f] {
-				continue
-			}
-			seen[f] = true
-			out = append(out, f)
-		}
-	}
-	sort.Strings(out)
-	return out
-}
-
 func FieldWhitelist(entityType string) []string {
 	fields := fieldWhitelist[entityType]
 	out := make([]string, len(fields))
