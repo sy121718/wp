@@ -679,3 +679,15 @@ INSERT INTO public.sys_resource (id, permission_code, title, module, api_path, a
     (19141,'project:features_save','保存可选功能','project','/admin/project/features/save','POST',19140,2,'/admin/project/features/save','POST','','',1,1,0,1,0,0,now(),0,now(),NULL)
 ON CONFLICT DO NOTHING;
 SELECT pg_catalog.setval('public.sys_resource_id_seq',(SELECT max(id) FROM public.sys_resource),true);
+
+-- 主体治理只登记真实页面与写动作。
+INSERT INTO public.sys_resource (id,permission_code,title,module,api_path,api_method,parent_id,type,path,method,external_url,icon,status,is_hidden,is_public,is_system,sort_order,create_by,create_time,update_by,update_time,title_key) VALUES
+    (19200,'businessentity:list','经营主体','businessentity','/admin/business-entities','GET',0,2,'/admin/business-entities','GET','','building',1,0,0,1,80,0,now(),0,now(),'beTitle'),
+    (19201,'businessentity:detail','治理详情','businessentity','/admin/business-entities/detail','GET',19200,2,'/admin/business-entities/detail','GET','','',1,1,0,1,80,0,now(),0,now(),'beOpen'),
+    (19202,'businessentity:create','创建主体','businessentity','/admin/business-entities/create','POST',19200,2,'/admin/business-entities/create','POST','','',1,1,0,1,80,0,now(),0,now(),'beCreate'),
+    (19203,'businessentity:bind','绑定工程','businessentity','/admin/business-entities/bind-project','POST',19200,2,'/admin/business-entities/bind-project','POST','','',1,1,0,1,80,0,now(),0,now(),'beBind'),
+    (19204,'businessentity:member','成员变更','businessentity','/admin/business-entities/members/save','POST',19200,2,'/admin/business-entities/members/save','POST','','',1,1,0,1,80,0,now(),0,now(),'beMember'),
+    (19205,'businessentity:site','站点授权','businessentity','/admin/business-entities/site-grants/save','POST',19200,2,'/admin/business-entities/site-grants/save','POST','','',1,1,0,1,80,0,now(),0,now(),'beSiteGrant'),
+    (19206,'businessentity:status','主体状态','businessentity','/admin/business-entities/status','POST',19200,2,'/admin/business-entities/status','POST','','',1,1,0,1,80,0,now(),0,now(),'beStatus')
+ON CONFLICT DO NOTHING;
+SELECT pg_catalog.setval('public.sys_resource_id_seq',(SELECT max(id) FROM public.sys_resource),true);

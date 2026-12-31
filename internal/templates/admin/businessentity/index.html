@@ -1,0 +1,29 @@
+{{extends "../layout.html"}}
+{{block pageTitle()}}{{t("beTitle","经营主体")}}{{end}}
+{{block body()}}
+<div class="stack">
+    <p class="hint" t="beScope">仅管理主体、成员与站点授权。现有业务原稿尚未迁移，不因加入主体而获得资源权限。</p>
+    <section x-if='canAccess("/admin/business-entities/create","POST")' class="card card-body stack">
+        <h2 t="beCreate">创建主体</h2>
+        <form x-action method="post" action="/admin/business-entities/create" reload>
+            <div class="form-grid">
+                <input class="form-input" x-field id="be-code" name="code" required maxlength="64" t:label="beCode|主体编码">
+                <input class="form-input" x-field id="be-name" name="name" required maxlength="120" t:label="beName|主体名称">
+                <input class="form-input" x-field id="be-reason" name="reason" required maxlength="64" t:label="beReason|变更原因">
+            </div>
+            <button type="submit" class="btn btn-primary" t="beCreate">创建主体</button>
+        </form>
+    </section>
+    <section x-list-card t:title="beTitle|经营主体">
+        <table x-table class="data-table" :selectable="false" :actions="false">
+            <template x-slot="head"><th t="beCode">主体编码</th><th t="beName">主体名称</th><th t="beState">状态</th><th t="beRevision">授权版本</th><th t="beOpen">治理详情</th></template>
+            {{range _, entity := .Items}}
+            <tr><td>{{entity.Code}}</td><td>{{entity.Name}}</td><td>{{if entity.Status == "active"}}<span t="beActive">已启用</span>{{else if entity.Status == "disabled"}}<span t="beDisabled">已停用</span>{{else if entity.Status == "revoked"}}<span t="beRevoked">已撤销</span>{{else}}<span t="beUnknown">未知</span>{{end}}</td><td>{{entity.AuthRevision}}</td>
+                <td><a x-can :href='"/admin/business-entities/detail?subjectId=" + entity.ID' t="beOpen">治理详情</a></td>
+            </tr>
+            {{else}}<tr x-empty-row t:title="beEmpty|暂无经营主体"></tr>{{end}}
+        </table>
+        <a x-if=".HasMore" class="btn" :href='"/admin/business-entities?after=" + .Next' t="beNext">下一页</a>
+    </section>
+</div>
+{{end}}

@@ -5,6 +5,8 @@ import (
 	"fmt"
 
 	adminhttp "go_wp/internal/module/admin/http"
+	businessentityhttp "go_wp/internal/module/businessentity/http"
+	businessentityservice "go_wp/internal/module/businessentity/service"
 	sysconfighttp "go_wp/internal/module/sysconfig/http"
 	"go_wp/internal/module/sysconfig/outbound/runstat"
 	userhttp "go_wp/internal/module/user/http"
@@ -129,4 +131,8 @@ func templateRenderStats() runstat.TemplateRenderStats {
 		LastErrorTemplate: s.LastErrorTemplate,
 		LastErrorText:     s.LastErrorText,
 	}
+}
+
+func (w *moduleWiring) provideBusinessentity() businessentityhttp.Deps {
+	return businessentityhttp.Deps{Projects: businessentityservice.ProjectPorts{ExistsPort: w.projects.Service, Sites: w.projects.Sites}}
 }

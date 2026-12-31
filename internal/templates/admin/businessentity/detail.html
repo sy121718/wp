@@ -1,0 +1,71 @@
+{{extends "../layout.html"}}
+{{block pageTitle()}}{{t("beOpen","治理详情")}}{{end}}
+{{block body()}}
+<div class="stack">
+    <a x-can href="/admin/business-entities" t="beBack">返回主体列表</a>
+    <section class="card card-body stack">
+        <h2>{{.Subject.Name}}</h2><p><code>{{.Subject.Code}}</code> · {{if .Subject.Status == "active"}}<span t="beActive">已启用</span>{{else if .Subject.Status == "disabled"}}<span t="beDisabled">已停用</span>{{else if .Subject.Status == "revoked"}}<span t="beRevoked">已撤销</span>{{else}}<span t="beUnknown">未知</span>{{end}}</p>
+        <p><span t="beRevision">授权版本</span>: {{.Subject.AuthRevision}}</p>
+        <p class="hint" t="beScope">仅管理主体、成员与站点授权。现有业务原稿尚未迁移，不因加入主体而获得资源权限。</p>
+        <p class="hint" t="beStaleHint">每次仅修改一个目标。版本冲突时输入会保留，请另开详情核对最新版本后再重填提交。</p>
+    </section>
+    <section x-if='canAccess("/admin/business-entities/bind-project","POST")' class="card card-body stack">
+        <h2 t="beBind">绑定工程</h2>
+        <form x-action method="post" action="/admin/business-entities/bind-project" reload>
+            <input type="hidden" name="subjectId" :value=".Subject.ID">
+            <input type="hidden" name="expectedAuthRevision" :value=".Subject.AuthRevision">
+            <div class="form-grid"><input class="form-input" x-field type="text" id="bind-projectId" name="projectId" required t:label="beProject|工程 ID">
+                <input class="form-input" x-field id="bind-project-reason" name="reason" required maxlength="64" t:label="beReason|变更原因">
+            </div>
+            <button type="submit" class="btn btn-primary" t="beSave">保存变更</button>
+        </form>
+    </section>
+    <section x-if='canAccess("/admin/business-entities/members/save","POST")' class="card card-body stack">
+        <h2 t="beMember">单成员变更</h2>
+        <form x-action method="post" action="/admin/business-entities/members/save" reload>
+            <input type="hidden" name="subjectId" :value=".Subject.ID">
+            <input type="hidden" name="expectedAuthRevision" :value=".Subject.AuthRevision">
+            <div class="form-grid"><input class="form-input" x-field type="number" id="member-adminId" name="adminId" required t:label="beAdmin|管理员 ID"><select class="form-select" x-field id="member-enabled" name="enabled" t:label="beEnabled|目标状态"><option value="true" t="beEnable">启用</option><option value="false" t="beRevoke">撤销或停用</option></select>
+                <input class="form-input" x-field id="members-save-reason" name="reason" required maxlength="64" t:label="beReason|变更原因">
+            </div>
+            <button type="submit" class="btn btn-primary" t="beSave">保存变更</button>
+        </form>
+    </section>
+    <section x-if='canAccess("/admin/business-entities/site-grants/save","POST")' class="card card-body stack">
+        <h2 t="beSiteGrant">单站点授权变更</h2>
+        <form x-action method="post" action="/admin/business-entities/site-grants/save" reload>
+            <input type="hidden" name="subjectId" :value=".Subject.ID">
+            <input type="hidden" name="expectedAuthRevision" :value=".Subject.AuthRevision">
+            <div class="form-grid"><input class="form-input" x-field type="number" id="site-adminId" name="adminId" required t:label="beAdmin|管理员 ID"><input class="form-input" x-field type="text" id="site-projectId" name="projectId" required t:label="beProject|工程 ID"><input class="form-input" x-field type="text" id="site-siteId" name="siteId" required t:label="beSite|站点 ID"><select class="form-select" x-field id="site-capability" name="capability" t:label="beCapability|能力"><option value="view" t="beView">查看</option><option value="edit" t="beEdit">编辑</option><option value="launch" t="beLaunch">投放</option><option value="stock" t="beStock">仓储</option></select><select class="form-select" x-field id="site-enabled" name="enabled" t:label="beEnabled|目标状态"><option value="true" t="beEnable">启用</option><option value="false" t="beRevoke">撤销或停用</option></select>
+                <input class="form-input" x-field id="site-grants-save-reason" name="reason" required maxlength="64" t:label="beReason|变更原因">
+            </div>
+            <button type="submit" class="btn btn-primary" t="beSave">保存变更</button>
+        </form>
+    </section>
+    <section x-if='canAccess("/admin/business-entities/status","POST")' class="card card-body stack">
+        <h2 t="beStatus">主体状态变更</h2>
+        <form x-action method="post" action="/admin/business-entities/status" reload>
+            <input type="hidden" name="subjectId" :value=".Subject.ID">
+            <input type="hidden" name="expectedAuthRevision" :value=".Subject.AuthRevision">
+            <div class="form-grid"><select class="form-select" x-field id="status-enabled" name="enabled" t:label="beEnabled|目标状态"><option value="true" t="beEnable">启用</option><option value="false" t="beRevoke">撤销或停用</option></select>
+                <input class="form-input" x-field id="status-reason" name="reason" required maxlength="64" t:label="beReason|变更原因">
+            </div>
+            <button type="submit" class="btn btn-primary" t="beSave">保存变更</button>
+        </form>
+    </section>
+    <section x-list-card t:title="beMembers|已登记成员">
+        <table x-table class="data-table" :selectable="false" :actions="false">
+            <template x-slot="head"><th t="beAdmin">管理员 ID</th><th t="beState">状态</th></template>
+            {{range _, member := .Members}}<tr><td>{{member.AdminID}}</td><td>{{if member.Status == "active"}}<span t="beActive">已启用</span>{{else if member.Status == "disabled"}}<span t="beDisabled">已停用</span>{{else if member.Status == "revoked"}}<span t="beRevoked">已撤销</span>{{else}}<span t="beUnknown">未知</span>{{end}}</td></tr>
+            {{else}}<tr x-empty-row t:title="beNoMembers|暂无成员"></tr>{{end}}
+        </table>
+    </section>
+    <section x-list-card t:title="beSites|已登记站点授权">
+        <table x-table class="data-table" :selectable="false" :actions="false">
+            <template x-slot="head"><th t="beAdmin">管理员 ID</th><th t="beProject">工程 ID</th><th t="beSite">站点 ID</th><th t="beCapability">能力</th><th t="beState">状态</th></template>
+            {{range _, grant := .Sites}}<tr><td>{{grant.AdminID}}</td><td>{{grant.ProjectID}}</td><td>{{grant.SiteID}}</td><td>{{if grant.Capability == "view"}}<span t="beView">查看</span>{{else if grant.Capability == "edit"}}<span t="beEdit">编辑</span>{{else if grant.Capability == "launch"}}<span t="beLaunch">投放</span>{{else if grant.Capability == "stock"}}<span t="beStock">仓储</span>{{else}}<span t="beUnknown">未知</span>{{end}}</td><td>{{if grant.Status == "active"}}<span t="beActive">已启用</span>{{else if grant.Status == "disabled"}}<span t="beDisabled">已停用</span>{{else if grant.Status == "revoked"}}<span t="beRevoked">已撤销</span>{{else}}<span t="beUnknown">未知</span>{{end}}</td></tr>
+            {{else}}<tr x-empty-row t:title="beNoSites|暂无站点授权"></tr>{{end}}
+        </table>
+    </section>
+</div>
+{{end}}

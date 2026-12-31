@@ -765,3 +765,15 @@ INSERT INTO public.sys_casbin_rule VALUES
     (19141,'p','1','/admin/project/features/save','POST','project:features_save',NULL,NULL)
 ON CONFLICT DO NOTHING;
 SELECT pg_catalog.setval('public.sys_casbin_rule_id_seq',(SELECT max(id) FROM public.sys_casbin_rule),true);
+
+-- 仅内置超级管理员角色拥有主体治理目标；不向普通角色授予。
+INSERT INTO public.sys_casbin_rule VALUES
+    (19200,'p','1','/admin/business-entities','GET','businessentity:list',NULL,NULL),
+    (19201,'p','1','/admin/business-entities/detail','GET','businessentity:detail',NULL,NULL),
+    (19202,'p','1','/admin/business-entities/create','POST','businessentity:create',NULL,NULL),
+    (19203,'p','1','/admin/business-entities/bind-project','POST','businessentity:bind',NULL,NULL),
+    (19204,'p','1','/admin/business-entities/members/save','POST','businessentity:member',NULL,NULL),
+    (19205,'p','1','/admin/business-entities/site-grants/save','POST','businessentity:site',NULL,NULL),
+    (19206,'p','1','/admin/business-entities/status','POST','businessentity:status',NULL,NULL)
+ON CONFLICT DO NOTHING;
+SELECT pg_catalog.setval('public.sys_casbin_rule_id_seq',(SELECT max(id) FROM public.sys_casbin_rule),true);

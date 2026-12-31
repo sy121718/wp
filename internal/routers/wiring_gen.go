@@ -11,6 +11,7 @@ import (
 	blockhttp "go_wp/internal/module/block/http"
 	blueprinthttp "go_wp/internal/module/blueprint/http"
 	buildhttp "go_wp/internal/module/build/http"
+	businessentityhttp "go_wp/internal/module/businessentity/http"
 	carthttp "go_wp/internal/module/cart/http"
 	commenthttp "go_wp/internal/module/comment/http"
 	contenthttp "go_wp/internal/module/content/http"
@@ -234,6 +235,10 @@ func (w *moduleWiring) wiredModules() ([]modulekit.Provider, error) {
 	if err != nil {
 		return nil, err
 	}
+	modBusinessentity, err := w.wireBusinessentity()
+	if err != nil {
+		return nil, err
+	}
 	modOverview, err := w.wireOverview()
 	if err != nil {
 		return nil, err
@@ -279,6 +284,7 @@ func (w *moduleWiring) wiredModules() ([]modulekit.Provider, error) {
 		w.imbot,
 		w.livechat,
 		w.admin,
+		modBusinessentity,
 		w.sysconfig,
 		w.security,
 		w.fx,
@@ -1302,6 +1308,26 @@ func (w *moduleWiring) wireWorkbench() (*workbenchhttp.WorkbenchModule, error) {
 	m := workbenchhttp.NewWorkbenchModule(d)
 	if m == nil {
 		return nil, fmt.Errorf("模块 workbench 的 NewWorkbenchModule 返回空实例")
+	}
+	return m, nil
+}
+
+func (w *moduleWiring) wireBusinessentity() (*businessentityhttp.Module, error) {
+	d := w.provideBusinessentity()
+	if w.platform == nil {
+		return nil, fmt.Errorf("模块 businessentity 缺少 Deps.Platform，来源 platform")
+	}
+	d.Platform = w.platform
+	if w.admin == nil || w.admin.Service == nil {
+		return nil, fmt.Errorf("模块 businessentity 缺少 Deps.Admin，来源 admin.Service")
+	}
+	d.Admin = w.admin.Service
+	m, err := businessentityhttp.NewBusinessentityModule(d)
+	if err != nil {
+		return nil, fmt.Errorf("构造模块 businessentity: %w", err)
+	}
+	if m == nil {
+		return nil, fmt.Errorf("模块 businessentity 的 NewBusinessentityModule 返回空实例")
 	}
 	return m, nil
 }

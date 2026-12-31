@@ -1,0 +1,350 @@
+{
+  "module": "businessentity",
+  "lang": "zh-CN",
+  "entries": [
+    {
+      "key": "ErrEntityAbsent",
+      "value": "目标不存在或不在允许范围内。",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "businessentity",
+      "remark": "businessentity"
+    },
+    {
+      "key": "ErrEntityActor",
+      "value": "请先登录有效的管理员账号。",
+      "scope": "response",
+      "httpCode": 401,
+      "category": "businessentity",
+      "remark": "businessentity"
+    },
+    {
+      "key": "ErrEntityDeny",
+      "value": "需要有效的超级管理员治理资格。",
+      "scope": "response",
+      "httpCode": 403,
+      "category": "businessentity",
+      "remark": "businessentity"
+    },
+    {
+      "key": "ErrEntityDown",
+      "value": "主体治理暂不可用，请稍后重试。",
+      "scope": "response",
+      "httpCode": 503,
+      "category": "businessentity",
+      "remark": "businessentity"
+    },
+    {
+      "key": "ErrEntityInput",
+      "value": "主体治理输入无效，请检查字段与原因。",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "businessentity",
+      "remark": "businessentity"
+    },
+    {
+      "key": "ErrEntityStale",
+      "value": "授权版本或归属冲突。输入已保留，请重读详情后再提交。",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "businessentity",
+      "remark": "businessentity"
+    },
+    {
+      "key": "beActive",
+      "value": "已启用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "businessentity",
+      "remark": "businessentity"
+    },
+    {
+      "key": "beAdmin",
+      "value": "管理员 ID",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "businessentity",
+      "remark": "businessentity"
+    },
+    {
+      "key": "beBack",
+      "value": "返回主体列表",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "businessentity",
+      "remark": "businessentity"
+    },
+    {
+      "key": "beBind",
+      "value": "绑定工程",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "businessentity",
+      "remark": "businessentity"
+    },
+    {
+      "key": "beCapability",
+      "value": "能力",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "businessentity",
+      "remark": "businessentity"
+    },
+    {
+      "key": "beCode",
+      "value": "主体编码",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "businessentity",
+      "remark": "businessentity"
+    },
+    {
+      "key": "beCreate",
+      "value": "创建主体",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "businessentity",
+      "remark": "businessentity"
+    },
+    {
+      "key": "beDisabled",
+      "value": "已停用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "businessentity",
+      "remark": "businessentity"
+    },
+    {
+      "key": "beEdit",
+      "value": "编辑",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "businessentity",
+      "remark": "businessentity"
+    },
+    {
+      "key": "beEmpty",
+      "value": "暂无经营主体",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "businessentity",
+      "remark": "businessentity"
+    },
+    {
+      "key": "beEnable",
+      "value": "启用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "businessentity",
+      "remark": "businessentity"
+    },
+    {
+      "key": "beEnabled",
+      "value": "目标状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "businessentity",
+      "remark": "businessentity"
+    },
+    {
+      "key": "beLaunch",
+      "value": "投放",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "businessentity",
+      "remark": "businessentity"
+    },
+    {
+      "key": "beMember",
+      "value": "单成员变更",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "businessentity",
+      "remark": "businessentity"
+    },
+    {
+      "key": "beMembers",
+      "value": "已登记成员",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "businessentity",
+      "remark": "businessentity"
+    },
+    {
+      "key": "beName",
+      "value": "主体名称",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "businessentity",
+      "remark": "businessentity"
+    },
+    {
+      "key": "beNext",
+      "value": "下一页",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "businessentity",
+      "remark": "businessentity"
+    },
+    {
+      "key": "beNoMembers",
+      "value": "暂无成员",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "businessentity",
+      "remark": "businessentity"
+    },
+    {
+      "key": "beNoSites",
+      "value": "暂无站点授权",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "businessentity",
+      "remark": "businessentity"
+    },
+    {
+      "key": "beOpen",
+      "value": "治理详情",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "businessentity",
+      "remark": "businessentity"
+    },
+    {
+      "key": "beProject",
+      "value": "工程 ID",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "businessentity",
+      "remark": "businessentity"
+    },
+    {
+      "key": "beReason",
+      "value": "变更原因",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "businessentity",
+      "remark": "businessentity"
+    },
+    {
+      "key": "beRevision",
+      "value": "授权版本",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "businessentity",
+      "remark": "businessentity"
+    },
+    {
+      "key": "beRevoke",
+      "value": "撤销或停用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "businessentity",
+      "remark": "businessentity"
+    },
+    {
+      "key": "beRevoked",
+      "value": "已撤销",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "businessentity",
+      "remark": "businessentity"
+    },
+    {
+      "key": "beSave",
+      "value": "保存变更",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "businessentity",
+      "remark": "businessentity"
+    },
+    {
+      "key": "beScope",
+      "value": "仅管理主体、成员与站点授权。现有业务原稿尚未迁移，不因加入主体而获得资源权限。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "businessentity",
+      "remark": "businessentity"
+    },
+    {
+      "key": "beSite",
+      "value": "站点 ID",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "businessentity",
+      "remark": "businessentity"
+    },
+    {
+      "key": "beSiteGrant",
+      "value": "单站点授权变更",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "businessentity",
+      "remark": "businessentity"
+    },
+    {
+      "key": "beSites",
+      "value": "已登记站点授权",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "businessentity",
+      "remark": "businessentity"
+    },
+    {
+      "key": "beStaleHint",
+      "value": "每次仅修改一个目标。版本冲突时输入会保留，请另开详情核对最新版本后再重填提交。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "businessentity",
+      "remark": "businessentity"
+    },
+    {
+      "key": "beState",
+      "value": "状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "businessentity",
+      "remark": "businessentity"
+    },
+    {
+      "key": "beStatus",
+      "value": "主体状态变更",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "businessentity",
+      "remark": "businessentity"
+    },
+    {
+      "key": "beStock",
+      "value": "仓储",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "businessentity",
+      "remark": "businessentity"
+    },
+    {
+      "key": "beTitle",
+      "value": "经营主体",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "businessentity",
+      "remark": "businessentity"
+    },
+    {
+      "key": "beUnknown",
+      "value": "未知",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "businessentity",
+      "remark": "businessentity"
+    },
+    {
+      "key": "beView",
+      "value": "查看",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "businessentity",
+      "remark": "businessentity"
+    }
+  ]
+}

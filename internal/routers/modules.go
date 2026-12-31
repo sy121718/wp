@@ -11,6 +11,7 @@ import (
 	blockhttp "go_wp/internal/module/block/http"
 	blueprinthttp "go_wp/internal/module/blueprint/http"
 	buildhttp "go_wp/internal/module/build/http"
+	businessentityhttp "go_wp/internal/module/businessentity/http"
 	carthttp "go_wp/internal/module/cart/http"
 	commenthttp "go_wp/internal/module/comment/http"
 	contenthttp "go_wp/internal/module/content/http"
@@ -62,6 +63,7 @@ func ModuleManifests() []modulekit.Manifest {
 		imbothttp.Manifest(),
 		livechathttp.Manifest(),
 		adminhttp.Manifest(),
+		businessentityhttp.Manifest(),
 		sysconfighttp.Manifest(),
 		securityhttp.Manifest(),
 		fxhttp.Manifest(),

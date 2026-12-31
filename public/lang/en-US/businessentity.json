@@ -1,0 +1,350 @@
+{
+  "module": "businessentity",
+  "lang": "en-US",
+  "entries": [
+    {
+      "key": "ErrEntityAbsent",
+      "value": "The target does not exist or is outside your scope.",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "businessentity",
+      "remark": "businessentity"
+    },
+    {
+      "key": "ErrEntityActor",
+      "value": "Sign in with an active administrator account.",
+      "scope": "response",
+      "httpCode": 401,
+      "category": "businessentity",
+      "remark": "businessentity"
+    },
+    {
+      "key": "ErrEntityDeny",
+      "value": "Active super-administrator governance access is required.",
+      "scope": "response",
+      "httpCode": 403,
+      "category": "businessentity",
+      "remark": "businessentity"
+    },
+    {
+      "key": "ErrEntityDown",
+      "value": "Entity governance is temporarily unavailable. Try again later.",
+      "scope": "response",
+      "httpCode": 503,
+      "category": "businessentity",
+      "remark": "businessentity"
+    },
+    {
+      "key": "ErrEntityInput",
+      "value": "Invalid governance input. Check the fields and reason.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "businessentity",
+      "remark": "businessentity"
+    },
+    {
+      "key": "ErrEntityStale",
+      "value": "Authorization revision or ownership conflict. Inputs are preserved; reload the details before resubmitting.",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "businessentity",
+      "remark": "businessentity"
+    },
+    {
+      "key": "beActive",
+      "value": "Active",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "businessentity",
+      "remark": "businessentity"
+    },
+    {
+      "key": "beAdmin",
+      "value": "Administrator ID",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "businessentity",
+      "remark": "businessentity"
+    },
+    {
+      "key": "beBack",
+      "value": "Back to entities",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "businessentity",
+      "remark": "businessentity"
+    },
+    {
+      "key": "beBind",
+      "value": "Bind project",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "businessentity",
+      "remark": "businessentity"
+    },
+    {
+      "key": "beCapability",
+      "value": "Capability",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "businessentity",
+      "remark": "businessentity"
+    },
+    {
+      "key": "beCode",
+      "value": "Entity code",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "businessentity",
+      "remark": "businessentity"
+    },
+    {
+      "key": "beCreate",
+      "value": "Create entity",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "businessentity",
+      "remark": "businessentity"
+    },
+    {
+      "key": "beDisabled",
+      "value": "Disabled",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "businessentity",
+      "remark": "businessentity"
+    },
+    {
+      "key": "beEdit",
+      "value": "Edit",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "businessentity",
+      "remark": "businessentity"
+    },
+    {
+      "key": "beEmpty",
+      "value": "No business entities yet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "businessentity",
+      "remark": "businessentity"
+    },
+    {
+      "key": "beEnable",
+      "value": "Enable",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "businessentity",
+      "remark": "businessentity"
+    },
+    {
+      "key": "beEnabled",
+      "value": "Target state",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "businessentity",
+      "remark": "businessentity"
+    },
+    {
+      "key": "beLaunch",
+      "value": "Launch",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "businessentity",
+      "remark": "businessentity"
+    },
+    {
+      "key": "beMember",
+      "value": "Change one member",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "businessentity",
+      "remark": "businessentity"
+    },
+    {
+      "key": "beMembers",
+      "value": "Registered members",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "businessentity",
+      "remark": "businessentity"
+    },
+    {
+      "key": "beName",
+      "value": "Entity name",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "businessentity",
+      "remark": "businessentity"
+    },
+    {
+      "key": "beNext",
+      "value": "Next page",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "businessentity",
+      "remark": "businessentity"
+    },
+    {
+      "key": "beNoMembers",
+      "value": "No members",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "businessentity",
+      "remark": "businessentity"
+    },
+    {
+      "key": "beNoSites",
+      "value": "No site grants",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "businessentity",
+      "remark": "businessentity"
+    },
+    {
+      "key": "beOpen",
+      "value": "Governance details",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "businessentity",
+      "remark": "businessentity"
+    },
+    {
+      "key": "beProject",
+      "value": "Project ID",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "businessentity",
+      "remark": "businessentity"
+    },
+    {
+      "key": "beReason",
+      "value": "Reason for change",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "businessentity",
+      "remark": "businessentity"
+    },
+    {
+      "key": "beRevision",
+      "value": "Authorization revision",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "businessentity",
+      "remark": "businessentity"
+    },
+    {
+      "key": "beRevoke",
+      "value": "Revoke or disable",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "businessentity",
+      "remark": "businessentity"
+    },
+    {
+      "key": "beRevoked",
+      "value": "Revoked",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "businessentity",
+      "remark": "businessentity"
+    },
+    {
+      "key": "beSave",
+      "value": "Save change",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "businessentity",
+      "remark": "businessentity"
+    },
+    {
+      "key": "beScope",
+      "value": "Manage entities, members and site grants only. Existing business originals have not migrated; membership does not grant resource access.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "businessentity",
+      "remark": "businessentity"
+    },
+    {
+      "key": "beSite",
+      "value": "Site ID",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "businessentity",
+      "remark": "businessentity"
+    },
+    {
+      "key": "beSiteGrant",
+      "value": "Change one site grant",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "businessentity",
+      "remark": "businessentity"
+    },
+    {
+      "key": "beSites",
+      "value": "Registered site grants",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "businessentity",
+      "remark": "businessentity"
+    },
+    {
+      "key": "beStaleHint",
+      "value": "Each action changes one target. On a revision conflict your inputs remain; review the latest details in another tab before resubmitting.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "businessentity",
+      "remark": "businessentity"
+    },
+    {
+      "key": "beState",
+      "value": "Status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "businessentity",
+      "remark": "businessentity"
+    },
+    {
+      "key": "beStatus",
+      "value": "Change entity status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "businessentity",
+      "remark": "businessentity"
+    },
+    {
+      "key": "beStock",
+      "value": "Stock",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "businessentity",
+      "remark": "businessentity"
+    },
+    {
+      "key": "beTitle",
+      "value": "Business entities",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "businessentity",
+      "remark": "businessentity"
+    },
+    {
+      "key": "beUnknown",
+      "value": "Unknown",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "businessentity",
+      "remark": "businessentity"
+    },
+    {
+      "key": "beView",
+      "value": "View",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "businessentity",
+      "remark": "businessentity"
+    }
+  ]
+}
