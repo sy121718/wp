@@ -46,6 +46,9 @@ func TestMyProfilePageRendersOwnFieldsAndActions(t *testing.T) {
 	for _, want := range []string{
 		"我的资料",
 		`action="/admin/my/profile/update"`,
+		`data-write-feedback="inline"`,
+		`<noscript><p class="form-hint">保存设置需要启用 JavaScript。</p></noscript>`,
+		`data-requires-js hidden disabled`,
 		`id="my-profile-username"`,
 		`name="name"`,
 		`name="email"`,
@@ -77,6 +80,9 @@ func TestMyProfilePageReadOnlyWithoutSavePermission(t *testing.T) {
 	out, err := render(t, set, "admin/my/profile.html", data, titleScope(tr, titleLangZh))
 	if err != nil {
 		t.Fatalf("渲染失败: %v", err)
+	}
+	if strings.Contains(out, "保存设置需要启用 JavaScript。") {
+		t.Fatal("只读页面不应显示保存说明")
 	}
 	if strings.Contains(out, "myProfileSave") {
 		t.Fatal("无保存权限时不应渲染保存按钮")
