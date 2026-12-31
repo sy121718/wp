@@ -114,6 +114,7 @@ type Router struct {
 	index           *routeIndex
 	middleware      []Middleware
 	prefixChain     []chainStep
+	beforeHandler   []chainStep
 	prefix          string
 	renderer        Renderer
 	scene           string
@@ -180,6 +181,7 @@ func (r *Router) Group(prefix string, mw ...Middleware) *Router {
 		routes:          r.routes, // 共享同一份路由表：子组注册的路由父组同样可见
 		index:           r.index,  // 共享同一份路由加速索引
 		middleware:      chain,
+		beforeHandler:   r.beforeHandler,
 		prefix:          r.prefix + normalizePrefix(prefix),
 		renderer:        r.currentRenderer(),
 		scene:           r.scene,
@@ -194,6 +196,14 @@ func (r *Router) Group(prefix string, mw ...Middleware) *Router {
 	}
 	sub.rebuildDefaultFallbacks()
 	return sub
+}
+
+// WithBeforeHandler 返回在全部路由守卫之后、业务处理器之前执行指定中间件的子组。
+// 只作用于匹配到的路由，包含通过 RouteHandle.Use 追加的守卫，兜底链不参与。
+func (r *Router) WithBeforeHandler(mws ...Middleware) *Router {
+	cp := r.clone()
+	cp.beforeHandler = extendChain(r.beforeHandler, mws, false)
+	return cp
 }
 
 // With 返回附加了内联中间件的新子路由视图，不修改原 Router 实例，也不改变路径前缀。
@@ -517,7 +527,7 @@ func (r *Router) register(method, path string, p Protocol, mws []Middleware, h H
 		protocol:     p,
 		declared:     declaredProto,
 		scene:        r.scene,
-		handlerChain: handlerChain{group: r.prefixChain, local: extendChain(nil, mws, false), handler: h, handlerName: name},
+		handlerChain: handlerChain{group: r.prefixChain, local: append(extendChain(nil, mws, false), r.beforeHandler...), handler: h, handlerName: name},
 		paramNames:   paramNames,
 		isStatic:     isStatic,
 	}

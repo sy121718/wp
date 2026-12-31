@@ -30,7 +30,10 @@ func (h *RouteHandle) Use(mws ...Middleware) *RouteHandle {
 	if len(mws) == 0 {
 		return h
 	}
-	h.route.local = extendChain(h.route.local, mws, false)
+	// 即使在注册后追加授权，也必须先于组末尾的操作检查。
+	tail := h.router.beforeHandler
+	local := h.route.local[:len(h.route.local)-len(tail)]
+	h.route.local = append(extendChain(local, mws, false), tail...)
 	return h
 }
 
