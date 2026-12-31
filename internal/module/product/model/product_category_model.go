@@ -289,16 +289,6 @@ func (m *Model) CreateCategory(ctx context.Context, e *ProductCategoryEntity) (e
 	})
 }
 
-func (m *Model) UpdateCategory(ctx context.Context, e *ProductCategoryEntity) (err error) {
-	return rls.InProjectScope(ctx, m.db, e.ProjectID, func(tx *gorm.DB) error {
-		return tx.Model(&ProductCategoryEntity{}).Where("id = ?", e.ID).Save(e).Error
-	})
-}
-
-func (m *Model) DeleteCategory(ctx context.Context, id string) (err error) {
-	return m.CategoryDB(ctx).Where("id = ?", id).Delete(&ProductCategoryEntity{}).Error
-}
-
 func (m *Model) CreateCategoryTx(ctx context.Context, tx *gorm.DB, e *ProductCategoryEntity) error {
 	return tx.WithContext(ctx).Model(&ProductCategoryEntity{}).Create(e).Error
 }
