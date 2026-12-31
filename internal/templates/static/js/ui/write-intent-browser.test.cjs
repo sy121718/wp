@@ -29,10 +29,23 @@ test('后台同源页面共用提交意图，浏览器持久化不包含表单�
         const key = req.headers['idempotency-key'];
         const count = posts.filter(p => p.url === req.url).length;
         posts.push({url:req.url, key, body});
+        if (req.url === '/invalid-html' && !count) {
+            res.writeHead(422, {'Content-Type':'text/html','Idempotency-Status':'rejected'});
+            return res.end('<p>未声明错误片段</p>');
+        }
+        if (req.url === '/invalid-success' && !count) {
+            res.writeHead(200, {'Content-Type':'application/json','X-UI-Action':'1','Idempotency-Status':'accepted'});
+            return res.end(JSON.stringify({code:422, message:'状态不一致'}));
+        }
+        if (req.url === '/invalid' && !count) {
+            res.writeHead(422, {'Content-Type':'application/json','X-UI-Action':'1','Idempotency-Status':'rejected'});
+            return res.end(JSON.stringify({code:200, message:'状态不一致'}));
+        }
         if (req.url === '/auth' && !count) {
             res.writeHead(403, {'Content-Type':'application/json','X-UI-Action':'1'});
             return res.end(JSON.stringify({code:403, message:'操作被拒绝'}));
         }
+        if (req.url === '/timeout' && !count) await new Promise(resolve => setTimeout(resolve, 600));
         if (req.url === '/concurrent') await new Promise(resolve => setTimeout(resolve, 200));
         if (req.url === '/lost' && !count) {
             res.writeHead(200, {'Content-Length':'500','Content-Type':'application/json','X-UI-Action':'1','Idempotency-Status':'accepted'});
@@ -107,6 +120,20 @@ test('后台同源页面共用提交意图，浏览器持久化不包含表单�
             assert.equal(keys('/lost')[0], keys('/lost')[1]);
             assert.equal(keys('/lost').length, 2);
             assert.notEqual(...posts.filter(p => p.url === '/lost').map(p => p.body));
+        });
+        await t.test('超时中止后另一页同键重试，旧页不触发成功动作', async () => {
+            await load(first, '/timeout');
+            await first.evaluate(() => {
+                const schedule = window.setTimeout;
+                window.setTimeout = (fn, ms, ...args) => schedule(fn, ms === 30000 ? 200 : ms, ...args);
+            });
+            assert.match((await submit(first)).text, /无法确认/);
+            assert.equal(keys('/timeout').length, 1);
+            await load(second, '/timeout');
+            assert.equal((await submit(second)).successes, 1);
+            assert.equal(keys('/timeout')[0], keys('/timeout')[1]);
+            await new Promise(resolve => setTimeout(resolve, 600));
+            assert.equal(await first.evaluate(() => window.successes), 0);
         });
         await t.test('未确认与存储不可用仅同键重试，冲突与已完成片段不会记成成功', async () => {
             for (const action of ['/pending', '/unavailable', '/conflict', '/completed']) {
@@ -194,6 +221,17 @@ test('后台同源页面共用提交意图，浏览器持久化不包含表单�
             assert.equal(state[2],state[3]);
             assert.equal(state[3],state[4]);
             assert.equal(state[5],'expired');
+        });
+        await t.test('状态头与正文不一致时另页只允许同键复核', async () => {
+            for (const action of ['/invalid', '/invalid-html', '/invalid-success']) {
+                await load(first, action);
+                const invalid = await submit(first);
+                assert.equal(invalid.successes, 0);
+                assert.match(invalid.text, /无法确认/);
+                await load(second, action);
+                assert.equal((await submit(second)).successes, 1);
+                assert.equal(keys(action)[0], keys(action)[1]);
+            }
         });
         await t.test('明确拒绝后允许纠正，存储不可用时停止发送', async () => {
             await load(first, '/rejected');

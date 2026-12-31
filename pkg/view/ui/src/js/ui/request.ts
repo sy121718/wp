@@ -668,14 +668,13 @@
         box.setAttribute('data-tone', error ? 'error' : 'success');
     }
 
-    function acceptAction(state: WriteState, options: WBHTMLRequest, response: Response, text: string): boolean {
+    function acceptAction(state: WriteState, options: WBHTMLRequest, response: Response, result: ActionResult | null): boolean {
         if (stale(state)) return false;
         const invalid = () => {
             fail(state, 'protocol', failureText(state, 'error'));
             return false;
         };
         if (options.method !== 'POST' || state.error) return invalid();
-        const result = actionOf(response, text);
         if (!result) return invalid();
         const details = (result.data?.items || []).map(item => [item.name || item.id, item.message].filter(Boolean).join(' — '));
         if (!response.ok) {
@@ -910,10 +909,9 @@
         if (response.redirected) state.error = (uiWords?.uiNoRedirect || '界面响应不得重定向');
     }
 
-    function acceptResponse(state: WriteState, response: Response, text: string) {
+    function acceptResponse(state: WriteState, response: Response, fragment: DocumentFragment | null | false) {
         if (stale(state)) return false;
-        var html = /^text\/html(?:;|$)/i.test(response.headers.get('Content-Type') || '');
-        var fragment = html && fragmentOf(text);
+        const html = fragment !== false;
         if (state.error || !fragment) {
             fail(state, state.error ? 'protocol' : html ? 'fragment' : 'content-type', state.error || (state.write ? failureText(state, 'error') : (uiWords?.uiNoFragment || '接口未返回有效 HTML 片段')));
             return false;
@@ -1025,10 +1023,16 @@
                 readHeaders(state, response);
                 const text = await response.text();
                 receiving = false;
+                const actionReply = response.headers.has('X-UI-Action');
+                const result = actionReply ? actionOf(response, text) : null;
+                const parsed = !actionReply && /^text\/html(?:;|$)/i.test(response.headers.get('Content-Type') || '') && fragmentOf(text);
                 if (state.intent) {
                     const status = response.headers.get('Idempotency-Status');
                     if (status === 'accepted' && response.ok || status === 'rejected' && rejected(response)) {
-                        await state.intent.finish(response.ok);
+                        // 状态头与正文须同时有效，否则另一页仍须用原键核实。
+                        const valid = actionReply ? result : parsed && (response.ok
+                            ? !parsed.firstElementChild?.hasAttribute('data-ui-error') : errorOf(parsed));
+                        if (!state.error && valid) await state.intent.finish(response.ok);
                     } else if (status || response.ok || !rejected(response)) {
                         // 未进入台账的鉴权/CSRF 拒绝不释放旧操作。执行中、存储异常或未知协议只允许同键核实。
                         if (status === 'completed') {
@@ -1045,8 +1049,8 @@
                     return false;
                 }
                 if (controller.signal.aborted) throw new Error((uiWords?.uiTimeout || '请求超时'));
-                if (response.headers.has('X-UI-Action')) return acceptAction(state, options, response, text);
-                const fragment = acceptResponse(state, response, text);
+                if (actionReply) return acceptAction(state, options, response, result);
+                const fragment = acceptResponse(state, response, parsed);
                 if (!fragment) return false;
                 if (options.method === 'GET' && options.prepare && !options.prepare(fragment)) {
                     fail(state, 'prepare', (uiWords?.uiNoFragment || '接口未返回有效 HTML 片段'));
