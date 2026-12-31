@@ -57,7 +57,11 @@ func TestProductSEORealBrowser(t *testing.T) {
 	})
 	t.Cleanup(restoreDefaultProductAdminPort)
 
-	engine, f := newCreateFlowEngine(t, builtin.CSRFMiddleware(), func(c *web.Ctx) {
+	engine, f := newCreateFlowEngine(t, func(c *web.Ctx) {
+		c.Set("user_id", int64(1))
+		c.Set("username", "product-seo-browser-fixture")
+		c.Next()
+	}, builtin.CSRFMiddleware(), func(c *web.Ctx) {
 		if c.Request().Method == "POST" {
 			time.Sleep(120 * time.Millisecond)
 		}
@@ -229,6 +233,25 @@ func TestProductSEORealBrowser(t *testing.T) {
 						if err := s.Click(btnSel, 8*time.Second); err != nil {
 							fail(err)
 						}
+						// 相同评分输入已成功时，按当前公共协议从可见核实面板开始新操作。
+						// 不清理浏览器存储、不调用内部writeIntent，也不绕过真实CSRF拒绝。
+						releaseSel := statusSel + ` button[type="button"]`
+						if err := s.WaitFor(fmt.Sprintf(`%s.length > %d || !!document.querySelector(%q)`, entries, n, releaseSel), 8*time.Second); err != nil {
+							fail(err)
+						}
+						release, err := browser.Eval[bool](s, fmt.Sprintf(`(() => { const b = document.querySelector(%q); const label = document.getElementById('words-form')?.dataset.uiIntentNew || '已核实，开始新操作'; return !!b && b.textContent === label; })()`, releaseSel))
+						if err != nil {
+							fail(err)
+						}
+						if release {
+							if err := s.Click(releaseSel, 8*time.Second); err != nil {
+								fail(err)
+							}
+							if err := s.Click(btnSel, 8*time.Second); err != nil {
+								fail(err)
+							}
+							t.Logf("%s %dpx：经可见核实入口开始新评分", tc.kind, width)
+						}
 						if err := s.WaitFor(fmt.Sprintf(`%s[%d]?.responseStatus === %d`, entries, n, wantStatus), 8*time.Second); err != nil {
 							fail(err)
 						}
@@ -295,8 +318,16 @@ func TestProductSEORealBrowser(t *testing.T) {
 					if _, err := browser.Eval[bool](s, fmt.Sprintf(`(() => { document.querySelector(%q + ' [name="csrf_token"]').value = %q; document.querySelector(%q).focus(); return true; })()`, formSel, origCSRF, btnSel)); err != nil {
 						t.Fatal(err)
 					}
+					recoveryEntries := fmt.Sprintf(`performance.getEntriesByName(document.querySelector(%q).action)`, formSel)
+					recoveryIndex, err := browser.Eval[int](s, recoveryEntries+".length")
+					if err != nil {
+						t.Fatal(err)
+					}
 					if err := s.Do(chromedp.SendKeys(chromedp.CSS(btnSel), "\r")); err != nil {
 						t.Fatalf("键盘 Enter 提交失败: %v", err)
+					}
+					if err := s.WaitFor(fmt.Sprintf(`%s[%d]?.responseStatus === 200`, recoveryEntries, recoveryIndex), 8*time.Second); err != nil {
+						t.Fatalf("键盘恢复必须实际收到200：%v", err)
 					}
 					if err := s.WaitFor(fmt.Sprintf(`(() => { const f = document.querySelector(%q); const st = document.querySelector(%q); return !!f && !f.hasAttribute('aria-busy') && !!st && st.hidden; })()`, formSel, statusSel), 12*time.Second); err != nil {
 						t.Fatalf("恢复后评分提交应清错误区: %v", err)
