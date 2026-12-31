@@ -172,9 +172,9 @@ func TestNavCSSSubmenuTouchToggle(t *testing.T) {
 func TestNavCSSSubmenuTouchDisabledWhenCollapsed(t *testing.T) {
 	out := navCSSFor(&Props{MobileCollapse: true})
 	for _, want := range []string{
-		".sky-c-t .sky-nav-item .sky-nav-sub-toggle {",
-		".sky-c-t .sky-nav-item .sky-nav-sub-cover {",
-		".sky-c-t .sky-nav-item .sky-nav-sub-chevron {",
+		".sky-c-t .sky-nav-item > .sky-nav-sub-toggle {",
+		".sky-c-t .sky-nav-item > .sky-nav-sub-cover {",
+		".sky-c-t .sky-nav-item > .sky-nav-sub-chevron {",
 	} {
 		if !strings.Contains(out, want+"\n    display: none;") && !strings.Contains(out, want+"\n  display: none;") {
 			t.Errorf("折叠态应关掉触屏开关 %q:\n%s", want, out)

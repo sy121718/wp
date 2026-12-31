@@ -211,6 +211,12 @@
 
   & .sky-nav-toggle:checked ~ .sky-nav-list {
     display: flex;
+    /* 主轴已从水平切换为垂直。沿用桌面居中或靠右会将长列表头部挤到不可滚动的负坐标。 */
+    justify-content: flex-start;
+  }
+
+  & > .sky-nav-list > li {
+    flex-shrink: 0;
   }
 
   & .sky-nav-item > a {
@@ -222,15 +228,15 @@
   /* 折叠态的子菜单已是常显内联，触屏展开开关在这里既多余又碍事：
      那层覆盖会吃掉父项链接的点击。用多一级的选择器连根关掉 ——
      单条基础规则压不住 @hovernone（它在 hover 桶里排最后，同优先级后者胜）。 */
-  & .sky-nav-item .sky-nav-sub-toggle {
+  & .sky-nav-item > .sky-nav-sub-toggle {
     display: none;
   }
 
-  & .sky-nav-item .sky-nav-sub-cover {
+  & .sky-nav-item > .sky-nav-sub-cover {
     display: none;
   }
 
-  & .sky-nav-item .sky-nav-sub-chevron {
+  & .sky-nav-item > .sky-nav-sub-chevron {
     display: none;
   }
 
@@ -687,6 +693,30 @@
   white-space: normal;
   overflow-wrap: anywhere;
 }
+
+/* 触屏竖排二级菜单占据文档流，独立折叠，不覆盖下一分类。 */
+@hovernone & > .sky-nav-list > .sky-nav-item.has-children {
+  width: 100%;
+  min-height: 44px;
+}
+@hovernone & > .sky-nav-list > .sky-nav-item.has-children > .sky-nav-sub-chevron {
+  height: 44px;
+}
+@hovernone & > .sky-nav-list > .sky-nav-item.has-children > .sky-nav-sub {
+  display: none;
+  position: static;
+  width: 100%;
+  box-shadow: none;
+  box-sizing: border-box;
+  min-width: 0;
+}
+@hovernone & > .sky-nav-list > .sky-nav-item.has-children > .sky-nav-sub-toggle:checked ~ .sky-nav-sub {
+  display: block;
+}
+@hovernone & > .sky-nav-list > .sky-nav-item.has-children > .sky-nav-sub a {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 @endif
 
 @if inlinePanels
@@ -748,6 +778,11 @@
     right: 100%;
   }
   @media (max-width: 767px) {
+    & > .sky-nav-list > [data-panel-key] > .sky-nav-panel-chevron {
+      display: grid;
+      place-items: center;
+      height: 44px;
+    }
     & > .sky-nav-list > [data-panel-key] > .sky-nav-panel {
       position: static;
       max-width: 100%;

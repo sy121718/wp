@@ -33,6 +33,18 @@ async function check(browser, mobile, js) {
     const dimensions = await box(panel(first));
     assert.equal(dimensions[3],'static');
     assert.ok(dimensions[2] > 100 && dimensions[2] <= 390,JSON.stringify(dimensions));
+    const sub = '.sky-c-inside2 .sky-nav-sub';
+    const subControl = '.sky-c-inside2 .sky-nav-sub-chevron';
+    assert.equal(await visible(subControl),true,'外层折叠菜单不隐藏内层独立二级开关');
+    assert.equal(await visible(sub),false);
+    await page.tap(subControl);
+    assert.equal(await visible(sub),true);
+    assert.ok(await page.$eval(sub,e=>e.getBoundingClientRect().bottom<=e.parentElement.nextElementSibling.getBoundingClientRect().top+1),'竖排二级展开不盖住相邻分类');
+    await page.tap(subControl);
+    assert.equal(await visible(sub),false);
+    await page.addStyleTag({content:'.sky-c-inside2{min-height:1350px}'});
+    assert.equal(await page.$eval(control(first),e=>e.getBoundingClientRect().top>=0),true,'过长内容从顶部开始滚动，禁止主菜单沿用右对齐导致入口位于负坐标');
+    assert.equal(await page.$eval(root+' > .sky-nav-list',e=>e.scrollHeight>e.clientHeight),true);
     await page.tap(control(nested));
     assert.equal(await visible(panel(nested)),true,'二次触摸打开嵌套面板');
     if(js) {

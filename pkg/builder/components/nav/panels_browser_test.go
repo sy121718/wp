@@ -22,7 +22,10 @@ const panelDoc = `{"settings":{"layout":{"mode":"full"}},"root":[
 {"label":"品牌","url":"/about","panelKey":"about","panelWidth":"full"},
 {"label":"普通","url":"/"}],"panels":[{"key":"about"},{"key":"catalog"}]},"children":[
 {"id":"brand","type":"core.heading","props":{"text":"品牌介绍","color":"#4384ae"}},
-{"id":"inside","type":"core.nav","props":{"mobileCollapse":false,"items":[{"label":"产品索引","url":"/index","panelKey":"catalog","panelWidth":"auto"}],"panels":[{"key":"catalog"}]},"children":[
+{"id":"inside","type":"core.nav","props":{"orientation":"vertical","mobileCollapse":false,"items":[
+{"label":"产品索引","url":"/index","panelKey":"catalog","panelWidth":"auto"},
+{"label":"分类","children":[{"label":"小说","url":"/fiction"}]},
+{"label":"相邻分类","url":"/neighbour"}],"panels":[{"key":"catalog"}]},"children":[
 {"id":"deep","type":"core.heading","props":{"text":"产品明细"}}]}]}
 ]}`
 

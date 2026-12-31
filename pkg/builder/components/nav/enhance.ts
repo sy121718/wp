@@ -76,7 +76,8 @@
             if (!rect.width) return;
             var anchor = item.getBoundingClientRect();
             var viewport = document.documentElement.clientWidth;
-            if (item.parentElement && getComputedStyle(item.parentElement).flexDirection === 'column') {
+            var vertical = item.parentElement && getComputedStyle(item.parentElement).flexDirection === 'column';
+            if (vertical) {
                 // 垂直子菜单沿入口侧面展开，不能遮挡同级入口。优先右侧，空间不足时换边。
                 var right = viewport - 16 - anchor.right;
                 var left = anchor.left - 16;
@@ -90,6 +91,8 @@
             // 通栏面板相对上层定位，悬停桥只能覆盖菜单项底部到面板顶部之间的空隙。
             var gap = Math.max(0, rect.top - anchor.bottom);
             panel.style.setProperty('--sky-panel-bridge', gap.toFixed(2) + 'px');
+            // 侧开面板已按入口两侧剩余空间限宽。过渡帧的旧宽度不能再用于横向偏移。
+            if (vertical) return;
             var delta = Math.max(16 - rect.left, Math.min(0, document.documentElement.clientWidth - 16 - rect.right));
             if (Math.abs(delta) > 0.5) panel.style.setProperty('--sky-panel-shift', delta.toFixed(1) + 'px');
         }
