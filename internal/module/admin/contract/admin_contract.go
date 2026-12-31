@@ -4,6 +4,7 @@ import (
 	"context"
 
 	admindto "go_wp/internal/module/admin/dto"
+	"gorm.io/gorm"
 )
 
 // 装配层只认契约：菜单树形状由契约重导出，routers 不需要 import admin/dto。
@@ -12,6 +13,14 @@ type ResourceKey struct{ Method, Path string }
 
 type MenuTreeNode = admindto.MenuTreeNode
 type AdminBasic = admindto.AdminBasic
+
+type GovernanceAudit = admindto.GovernanceAudit
+
+// GovernancePort 为主体治理提供同事务身份核验与强审计。
+type GovernancePort interface {
+	RequireActiveSuperAdminTx(ctx context.Context, tx *gorm.DB) error
+	RecordGovernanceTx(ctx context.Context, tx *gorm.DB, input GovernanceAudit) error
+}
 
 // AdminBasicReader 为上层模块提供按主键批量读取管理员展示名的只读窄契约。
 type AdminBasicReader interface {

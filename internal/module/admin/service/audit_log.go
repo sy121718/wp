@@ -2,18 +2,117 @@ package adminservice
 
 import (
 	"context"
+	"errors"
+	"fmt"
+	"net/http"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
+	"gorm.io/gorm"
 
 	admindto "go_wp/internal/module/admin/dto"
 	adminenums "go_wp/internal/module/admin/enums"
 	adminmodel "go_wp/internal/module/admin/model"
+	"go_wp/pkg/facing"
+	"go_wp/pkg/jsonx"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/utils"
+	"go_wp/pkg/web/actor"
 )
+
+// RequireActiveSuperAdminTx 不接受系统身份或仅凭缓存的超管判断。
+func (s *Service) RequireActiveSuperAdminTx(ctx context.Context, tx *gorm.DB) error {
+	if err := adminmodel.RequireGovernanceTx(ctx, tx); err != nil {
+		return err
+	}
+	id := actor.From(ctx).ID
+	if id <= 0 {
+		return facing.WithStatus(adminenums.Err(adminenums.MsgUnauthorized), http.StatusUnauthorized)
+	}
+	if s == nil || s.audit == nil {
+		return errors.New("admin governance: 审计模型未初始化")
+	}
+	row, err := s.audit.GovernanceAdminTx(ctx, tx, uint64(id))
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return facing.WithStatus(adminenums.Err(adminenums.MsgUnauthorized), http.StatusUnauthorized)
+	}
+	if err != nil {
+		return err
+	}
+	if row.Status != adminmodel.AdminStatusActive || row.IsAdmin != 1 {
+		return facing.WithStatus(adminenums.Err(adminenums.ErrSuperAdminOnly), http.StatusForbidden)
+	}
+	return nil
+}
+
+func governanceSummary(input admindto.GovernanceAudit) (string, error) {
+	id, err := uuid.Parse(input.SubjectID)
+	if err != nil || id == uuid.Nil || len(input.SubjectID) != 36 {
+		return "", adminenums.BadRequest()
+	}
+	switch input.TargetKind {
+	case "subject", "member", "project", "site_grant", "resource_grant":
+	default:
+		return "", adminenums.BadRequest()
+	}
+	switch input.Action {
+	case "create", "bind", "grant", "revoke", "enable", "disable":
+	default:
+		return "", adminenums.BadRequest()
+	}
+	switch input.Capability {
+	case "", "view", "edit", "launch", "stock":
+	default:
+		return "", adminenums.BadRequest()
+	}
+	if !utf8.ValidString(input.TargetKey) || strings.TrimSpace(input.TargetKey) == "" || len(input.TargetKey) > 80 || !utf8.ValidString(input.Reason) || strings.TrimSpace(input.Reason) == "" || utf8.RuneCountInString(input.Reason) > 64 || input.BeforeRevision < 0 || input.AfterRevision <= input.BeforeRevision || (input.Action == "create" && (input.BeforeRevision != 0 || input.AfterRevision != 1)) {
+		return "", adminenums.BadRequest()
+	}
+	summary := struct {
+		SubjectID      string `json:"s"`
+		TargetKind     string `json:"k"`
+		TargetKey      string `json:"id"`
+		Capability     string `json:"a"`
+		BeforeRevision int64  `json:"b"`
+		AfterRevision  int64  `json:"n"`
+		Reason         string `json:"r"`
+	}{input.SubjectID, input.TargetKind, input.TargetKey, input.Capability, input.BeforeRevision, input.AfterRevision, input.Reason}
+	encoded, err := jsonx.Marshal(summary)
+	if err != nil {
+		return "", fmt.Errorf("编码治理审计摘要: %w", err)
+	}
+	if len(encoded) > 512 {
+		return "", adminenums.BadRequest()
+	}
+	return string(encoded), nil
+}
+
+// RecordGovernanceTx 写已提交业务事实；错误必须由外层事务传播并回滚。
+func (s *Service) RecordGovernanceTx(ctx context.Context, tx *gorm.DB, input admindto.GovernanceAudit) error {
+	if err := s.RequireActiveSuperAdminTx(ctx, tx); err != nil {
+		return err
+	}
+	summary, err := governanceSummary(input)
+	if err != nil {
+		return err
+	}
+	a := actor.From(ctx)
+	row := &adminmodel.AuditLogEntity{OperatorID: a.ID, OperatorName: truncateStr(a.Name, 128), Method: "INTERNAL", Path: "businessentity/governance", Module: "businessentity", Action: "governance." + input.Action, StatusCode: 200, QuerySummary: summary, CreateTime: time.Now()}
+	if input.TargetKind == "project" {
+		id, err := uuid.Parse(input.TargetKey)
+		if err != nil || id == uuid.Nil || len(input.TargetKey) != 36 {
+			return adminenums.BadRequest()
+		}
+		row.ProjectID = &input.TargetKey
+	}
+	if err := s.audit.InsertTx(ctx, tx, row); err != nil {
+		return fmt.Errorf("写入治理审计: %w", err)
+	}
+	return nil
+}
 
 var canonicalAuditModuleCodes = []string{
 	"sysconfig", "system", "admin", "role", "permission", "menu", "datarule",

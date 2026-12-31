@@ -3,14 +3,17 @@ package adminmodel
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 	"time"
 
+	"go_wp/pkg/database"
 	"go_wp/pkg/pagination"
-	"go_wp/pkg/utils/sitetz"
 	"go_wp/pkg/rls"
+	"go_wp/pkg/utils/sitetz"
 
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 // AuditLogEntity 是 sys_audit_logs 的一行（追加式，平台控制面审计流水）。
@@ -90,6 +93,47 @@ func (m *AuditLogModel) Insert(ctx context.Context, row *AuditLogEntity) error {
 		return nil
 	}
 	return m.db.WithContext(ctx).Create(row).Error
+}
+
+// RequireGovernanceTx 拒绝普通连接、缺失事务及与上下文不同的底层事务。
+func RequireGovernanceTx(ctx context.Context, tx *gorm.DB) error {
+	if err := database.EnsureActiveTx(ctx); err != nil {
+		return err
+	}
+	active, _, ok := database.ActiveTx(ctx)
+	if !ok || active == nil || tx == nil || active.Statement == nil || tx.Statement == nil || tx.Error != nil || active.Error != nil {
+		return errors.New("admin governance: 缺少活跃事务")
+	}
+	if tx.Statement.ConnPool == nil || tx.Statement.ConnPool != active.Statement.ConnPool {
+		return errors.New("admin governance: 事务连接不一致")
+	}
+	if _, ok := tx.Statement.ConnPool.(gorm.TxCommitter); !ok {
+		return errors.New("admin governance: 必须使用底层事务")
+	}
+	return nil
+}
+
+// GovernanceAdminTx 锁定真实账号直到外层事务结束，阻止并发禁用或降权。
+func (m *AuditLogModel) GovernanceAdminTx(ctx context.Context, tx *gorm.DB, id uint64) (*AdminEntity, error) {
+	if err := RequireGovernanceTx(ctx, tx); err != nil {
+		return nil, err
+	}
+	var row AdminEntity
+	if err := tx.WithContext(ctx).Select("id", "status", "is_admin").Clauses(clause.Locking{Strength: "SHARE"}).Where("id = ?", id).First(&row).Error; err != nil {
+		return nil, fmt.Errorf("锁定治理操作账号: %w", err)
+	}
+	return &row, nil
+}
+
+// InsertTx 严格加入调用方事务；绝不回退独立连接或吞掉插入错误。
+func (m *AuditLogModel) InsertTx(ctx context.Context, tx *gorm.DB, row *AuditLogEntity) error {
+	if err := RequireGovernanceTx(ctx, tx); err != nil {
+		return err
+	}
+	if m == nil || row == nil {
+		return errors.New("admin governance: 缺少审计模型或记录")
+	}
+	return tx.WithContext(ctx).Create(row).Error
 }
 
 // withSettingScope 在指定了工程 UUID 时进入 RLS 工程作用域事务，确保可读取该工程及全局设置审计行。
