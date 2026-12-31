@@ -40,6 +40,15 @@ func (c *Ctx) SetWriter(w http.ResponseWriter) {
 	c.w = c.w.replace(w)
 }
 
+// WithWriter 仅在 run 期间包装当前写出器。即使处理器 panic，外层恢复中间件
+// 也能按原写出器的实际提交状态处理错误，未发出的缓冲内容不算已提交。
+func (c *Ctx) WithWriter(w http.ResponseWriter, run func()) {
+	original := c.w
+	c.SetWriter(w)
+	defer func() { c.w = original }()
+	run()
+}
+
 // WriteHeader 写出状态码（尚未写出时生效，重复调用被忽略）。
 //
 // 注意与 Status() 区分：Status() 是读已写出的状态码，WriteHeader 才是写。

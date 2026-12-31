@@ -144,6 +144,10 @@ func TestAdminIdempotencyOnlyReplaysSafeReceipts(t *testing.T) {
 		response.Action(c, 422, response.UIMessage{Message: "请修正", Fields: map[string]string{"name": "必填"}})
 	})
 	group.Action().POST("/unknown", func(c *web.Ctx) { calls++; response.Action(c, 500, response.UIMessage{Message: "未确认"}) })
+	group.Action().POST("/timeout", func(c *web.Ctx) {
+		calls++
+		response.Action(c, http.StatusRequestTimeout, response.UIMessage{Message: "操作超时"})
+	})
 	group.Fragment().POST("/fragment-rejected", func(c *web.Ctx) {
 		calls++
 		c.WriteHeader(http.StatusUnprocessableEntity)
@@ -174,6 +178,8 @@ func TestAdminIdempotencyOnlyReplaysSafeReceipts(t *testing.T) {
 	}
 	send("/unknown", 500, "pending", false)
 	send("/unknown", 409, "pending", false)
+	send("/timeout", 408, "pending", false)
+	send("/timeout", 409, "pending", false)
 	send("/failed", 200, "accepted", false)
 	send("/failed", 409, "pending", false)
 	send("/unavailable", 503, "unavailable", false)
@@ -192,7 +198,7 @@ func TestAdminIdempotencyOnlyReplaysSafeReceipts(t *testing.T) {
 			t.Fatal("不应存储页面内容")
 		}
 	}
-	if calls != 6 {
+	if calls != 7 {
 		t.Fatalf("重复请求进入处理器，执行 %d 次", calls)
 	}
 }
@@ -212,5 +218,32 @@ func TestAdminIdempotencyPreflight(t *testing.T) {
 	adminWrite(t, r, req, 413, "", false)
 	if len(store.rows) != 0 {
 		t.Fatal("前置失败不能占用记录")
+	}
+}
+
+func TestAdminIdempotencyPanic(t *testing.T) {
+	for _, phase := range []string{"回执前", "已缓冲回执"} {
+		t.Run(phase, func(t *testing.T) {
+			r := web.New(nil)
+			view.InstallOnRouter(r)
+			store := newMemIdemStore()
+			r.Use(Recovery(), withUserID(7), AdminIdempotencyMiddleware(store))
+			calls := 0
+			r.Action().POST("/save", func(c *web.Ctx) {
+				calls++
+				if phase == "已缓冲回执" {
+					response.Action(c, 200, response.UIMessage{Message: "旧回执"})
+				}
+				panic("处理器异常")
+			})
+			rec := adminWrite(t, r, adminRequest("/save", "x", ""), 500, "pending", false)
+			if _, ok := savedAction(500, rec.Body.Bytes()); !ok || strings.Contains(rec.Body.String(), "旧回执") {
+				t.Fatalf("未返回独立失败回执 %s", rec.Body)
+			}
+			adminWrite(t, r, adminRequest("/save", "x", ""), 409, "pending", false)
+			if calls != 1 || store.save != 0 {
+				t.Fatalf("异常操作执行 %d 次，确认 %d 次", calls, store.save)
+			}
+		})
 	}
 }

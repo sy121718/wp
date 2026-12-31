@@ -217,11 +217,15 @@ func HTTPIdempotencyMiddleware(store IdempotencyStore, required bool) web.Middle
 
 func runIdempotent(c *web.Ctx, store IdempotencyStore, id int64, protocol web.Protocol) {
 	capture := &idempotencyWriter{ResponseWriter: c.Writer(), protocol: protocol}
-	c.SetWriter(capture)
-	c.Next()
-	// 返回 Result 的处理器在链结束后才渲染，台账需要先取得真实响应。
-	c.RenderPending()
-	if !c.Written() {
+	if protocol == web.ProtocolAction {
+		capture.Header().Set(HeaderIdempotencyStatus, "pending")
+	}
+	c.WithWriter(capture, func() {
+		c.Next()
+		// 返回 Result 的处理器在链结束后才渲染，台账需要先取得真实响应。
+		c.RenderPending()
+	})
+	if capture.status == 0 {
 		return
 	}
 	status := capture.status
@@ -243,8 +247,6 @@ func runIdempotent(c *web.Ctx, store IdempotencyStore, id int64, protocol web.Pr
 	if protocol == web.ProtocolAction && !capture.overflow {
 		if terminal {
 			markIntent(capture.Header(), status)
-		} else {
-			capture.Header().Set(HeaderIdempotencyStatus, "pending")
 		}
 		capture.ResponseWriter.WriteHeader(status)
 		if _, err := capture.body.WriteTo(capture.ResponseWriter); err != nil {
