@@ -26,7 +26,7 @@
 <path stroke="#7edfff" stroke-dasharray="5 6" opacity=".45" d="M14 151H646"/>
 <g data-layer="3" transform="translate({{ .V.Offsets[3] }} 0)">
   {{ if .Props.Image4 }}
-  <image href="{{ .Props.Image4 }}" x="-72" y="25" width="144" height="252" preserveAspectRatio="xMidYMid meet"/>
+  <image href="{{ safeURL((.Props.Image4)) }}" x="-72" y="25" width="144" height="252" preserveAspectRatio="xMidYMid meet"/>
   {{ else }}
   <ellipse cx="23" cy="151" rx="65" ry="102" fill="url(#sky-le-{{ .V.InstanceID }}-metal)"/>
   <ellipse cy="151" rx="55" ry="104" fill="#0f1d2c" stroke="#668ba3" stroke-width="6"/>
@@ -36,7 +36,7 @@
 </g>
 <g data-layer="2" transform="translate({{ .V.Offsets[2] }} 0)">
   {{ if .Props.Image3 }}
-  <image href="{{ .Props.Image3 }}" x="-72" y="25" width="144" height="252" preserveAspectRatio="xMidYMid meet"/>
+  <image href="{{ safeURL((.Props.Image3)) }}" x="-72" y="25" width="144" height="252" preserveAspectRatio="xMidYMid meet"/>
   {{ else }}
   <ellipse cx="18" cy="151" rx="43" ry="74" fill="url(#sky-le-{{ .V.InstanceID }}-metal)"/>
   <ellipse cy="151" rx="43" ry="74" fill="url(#sky-le-{{ .V.InstanceID }}-cone)" stroke="#83dbe7" stroke-width="2"/>
@@ -46,7 +46,7 @@
 </g>
 <g data-layer="1" transform="translate({{ .V.Offsets[1] }} 0)">
   {{ if .Props.Image2 }}
-  <image href="{{ .Props.Image2 }}" x="-72" y="25" width="144" height="252" preserveAspectRatio="xMidYMid meet"/>
+  <image href="{{ safeURL((.Props.Image2)) }}" x="-72" y="25" width="144" height="252" preserveAspectRatio="xMidYMid meet"/>
   {{ else }}
   <ellipse cy="151" rx="51" ry="97" fill="#0a1524" stroke="#547e99" stroke-width="6"/>
   <ellipse cy="151" rx="48" ry="93" fill="url(#sky-le-{{ .V.InstanceID }}-net)"/>
@@ -55,7 +55,7 @@
 </g>
 <g data-layer="0" transform="translate({{ .V.Offsets[0] }} 0)">
   {{ if .Props.Image1 }}
-  <image href="{{ .Props.Image1 }}" x="-72" y="25" width="144" height="252" preserveAspectRatio="xMidYMid meet"/>
+  <image href="{{ safeURL((.Props.Image1)) }}" x="-72" y="25" width="144" height="252" preserveAspectRatio="xMidYMid meet"/>
   {{ else }}
   <ellipse cx="29" cy="151" rx="54" ry="100" fill="none" stroke="#091425" stroke-width="33"/>
   <ellipse cx="14" cy="151" rx="54" ry="100" fill="none" stroke="url(#sky-le-{{ .V.InstanceID }}-metal)" stroke-width="38"/>

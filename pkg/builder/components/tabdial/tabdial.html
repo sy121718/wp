@@ -10,6 +10,6 @@
       <button type="button" disabled data-detail="{{ item.Detail }}" aria-pressed="{{ i == 0 }}">{{ item.Name }}</button>
       {{ end }}
     </div>
-    <a {{ if .Props.Target }}href="#{{ .Props.Target }}"{{ end }}><span>{{ .V.First.Detail }}</span><strong x-if=".Props.Target">↓</strong></a>
+    <a {{ if .Props.Target }}:href='sprintf("#%s", .Props.Target)'{{ end }}><span>{{ .V.First.Detail }}</span><strong x-if=".Props.Target">↓</strong></a>
   </div>
 </div>
