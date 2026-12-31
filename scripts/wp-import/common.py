@@ -10,6 +10,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 
 BASE = os.environ.get("GOWP_BASE", "http://127.0.0.1:8080")
 COOKIE = "/tmp/gowp-import-cookie.txt"
@@ -24,11 +25,10 @@ def login() -> str:
     """dev-login 建会话并取 CSRF token。"""
     global _token
     subprocess.run(["curl", "-s", "-c", COOKIE, f"{BASE}/admin/dev-login?to=/admin", "-o", "/dev/null"], check=True)
-    # 取 token 的页面必须是 200 且渲染了 layout 注入的 X-CSRF-Token；
-    # /admin/media 在当前版本 500（媒体库页渲染失败），用稳定的 /admin/pages。
-    html = subprocess.run(["curl", "-s", "-b", COOKIE, f"{BASE}/admin/pages"],
+    # 从后台布局读取当前会话的 CSRF 令牌。
+    html = subprocess.run(["curl", "-fsS", "-b", COOKIE, f"{BASE}/admin/pages"],
                           capture_output=True, text=True, check=True).stdout
-    m = re.search(r'"X-CSRF-Token":"([0-9a-f]{64})"', html)
+    m = re.search(r'<meta name="csrf-token" content="([0-9a-f]{64})"', html)
     if not m:
         raise RuntimeError("取不到 CSRF token（dev-login 失败或页面结构变了）")
     _token = m.group(1)
@@ -54,6 +54,7 @@ def api(path: str, payload=None, method: str = "POST", raw: bytes | None = None,
                               capture_output=True)
     else:
         proc = subprocess.run(cmd + [BASE + path], capture_output=True)
+    proc.check_returncode()
     out = proc.stdout.decode("utf-8", "replace")
     body, _, code = out.rpartition("\n")
     try:
@@ -92,8 +93,11 @@ def load_map(name: str):
 
 def save_map(name: str, data):
     os.makedirs(MAPDIR, exist_ok=True)
-    with open(os.path.join(MAPDIR, name), "w", encoding="utf-8") as f:
-        json.dump(data, f, ensure_ascii=False, indent=1)
+    with tempfile.TemporaryDirectory(dir=MAPDIR) as temporary:
+        path = os.path.join(temporary, name)
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(data, f, ensure_ascii=False, indent=1)
+        os.replace(path, os.path.join(MAPDIR, name))
 
 
 def project_id() -> str:
