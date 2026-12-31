@@ -741,18 +741,18 @@ func productFieldValues(p *productmodel.ProductEntity, variants []*productmodel.
 
 		summary := summarizeVariantPrices(variants, true)
 		if summary.HasAny {
-			out["price"] = formatPrice(summary.MinPrice)
-			out["minPrice"] = formatPrice(summary.MinPrice)
-			out["maxPrice"] = formatPrice(summary.MaxPrice)
+			out["price"] = money.FormatYuan(summary.MinPrice)
+			out["minPrice"] = money.FormatYuan(summary.MinPrice)
+			out["maxPrice"] = money.FormatYuan(summary.MaxPrice)
 			if summary.MinPrice == summary.MaxPrice {
-				out["priceRange"] = formatPrice(summary.MinPrice)
+				out["priceRange"] = money.FormatYuan(summary.MinPrice)
 			} else {
-				out["priceRange"] = formatPrice(summary.MinPrice) + " ~ " + formatPrice(summary.MaxPrice)
+				out["priceRange"] = money.FormatYuan(summary.MinPrice) + " ~ " + money.FormatYuan(summary.MaxPrice)
 			}
 		}
 
 		if compare := summary.ComparePrice(); compare != nil {
-			out["comparePrice"] = formatPrice(*compare)
+			out["comparePrice"] = money.FormatYuan(*compare)
 		}
 	}
 
@@ -1064,11 +1064,11 @@ func variantsJSON(variants []*productmodel.VariantEntity) string {
 	for _, v := range variants {
 		row := variantJSON{
 			ID:  v.ID,
-			SKU: v.SKUCode, Price: formatPrice(v.Price), Image: mediaURL(v.Image),
+			SKU: v.SKUCode, Price: money.FormatYuan(v.Price), Image: mediaURL(v.Image),
 			Enabled: v.Enabled, Options: map[string]string{},
 		}
 		if v.ComparePrice != nil {
-			row.ComparePrice = formatPrice(*v.ComparePrice)
+			row.ComparePrice = money.FormatYuan(*v.ComparePrice)
 		}
 		if len(v.OptionValues) > 0 {
 			_ = json.Unmarshal(v.OptionValues, &row.Options)
@@ -1102,10 +1102,6 @@ func stringListJSON(items []string) string {
 		return "[]"
 	}
 	return string(b)
-}
-
-func formatPrice(v float64) string {
-	return money.FormatYuan(v)
 }
 
 func imagesJSON(p *productmodel.ProductEntity) string {

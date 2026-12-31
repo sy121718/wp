@@ -452,7 +452,7 @@ func attachWarehousePrefix(code, warehouseCode string) string {
 	return prefix + skuSeparator + code
 }
 
-func stripWarehousePrefix(code, warehouseCode string) string {
+func StripWarehousePrefix(code, warehouseCode string) string {
 	trimmed := strings.TrimSpace(code)
 	prefix := strings.ToUpper(strings.TrimSpace(warehouseCode))
 	if prefix == "" {
@@ -463,10 +463,6 @@ func stripWarehousePrefix(code, warehouseCode string) string {
 		return trimmed[len(prefix)+len(skuSeparator):]
 	}
 	return trimmed
-}
-
-func StripWarehousePrefix(code, warehouseCode string) string {
-	return stripWarehousePrefix(code, warehouseCode)
 }
 
 func productCodeSegment(slug string) string {
