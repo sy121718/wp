@@ -24,6 +24,12 @@ type pricingCatalogStub struct {
 	*productservice.Service
 	scopeErr         error
 	historyErr       error
+	categoryErr      error
+	brandErr         error
+	tagErr           error
+	filterCalls      []string
+	filterQueries    []productdto.CatalogTaxonomyReq
+	nilResults       bool
 	requestedProject string
 	historyReq       *productdto.ListPriceAdjustmentReq
 	empty            bool
@@ -45,15 +51,30 @@ func (s *pricingCatalogStub) ListPricingRuleTypes(context.Context) []*productdto
 func (s *pricingCatalogStub) ListPricingRoundingOptions(context.Context) []*productdto.PricingRoundingOptionResp {
 	return []*productdto.PricingRoundingOptionResp{{Value: "none"}}
 }
-func (s *pricingCatalogStub) QueryCategories(context.Context, *productdto.CatalogTaxonomyReq) (*productdto.CategorySearchResp, error) {
+func (s *pricingCatalogStub) QueryCategories(_ context.Context, req *productdto.CatalogTaxonomyReq) (*productdto.CategorySearchResp, error) {
+	s.filterCalls = append(s.filterCalls, "categories")
+	s.filterQueries = append(s.filterQueries, *req)
+	if s.categoryErr != nil || s.nilResults {
+		return nil, s.categoryErr
+	}
 	return &productdto.CategorySearchResp{}, nil
 }
 
-func (s *pricingCatalogStub) QueryBrands(context.Context, *productdto.CatalogTaxonomyReq) (*productdto.TaxonomyListResp[*productdto.BrandResp], error) {
+func (s *pricingCatalogStub) QueryBrands(_ context.Context, req *productdto.CatalogTaxonomyReq) (*productdto.TaxonomyListResp[*productdto.BrandResp], error) {
+	s.filterCalls = append(s.filterCalls, "brands")
+	s.filterQueries = append(s.filterQueries, *req)
+	if s.brandErr != nil || s.nilResults {
+		return nil, s.brandErr
+	}
 	return &productdto.TaxonomyListResp[*productdto.BrandResp]{}, nil
 }
 
-func (s *pricingCatalogStub) QueryTags(context.Context, *productdto.CatalogTaxonomyReq) (*productdto.TaxonomyListResp[*productdto.TagResp], error) {
+func (s *pricingCatalogStub) QueryTags(_ context.Context, req *productdto.CatalogTaxonomyReq) (*productdto.TaxonomyListResp[*productdto.TagResp], error) {
+	s.filterCalls = append(s.filterCalls, "tags")
+	s.filterQueries = append(s.filterQueries, *req)
+	if s.tagErr != nil || s.nilResults {
+		return nil, s.tagErr
+	}
 	return &productdto.TaxonomyListResp[*productdto.TagResp]{}, nil
 }
 
@@ -142,6 +163,9 @@ func TestProductPricingPageDoesNotHideReadFailures(t *testing.T) {
 		service *pricingCatalogStub
 	}{
 		{"工程失败", &pricingCatalogStub{scopeErr: errors.New("private project db error")}},
+		{"分类筛选失败", &pricingCatalogStub{categoryErr: errors.New("private category db error")}},
+		{"品牌筛选失败", &pricingCatalogStub{brandErr: errors.New("private brand db error")}},
+		{"标签筛选失败", &pricingCatalogStub{tagErr: errors.New("private tag db error")}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			rec := pricingPageRequest(t, newProductTestHandle(tc.service), "/admin/product-pricing?project=p1")
@@ -159,6 +183,47 @@ func TestProductPricingPageDoesNotHideReadFailures(t *testing.T) {
 			t.Fatal("错误泄漏数据库原文")
 		}
 	})
+}
+
+func TestProductPricingFiltersStopOnFailureAndKeepScope(t *testing.T) {
+	for _, kind := range []string{"categories", "brands", "tags"} {
+		t.Run(kind, func(t *testing.T) {
+			stub := &pricingCatalogStub{}
+			failure := errors.New("private filter error")
+			want := "categories"
+			switch kind {
+			case "categories":
+				stub.categoryErr = failure
+			case "brands":
+				stub.brandErr = failure
+				want += ",brands"
+			case "tags":
+				stub.tagErr = failure
+				want += ",brands,tags"
+			}
+			rec := pricingPageRequest(t, newProductTestHandle(stub), "/admin/product-pricing?project=selected")
+			assertProductHTMLFailure(t, kind, rec, http.StatusInternalServerError)
+			if strings.Join(stub.filterCalls, ",") != want {
+				t.Fatalf("失败后仍继续读取：%v，期望 %s", stub.filterCalls, want)
+			}
+			for _, query := range stub.filterQueries {
+				if query.ProjectID != "p1" || query.Page != 1 || query.Size != pricingFilterOptionLimit {
+					t.Fatalf("筛选读取必须使用已解析范围：%+v", query)
+				}
+			}
+			if strings.Contains(rec.Body.String(), "data-pricing-form") {
+				t.Fatal("读取失败不应提供可执行的部分筛选表单")
+			}
+		})
+	}
+}
+
+func TestProductPricingNilFilterResultsRemainEmpty(t *testing.T) {
+	stub := &pricingCatalogStub{nilResults: true}
+	rec := pricingPageRequest(t, newProductTestHandle(stub), "/admin/product-pricing?project=p1")
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "</html>") {
+		t.Fatalf("原有nil结果仍按空列表展示：%d %s", rec.Code, rec.Body.String())
+	}
 }
 
 func TestProductPricingEmptyScopeDoesNotReadOtherProjects(t *testing.T) {

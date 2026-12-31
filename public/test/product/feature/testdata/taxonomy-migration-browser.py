@@ -220,6 +220,25 @@ try:
         assert rules == ['cost_multiple', 'cost_markup', 'target_margin', 'fixed_price'], rules
         assert roundings == ['none', 'integer', 'end_9', 'end_99'], roundings
         report['dom'].append({'operation': 'pricing/options', 'rules': rules, 'roundings': roundings})
+        # 故障注入作用于本隔离服务真实GORM读取，不能把读取失败伪装成空筛选。
+        for fault in ['product_categories', 'product_brands', 'product_tags']:
+            page.set_extra_http_headers({'X-Pricing-Test-Failure': fault})
+            response = page.goto(origin + '/admin/product-pricing?' + urlencode({'project': pid}))
+            wait_page()
+            assert response.status == 500, (fault, response.status)
+            expect(page.locator('[data-pricing-form]')).to_have_count(0)
+            visible = page.locator('body').inner_text()
+            assert 'private pricing' not in visible and 'SQLSTATE' not in visible, visible
+            assert not [r for r in report['requests'] if r['method'] == 'POST' and '/api/product/pricing/' in r['url']]
+            report['dom'].append({'operation': 'pricing/read-failure', 'fault': fault, 'status': response.status, 'partialForm': False})
+            page.set_extra_http_headers({})
+            recovered = page.reload()
+            wait_page()
+            assert recovered.status == 200, (fault, recovered.status)
+            expect(page.locator('[data-pricing-form]')).to_have_count(1)
+            expect(page.locator('[data-pricing-form] [name=projectId]')).to_have_value(pid)
+            report['dom'].append({'operation': 'pricing/recovered', 'fault': fault, 'status': recovered.status, 'project': pid})
+            save()
         # 无会话的独立浏览器上下文不能访问受保护后台列表。
         anonymous = browser.new_context()
         denied = anonymous.request.get(origin + '/admin/product-brands?' + urlencode({'project': pid}), max_redirects=0)

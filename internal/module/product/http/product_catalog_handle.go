@@ -628,41 +628,38 @@ func (h *ProductHandle) ProductPricingPage(c *web.Ctx) (any, error) {
 	}
 	// 筛选集的三类条件用下拉而不是裸 id 输入：分页取一页够用的量（500）即可覆盖后台规模。
 	filterQuery := &productdto.CatalogTaxonomyReq{ProjectID: scope.ProjectID, Page: 1, Size: pricingFilterOptionLimit}
+	categories, err := h.terms.QueryCategories(ctx, filterQuery)
+	if err != nil {
+		return nil, err
+	}
+	brands, err := h.terms.QueryBrands(ctx, filterQuery)
+	if err != nil {
+		return nil, err
+	}
+	tags, err := h.terms.QueryTags(ctx, filterQuery)
+	if err != nil {
+		return nil, err
+	}
+	if categories == nil {
+		categories = &productdto.CategorySearchResp{}
+	}
+	if brands == nil {
+		brands = &productdto.TaxonomyListResp[*productdto.BrandResp]{}
+	}
+	if tags == nil {
+		tags = &productdto.TaxonomyListResp[*productdto.TagResp]{}
+	}
 	return web.Data{
 		"Scope":      scope,
 		"Rules":      h.pricing.ListPricingRuleTypes(ctx),
 		"Roundings":  h.pricing.ListPricingRoundingOptions(ctx),
-		"Categories": pricingCategoryItems(ctx, h, filterQuery),
-		"Brands":     pricingBrandItems(ctx, h, filterQuery),
-		"Tags":       pricingTagItems(ctx, h, filterQuery)}, nil
+		"Categories": categories.Items,
+		"Brands":     brands.Items,
+		"Tags":       tags.Items}, nil
 }
 
 // pricingFilterOptionLimit 是定价页筛选下拉一次取回的候选上限：后台分类学量级远小于它。
 const pricingFilterOptionLimit = 500
-
-func pricingCategoryItems(ctx context.Context, h *ProductHandle, q *productdto.CatalogTaxonomyReq) []*productdto.CategoryResp {
-	res, err := h.terms.QueryCategories(ctx, q)
-	if err != nil || res == nil {
-		return nil
-	}
-	return res.Items
-}
-
-func pricingBrandItems(ctx context.Context, h *ProductHandle, q *productdto.CatalogTaxonomyReq) []*productdto.BrandResp {
-	res, err := h.terms.QueryBrands(ctx, q)
-	if err != nil || res == nil {
-		return nil
-	}
-	return res.Items
-}
-
-func pricingTagItems(ctx context.Context, h *ProductHandle, q *productdto.CatalogTaxonomyReq) []*productdto.TagResp {
-	res, err := h.terms.QueryTags(ctx, q)
-	if err != nil || res == nil {
-		return nil
-	}
-	return res.Items
-}
 
 // ProductPricingHistoryPage 渲染只读的调价留痕页：改价表单在 /admin/product-pricing。
 func (h *ProductHandle) ProductPricingHistoryPage(c *web.Ctx) (any, error) {

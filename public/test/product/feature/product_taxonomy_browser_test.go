@@ -3,6 +3,7 @@ package feature
 import (
 	"bytes"
 	"context"
+	"errors"
 	"net/http/httptest"
 	"os"
 	"os/exec"
@@ -21,7 +22,10 @@ import (
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/web"
 	"go_wp/public/test/support"
+	"gorm.io/gorm"
 )
+
+type pricingBrowserFailureKey struct{}
 
 // TestTaxonomyMigrationRealBrowser 使用临时 PG、Redis 和完整生产路由验收四类主数据操作。
 func TestTaxonomyMigrationRealBrowser(t *testing.T) {
@@ -43,6 +47,15 @@ func TestTaxonomyMigrationRealBrowser(t *testing.T) {
 	t.Chdir(t.TempDir())
 	var assembly *routers.Assembly
 	engine, cleanup, err := support.SetupTestBootstrap(support.BootstrapOptions{ConfigPath: cfg, InitComponents: true, RouteRegistrar: func(e *web.Router) {
+		e.Use(func(c *web.Ctx) {
+			if c.Request().URL.Path == "/admin/product-pricing" {
+				fault := c.GetHeader("X-Pricing-Test-Failure")
+				if fault == "product_categories" || fault == "product_brands" || fault == "product_tags" {
+					*c.Request() = *c.Request().WithContext(context.WithValue(c.Context(), pricingBrowserFailureKey{}, fault))
+				}
+			}
+			c.Next()
+		})
 		var buildErr error
 		assembly, buildErr = routers.BuildAssembly(t.Context(), e, nil)
 		if buildErr != nil {
@@ -65,6 +78,20 @@ func TestTaxonomyMigrationRealBrowser(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	const queryHook = "test:pricing-filter-failure"
+	if err := db.Callback().Query().Before("gorm:query").Register(queryHook, func(tx *gorm.DB) {
+		fault, _ := tx.Statement.Context.Value(pricingBrowserFailureKey{}).(string)
+		if fault != "" && tx.Statement.Table == fault {
+			tx.AddError(errors.New("private pricing filter failure SQLSTATE 42P01"))
+		}
+	}); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := db.Callback().Query().Remove(queryHook); err != nil {
+			t.Error(err)
+		}
+	})
 	projects := projectservice.NewService(db)
 	primary, err := projects.Create(t.Context(), &projectdto.CreateReq{Name: "商品分类法验收工程"})
 	if err != nil {
