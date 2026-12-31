@@ -98,27 +98,7 @@ func (m *Model) TagSlugExistsTx(ctx context.Context, tx *gorm.DB, projectID, slu
 	return n > 0, nil
 }
 
-func (m *Model) ListTags(ctx context.Context, projectID, kind, keyword string, limit, offset int) (list []*ProductTagEntity, err error) {
-	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		q := tx.WithContext(ctx).Model(&ProductTagEntity{}).Where("project_id = ?", projectID)
-		if kind != "" {
-			q = q.Where("kind = ?", kind)
-		}
-		if keyword != "" {
-			q = q.Where(`name ILIKE ? ESCAPE '\'`, literalKeywordPattern(keyword))
-		}
-		q = q.Order("sort ASC, create_time ASC, id ASC")
-		if limit > 0 {
-
-			q = q.Limit(limit).Offset(offset)
-		}
-		return q.Find(&list).Error
-	})
-	return list, err
-}
-
-// ListTagsTx 在调用方事务内读标签列表，供事务闭包显式复用同一事务句柄。
-func (m *Model) ListTagsTx(ctx context.Context, tx *gorm.DB, projectID, kind, keyword string, limit, offset int) (list []*ProductTagEntity, err error) {
+func tagQuery(ctx context.Context, tx *gorm.DB, projectID, kind, keyword string) *gorm.DB {
 	q := tx.WithContext(ctx).Model(&ProductTagEntity{}).
 		Where("project_id = ?", projectID)
 	if kind != "" {
@@ -127,7 +107,21 @@ func (m *Model) ListTagsTx(ctx context.Context, tx *gorm.DB, projectID, kind, ke
 	if keyword != "" {
 		q = q.Where(`name ILIKE ? ESCAPE '\'`, literalKeywordPattern(keyword))
 	}
-	q = q.Order("sort ASC, create_time ASC, id ASC")
+	return q
+}
+
+func (m *Model) ListTags(ctx context.Context, projectID, kind, keyword string, limit, offset int) (list []*ProductTagEntity, err error) {
+	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		var queryErr error
+		list, queryErr = m.ListTagsTx(ctx, tx, projectID, kind, keyword, limit, offset)
+		return queryErr
+	})
+	return list, err
+}
+
+// ListTagsTx 在调用方事务内读标签列表，供事务闭包显式复用同一事务句柄。
+func (m *Model) ListTagsTx(ctx context.Context, tx *gorm.DB, projectID, kind, keyword string, limit, offset int) (list []*ProductTagEntity, err error) {
+	q := tagQuery(ctx, tx, projectID, kind, keyword).Order("sort ASC, create_time ASC, id ASC")
 	if limit > 0 {
 		q = q.Limit(limit).Offset(offset)
 	}
@@ -137,13 +131,7 @@ func (m *Model) ListTagsTx(ctx context.Context, tx *gorm.DB, projectID, kind, ke
 
 func (m *Model) CountTags(ctx context.Context, projectID, kind, keyword string) (n int64, err error) {
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		q := tx.WithContext(ctx).Model(&ProductTagEntity{})
-		if kind != "" {
-			q = q.Where("kind = ?", kind)
-		}
-		if keyword != "" {
-			q = q.Where(`name ILIKE ? ESCAPE '\'`, literalKeywordPattern(keyword))
-		}
+		q := tagQuery(ctx, tx, projectID, kind, keyword)
 		return q.Count(&n).Error
 	})
 	return n, err
