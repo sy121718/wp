@@ -55,7 +55,7 @@ func TestCouponWindowInclusiveBoundaries(t *testing.T) {
 		if state := couponState(cp, now); state != tc.state {
 			t.Errorf("状态 %q 应为 %q", state, tc.state)
 		}
-		if reason := couponRuleCheck(cp, 100, now); reason != tc.reason {
+		if reason := couponRuleCheckWithRate(cp, 100, now, nil); reason != tc.reason {
 			t.Errorf("核销原因 %q 应为 %q", reason, tc.reason)
 		}
 	}

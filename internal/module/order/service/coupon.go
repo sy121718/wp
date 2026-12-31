@@ -568,10 +568,6 @@ func validateCouponRule(e *ordermodel.CouponEntity) error {
 	return nil
 }
 
-func couponDiscount(e *ordermodel.CouponEntity, subtotal int64) int64 {
-	return couponDiscountWithRate(e, subtotal, nil)
-}
-
 func couponDiscountWithRate(e *ordermodel.CouponEntity, subtotal int64, toOrderRate *big.Rat) int64 {
 	if e == nil || subtotal <= 0 {
 		return 0
@@ -596,10 +592,6 @@ func couponDiscountWithRate(e *ordermodel.CouponEntity, subtotal int64, toOrderR
 		d = 0
 	}
 	return d
-}
-
-func couponRuleCheck(e *ordermodel.CouponEntity, subtotal int64, now time.Time) string {
-	return couponRuleCheckWithRate(e, subtotal, now, nil)
 }
 
 func couponRuleCheckWithRate(e *ordermodel.CouponEntity, subtotal int64, now time.Time, toOrderRate *big.Rat) string {

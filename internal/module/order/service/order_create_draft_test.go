@@ -76,7 +76,7 @@ func TestCouponDiscount(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			if got := couponDiscount(tc.coupon, tc.subtotal); got != tc.want {
+			if got := couponDiscountWithRate(tc.coupon, tc.subtotal, nil); got != tc.want {
 				t.Fatalf("折扣应为 %d 分，实际 %d", tc.want, got)
 			}
 		})
@@ -108,7 +108,7 @@ func TestCouponRuleCheck(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			if got := couponRuleCheck(tc.coupon, tc.subtotal, now); got != tc.want {
+			if got := couponRuleCheckWithRate(tc.coupon, tc.subtotal, now, nil); got != tc.want {
 				t.Fatalf("判定应为 %q，实际 %q", tc.want, got)
 			}
 		})
