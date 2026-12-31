@@ -76,7 +76,7 @@ func TestCompileCSS(t *testing.T) {
 	var b core.CSSBuckets
 	compileCSS("n1", parseProps(t, `{"title":"x","overlay":true,"overlayColor":"#00000080","width":"400px"}`), &b)
 	css := b.String()
-	for _, want := range []string{".sky-c-n1", ".sky-dlg::backdrop", "background: #00000080", "width: 400px", "@starting-style", "transition-behavior: allow-discrete", ".sky-dlg-body"} {
+	for _, want := range []string{".sky-c-n1", ".sky-dlg::backdrop", "background: #00000080", "width: min(100%, 400px)", "@starting-style", "transition-behavior: allow-discrete", ".sky-dlg-body"} {
 		if !strings.Contains(css, want) {
 			t.Errorf("CSS 缺少 %q: %s", want, css)
 		}
@@ -150,5 +150,15 @@ func TestPopupTriggerAndFrequencyValidationAndView(t *testing.T) {
 	manual := BuildView(parseProps(t, `{"title":"手动","triggerMode":"manual"}`))
 	if manual.AutoTrigger {
 		t.Fatalf("manual 模式不应标记为 AutoTrigger: %+v", manual)
+	}
+}
+
+func TestPanelWidthPreservesFlexibleValues(t *testing.T) {
+	for _, width := range []string{"auto", "90%", "min(90vw, 480px)", "calc(100% - 24px)"} {
+		var bucket core.CSSBuckets
+		compileCSS("width", &Props{Width: width}, &bucket)
+		if !strings.Contains(bucket.String(), "width: "+width+";") {
+			t.Fatalf("可伸缩宽度被改写: %s", bucket.String())
+		}
 	}
 }

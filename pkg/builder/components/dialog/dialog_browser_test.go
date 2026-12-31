@@ -1,6 +1,7 @@
 package dialog
 
 import (
+	"go_wp/pkg/builder/core"
 	"os"
 	"os/exec"
 	"testing"
@@ -33,6 +34,9 @@ func TestDialogBrowser(t *testing.T) {
 		skipOrFail("未安装 puppeteer-core，跳过对话框浏览器测试")
 	}
 	cmd := exec.CommandContext(t.Context(), "node", "--test", "dialog_browser_test.cjs")
+	var css core.CSSBuckets
+	compileCSS("width-probe", &Props{Width: "900px", Overlay: true}, &css)
+	cmd.Env = append(os.Environ(), "GOWP_DIALOG_WIDTH_CSS="+css.String())
 	out, err := cmd.CombinedOutput()
 	t.Log(string(out))
 	if err != nil {

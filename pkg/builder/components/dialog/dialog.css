@@ -3,7 +3,12 @@
    使用 @starting-style + allow-discrete 实现可打断的弹簧入场与柔和退场。 */
 & .sky-dlg {
   box-sizing: border-box;
+  @if fixed_width
+  width: min(100%, {{panel_width}});
+  @endif
+  @if flexible_width
   width: {{panel_width}};
+  @endif
   max-width: calc(100vw - 32px);
   max-height: calc(100dvh - 48px);
   overflow-y: auto;

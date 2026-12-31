@@ -83,3 +83,26 @@ test('dialog opens and closes through every declared entry', async (t) => {
   await page.mouse.click(corner.x, corner.y);
   assert.equal(await page.evaluate(() => document.getElementById('sky-dlg-n1').open), false);
 });
+
+test('compiled 900px dialog fits mobile, tablet and desktop with native closing', async (t) => {
+  const css = process.env.GOWP_DIALOG_WIDTH_CSS;
+  assert.ok(css && css.includes('min(100%, 900px)'), '必须使用Go真实编译的响应式CSS');
+  const browser = await puppeteer.launch({executablePath: process.env.GOWP_CHROME || '/usr/bin/google-chrome',headless:true,args:['--no-sandbox']});
+  t.after(()=>browser.close());
+  for (const width of [390,768,1440]) {
+    const page = await browser.newPage();
+    await page.setViewport({width,height:950});
+    await page.setContent('<!doctype html><meta charset="utf-8"><style>body{margin:0}'+css+'</style><div class="sky-c-width-probe"><button id="open" data-dialog-open="#wide">打开</button><dialog class="sky-dlg" id="wide" data-dialog><div class="sky-dlg-panel"><button data-dialog-close>关闭</button><p>实际宽度检查</p></div></dialog></div><script>'+asset+'<\/script>');
+    await page.evaluate(()=>window.initDialogs());
+    await page.click('#open');
+    await page.waitForFunction(()=>document.getElementById('wide').matches(':modal')&&Number(getComputedStyle(document.getElementById('wide')).opacity)===1);
+    const fact=await page.evaluate(()=>{const r=document.getElementById('wide').getBoundingClientRect();return {x:r.x,right:r.right,width:r.width,documentWidth:document.documentElement.scrollWidth}});
+    assert.ok(fact.x>=15&&fact.right<=width-15,JSON.stringify({width,...fact}));
+    assert.ok(fact.documentWidth<=width,JSON.stringify(fact));
+    assert.equal(Math.round(fact.width),Math.min(900,width-32));
+    await page.click('[data-dialog-close]');
+    await page.waitForFunction(()=>!document.getElementById('wide').open);
+    assert.equal(await page.evaluate(()=>document.activeElement.id),'open');
+    await page.close();
+  }
+});

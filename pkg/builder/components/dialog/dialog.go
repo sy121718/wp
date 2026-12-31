@@ -13,6 +13,8 @@ import (
 
 const Type = "core.dialog"
 
+var fixedPanelWidthRe = regexp.MustCompile(`^(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)px$`)
+
 var modalIDRe = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_-]{0,63}$`)
 
 func init() {
@@ -169,13 +171,15 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		width = "min(90vw, 480px)"
 	}
 	vars := map[string]string{
-		"overlay":       core.BoolVar(p.Overlay),
-		"panel":         orDefault(p.PanelBg, "var(--sky-c-surface, #fff)"),
-		"title_color":   orDefault(p.TitleColor, "var(--sky-c-text, #111827)"),
-		"text_color":    orDefault(p.TextColor, "var(--sky-c-text-mute, #6b7280)"),
-		"trigger_color": orDefault(p.TriggerColor, "var(--sky-c-primary, #2563eb)"),
-		"overlay_color": orDefault(p.OverlayColor, "rgba(0,0,0,.45)"),
-		"panel_width":   width,
+		"overlay":        core.BoolVar(p.Overlay),
+		"panel":          orDefault(p.PanelBg, "var(--sky-c-surface, #fff)"),
+		"title_color":    orDefault(p.TitleColor, "var(--sky-c-text, #111827)"),
+		"text_color":     orDefault(p.TextColor, "var(--sky-c-text-mute, #6b7280)"),
+		"trigger_color":  orDefault(p.TriggerColor, "var(--sky-c-primary, #2563eb)"),
+		"overlay_color":  orDefault(p.OverlayColor, "rgba(0,0,0,.45)"),
+		"panel_width":    width,
+		"fixed_width":    core.BoolVar(fixedPanelWidthRe.MatchString(width)),
+		"flexible_width": core.BoolVar(!fixedPanelWidthRe.MatchString(width)),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, "."+core.NodeClass(id), dialogCSS, vars); err != nil {
 		core.ReportCSSCompileFailure("dialog", err)
