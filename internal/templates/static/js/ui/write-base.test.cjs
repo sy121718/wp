@@ -99,7 +99,9 @@ test('操作回执只按表单声明导航、刷新和转存提示，过期或�
         e.target.setAttribute('data-write-result','');
         const flashed = [];
         e.window.WBUI.toast.flash = text => flashed.push(text);
-        assert.equal(await action(e.start({isCurrent:() => false})), false);
+        assert.equal(await action(e.start({action:'/old', isCurrent:() => false})), false);
+        assert.equal(await e.start({action:'/old'}).done, false);
+        assert.equal(e.sends.length, 1);
         assert.equal(await action(e.start(),403), false);
         assert.equal(await action(e.start({method:'GET'})), false);
         assert.deepEqual(e.nav, []);

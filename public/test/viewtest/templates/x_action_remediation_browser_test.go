@@ -886,7 +886,7 @@ func TestXActionNestedHostFeedbackOwnershipBrowser(t *testing.T) {
 	if err := s.Click("#btn-parent-net", 3*time.Second); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.WaitFor(`document.querySelector('#parent-form > [data-write-status]').textContent.includes('请求失败') || document.querySelector('#parent-form > [data-write-status]').textContent.includes('网络错误')`, 3*time.Second); err != nil {
+	if err := s.WaitFor(`document.querySelector('#parent-form > [data-write-status]').textContent.includes('无法确认')`, 3*time.Second); err != nil {
 		t.Fatalf("网络异常未写入父表单直属状态节点: %v", err)
 	}
 	checkChildrenUntouched("network-error")

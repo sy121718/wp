@@ -4747,6 +4747,14 @@
       "remark": ""
     },
     {
+      "key": "uiCheckPage",
+      "value": "在新标签页打开当前页",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
       "key": "uiClearIcon",
       "value": "清除图标",
       "scope": "admin_ui",
@@ -5233,6 +5241,14 @@
       "remark": ""
     },
     {
+      "key": "uiNotSaved",
+      "value": "已核实未保存，解除限制",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
       "key": "uiNotice",
       "value": "提示",
       "scope": "admin_ui",
@@ -5371,6 +5387,22 @@
     {
       "key": "uiRiskConfirm",
       "value": "此操作具有风险，确定继续吗？",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiSaveUnknown",
+      "value": "暂时无法确认是否保存成功。请先查看最新记录，避免重复提交。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiSavedReadFail",
+      "value": "已保存，但未能刷新显示。请重新读取，无需再次提交。",
       "scope": "admin_ui",
       "httpCode": 0,
       "category": "",

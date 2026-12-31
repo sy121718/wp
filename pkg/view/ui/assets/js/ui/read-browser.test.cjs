@@ -39,6 +39,12 @@ test('原生局部读取独立运行', async t => {
             return res.flushHeaders();
         case '/categories':
             return res.end(multiSelect(req.method === 'GET' ? 'c' : 'd'));
+        case '/after-save':
+            if (n === 1) {
+                res.statusCode = 503;
+                return res.end('<div data-ui-error role="alert">读取暂不可用</div>');
+            }
+            return res.end('<span id="fresh">最新记录</span>');
         case '/widget':
             if (n === 1) {
                 res.statusCode = 403;
@@ -231,6 +237,31 @@ test('原生局部读取独立运行', async t => {
             ['views','an-panel-daily','true',false],
             ['views','an-panel-paths','true',false],
             ['views','an-panel-paths','true',false]
+        ]);
+    });
+
+    await t.test('保存后侧栏刷新失败明确提示已保存，重试只发 GET', async t => {
+        const page = await setup(t, `<section data-work-area>
+            <form data-write method="post" action="/refresh?save" data-write-target="result" data-write-swap="innerHTML">
+                <input type="hidden" name="csrf_token" value="token"><button id="save">保存</button>
+                <div data-write-result></div>
+            </form>
+            <aside class="work-side"><div data-work-refresh>
+                <section data-widget data-widget-loaded="1" data-read-src="/after-save" data-read-trigger="load" data-read-target="this">
+                    <div data-slot="skeleton">加载中</div><div data-widget-error hidden>
+                        <div data-write-status hidden></div><button type="button" data-widget-retry>重试</button>
+                    </div>
+                </section>
+            </div></aside>
+        </section>`);
+        const before = received.length;
+        await page.click('#save');
+        await page.waitForSelector('[data-widget-retry]', {visible:true});
+        assert.match(await page.$eval('[data-write-status]', box => box.textContent), /已保存.*无需再次提交/);
+        await page.click('[data-widget-retry]');
+        await page.waitForSelector('#fresh');
+        assert.deepEqual(received.slice(before).map(r => [r.method,r.pathname]), [
+            ['POST','/refresh'], ['GET','/after-save'], ['GET','/after-save']
         ]);
     });
 

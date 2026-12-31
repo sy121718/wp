@@ -34,6 +34,7 @@
         onError?(message: string, box: Element | null): void;
         next?: string;
         started?: boolean;
+        checkAction?: string;
         done?: boolean;
         freeze?: HTMLElement;
     }
@@ -43,6 +44,62 @@
     // 防止旧请求晚到覆盖/清空新提示、误滚动或抢焦点，同时不吞掉各自目标的内容交换。
     var statusGenerations = new WeakMap<Element, number>();
     var active = new WeakMap<Element, number>();
+    // 发送后的待核实状态独立于在途锁。仅按当前表单（或独立按钮）和提交地址记录，不存请求正文。
+    const unverified = new WeakMap<Element, Set<string>>();
+    const checkPanels = new WeakMap<Element, HTMLElement>();
+
+    function rememberWrite(owner: Element, action: string) {
+        const actions = unverified.get(owner) || new Set<string>();
+        actions.add(action);
+        unverified.set(owner, actions);
+    }
+
+    function checkWrite(state: WriteState, action: string) {
+        const message = uiWords?.uiSaveUnknown || '暂时无法确认是否保存成功。请先查看最新记录，避免重复提交。';
+        // 无固定状态区的旧表单只保留当前核实面板，不抢占宿主的共享状态区。
+        checkPanels.get(state.owner)?.remove();
+        checkPanels.delete(state.owner);
+        let box = state.errorBox;
+        if (!box && typeof HTMLElement !== 'undefined' && state.owner instanceof HTMLElement) {
+            const anchor = state.submitter || state.owner;
+            const panel = document.createElement('div');
+            panel.className = 'ui-error-panel';
+            checkPanels.set(state.owner, panel);
+            if (anchor.getClientRects().length) anchor.after(panel);
+            else state.owner.after(panel);
+            box = panel;
+        }
+        if (box) {
+            feedback(box, message, [], true);
+            const check = document.createElement('a');
+            check.className = 'btn btn-sm';
+            check.href = location.href;
+            check.target = '_blank';
+            check.rel = 'noopener';
+            check.textContent = uiWords?.uiCheckPage || '在新标签页打开当前页';
+            const release = document.createElement('button');
+            release.type = 'button';
+            release.className = 'btn btn-sm';
+            release.textContent = uiWords?.uiNotSaved || '已核实未保存，解除限制';
+            release.addEventListener('click', () => {
+                if (!box.isConnected || !box.contains(release)) return;
+                if (state.errorBox ? !statusCurrent(state) : checkPanels.get(state.owner) !== box) return;
+                unverified.get(state.owner)?.delete(action);
+                if (!state.errorBox) {
+                    checkPanels.delete(state.owner);
+                    box.remove();
+                    return;
+                }
+                box.replaceChildren();
+                box.removeAttribute('data-tone');
+                box.setAttribute('role', 'status');
+                (box as HTMLElement).hidden = true;
+            });
+            box.append(check, release);
+            box.scrollIntoView?.({block:'nearest'});
+        }
+        toast(message);
+    }
     // 所有请求共享一次离页监听。只取消离页瞬间仍在途的请求，恢复页面后可继续发起。
     const inFlight = new Set<() => void>();
     window.addEventListener('pagehide', () => {
@@ -151,8 +208,15 @@
         state.owner.dispatchEvent(new CustomEvent('write:error', {bubbles:true}));
     }
 
+    function rejected(response: Response) {
+        return response.status >= 400 && response.status < 500 && response.status !== 408;
+    }
+
     function fail(state: WriteState, reason: string, message: string, fragment?: Element | DocumentFragment | null, response?: Response): void {
         if (state.done || stale(state)) return;
+        // 已校验的 4xx 错误片段可以修正。网关异常、5xx 或无法识别的回执不能证明写入已回滚。
+        const check = fragment && response && rejected(response) ? undefined : state.checkAction;
+        if (check) rememberWrite(state.owner, check);
         state.trace?.('failed', undefined, undefined, reason);
         state.done = true;
         var box = state.errorBox;
@@ -161,6 +225,7 @@
             return;
         }
         workError(state);
+        if (check) return checkWrite(state, check);
         if (state.write && state.visitor) {
             // 只有通过同源、代际与错误片段校验的响应才可请求追加验证。
             const challengeKey = response?.status === 428 && fragment ? response.headers.get('X-Gowp-Challenge-Key') : null;
@@ -603,6 +668,10 @@
         if (!result) return invalid();
         const details = (result.data?.items || []).map(item => [item.name || item.id, item.message].filter(Boolean).join(' — '));
         if (!response.ok) {
+            if (state.checkAction && !rejected(response)) {
+                fail(state, 'http', result.message);
+                return false;
+            }
             if (state.errorBox && !statusCurrent(state)) {
                 state.trace?.('stale', undefined, undefined, 'status-superseded');
                 state.done = true;
@@ -906,6 +975,13 @@
             document.dispatchEvent(new Event('wb:request-start'));
             try {
                 if (beginRequest(state, request) === false) return false;
+                if (method === 'POST' && !state.visitor && !signal && !state.owner.hasAttribute('data-write-auto')) {
+                    state.checkAction = action;
+                    if (unverified.get(state.owner)?.has(action)) {
+                        fail(state, 'unverified', '');
+                        return false;
+                    }
+                }
                 receiving = true;
                 const response = await fetch(action, {
                     method, headers: request.headers, body: request.body, mode:'same-origin',
@@ -965,6 +1041,8 @@
                 }
                 return false;
             } finally {
+                // 离页、抽屉关闭或响应过期时保持静默，若原表单仍被复用，不能据此放行重复写入。
+                if (state.checkAction && !state.done) rememberWrite(state.owner, state.checkAction);
                 clearTimeout(timeout);
                 inFlight.delete(discard);
                 signal?.removeEventListener('abort', discard);

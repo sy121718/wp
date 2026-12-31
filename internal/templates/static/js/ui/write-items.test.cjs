@@ -42,7 +42,7 @@ test('仅接受当前宿主唯一的共享错误区，不借用嵌套宿主或�
         host.querySelectorAll = () => kind === 'ambiguous' ? [box, second] : [box];
         e.form.closest = () => host;
         await e.error(e.start());
-        assert.equal(box.textContent, kind === 'unique' ? '网络异常，请求未送达' : '');
+        assert.equal(box.textContent, kind === 'unique' ? '暂时无法确认是否保存成功。请先查看最新记录，避免重复提交。' : '');
         assert.equal(second.textContent, ''); assert.equal(e.toasts.length, 1);
     }
 });

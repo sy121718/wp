@@ -38,7 +38,7 @@ test('后台只有显式声明快照才保留提交时的非令牌字段', async
 test('响应中的 HX 指令拒绝交换、导航及成功通知', async () => {
     const e = env({'data-write-reload':''});
     assert.equal(await e.finish(e.start(), {'HX-Redirect':'/wrong','HX-Trigger':'wrong'}), false);
-    assert.match(e.status.textContent, /不得携带/);
+    assert.match(e.status.textContent, /无法确认/);
     assert.deepEqual(e.events, []); assert.deepEqual(e.nav, []); assert.equal(e.toasts.length, 1);
 });
 

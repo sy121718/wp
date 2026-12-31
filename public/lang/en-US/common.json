@@ -4747,6 +4747,14 @@
       "remark": ""
     },
     {
+      "key": "uiCheckPage",
+      "value": "Open this page in a new tab",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
       "key": "uiClearIcon",
       "value": "Clear icon",
       "scope": "admin_ui",
@@ -5233,6 +5241,14 @@
       "remark": ""
     },
     {
+      "key": "uiNotSaved",
+      "value": "I verified nothing was saved. Unlock submission",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
       "key": "uiNotice",
       "value": "Notice",
       "scope": "admin_ui",
@@ -5371,6 +5387,22 @@
     {
       "key": "uiRiskConfirm",
       "value": "This action involves risk. Continue?",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiSaveUnknown",
+      "value": "We could not confirm whether the changes were saved. Check the latest records before submitting again.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiSavedReadFail",
+      "value": "Saved, but the view could not be refreshed. Retry loading without submitting again.",
       "scope": "admin_ui",
       "httpCode": 0,
       "category": "",

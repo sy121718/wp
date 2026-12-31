@@ -5,6 +5,7 @@
     const pending = new Map<HTMLElement, {source: HTMLElement; action: string; controller: AbortController}>();
     const timers = new Map<HTMLElement, number>();
     let suspended = false;
+    const afterSave = new WeakSet<HTMLElement>();
     const paused = new WeakSet<HTMLElement>();
     const started = new WeakSet<HTMLElement>();
     const retry = new WeakMap<Element, () => void>();
@@ -71,6 +72,7 @@
     }
 
     function showError(target: HTMLElement, box: Element | null, message: string, again: () => void) {
+        if (afterSave.has(target)) message = uiWords?.uiSavedReadFail || '已保存，但未能刷新显示。请重新读取，无需再次提交。';
         if (target.dataset.readInterval) paused.add(target);
         widget(target, 'error');
         const wrap = target.querySelector<HTMLElement>(':scope > [data-widget-error]');
@@ -194,7 +196,10 @@
                 prepare: fragment => prepare(source, target, fragment),
                 onError: (message, box) => showError(target, box, message, again)
             });
-            if (ok && pending.get(target)?.controller === controller && source.isConnected) committed?.();
+            if (ok && pending.get(target)?.controller === controller) {
+                afterSave.delete(target);
+                if (source.isConnected) committed?.();
+            }
         } finally {
             if (pending.get(target)?.controller === controller) {
                 pending.delete(target);
@@ -249,6 +254,7 @@
             cancel(widget);
             started.delete(widget);
             delete widget.dataset.widgetLoaded;
+            afterSave.add(widget);
             update(widget);
         }
     });

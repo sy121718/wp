@@ -18,7 +18,7 @@ function env(attrs = {}, options = {}) {
             querySelector: () => null,
             querySelectorAll: () => [],
             closest: () => null,
-            matches: () => false, dispatchEvent() {}, replaceChildren() {},
+            addEventListener() {}, append() {}, matches: () => false, dispatchEvent() {}, replaceChildren() {},
         };
     }
     const status = node(), form = node({ 'data-write': '', ...attrs });
@@ -29,7 +29,7 @@ function env(attrs = {}, options = {}) {
     form.dispatchEvent = event => events.push(event);
     const document = {
         baseURI: 'https://example.test/',
-        createElement: () => ({ content: { ...node(), firstElementChild: node(), children:[node()] } }),
+        createElement: () => ({ ...node(), content: { ...node(), firstElementChild: node(), children:[node()] } }),
         dispatchEvent: event => docEvents.push(event),
         addEventListener: (name, fn) => { listeners[name] = fn; },
         querySelector: selector => selector === '[data-request-progress]'

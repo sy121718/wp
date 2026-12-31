@@ -17,6 +17,20 @@ test('HTML 写基座的真实浏览器契约', async t => {
         const url = new URL(req.url, 'http://localhost');
         received.push({ path: url.pathname, body, headers: req.headers });
         if (url.pathname === '/') { res.setHeader('Content-Type', 'text/html'); res.end('<html><body></body></html>'); return; }
+        if (url.pathname === '/commit-lost') {
+            // 请求已经完整接收，模拟服务端已提交、回执未能送达。
+            res.writeHead(200, {'Content-Type':'application/json','X-UI-Action':'1'});
+            res.flushHeaders();
+            req.socket.destroy();
+            return;
+        }
+        if (url.pathname === '/reject-action' || url.pathname === '/broken-action') {
+            const rejected = url.pathname === '/reject-action' && new URLSearchParams(body).get('title') === 'keep';
+            const code = rejected ? 422 : 200;
+            res.writeHead(code, {'Content-Type':'application/json','X-UI-Action':'1'});
+            res.end(JSON.stringify({code:url.pathname === '/broken-action' ? 201 : code, message:rejected ? '请修正名称' : '已保存'}));
+            return;
+        }
         if (url.pathname === '/network') { req.socket.destroy(); return; }
         if (url.pathname === '/redirect') { res.writeHead(302, { Location: '/forbidden' }); res.end(); return; }
         await new Promise(resolve => setTimeout(resolve, Number(url.searchParams.get('delay')) || 0));
@@ -89,6 +103,81 @@ test('HTML 写基座的真实浏览器契约', async t => {
                 progress: !document.querySelector('[data-request-progress]').hidden,
                 disabled: document.querySelector('#disabled')?.disabled, path: location.pathname }));
         }
+        await t.test('回执丢失、协议冲突与服务端异常都要求先核实，手工解除不发请求', async () => {
+            for (const path of ['/commit-lost','/broken-action','/status/500']) {
+                const p = await setup(path);
+                try {
+                    const count = () => received.filter(r => r.path === path).length;
+                    const before = count();
+                    await p.click('#save');
+                    await settle(p);
+                    assert.match((await state(p)).text, /无法确认/, path);
+                    assert.equal((await state(p)).successes, 0);
+                    assert.equal((await state(p)).title, 'keep');
+                    assert.equal(await p.$eval('[data-write-status] a', a =>
+                        a.target === '_blank' && a.href === location.href && a.relList.contains('noopener')), true);
+                    await p.focus('[name=title]');
+                    await p.keyboard.press('Enter');
+                    await settle(p, 2);
+                    await p.click('#save');
+                    await settle(p, 3);
+                    assert.equal(count(), before + 1);
+                    if (path !== '/broken-action') continue;
+                    // 人工核实前不会重发。解除待核实状态本身也不能触发提交。
+                    await p.click('[data-write-status] button');
+                    assert.equal(count(), before + 1);
+                    assert.equal(await p.$eval('[data-write-status]', box => box.hidden), true);
+                    await p.click('#save');
+                    await settle(p, 4);
+                    assert.equal(count(), before + 2);
+                } finally { await p.close(); }
+            }
+        });
+        await t.test('无状态区时只保留当前核实面板，旧解除按钮不能放行新请求', async () => {
+            const p = await setup('/broken-action');
+            try {
+                const count = () => received.filter(r => r.path === '/broken-action').length;
+                const before = count();
+                await p.evaluate(() => f.querySelector('[data-write-status]').remove());
+                await p.click('#save');
+                await settle(p);
+                await p.evaluate(() => { window.oldRelease = f.querySelector('.ui-error-panel button'); });
+                await p.click('#save');
+                await settle(p, 2);
+                assert.equal(await p.$$eval('.ui-error-panel', nodes => nodes.length), 1);
+                assert.equal(count(), before + 1);
+                await p.click('.ui-error-panel button');
+                assert.equal(await p.$('.ui-error-panel'), null);
+                await p.click('#save');
+                await settle(p, 3);
+                assert.equal(count(), before + 2);
+                await p.evaluate(() => window.oldRelease.click());
+                await p.click('#save');
+                await settle(p, 4);
+                assert.equal(count(), before + 2);
+                assert.equal(await p.$$eval('.ui-error-panel', nodes => nodes.length), 1);
+            } finally { await p.close(); }
+        });
+        await t.test('明确拒绝允许修正后提交，未发送的校验失败不锁定表单', async () => {
+            const p = await setup('/reject-action');
+            try {
+                await p.evaluate(() => {
+                    result.setAttribute('data-write-result','');
+                    f.elements.title.required = true;
+                    f.elements.title.value = '';
+                });
+                await p.click('#save');
+                assert.equal(await p.evaluate(() => window.finals), 0);
+                await p.type('[name=title]', 'keep');
+                await p.click('#save');
+                await settle(p);
+                assert.match((await state(p)).text, /请修正名称/);
+                await p.type('[name=title]', '2');
+                await p.click('#save');
+                await settle(p, 2);
+                assert.equal((await state(p)).successes, 1);
+            } finally { await p.close(); }
+        });
         await t.test('原生写表单独立运行', async () => {
             const p = await browser.newPage();
             try {
@@ -322,7 +411,7 @@ test('HTML 写基座的真实浏览器契约', async t => {
                 assert.equal(s.tone, 'error', path); assert.equal(s.successes, 0, path);
                 assert.equal(s.title, 'keep', path); assert.equal(s.result, 'original', path);
                 assert.equal(s.progress, false, path); assert.equal(s.path, '/', path); assert.equal(s.forbidden, 0, path);
-                assert.equal(s.toasts.length, path.startsWith('/status/') ? 0 : 1, path);
+                assert.equal(s.toasts.length, path.startsWith('/status/4') ? 0 : 1, path);
                 assert.deepEqual(await p.evaluate(() => ({ file: document.querySelector('[type=file]').files[0].name,
                     editor: document.querySelector('textarea').value, focus: document.activeElement.name,
                     selection: [document.activeElement.selectionStart, document.activeElement.selectionEnd] })),
@@ -739,7 +828,11 @@ test('HTML 写基座的真实浏览器契约', async t => {
                 window.setTimeout = (fn, ms, ...args) => timer(fn, ms === 30000 ? 30 : ms, ...args); });
             await slow.click('#save'); await settle(slow);
             assert.equal((await state(slow)).tone, 'error'); assert.equal((await state(slow)).toasts.length, 1);
-            assert.equal((await state(slow)).result, 'original'); await slow.close();
+            assert.equal((await state(slow)).result, 'original');
+            assert.match((await state(slow)).text, /无法确认/);
+            await slow.click('#save'); await settle(slow, 2);
+            assert.equal(received.filter(r => r.path === '/timeout').length, 1);
+            await slow.close();
         });
         await t.test('同一宿主中的多个表单不串错误区，缺少本表单错误区也不借用其他表单', async () => {
             const p = await setup('/status/409');
