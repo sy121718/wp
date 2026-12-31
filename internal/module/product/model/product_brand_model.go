@@ -72,15 +72,18 @@ func (m *Model) BrandSlugExists(ctx context.Context, projectID, slug, excludeID 
 	return exists, err
 }
 
+func brandQuery(ctx context.Context, tx *gorm.DB, projectID, keyword string) *gorm.DB {
+	q := tx.WithContext(ctx).Model(&ProductBrandEntity{}).Where("project_id = ?", projectID)
+	if keyword != "" {
+		q = q.Where(`name ILIKE ? ESCAPE '\'`, literalKeywordPattern(keyword))
+	}
+	return q
+}
+
 func (m *Model) ListBrands(ctx context.Context, projectID, keyword string, limit, offset int) (list []*ProductBrandEntity, err error) {
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		q := tx.WithContext(ctx).Model(&ProductBrandEntity{}).Where("project_id = ?", projectID)
-		if keyword != "" {
-			q = q.Where(`name ILIKE ? ESCAPE '\'`, literalKeywordPattern(keyword))
-		}
-		q = q.Order("sort ASC, create_time ASC, id ASC")
+		q := brandQuery(ctx, tx, projectID, keyword).Order("sort ASC, create_time ASC, id ASC")
 		if limit > 0 {
-
 			q = q.Limit(limit).Offset(offset)
 		}
 		return q.Find(&list).Error
@@ -90,11 +93,7 @@ func (m *Model) ListBrands(ctx context.Context, projectID, keyword string, limit
 
 func (m *Model) CountBrands(ctx context.Context, projectID, keyword string) (n int64, err error) {
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		q := tx.WithContext(ctx).Model(&ProductBrandEntity{})
-		if keyword != "" {
-			q = q.Where(`name ILIKE ? ESCAPE '\'`, literalKeywordPattern(keyword))
-		}
-		return q.Count(&n).Error
+		return brandQuery(ctx, tx, projectID, keyword).Count(&n).Error
 	})
 	return n, err
 }

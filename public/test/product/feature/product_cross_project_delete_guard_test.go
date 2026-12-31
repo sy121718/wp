@@ -281,30 +281,7 @@ func TestCrossProjectRefGuardUnderNonSuperRole(t *testing.T) {
 		}
 	}
 
-	role := ensureNonSuperRole(t, db)
-	if err := db.Connection(func(conn *gorm.DB) error {
-		if err := conn.Exec("SET ROLE " + role).Error; err != nil {
-			return fmt.Errorf("切换角色失败: %w", err)
-		}
-		defer func() { _ = conn.Exec("RESET ROLE").Error }()
-		bypass, berr := rls.BypassedRole(ctx, conn)
-		if berr != nil {
-			return fmt.Errorf("读角色属性失败: %w", berr)
-		}
-		if bypass {
-			return errors.New("测试跑在绕过 RLS 的角色上（superuser / BYPASSRLS），本用例会失真")
-		}
-
-		var visible int64
-		if qerr := conn.Raw("SELECT count(*) FROM products").Scan(&visible).Error; qerr != nil {
-			return fmt.Errorf("未设作用域读 products 失败: %w", qerr)
-		}
-		if visible != 0 {
-			return fmt.Errorf("未设作用域竟读到 %d 行 products：本角色没有受 RLS 约束，用例会失真", visible)
-		}
-
-		scopeProjects := projectservice.NewService(conn)
-		scoped := productservice.NewService(conn, scopeProjects, masterdataservice.NewService(conn, scopeProjects), nil)
+	withNonSuperProductService(t, db, func(scoped *productservice.Service) error {
 		checks := []struct {
 			name string
 			key  string
@@ -344,6 +321,88 @@ func TestCrossProjectRefGuardUnderNonSuperRole(t *testing.T) {
 			return fmt.Errorf("非超级角色下守卫失效 %d/%d：%s", len(failures), len(checks), strings.Join(failures, "；"))
 		}
 		return nil
+	})
+}
+
+func TestCrossProjectBrandPagination(t *testing.T) {
+	f := newCrossRefFixture(t)
+	if f == nil {
+		return
+	}
+	ctx := t.Context()
+	for _, project := range []string{f.projectID, f.otherProjectID} {
+		for i, name := range []string{"山野", "山野咖啡", "海风"} {
+			if _, err := f.svc.CreateBrand(ctx, &productdto.CreateBrandReq{
+				ProjectID: project, Name: name, Slug: fmt.Sprintf("brand-%d", i), Sort: i,
+			}); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	check := func(t *testing.T, svc *productservice.Service) {
+		t.Helper()
+		for _, tc := range []struct {
+			keyword string
+			total   int64
+			name    string
+		}{{"", 3, "海风"}, {"山野", 2, "山野咖啡"}} {
+			page, err := svc.QueryBrands(ctx, &productdto.CatalogTaxonomyReq{
+				ProjectID: f.projectID, Keyword: tc.keyword, Page: 99, Size: 1,
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if page.Total != tc.total || page.Page != int(tc.total) || len(page.Items) != 1 ||
+				page.Items[0].ProjectID != f.projectID || page.Items[0].Name != tc.name {
+				t.Errorf("关键词 %q 应只统计本工程 %d 行并回到末页 %s，得到 %+v", tc.keyword, tc.total, tc.name, page)
+			}
+		}
+	}
+	t.Run("默认连接", func(t *testing.T) {
+		identity, err := rls.ProbeIdentity(ctx, f.db)
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Log(identity.Verdict())
+		check(t, f.svc)
+	})
+	t.Run("受限角色", func(t *testing.T) {
+		withNonSuperProductService(t, f.db, func(scoped *productservice.Service) error {
+			check(t, scoped)
+			return nil
+		})
+	})
+}
+
+func withNonSuperProductService(t *testing.T, db *gorm.DB, check func(*productservice.Service) error) {
+	t.Helper()
+	ctx := t.Context()
+	role := ensureNonSuperRole(t, db)
+	if err := db.Connection(func(conn *gorm.DB) (err error) {
+		if err := conn.Exec("SET ROLE " + role).Error; err != nil {
+			return fmt.Errorf("切换角色失败: %w", err)
+		}
+		defer func() { err = errors.Join(err, conn.Exec("RESET ROLE").Error) }()
+		identity, berr := rls.ProbeIdentity(ctx, conn)
+		if berr != nil {
+			return fmt.Errorf("读角色属性失败: %w", berr)
+		}
+		t.Log(identity.Verdict())
+		if identity.BypassesRLS() {
+			return errors.New("测试跑在绕过 RLS 的角色上（superuser / BYPASSRLS），本用例会失真")
+		}
+
+		var visible int64
+		if qerr := conn.Raw("SELECT count(*) FROM products").Scan(&visible).Error; qerr != nil {
+			return fmt.Errorf("未设作用域读 products 失败: %w", qerr)
+		}
+		if visible != 0 {
+			return fmt.Errorf("未设作用域竟读到 %d 行 products：本角色没有受 RLS 约束，用例会失真", visible)
+		}
+
+		scopeProjects := projectservice.NewService(conn)
+		scoped := productservice.NewService(conn, scopeProjects, masterdataservice.NewService(conn, scopeProjects), nil)
+		return check(scoped)
 	}); err != nil {
 		t.Fatal(err)
 	}
