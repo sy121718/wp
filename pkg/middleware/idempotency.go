@@ -49,25 +49,47 @@ type idempotencyWriter struct {
 	status   int
 	body     bytes.Buffer
 	overflow bool
+	protocol web.Protocol
 }
 
 func (w *idempotencyWriter) WriteHeader(code int) {
-	if w.status == 0 {
-		w.status = code
+	if w.status != 0 {
+		return
+	}
+	w.status = code
+	switch w.protocol {
+	case web.ProtocolAction:
+		// 先校验和确认回执再发出状态标记，避免客户端将未知结果当成已拒绝并换键。
+		return
+	case web.ProtocolHTMLFragment:
+		markIntent(w.Header(), code)
 	}
 	w.ResponseWriter.WriteHeader(code)
 }
 
 func (w *idempotencyWriter) Write(b []byte) (int, error) {
 	if w.status == 0 {
-		w.status = http.StatusOK
+		w.WriteHeader(http.StatusOK)
 	}
-	if !w.overflow {
-		if w.body.Len()+len(b) <= 1<<20 {
-			_, _ = w.body.Write(b)
-		} else {
-			w.overflow = true
-			w.body.Reset()
+	if w.protocol == web.ProtocolHTMLFragment || w.overflow {
+		return w.ResponseWriter.Write(b)
+	}
+	if w.body.Len()+len(b) > 1<<20 {
+		w.overflow = true
+		if w.protocol == web.ProtocolAction {
+			w.Header().Set(HeaderIdempotencyStatus, "unavailable")
+			w.ResponseWriter.WriteHeader(w.status)
+			if _, err := w.body.WriteTo(w.ResponseWriter); err != nil {
+				return 0, err
+			}
+		}
+		w.body.Reset()
+	} else {
+		if _, err := w.body.Write(b); err != nil {
+			return 0, err
+		}
+		if w.protocol == web.ProtocolAction {
+			return len(b), nil
 		}
 	}
 	return w.ResponseWriter.Write(b)
@@ -76,6 +98,9 @@ func (w *idempotencyWriter) Write(b []byte) (int, error) {
 func (w *idempotencyWriter) Unwrap() http.ResponseWriter { return w.ResponseWriter }
 
 func (w *idempotencyWriter) Flush() {
+	if w.protocol == web.ProtocolAction && !w.overflow {
+		return
+	}
 	if f, ok := w.ResponseWriter.(http.Flusher); ok {
 		f.Flush()
 	}
@@ -178,28 +203,52 @@ func HTTPIdempotencyMiddleware(store IdempotencyStore, required bool) web.Middle
 				c.SetHeader("Content-Type", "application/json; charset=utf-8")
 				c.Writer().WriteHeader(rec.StatusCode)
 				if len(rec.ResponseBody) > 0 {
-					_, _ = c.Writer().Write(rec.ResponseBody)
+					if _, err := c.Writer().Write(rec.ResponseBody); err != nil {
+						c.AddError(err)
+					}
 				}
 			}
 			c.Abort()
 			return
 		}
-		capture := &idempotencyWriter{ResponseWriter: c.Writer()}
-		c.SetWriter(capture)
-		c.Next()
-		// 返回 Result 的处理器在链结束后才渲染，台账需要先取得真实响应。
-		c.RenderPending()
-		if !c.Written() {
-			return
-		}
-		var body []byte
-		if ReplayableStatus(capture.status) && !capture.overflow && jsonx.Valid(capture.body.Bytes()) {
-			body = capture.body.Bytes()
-		}
+		runIdempotent(c, store, rec.ID, web.ProtocolJSON)
+	}
+}
+
+func runIdempotent(c *web.Ctx, store IdempotencyStore, id int64, protocol web.Protocol) {
+	capture := &idempotencyWriter{ResponseWriter: c.Writer(), protocol: protocol}
+	c.SetWriter(capture)
+	c.Next()
+	// 返回 Result 的处理器在链结束后才渲染，台账需要先取得真实响应。
+	c.RenderPending()
+	if !c.Written() {
+		return
+	}
+	status := capture.status
+	body := capture.body.Bytes()
+	terminal := ReplayableStatus(status)
+	if protocol == web.ProtocolAction && !capture.overflow {
+		_, valid := savedAction(status, body)
+		terminal = terminal && valid && capture.Header().Get("X-UI-Action") == "1"
+	} else if protocol == web.ProtocolJSON && !jsonx.Valid(body) {
+		body = nil
+	}
+	if terminal {
 		saveCtx, cancel := context.WithTimeout(context.WithoutCancel(c.Request().Context()), 3*time.Second)
 		defer cancel()
-		if err := store.Finish(saveCtx, rec.ID, capture.status, body); err != nil {
-			logger.Scene("middleware").With("route", route).With("recordID", rec.ID).Warn("幂等台账未能确认结果，保留占位等待核对")
+		if err := store.Finish(saveCtx, id, status, body); err != nil {
+			logger.Scene("middleware").With("route", c.FullPath()).With("recordID", id).Warn("幂等台账未能确认结果，保留占位等待核对")
+		}
+	}
+	if protocol == web.ProtocolAction && !capture.overflow {
+		if terminal {
+			markIntent(capture.Header(), status)
+		} else {
+			capture.Header().Set(HeaderIdempotencyStatus, "pending")
+		}
+		capture.ResponseWriter.WriteHeader(status)
+		if _, err := capture.body.WriteTo(capture.ResponseWriter); err != nil {
+			c.AddError(err)
 		}
 	}
 }
