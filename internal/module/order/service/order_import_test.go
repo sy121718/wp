@@ -157,21 +157,21 @@ func TestOrderImportMultiSheetAndCSVParse(t *testing.T) {
 	})
 
 	t.Run("非法格式与超过 10MB 被拒绝", func(t *testing.T) {
-		if _, err := svc.PreviewOrderImport(context.Background(), "p-1", "self", "bad.txt", []byte("abc"), variants); facing.KeyOf(err) != errOrdImpType {
-			t.Fatalf("不支持后缀应返回 %s，实际 %v", errOrdImpType, err)
+		if _, err := svc.PreviewOrderImport(context.Background(), "p-1", "self", "bad.txt", []byte("abc"), variants); facing.KeyOf(err) != orderenums.ErrImportType {
+			t.Fatalf("不支持后缀应返回 %s，实际 %v", orderenums.ErrImportType, err)
 		}
 		big := bytes.Repeat([]byte("a"), MaxOrderImportFileBytes+1)
-		if _, err := svc.PreviewOrderImport(context.Background(), "p-1", "self", "big.csv", big, variants); facing.KeyOf(err) != errOrdImpSize {
-			t.Fatalf("超 10MB 应返回 %s，实际 %v", errOrdImpSize, err)
+		if _, err := svc.PreviewOrderImport(context.Background(), "p-1", "self", "big.csv", big, variants); facing.KeyOf(err) != orderenums.ErrImportSize {
+			t.Fatalf("超 10MB 应返回 %s，实际 %v", orderenums.ErrImportSize, err)
 		}
 	})
 
 	t.Run("未接媒体库或无效附件 ID 被拒绝", func(t *testing.T) {
-		if _, err := svc.PreviewOrderImportAttachment(context.Background(), "p-1", "self", 0, variants); facing.KeyOf(err) != errOrdImpFile {
-			t.Fatalf("无效附件 ID 应返回 %s，实际 %v", errOrdImpFile, err)
+		if _, err := svc.PreviewOrderImportAttachment(context.Background(), "p-1", "self", 0, variants); facing.KeyOf(err) != orderenums.ErrImportFile {
+			t.Fatalf("无效附件 ID 应返回 %s，实际 %v", orderenums.ErrImportFile, err)
 		}
-		if _, err := svc.PreviewOrderImportAttachment(context.Background(), "p-1", "self", 9, variants); facing.KeyOf(err) != errOrdImpFile {
-			t.Fatalf("未注入媒体库时应返回 %s，实际 %v", errOrdImpFile, err)
+		if _, err := svc.PreviewOrderImportAttachment(context.Background(), "p-1", "self", 9, variants); facing.KeyOf(err) != orderenums.ErrImportFile {
+			t.Fatalf("未注入媒体库时应返回 %s，实际 %v", orderenums.ErrImportFile, err)
 		}
 	})
 }
@@ -313,8 +313,8 @@ func TestOrderImportCommitPriceOverrideAndBatchRollback(t *testing.T) {
 				Items:         []orderdto.OrderImportCommitItem{{VariantID: "v-1", Quantity: 1, UnitPrice: "-5.00"}},
 			}},
 		}, runner)
-		if facing.KeyOf(err) != errOrdImpPrice {
-			t.Fatalf("负单价应报 %s，实际 %v", errOrdImpPrice, err)
+		if facing.KeyOf(err) != orderenums.ErrImportPrice {
+			t.Fatalf("负单价应报 %s，实际 %v", orderenums.ErrImportPrice, err)
 		}
 		if called {
 			t.Fatal("前置校验失败不应进入事务")

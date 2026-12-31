@@ -49,23 +49,6 @@ const (
 	orderImportAdminNoteDrop  = "[Excel导入·一件代发]"
 )
 
-const (
-	errOrdImpFile    = orderenums.ErrImportFile
-	errOrdImpSize    = orderenums.ErrImportSize
-	errOrdImpType    = orderenums.ErrImportType
-	errOrdImpRead    = orderenums.ErrImportRead
-	errOrdImpEmpty   = orderenums.ErrImportEmpty
-	errOrdImpRows    = orderenums.ErrImportRows
-	errOrdImpMode    = orderenums.ErrImportMode
-	errOrdImpVar     = orderenums.ErrImportVariant
-	errOrdImpPrice   = orderenums.ErrImportPrice
-	errOrdImpContact = orderenums.ErrImportContact
-)
-
-func importErr(key string) error {
-	return orderenums.Err(key)
-}
-
 // NormalizeOrderImportMode 校验并归一导入订单模式（默认 self）。
 func NormalizeOrderImportMode(raw string) (string, error) {
 	v := strings.ToLower(strings.TrimSpace(raw))
@@ -75,7 +58,7 @@ func NormalizeOrderImportMode(raw string) (string, error) {
 	if v == orderdto.OrderImportModeSelf || v == orderdto.OrderImportModeDropship {
 		return v, nil
 	}
-	return "", importErr(errOrdImpMode)
+	return "", orderenums.Err(orderenums.ErrImportMode)
 }
 
 // OrderImportTemplateXLSX 生成标准多工作表订单导入模板（.xlsx）。
@@ -149,7 +132,7 @@ func (s *Service) PreviewOrderImportAttachment(ctx context.Context, projectID, o
 		return nil, orderenums.Err(orderenums.ErrProjectRequired)
 	}
 	if s == nil || s.media == nil || attachmentID <= 0 {
-		return nil, importErr(errOrdImpFile)
+		return nil, orderenums.Err(orderenums.ErrImportFile)
 	}
 	fileName, content, err := s.readMediaSheet(ctx, pid, attachmentID)
 	if err != nil {
@@ -161,41 +144,41 @@ func (s *Service) PreviewOrderImportAttachment(ctx context.Context, projectID, o
 func (s *Service) readMediaSheet(ctx context.Context, projectID string, attachmentID int64) (string, []byte, error) {
 	att, err := s.media.Detail(ctx, &mediadto.DetailReq{ProjectID: projectID, ID: uint64(attachmentID)})
 	if err != nil || att == nil || att.ID == 0 {
-		return "", nil, importErr(errOrdImpFile)
+		return "", nil, orderenums.Err(orderenums.ErrImportFile)
 	}
 	rawURL := strings.TrimSpace(att.URL)
 	if rawURL == "" {
-		return "", nil, importErr(errOrdImpFile)
+		return "", nil, orderenums.Err(orderenums.ErrImportFile)
 	}
 	// 本地存储附件优先通过磁盘契约直读，避免经过回环或外部 HTTP 请求造成 SSRF。
 	if key := upload.StorageKey(rawURL); key != "" && (att.StorageType == "" || strings.EqualFold(att.StorageType, "local")) {
 		disk, derr := storage.NewLocal(upload.LocalDir())
 		if derr != nil {
-			return "", nil, importErr(errOrdImpRead)
+			return "", nil, orderenums.Err(orderenums.ErrImportRead)
 		}
 		defer func() { _ = disk.Close() }()
 		rc, gerr := disk.Get(ctx, key)
 		if gerr != nil {
-			return "", nil, importErr(errOrdImpRead)
+			return "", nil, orderenums.Err(orderenums.ErrImportRead)
 		}
 		defer func() { _ = rc.Close() }()
 		body, rerr := io.ReadAll(io.LimitReader(rc, MaxOrderImportFileBytes+1))
 		if rerr != nil {
-			return "", nil, importErr(errOrdImpRead)
+			return "", nil, orderenums.Err(orderenums.ErrImportRead)
 		}
 		if len(body) > MaxOrderImportFileBytes {
-			return "", nil, importErr(errOrdImpSize)
+			return "", nil, orderenums.Err(orderenums.ErrImportSize)
 		}
 		return att.FileName, body, nil
 	}
 
 	parsed, err := url.Parse(rawURL)
 	if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Hostname() == "" {
-		return "", nil, importErr(errOrdImpRead)
+		return "", nil, orderenums.Err(orderenums.ErrImportRead)
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, parsed.String(), nil)
 	if err != nil {
-		return "", nil, importErr(errOrdImpRead)
+		return "", nil, orderenums.Err(orderenums.ErrImportRead)
 	}
 	client := &http.Client{
 		Timeout:   20 * time.Second,
@@ -206,18 +189,18 @@ func (s *Service) readMediaSheet(ctx context.Context, projectID string, attachme
 	}
 	resp, err := client.Do(req)
 	if err != nil {
-		return "", nil, importErr(errOrdImpRead)
+		return "", nil, orderenums.Err(orderenums.ErrImportRead)
 	}
 	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {
-		return "", nil, importErr(errOrdImpRead)
+		return "", nil, orderenums.Err(orderenums.ErrImportRead)
 	}
 	body, err := io.ReadAll(io.LimitReader(resp.Body, MaxOrderImportFileBytes+1))
 	if err != nil {
-		return "", nil, importErr(errOrdImpRead)
+		return "", nil, orderenums.Err(orderenums.ErrImportRead)
 	}
 	if len(body) > MaxOrderImportFileBytes {
-		return "", nil, importErr(errOrdImpSize)
+		return "", nil, orderenums.Err(orderenums.ErrImportSize)
 	}
 	return att.FileName, body, nil
 }
@@ -234,10 +217,10 @@ func (s *Service) PreviewOrderImport(_ context.Context, projectID, orderMode, fi
 		return nil, err
 	}
 	if len(content) == 0 {
-		return nil, importErr(errOrdImpFile)
+		return nil, orderenums.Err(orderenums.ErrImportFile)
 	}
 	if len(content) > MaxOrderImportFileBytes {
-		return nil, importErr(errOrdImpSize)
+		return nil, orderenums.Err(orderenums.ErrImportSize)
 	}
 
 	rawOrders, err := parseOrderImportFile(fileName, content)
@@ -245,10 +228,10 @@ func (s *Service) PreviewOrderImport(_ context.Context, projectID, orderMode, fi
 		return nil, err
 	}
 	if len(rawOrders) == 0 {
-		return nil, importErr(errOrdImpEmpty)
+		return nil, orderenums.Err(orderenums.ErrImportEmpty)
 	}
 	if len(rawOrders) > MaxOrderImportOrders {
-		return nil, importErr(errOrdImpRows)
+		return nil, orderenums.Err(orderenums.ErrImportRows)
 	}
 
 	totalItems := 0
@@ -256,10 +239,10 @@ func (s *Service) PreviewOrderImport(_ context.Context, projectID, orderMode, fi
 		totalItems += len(ro.Items)
 	}
 	if totalItems == 0 {
-		return nil, importErr(errOrdImpEmpty)
+		return nil, orderenums.Err(orderenums.ErrImportEmpty)
 	}
 	if totalItems > MaxOrderImportTotalItems {
-		return nil, importErr(errOrdImpRows)
+		return nil, orderenums.Err(orderenums.ErrImportRows)
 	}
 
 	sortedVariants := make([]orderdto.OrderImportVariantOption, len(variants))
@@ -394,14 +377,14 @@ func parseOrderImportFile(fileName string, content []byte) ([]rawImportOrder, er
 	case strings.HasSuffix(lower, ".csv"):
 		return parseOrderImportCSV(content)
 	default:
-		return nil, importErr(errOrdImpType)
+		return nil, orderenums.Err(orderenums.ErrImportType)
 	}
 }
 
 func parseOrderImportXLSX(content []byte) ([]rawImportOrder, error) {
 	f, err := excelize.OpenReader(bytes.NewReader(content))
 	if err != nil {
-		return nil, importErr(errOrdImpRead)
+		return nil, orderenums.Err(orderenums.ErrImportRead)
 	}
 	defer func() { _ = f.Close() }()
 
@@ -413,7 +396,7 @@ func parseOrderImportXLSX(content []byte) ([]rawImportOrder, error) {
 		}
 		rows, rerr := f.GetRows(name)
 		if rerr != nil {
-			return nil, importErr(errOrdImpRead)
+			return nil, orderenums.Err(orderenums.ErrImportRead)
 		}
 		parsed := parseSheetGrid(name, rows)
 		out = append(out, parsed...)
@@ -427,7 +410,7 @@ func parseOrderImportCSV(content []byte) ([]rawImportOrder, error) {
 	reader.FieldsPerRecord = -1
 	rows, err := reader.ReadAll()
 	if err != nil && !errors.Is(err, io.EOF) {
-		return nil, importErr(errOrdImpRead)
+		return nil, orderenums.Err(orderenums.ErrImportRead)
 	}
 	return parseSheetGrid("CSV", rows), nil
 }
@@ -1256,10 +1239,10 @@ func (s *Service) commitOrderImportWithRunner(ctx context.Context, req *orderdto
 		return nil, err
 	}
 	if len(req.Orders) == 0 {
-		return nil, importErr(errOrdImpEmpty)
+		return nil, orderenums.Err(orderenums.ErrImportEmpty)
 	}
 	if len(req.Orders) > MaxOrderImportOrders {
-		return nil, importErr(errOrdImpRows)
+		return nil, orderenums.Err(orderenums.ErrImportRows)
 	}
 
 	prepared, err := s.buildImportOrderDrafts(ctx, projectID, mode, req)
@@ -1388,7 +1371,7 @@ func (s *Service) buildImportOrderDrafts(ctx context.Context, projectID, mode st
 		}
 	}
 	if len(purchaseLines) > MaxOrderImportTotalItems {
-		return nil, importErr(errOrdImpRows)
+		return nil, orderenums.Err(orderenums.ErrImportRows)
 	}
 	quoted, err := s.product.QuotePurchaseLines(ctx, productcontract.PurchaseScope{ProjectID: projectID}, purchaseLines)
 	if err != nil {
@@ -1437,20 +1420,20 @@ func (s *Service) buildImportOrderDrafts(ctx context.Context, projectID, mode st
 			if rawPrice != "" {
 				parsed, perr := orderdto.ParseYuanCents(rawPrice)
 				if perr != nil {
-					return nil, importErr(errOrdImpPrice)
+					return nil, orderenums.Err(orderenums.ErrImportPrice)
 				}
 				unitPrice = parsed
 				q.Snapshot.OverrideUnitPrice = &unitPrice
 			}
 			if unitPrice < 0 {
-				return nil, importErr(errOrdImpPrice)
+				return nil, orderenums.Err(orderenums.ErrImportPrice)
 			}
 			if unitPrice > 0 && int64(it.Quantity) > math.MaxInt64/unitPrice {
-				return nil, importErr(errOrdImpPrice)
+				return nil, orderenums.Err(orderenums.ErrImportPrice)
 			}
 			lineSubtotal := unitPrice * int64(it.Quantity)
 			if lineSubtotal > math.MaxInt64-subtotal {
-				return nil, importErr(errOrdImpPrice)
+				return nil, orderenums.Err(orderenums.ErrImportPrice)
 			}
 			subtotal += lineSubtotal
 			frozen, ferr := json.Marshal(q.Snapshot)
@@ -1484,7 +1467,7 @@ func (s *Service) buildImportOrderDrafts(ctx context.Context, projectID, mode st
 		if rawShip := cleanImportMoneyInput(ord.ShippingFee); rawShip != "" {
 			parsed, serr := orderdto.ParseYuanCents(rawShip)
 			if serr != nil {
-				return nil, importErr(errOrdImpPrice)
+				return nil, orderenums.Err(orderenums.ErrImportPrice)
 			}
 			shippingCents = parsed
 		}
@@ -1620,7 +1603,7 @@ func resolveImportCustomerEmail(rawEmail, rawPhone string) (string, error) {
 	}
 	digits := normalizePhoneDigits(rawPhone)
 	if len(digits) < 6 {
-		return "", importErr(errOrdImpContact)
+		return "", orderenums.Err(orderenums.ErrImportContact)
 	}
 	return "phone+" + digits + "@import.local", nil
 }
