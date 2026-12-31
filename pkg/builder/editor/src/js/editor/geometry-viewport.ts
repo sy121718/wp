@@ -60,26 +60,11 @@ function drawTicks(
         const medium = value % mediumEvery === 0;
         const position = (value - scroll) * scale;
         tick.dataset.wbRulerTick = String(value);
-        tick.style.cssText = "position:absolute;pointer-events:none;box-sizing:border-box;";
-        if (axis === "x") {
-            tick.style.cssText +=
-                "left:" + position + "px;bottom:0;height:" +
-                (major ? 10 : medium ? 7 : 4) +
-                "px;border-left:1px solid var(--sky-c-text-mute);";
-        } else {
-            tick.style.cssText +=
-                "top:" + position + "px;right:0;width:" +
-                (major ? 10 : medium ? 7 : 4) +
-                "px;border-top:1px solid var(--sky-c-text-mute);";
-        }
+        tick.style[axis === "x" ? "left" : "top"] = position + "px";
+        tick.dataset.wbTickSize = major ? "major" : medium ? "medium" : "minor";
         if (major) {
             const label = document.createElement("span");
             label.textContent = String(value);
-            label.style.cssText =
-                "position:absolute;pointer-events:none;" +
-                (axis === "x"
-                    ? "left:2px;top:-8px;"
-                    : "left:-7px;top:2px;writing-mode:vertical-rl;");
             tick.append(label);
         }
         fragment.append(tick);
@@ -93,19 +78,13 @@ export function installGeometryRuler(): void {
     const canvas = document.getElementById("wb-canvas") as HTMLIFrameElement | null;
     if (!wrap || !canvas) return;
     installed = true;
-    if (window.getComputedStyle(wrap).position === "static") wrap.style.position = "relative";
 
     const host = document.createElement("div");
     host.dataset.wbRulerHost = "";
-    host.style.cssText =
-        "position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:4;";
     const makeRuler = (axis: "x" | "y"): HTMLDivElement => {
         const r = document.createElement("div");
         r.dataset.wbRuler = axis;
         r.hidden = true;
-        r.style.cssText =
-            "position:absolute;pointer-events:auto;background:var(--sky-c-bg-hover);color:var(--sky-c-text-secondary);touch-action:none;font:9px monospace;box-sizing:border-box;overflow:hidden;" +
-            (axis === "x" ? "border-bottom:1px solid var(--sky-c-border-strong);" : "border-right:1px solid var(--sky-c-border-strong);");
         r.setAttribute(
             "aria-label",
             axis === "x"
@@ -119,8 +98,6 @@ export function installGeometryRuler(): void {
     const rulerCorner = document.createElement("div");
     rulerCorner.dataset.wbRulerCorner = "";
     rulerCorner.hidden = true;
-    rulerCorner.style.cssText =
-        "position:absolute;width:18px;height:18px;background:var(--sky-c-bg-hover);border-right:1px solid var(--sky-c-border-strong);border-bottom:1px solid var(--sky-c-border-strong);box-sizing:border-box;pointer-events:none;";
     host.append(rulerX, rulerY, rulerCorner);
     wrap.append(host);
 
@@ -219,11 +196,9 @@ export function installGeometryRuler(): void {
         rulerX.style.left = originX + "px";
         rulerX.style.top = originY - 18 + "px";
         rulerX.style.width = rect.width + "px";
-        rulerX.style.height = "18px";
         rulerY.style.left = originX - 18 + "px";
         rulerY.style.top = originY + "px";
         rulerY.style.height = rect.height + "px";
-        rulerY.style.width = "18px";
         rulerCorner.style.left = originX - 18 + "px";
         rulerCorner.style.top = originY - 18 + "px";
         if (!visible) return;
@@ -295,10 +270,6 @@ export function installStageViewport(self: EditorInstance): void {
     handle.dataset.wbWidthHandle = side;
     handle.setAttribute("aria-label", side === "left" ? wbText('wbGeo083', '拖拽调整画布宽度（左侧）') : wbText('wbGeo084', '拖拽调整画布宽度（右侧）'));
     handle.title = wbText('wbGeo085', '拖拽调整画布宽度');
-    handle.style.cssText =
-      "position:absolute;top:50%;transform:translateY(-50%);z-index:2;width:10px;height:88px;padding:0;border:0;border-radius:6px;background:var(--sky-c-border,#cbd5e1);opacity:.75;cursor:ew-resize;touch-action:none;";
-    if (side === "left") handle.style.left = "1px";
-    else handle.style.right = "1px";
     return handle;
   };
   const leftHandle = makeHandle("left");
@@ -310,10 +281,8 @@ export function installStageViewport(self: EditorInstance): void {
   const tools = document.querySelector<HTMLElement>(".wb-canvas-tools");
   const info = document.createElement("span");
   info.dataset.wbViewportWidth = "";
-  info.style.cssText = "font-variant-numeric:tabular-nums;white-space:nowrap;";
   const zoomBox = document.createElement("span");
   zoomBox.dataset.wbCanvasZoom = "";
-  zoomBox.style.cssText = "display:inline-flex;align-items:center;gap:2px;white-space:nowrap;";
   const zoomOut = document.createElement("button");
   zoomOut.type = "button";
   zoomOut.textContent = "−";
@@ -321,7 +290,6 @@ export function installStageViewport(self: EditorInstance): void {
   zoomOut.setAttribute("aria-label", wbText('wbGeo086', '缩小预览'));
   const zoomLabel = document.createElement("output");
   zoomLabel.textContent = "100%";
-  zoomLabel.style.cssText = "min-width:44px;text-align:center;font-variant-numeric:tabular-nums;";
   const zoomIn = document.createElement("button");
   zoomIn.type = "button";
   zoomIn.textContent = "+";
@@ -360,7 +328,6 @@ export function installStageViewport(self: EditorInstance): void {
   };
   const applyZoom = (): void => {
     zoomLabel.textContent = Math.round(zoom * 100) + "%";
-    frame.style.transformOrigin = "top center";
     frame.style.transform = zoom === 1 ? "" : "scale(" + zoom + ")";
     // 标尺在父页外侧留白渲染，缩放后需要重新贴合 iframe 的可见矩形。
     window.dispatchEvent(new CustomEvent("wb-canvas-zoom"));

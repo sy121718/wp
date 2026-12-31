@@ -87,13 +87,11 @@ export function openTableModalEditor(ctx: ControlContext, options?: TableModalOp
 
     const dialog = document.createElement('dialog');
     dialog.id = MODAL_ID;
-    dialog.className = 'wb-modal';
+    dialog.className = 'wb-modal wb-table-modal';
     dialog.setAttribute('aria-label', wbText('wbIns313', '宽屏编辑表格'));
-    dialog.style.cssText = 'width:min(92vw, 1080px);max-width:min(92vw, 1080px);max-height:min(88vh, 820px);';
 
     const inner = document.createElement('div');
     inner.className = 'wb-modal-inner';
-    inner.style.cssText = 'max-height:min(88vh, 820px);';
 
     const head = document.createElement('div');
     head.className = 'wb-modal-head';
@@ -109,33 +107,28 @@ export function openTableModalEditor(ctx: ControlContext, options?: TableModalOp
 
     const body = document.createElement('div');
     body.className = 'wb-modal-body';
-    body.style.cssText = 'display:flex;flex-direction:column;gap:12px;flex:1;min-height:0;';
 
     const toolbar = document.createElement('div');
     toolbar.className = 'wb-structured-actions';
-    toolbar.style.cssText = 'align-items:center;justify-content:space-between;margin:0;';
 
     const leftActions = document.createElement('div');
     leftActions.className = 'wb-structured-actions';
-    leftActions.style.margin = '0';
 
     const hint = document.createElement('p');
     hint.className = 'wb-hint';
-    hint.style.margin = '0';
     hint.textContent = wbText('wbIns316', '提示：单元格填 [check] 或 ✓ 可渲染绿色对勾，填 [cross] 或 ✗ 渲染叉号图标。');
 
     const status = document.createElement('p');
     status.className = 'wb-hint';
     status.setAttribute('role', 'alert');
-    status.style.cssText = 'margin:0;color:var(--sky-c-danger,#c0392b);display:none;';
+    status.hidden = true;
 
     const scroller = document.createElement('div');
     scroller.className = 'wb-table-editor';
-    scroller.style.cssText = 'max-block-size:min(58vh, 520px);flex:1;';
 
     function setError(msg: string): void {
         status.textContent = msg;
-        status.style.display = msg ? 'block' : 'none';
+        status.hidden = !msg;
     }
 
     function currentColCount(): number {
@@ -231,18 +224,15 @@ export function openTableModalEditor(ctx: ControlContext, options?: TableModalOp
         leftActions.appendChild(makeButton(wbText('wbIns219', '+ 添加列'), 'wb-btn wb-btn-secondary wb-btn-sm', addColumn, cols >= MAX_TABLE_COLS));
 
         const table = document.createElement('table');
-        table.style.cssText = 'width:100%;min-width:max-content;';
 
         const thead = document.createElement('thead');
         const headRow = document.createElement('tr');
         const corner = document.createElement('th');
         corner.textContent = wbText('wbIns212', '行');
-        corner.style.cssText = 'min-width:96px;text-align:center;';
         headRow.appendChild(corner);
 
         for (let col = 0; col < cols; col++) {
             const th = document.createElement('th');
-            th.style.minWidth = '160px';
 
             if (draft.hasHeaders) {
                 const input = document.createElement('input');
@@ -263,7 +253,7 @@ export function openTableModalEditor(ctx: ControlContext, options?: TableModalOp
             }
 
             const colTools = document.createElement('div');
-            colTools.style.cssText = 'display:flex;gap:4px;margin-top:4px;flex-wrap:wrap;';
+            colTools.className = 'wb-table-col-tools';
             const moveLeftBtn = makeButton(wbText('wbIns319', '← 左移'), 'wb-btn wb-btn-secondary wb-btn-sm', () => moveColumn(col, -1), col === 0);
             moveLeftBtn.setAttribute('aria-label', wbFormat(wbText('wbIns320', '左移第{col}列'), { col: col + 1 }));
             const moveRightBtn = makeButton(wbText('wbIns321', '右移 →'), 'wb-btn wb-btn-secondary wb-btn-sm', () => moveColumn(col, 1), col === cols - 1);
@@ -284,15 +274,14 @@ export function openTableModalEditor(ctx: ControlContext, options?: TableModalOp
             const tr = document.createElement('tr');
             const rowHead = document.createElement('th');
             rowHead.scope = 'row';
-            rowHead.style.minWidth = '96px';
 
             const rowIndexLabel = document.createElement('div');
             rowIndexLabel.textContent = String(rowIndex + 1);
-            rowIndexLabel.style.cssText = 'font-weight:600;text-align:center;';
+            rowIndexLabel.className = 'wb-table-row-index';
             rowHead.appendChild(rowIndexLabel);
 
             const rowTools = document.createElement('div');
-            rowTools.style.cssText = 'display:flex;gap:4px;justify-content:center;flex-wrap:wrap;';
+            rowTools.className = 'wb-table-row-tools';
             const upBtn = makeButton('↑', 'wb-btn wb-btn-secondary wb-btn-sm', () => moveRow(rowIndex, -1), rowIndex === 0);
             upBtn.setAttribute('aria-label', wbFormat(wbText('wbIns324', '上移第{row}行'), { row: rowIndex + 1 }));
             const downBtn = makeButton('↓', 'wb-btn wb-btn-secondary wb-btn-sm', () => moveRow(rowIndex, 1), rowIndex === draft.rows.length - 1);
@@ -307,7 +296,6 @@ export function openTableModalEditor(ctx: ControlContext, options?: TableModalOp
 
             for (let col = 0; col < cols; col++) {
                 const td = document.createElement('td');
-                td.style.minWidth = '160px';
                 const input = document.createElement('input');
                 input.className = 'form-input form-input--sm';
                 input.type = 'text';

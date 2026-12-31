@@ -357,6 +357,7 @@ internal/templates/static/js/editor-app/bundle.min.js.map
 /pkg/builder/editor/assets/js/editor/bridge-channel.js
 /pkg/builder/editor/assets/js/editor/bridge-geometry.js
 /pkg/builder/editor/assets/js/editor/bridge-geometry.js.gz
+/pkg/builder/editor/assets/js/editor/canvas-chrome.js
 /pkg/builder/editor/assets/js/editor/canvas-field.js
 /pkg/builder/editor/assets/js/editor/canvas-frame.js
 /pkg/builder/editor/assets/js/editor/canvas-performance.js

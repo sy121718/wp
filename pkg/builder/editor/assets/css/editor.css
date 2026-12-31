@@ -1890,3 +1890,40 @@ button.wb-color-swatch:hover { border-color: var(--sky-c-primary, #3d444f); }
     box-shadow: inset 0 -12px color-mix(in srgb, currentColor 75%, transparent);
 }
 }
+
+/* 宿主标尺及视口工具，坐标由画布测量结果提供。 */
+.wb-measure-frame { position: fixed; left: -100000px; top: 0; visibility: hidden; pointer-events: none; border: 0; }
+.wb-canvas-frame { transform-origin: top center; }
+[data-wb-ruler-host] { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 4; }
+[data-wb-ruler], [data-wb-ruler-corner] { position: absolute; background: var(--sky-c-bg-hover); box-sizing: border-box; }
+[data-wb-ruler] { pointer-events: auto; color: var(--sky-c-text-secondary); touch-action: none; font: 9px monospace; overflow: hidden; }
+[data-wb-ruler="x"], [data-wb-ruler-corner] { height: 18px; border-bottom: 1px solid var(--sky-c-border-strong); }
+[data-wb-ruler="y"], [data-wb-ruler-corner] { width: 18px; border-right: 1px solid var(--sky-c-border-strong); }
+[data-wb-ruler-tick], [data-wb-ruler-tick] > span { position: absolute; pointer-events: none; box-sizing: border-box; }
+[data-wb-tick-size="major"] { --wb-tick-size: 10px; }
+[data-wb-tick-size="medium"] { --wb-tick-size: 7px; }
+[data-wb-ruler="x"] [data-wb-ruler-tick] { bottom: 0; height: var(--wb-tick-size, 4px); border-left: 1px solid var(--sky-c-text-mute); }
+[data-wb-ruler="y"] [data-wb-ruler-tick] { right: 0; width: var(--wb-tick-size, 4px); border-top: 1px solid var(--sky-c-text-mute); }
+[data-wb-ruler="x"] [data-wb-ruler-tick] > span { left: 2px; top: -8px; }
+[data-wb-ruler="y"] [data-wb-ruler-tick] > span { left: -7px; top: 2px; writing-mode: vertical-rl; }
+[data-wb-width-handle] { position: absolute; top: 50%; transform: translateY(-50%); z-index: 2; width: 10px; height: 88px; padding: 0; border: 0; border-radius: 6px; background: var(--sky-c-border, #cbd5e1); opacity: .75; cursor: ew-resize; touch-action: none; }
+[data-wb-width-handle="left"] { left: 1px; }
+[data-wb-width-handle="right"] { right: 1px; }
+[data-wb-viewport-width] { font-variant-numeric: tabular-nums; white-space: nowrap; }
+[data-wb-canvas-zoom] { display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; }
+[data-wb-canvas-zoom] > output { min-width: 44px; text-align: center; font-variant-numeric: tabular-nums; }
+
+/* 宽屏编辑弹窗，保留检查器内嵌表格的独立尺寸。 */
+.wb-modal.wb-table-modal { width: min(92vw, 1080px); max-width: min(92vw, 1080px); max-height: min(88vh, 820px); }
+.wb-table-modal .wb-modal-body { display: flex; flex-direction: column; gap: 12px; flex: 1; min-height: 0; }
+.wb-table-modal .wb-structured-actions, .wb-table-modal .wb-hint { margin: 0; }
+.wb-table-modal .wb-modal-body > .wb-structured-actions { align-items: center; justify-content: space-between; }
+.wb-table-modal .wb-hint[role="alert"] { color: var(--sky-c-danger, #c0392b); }
+.wb-table-modal .wb-table-editor { max-block-size: min(58vh, 520px); flex: 1; }
+.wb-table-modal .wb-table-editor table { width: 100%; min-width: max-content; }
+.wb-table-modal th:first-child { min-width: 96px; text-align: center; }
+.wb-table-modal th:not(:first-child), .wb-table-modal td { min-width: 160px; }
+.wb-table-col-tools, .wb-table-row-tools { display: flex; gap: 4px; flex-wrap: wrap; }
+.wb-table-col-tools { margin-top: 4px; }
+.wb-table-row-tools { justify-content: center; }
+.wb-table-row-index { font-weight: 600; text-align: center; }

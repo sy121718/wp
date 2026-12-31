@@ -1,3 +1,4 @@
+import { canvasChrome } from "./canvas-chrome.js";
 import type { ComponentNode } from './contracts.ts';
 import type { EditorInstance } from './instance.ts';
 import type { LayoutLabels } from './grid-layout.ts';
@@ -103,7 +104,7 @@ export function spacingPopover(self:EditorInstance, button:HTMLButtonElement, la
                 control(labels.gapY,'row-gap','props.layout.grid.rowGap.'+device);
             } else if (css.display==='flex') control(labels.gap,'gap','props.layout.flex.gap.'+device);
         }
-        doc.body.append(panel);
+        canvasChrome(doc.body).append(panel);
         panel.style.display='flex';
         refresh();
         panel.querySelector('button')?.focus({preventScroll:true});

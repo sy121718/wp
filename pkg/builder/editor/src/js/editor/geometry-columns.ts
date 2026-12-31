@@ -1,3 +1,4 @@
+import { canvasChrome } from "./canvas-chrome.js";
 import type { Device } from './instance.ts';
 import type { LayoutLabels } from './grid-layout.ts';
 import { patterns } from './grid-layout.js';
@@ -29,7 +30,7 @@ export function showGridPreview(target?:Element, code?:string, labels?:LayoutLab
         zone.textContent=code==='auto-fit'?labels.auto:String(i+1);
         layer.append(zone);
     });
-    document.body.append(layer);
+    canvasChrome(document.body).append(layer);
     outline=layer;
 }
 
@@ -38,7 +39,7 @@ export function installColumnHandles() {
     const layer=document.createElement('div');
     layer.dataset.wbLayoutTool='columns';
     layer.className='wb-column-handles';
-    document.body.append(layer);
+    canvasChrome(document.body).append(layer);
     let selected:HTMLElement|null=null;
     let state:SplitState|undefined;
     let frame=0;

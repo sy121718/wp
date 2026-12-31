@@ -54,7 +54,7 @@ function dom() {
       };
       Object.defineProperty(f, "srcdoc", {
         set(html) {
-          measured.push(f.style.cssText);
+          measured.push({ width: f.style.width, height: f.style.height });
           if (html.includes("OVERFLOW")) {
             const d = f.contentDocument;
             const root = {
@@ -197,7 +197,7 @@ test("真实hooks从可靠anchor补全且200后测量三端", async () => {
   assert.equal(self.undoStack.length, 2);
   assert.equal(requests.at(-2).root[0].props.answer, "初始");
   for (const w of [1280, 768, 375])
-    assert.ok(measured.some((s) => s.includes("width:" + w + "px")));
+    assert.ok(measured.some((s) => s.width === w + "px" && s.height === canvas.clientHeight + "px"));
 });
 test("真实setDevice ABA使挂起200/422/规范化证明失效", async () => {
   for (const outcome of ["200", "422", "normalized"]) {
@@ -423,7 +423,8 @@ test("静态带内边距容器内固定宽度在手机端按 b.x 自动收窄，
     };
     Object.defineProperty(f, "srcdoc", {
       set(html) {
-        const w = parseInt((f.style.cssText.match(/width:(\d+)px/) || [])[1] || "1280", 10);
+        assert.match(f.style.width, /^\d+px$/);
+        const w = parseInt(f.style.width, 10);
         if (!html.includes("CANDIDATE")) {
           queueMicrotask(() => f.onload());
           return;

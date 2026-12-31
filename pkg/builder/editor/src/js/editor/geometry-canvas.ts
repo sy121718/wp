@@ -1,3 +1,4 @@
+import { canvasChrome } from "./canvas-chrome.js";
 import {
   chromePlacement,
   framePoint,
@@ -358,14 +359,14 @@ export function installGeometry(
   const helperHost = doc.createElement("div");
   helperHost.dataset.wbGeometryLayer = "";
   helperHost.style.zIndex = String(docZBase + 20);
-  doc.body.append(helperHost);
+  canvasChrome(doc.body).append(helperHost);
   helperHost.append(overlay);
   const bar = outer.createElement("div");
   bar.style.zIndex = String(outerZBase + 40);
   bar.dataset.wbGeometryToolbar = "";
   bar.setAttribute("role", "toolbar");
   bar.setAttribute("aria-label",labels.tools);
-  outer.body.append(bar);
+  canvasChrome(outer.body).append(bar);
   const moveBadge = outer.createElement("button");
   moveBadge.type = "button";
   moveBadge.dataset.wbGeometryMoveBadge = "";
@@ -375,11 +376,11 @@ export function installGeometry(
     '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M2 12h20M12 2l-3 3M12 2l3 3M12 22l-3-3M12 22l3-3M2 12l3-3M2 12l3 3M22 12l-3-3M22 12l-3 3"/></svg>';
   moveBadge.style.zIndex = String(outerZBase + 40);
   moveBadge.addEventListener("pointerdown", (e) => begin(e, "move"), { signal });
-  outer.body.append(moveBadge);
+  canvasChrome(outer.body).append(moveBadge);
   const readout = doc.createElement("output");
   readout.dataset.wbGeometryReadout = "";
   readout.style.zIndex = String(docZBase + 40);
-  doc.body.append(readout);
+  canvasChrome(doc.body).append(readout);
   let buttonGroup = outer.createElement("div");
   function group(): void {
     buttonGroup = outer.createElement("div");
@@ -646,7 +647,7 @@ export function installGeometry(
   const guideLayer = outer.createElement("div");
   guideLayer.dataset.wbGuides = "";
   guideLayer.style.zIndex = String(outerZBase + 18);
-  outer.body.append(guideLayer);
+  canvasChrome(outer.body).append(guideLayer);
   function guides(): Guide[] {
     return ((self.doc.editor?.guides?.[self.device] || []) as Guide[]).filter(
       (g) => Number.isFinite(g.position),
@@ -1402,7 +1403,7 @@ export function installGeometry(
       const marker = doc.createElement("div");
       marker.dataset.wbLayoutTool = "extension";
       marker.setAttribute("aria-hidden", "true");
-      doc.body.append(marker);
+      canvasChrome(doc.body).append(marker);
       g.extension = marker;
     }
     const marker = g.extension;

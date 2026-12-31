@@ -33,6 +33,9 @@ var (
 	htmlComment        = regexp.MustCompile(`(?s)<!--.*?-->`)
 )
 
+// 仅拦截写入样式字面量，几何撤销仍需读取和还原运行时快照。
+var editorStaticCSS = regexp.MustCompile("\\bstyle\\s*(?:\\.\\s*cssText|\\[\\s*['\"]cssText['\"]\\s*\\])\\s*\\+?=\\s*['\"`]")
+
 var styleTemplateRoots = []string{
 	"internal/templates/admin",
 	"internal/templates/workbench",
@@ -96,6 +99,18 @@ func TestStyleBoundaryDetectsViolations(t *testing.T) {
 		if !containsSubstring(offenders, kind) {
 			t.Fatalf("负例 %s 未被门禁拦下，实际：%v", kind, offenders)
 		}
+	}
+}
+
+func TestStyleBoundaryEditorCSSWrites(t *testing.T) {
+	root := t.TempDir()
+	const dir = "pkg/builder/editor/src/js/editor/"
+	writeTempGo(t, root, dir+"geometry-viewport.ts", "tick.style.cssText +=\n `left:${n}px`;")
+	writeTempGo(t, root, dir+"methods/controls/table-modal.ts", `dialog.style.cssText = 'width:50%';`)
+	writeTempGo(t, root, dir+"geometry-present.ts", `const saved = el.style.cssText; el.style.cssText = saved || ""; el.style.width = width + "px";`)
+	bad, errs := scanStyleBoundary(root, nil)
+	if len(errs) != 0 || len(bad) != 2 || !containsSubstring(bad, "geometry-viewport.ts:1") || !containsSubstring(bad, "table-modal.ts:1") {
+		t.Fatalf("应拦截样式字面量并允许几何快照与动态坐标，实际 %v，错误 %v", bad, errs)
 	}
 }
 
@@ -220,6 +235,12 @@ func scanStyleBoundary(root string, allowlist map[string]styleAllowance) (offend
 				return nil
 			}
 			text := string(raw)
+			const editorDir = "pkg/builder/editor/src/js/editor/"
+			if strings.HasPrefix(rel, editorDir+"geometry-") && strings.HasSuffix(rel, ".ts") || rel == editorDir+"methods/controls/table-modal.ts" {
+				for _, m := range editorStaticCSS.FindAllStringIndex(text, -1) {
+					record(rel, "编辑器 style.cssText 静态样式", lineOf(text, m[0]))
+				}
+			}
 			for _, m := range setAttributeStyle.FindAllStringIndex(text, -1) {
 				record(rel, "JS/TS setAttribute('style')", lineOf(text, m[0]))
 			}

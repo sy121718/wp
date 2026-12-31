@@ -27,6 +27,7 @@ import {
 } from "../../../../../pkg/builder/editor/src/js/editor/bridge-geometry.js";
 import { gridPicker, gridChoice, gridOf, gridCount, layoutLabels } from "../../../../../pkg/builder/editor/src/js/editor/grid-layout.js";
 import type { LayoutLabels } from "../../../../../pkg/builder/editor/src/js/editor/grid-layout.ts";
+import { canvasChrome } from "../../../../../pkg/builder/editor/src/js/editor/canvas-chrome.js";
 import { installColumnHandles, showGridPreview } from "../../../../../pkg/builder/editor/src/js/editor/geometry-columns.js";
 import { inspectCanvas } from "../../../../../pkg/builder/editor/src/js/editor/canvas-performance.js";
 import type { ComponentNode, EditorDocument } from "../../../../../pkg/builder/editor/src/js/editor/contracts";
@@ -278,14 +279,13 @@ function eventElement(target: EventTarget | null): Element | null {
   var dropIndicator = document.createElement('div');
   dropIndicator.className = 'wb-drop-indicator';
   dropIndicator.setAttribute('aria-hidden', 'true');
-  document.body.appendChild(dropIndicator);
+  canvasChrome(document.body).appendChild(dropIndicator);
   function showDropIndicator(target: Element, placement: string): void {
     var rect = target.getBoundingClientRect();
     dropIndicator.style.left = Math.round(rect.left) + 'px';
     dropIndicator.style.width = Math.max(0, Math.round(rect.width)) + 'px';
     dropIndicator.style.top = Math.round((placement === 'before' ? rect.top : rect.bottom) - 1.5) + 'px';
     dropIndicator.style.display = 'block';
-    applyToolPaletteTo(dropIndicator);
   }
   function clearDropMarks(){
     showGridPreview();
@@ -377,24 +377,6 @@ function eventElement(target: EventTarget | null): Element | null {
   });
 
   // 辅助层只接收经通道认证的十六进制色值，直接写入辅助容器变量，不在站点根节点设置主题或样式变量。
-  var CHROME_PALETTE_SEL = [
-    '.wb-grid-preview', '.wb-bridge-insert', '.wb-slot-bar', '.wb-ctx-menu',
-    '.wb-drop-indicator', '.wb-empty-placeholder',
-    '[data-wb-geometry]', '[data-wb-layout-tool]', '[data-wb-geometry-toolbar]',
-    '[data-wb-geometry-move-badge]', '[data-wb-geometry-readout]', '[data-wb-geometry-handle]',
-    '[data-wb-batch-toolbar]', '[data-wb-guides]', '[data-wb-marquee]',
-  ].join(',');
-  var toolPalette: Record<string, string> | null = null;
-  function applyToolPaletteTo(el: Element | null | undefined): void {
-    if (!toolPalette || !(el instanceof HTMLElement)) return;
-    Object.keys(toolPalette).forEach(function (name) {
-      el.style.setProperty('--wb-' + name, toolPalette![name]);
-    });
-  }
-  function applyToolPaletteAll(): void {
-    if (!toolPalette) return;
-    document.querySelectorAll(CHROME_PALETTE_SEL).forEach(applyToolPaletteTo);
-  }
   window.addEventListener('message', function (event) {
     const message = bridgeMessage(event);
     if (!message || message.type !== 'wb-tool-palette') return;
@@ -404,8 +386,8 @@ function eventElement(target: EventTarget | null): Element | null {
       if (typeof color !== 'string' || !/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(color)) return;
       next[name] = color;
     }
-    toolPalette = next;
-    applyToolPaletteAll();
+    const root = canvasChrome(document.body);
+    for (const name of Object.keys(next)) root.style.setProperty('--wb-' + name, next[name]);
   });
 
   function slotPayloadOf(type: string, slotEl: Element) {
@@ -432,7 +414,7 @@ function eventElement(target: EventTarget | null): Element | null {
   slotCfgBtn.textContent = '切换 / 隐藏';
   slotBar.appendChild(slotEditBtn);
   slotBar.appendChild(slotCfgBtn);
-  document.body.appendChild(slotBar);
+  canvasChrome(document.body).appendChild(slotBar);
   var activeBarSlot: Element | null = null;
   function hideSlotBar() {
     activeBarSlot = null;
@@ -614,7 +596,7 @@ function eventElement(target: EventTarget | null): Element | null {
     if (editorState.preview) return;
     var active = document.activeElement;
     if (!(active instanceof HTMLElement) || active === document.body || active === document.documentElement) return;
-    if (active.isContentEditable) return;
+    if (active.isContentEditable || active.matches('input,select,textarea')) return;
     if (keepEl && keepEl.contains(active)) return;
     active.blur();
   }
@@ -695,7 +677,7 @@ function eventElement(target: EventTarget | null): Element | null {
   insertBtn.className = 'wb-bridge-insert';
   insertBtn.textContent = '+ ' + bridgeText('bridge.insert', '插入组件');
   insertBtn.style.display = 'none';
-  document.body.appendChild(insertBtn);
+  canvasChrome(document.body).appendChild(insertBtn);
   insertBtn.addEventListener('click', function(ev: MouseEvent){
     ev.preventDefault(); ev.stopPropagation();
     var id = insertBtn.getAttribute('data-target-id') || '';
@@ -1172,8 +1154,7 @@ function eventElement(target: EventTarget | null): Element | null {
       separator();
       item('trash',bridgeText('bridge.delete','删除'),action('delete'));
     }
-    document.body.appendChild(ctxMenu);
-    applyToolPaletteTo(ctxMenu);
+    canvasChrome(document.body).appendChild(ctxMenu);
     send('wb-context-menu', { open: true });
     const bounds=ctxMenu.getBoundingClientRect();
     ctxMenu.style.left=Math.max(4,Math.min(ev.clientX,innerWidth-bounds.width-4))+'px';
@@ -1329,8 +1310,7 @@ function eventElement(target: EventTarget | null): Element | null {
             button.setAttribute('data-wb-empty-owner',node.id);
             button.hidden = true;
             emptyTargets.set(el,button);
-            document.body.appendChild(button);
-            applyToolPaletteTo(button);
+            canvasChrome(document.body).appendChild(button);
             insertObserver?.observe(el);
           }
         }
@@ -1338,7 +1318,6 @@ function eventElement(target: EventTarget | null): Element | null {
           ? editorState.selectedIds
           : (editorState.selectedId ? [editorState.selectedId] : []);
         element.classList.toggle('wb-selected', element===current && !editorState.preview && selectedSet.indexOf(node.id) >= 0);
-        element.classList.toggle('wb-selected-primary', element===current && !editorState.preview && node.id === editorState.selectedId);
       });
     });
     for (const [el,button] of emptyTargets) {
@@ -1350,7 +1329,6 @@ function eventElement(target: EventTarget | null): Element | null {
     syncEditedMenus();
     syncColumnHandles();
     syncFloatingTools();
-    applyToolPaletteAll();
     if (editorState.preview) { hideSlotBar(); closeCtxMenu(); clearDropMarks(); setHover(null); }
   }
   window.addEventListener('message', function (event) {
@@ -1380,7 +1358,6 @@ function eventElement(target: EventTarget | null): Element | null {
       busy: !!d.busy,
       docRev: typeof d.docRev === 'number' ? d.docRev : 0,
     });
-    applyToolPaletteAll();
   });
   var scrollReportRaf = 0;
   function reportBridgeScroll() {

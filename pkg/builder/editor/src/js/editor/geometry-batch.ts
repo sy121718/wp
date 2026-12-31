@@ -1,3 +1,4 @@
+import { canvasChrome } from "./canvas-chrome.js";
 // 多选批量操作与浮动工具栏：只改当前文档一次，撤销仍是一步。
 import type { EditorInstance, BatchAlign, Device } from "./instance.ts";
 import type { ComponentNode } from "./contracts.ts";
@@ -293,7 +294,7 @@ export function mountBatchToolbar(
     }, { signal });
     bar.append(b);
   });
-  outer.body.append(bar);
+  canvasChrome(outer.body).append(bar);
   function update(): void {
     const ctx = batchSelectionContext(self);
     const doc = frame.contentDocument;

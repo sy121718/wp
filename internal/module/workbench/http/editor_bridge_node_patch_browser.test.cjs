@@ -380,3 +380,54 @@ test('bridge: 检查器选中导航子树时仅展开对应路径，退出编辑
   assert.deepEqual(result,{open:true,hiddenSibling:true,closed:true,restored:true,manual:true});
   assert.deepEqual(errors,[]);
 });
+
+test('bridge: 辅助层隔离，点击内部元素不留焦点，沉浸预览保留键盘轮廓', async t => {
+  const browser = await launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  await page.setContent(`<!doctype html><style>
+    body { font-size: 40px; text-transform: uppercase }
+    button { min-width: 320px; box-shadow: 0 0 6px red }
+    button:focus-visible { outline: 3px solid blue }
+    article:has(:focus-visible) { outline: 1px solid orange }
+    button:is(:hover,:focus-visible) { background: yellow }
+  </style><article class="sky-c-card"><button class="sky-c-action"><span id="inside">操作</span></button></article>
+  <h2 class="sky-c-title">标题</h2><div class="sky-c-blank" style="height:80px"></div>`);
+  await page.addStyleTag({content:chromeCSS()});
+  await page.addScriptTag({content:bridgeSource()});
+  const root = '[data-wb-chrome-root]';
+  assert.equal(await page.$$eval(root, els => els.length), 1);
+  for (const name of ['wb-bridge-insert','wb-drop-indicator','wb-slot-bar']) {
+    assert.ok(await page.$(root + ' > .' + name));
+  }
+  assert.deepEqual(await page.$eval(root + ' .wb-bridge-insert', el => {
+    const css = getComputedStyle(el);
+    return [css.fontSize, css.textTransform, css.minWidth];
+  }), ['12px','none','0px']);
+  const base = await page.$eval('.sky-c-action', el => getComputedStyle(el).backgroundColor);
+  await page.hover('#inside');
+  assert.equal(await page.$('#inside:is([data-sky-id],.wb-hover)'),null);
+  await page.click('#inside');
+  await page.click('h2');
+  await page.click('.sky-c-blank');
+  assert.deepEqual(await page.$eval('.sky-c-action', el => [
+    document.activeElement === el, getComputedStyle(el).outlineStyle,
+    getComputedStyle(el.parentElement).outlineStyle, getComputedStyle(el).backgroundColor
+  ]), [false,'none','none',base]);
+  await page.evaluate(() => {
+    const send = data => window.dispatchEvent(new MessageEvent('message', {
+      source:window, data:{wb:'editor-bridge',v:1,token:'chrome-test',...data},
+    }));
+    send({type:'wb-bridge-init'});
+    send({type:'wb-tool-palette',ink:'#222',surface:'#fff',muted:'#777',divider:'#ddd',
+      hover:'#eee',action:'#123456',contrast:'#fff',line:'#333',guide:'#444'});
+    send({type:'wb-editor-state',preview:true,nodes:[]});
+    document.body.tabIndex = -1;
+    document.body.focus();
+  });
+  assert.equal(await page.$eval(root, el => getComputedStyle(el).display),'none');
+  assert.equal(await page.$eval(root + ' .wb-bridge-insert', el => getComputedStyle(el).backgroundColor),'rgb(18, 52, 86)');
+  assert.equal(await page.$eval('.sky-c-action', el => getComputedStyle(el).getPropertyValue('--wb-action')),'');
+  await page.keyboard.press('Tab');
+  assert.equal(await page.$eval('.sky-c-action', el => el.matches(':focus-visible') && getComputedStyle(el).outlineStyle),'solid');
+});

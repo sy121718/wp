@@ -1,3 +1,4 @@
+import { canvasChrome } from "./canvas-chrome.js";
 // 画布空白拖拽框选：只负责矩形绘制与命中上报，不改文档。
 import type { ComponentNode } from "./contracts.ts";
 import type { Point, Rect } from "./geometry.js";
@@ -26,7 +27,7 @@ export function createMarquee(
 ): MarqueeController {
   const el = doc.createElement("div");
   el.dataset.wbMarquee = "";
-  doc.body.append(el);
+  canvasChrome(doc.body).append(el);
   let current: {
     id: number;
     capture: HTMLElement;

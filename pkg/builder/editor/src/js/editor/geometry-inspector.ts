@@ -74,12 +74,9 @@ async function measure(
   // 离屏测量 iframe：只保留同源读取文档的能力，不授予脚本执行（srcdoc 已剥离 script）。
   frame.setAttribute("sandbox", "allow-same-origin");
   frame.setAttribute("aria-hidden", "true");
-  frame.style.cssText =
-    "position:fixed;left:-100000px;top:0;visibility:hidden;pointer-events:none;border:0;width:" +
-    width +
-    "px;height:" +
-    height +
-    "px";
+  frame.className = "wb-measure-frame";
+  frame.style.width = width + "px";
+  frame.style.height = height + "px";
   const parsed = new DOMParser().parseFromString(html, "text/html");
   parsed.querySelectorAll("script").forEach((s) => s.remove());
   parsed.querySelectorAll("img").forEach((img) => {
@@ -344,13 +341,12 @@ async function fitContent(self: EditorInstance, id: string): Promise<void> {
 
   if (!fresh() || !el.parentElement) return;
   const clone = el.cloneNode(true) as HTMLElement;
-  clone.style.cssText +=
-    ";position:absolute!important;visibility:hidden!important;left:0!important;top:0!important;transform:none!important;transition:none!important;animation:none!important;width:max-content!important;height:auto!important;max-width:" +
-    Math.min(
-      doc.documentElement.clientWidth - el.getBoundingClientRect().left,
-      el.parentElement!.clientWidth,
-    ) +
-    "px!important";
+  clone.dataset.wbMeasureClone = "";
+  const availableWidth = Math.min(
+    doc.documentElement.clientWidth - el.getBoundingClientRect().left,
+    el.parentElement.clientWidth,
+  );
+  clone.style.setProperty("max-width", availableWidth + "px", "important");
   // core.widthCap 把正像素宽编译为 min(100%, Npx)，在临时 clone 的 width: max-content
   // 非确定包含块下会回落为文本固有宽；测量阶段在克隆节点上还原设计像素宽，避免容器收紧时压扁定宽子元素。
   const restoreClonePixelWidths = (children: typeof node.children) => {

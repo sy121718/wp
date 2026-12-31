@@ -2,36 +2,50 @@
  * 仅在编辑器预览态（iframe）与工作台宿主加载，绝不进入访客发布产物。
  * 所有编辑器浮层显式重置可继承属性，阻断访客站点主题 CSS 下渗污染。 */
 
+/* 不创建布局盒、定位包含块或层叠上下文。辅助节点只继承工具字体与配色。 */
+[data-wb-chrome-root] {
+  all: initial;
+  display: contents;
+  color: var(--wb-ink, #1a1d21);
+  font: 12px/1.4 system-ui, -apple-system, sans-serif;
+}
+[data-wb-chrome-root] :where(div, span, button, i) {
+  all: revert;
+  box-sizing: border-box;
+  font: inherit;
+  color: inherit;
+}
+
 /* === 节点编辑态轮廓（画在盒模型外侧，不占用组件边框） === */
-[data-sky-id] { cursor: pointer; }
+:where(html:not([data-wb-preview])) [data-sky-id] { cursor: pointer; }
 html.wb-geometry-sort [data-sky-id] { cursor: grab; }
-[data-sky-id].wb-hover {
+:where(html:not([data-wb-preview])) [data-sky-id].wb-hover {
   outline: 1px dashed var(--wb-line, #08633e);
   outline-offset: 2px;
 }
-[data-sky-id].wb-drop-inside {
+:where(html:not([data-wb-preview])) [data-sky-id].wb-drop-inside {
   outline: 2px dashed var(--wb-line, #08633e);
   outline-offset: 2px;
 }
-[data-sky-id].wb-editing {
+:where(html:not([data-wb-preview])) [data-sky-id].wb-editing {
   outline: 2px solid var(--wb-line, #08633e) !important;
   outline-offset: 2px;
   cursor: text;
 }
-.wb-slot {
+:where(html:not([data-wb-preview])) .wb-slot {
   outline: 1px dashed var(--wb-guide, #704e00);
   outline-offset: 2px;
 }
-.wb-slot:hover {
+:where(html:not([data-wb-preview])) .wb-slot:hover {
   outline: 2px dashed var(--wb-guide, #704e00);
 }
-.wb-slot[data-sky-degrade] {
+:where(html:not([data-wb-preview])) .wb-slot[data-sky-degrade] {
   min-height: 44px;
   box-sizing: border-box;
 }
 
 /* 拖放前后落点指示线：独立悬浮层绘制，不篡改作者节点的 box-shadow。 */
-.wb-drop-indicator {
+[data-wb-chrome-root] .wb-drop-indicator {
   position: fixed;
   z-index: 99998;
   height: 3px;
@@ -86,31 +100,20 @@ html:not([data-wb-preview]) :is([data-sky-id], [data-sky-id] :is(button, a, .btn
 
 /* 预览态与画布内屏蔽编辑浮层与提示 */
 .sky-preview-notice { display: none !important; }
-[data-wb-preview] [data-sky-id],
-[data-wb-preview] [data-sky-slot] {
-  outline: none !important;
-  cursor: revert !important;
-}
-[data-wb-preview] .wb-bridge-insert,
-[data-wb-preview] .wb-ctx-menu,
-[data-wb-preview] .wb-slot-bar,
-[data-wb-preview] .wb-drop-indicator,
-[data-wb-preview] .wb-empty-placeholder {
-  display: none !important;
-}
+[data-wb-preview] [data-wb-chrome-root] { display: none !important; }
 
 /* === 画布辅助浮层统一继承重置（阻断访客站点 font/color/line-height 下渗） === */
-.wb-bridge-insert,
-.wb-slot-bar,
-.wb-ctx-menu,
-.wb-empty-placeholder,
-.wb-grid-preview,
-.wb-column-handles,
-[data-wb-geometry-toolbar],
-[data-wb-geometry-move-badge],
-[data-wb-geometry-readout],
-[data-wb-batch-toolbar],
-[data-wb-layout-tool="spacing"] {
+[data-wb-chrome-root] .wb-bridge-insert,
+[data-wb-chrome-root] .wb-slot-bar,
+[data-wb-chrome-root] .wb-ctx-menu,
+[data-wb-chrome-root] .wb-empty-placeholder,
+[data-wb-chrome-root] .wb-grid-preview,
+[data-wb-chrome-root] .wb-column-handles,
+[data-wb-chrome-root] [data-wb-geometry-toolbar],
+[data-wb-chrome-root] [data-wb-geometry-move-badge],
+[data-wb-chrome-root] [data-wb-geometry-readout],
+[data-wb-chrome-root] [data-wb-batch-toolbar],
+[data-wb-chrome-root] [data-wb-layout-tool="spacing"] {
   box-sizing: border-box;
   font-family: system-ui, -apple-system, sans-serif;
   font-size: 12px;
@@ -120,7 +123,7 @@ html:not([data-wb-preview]) :is([data-sky-id], [data-sky-id] :is(button, a, .btn
 }
 
 /* === 插入胶囊 & 空容器占位按钮 === */
-.wb-bridge-insert {
+[data-wb-chrome-root] .wb-bridge-insert {
   position: fixed;
   z-index: 99998;
   max-width: 100%;
@@ -135,9 +138,9 @@ html:not([data-wb-preview]) :is([data-sky-id], [data-sky-id] :is(button, a, .btn
   cursor: pointer;
   box-shadow: 0 2px 10px rgba(24, 24, 27, .4);
 }
-.wb-bridge-insert:hover { filter: brightness(.85); }
+[data-wb-chrome-root] .wb-bridge-insert:hover { filter: brightness(.85); }
 
-.wb-empty-placeholder {
+[data-wb-chrome-root] .wb-empty-placeholder {
   position: fixed;
   z-index: 99997;
   height: 24px;
@@ -151,7 +154,7 @@ html:not([data-wb-preview]) :is([data-sky-id], [data-sky-id] :is(button, a, .btn
 }
 
 /* === 槽位浮条 === */
-.wb-slot-bar {
+[data-wb-chrome-root] .wb-slot-bar {
   position: fixed;
   z-index: 99999;
   display: inline-flex;
@@ -163,7 +166,7 @@ html:not([data-wb-preview]) :is([data-sky-id], [data-sky-id] :is(button, a, .btn
   border-radius: 6px;
   box-shadow: 0 4px 14px rgba(0, 0, 0, .2);
 }
-.wb-slot-bar-btn {
+[data-wb-chrome-root] .wb-slot-bar-btn {
   border: 0;
   background: transparent;
   color: inherit;
@@ -173,8 +176,8 @@ html:not([data-wb-preview]) :is([data-sky-id], [data-sky-id] :is(button, a, .btn
   cursor: pointer;
   white-space: nowrap;
 }
-.wb-slot-bar-btn:hover { background: rgba(255, 255, 255, .18); }
-.wb-slot-bar-btn.is-alt {
+[data-wb-chrome-root] .wb-slot-bar-btn:hover { background: rgba(255, 255, 255, .18); }
+[data-wb-chrome-root] .wb-slot-bar-btn.is-alt {
   opacity: .9;
   border-left: 1px solid rgba(255, 255, 255, .25);
   padding-left: 8px;
@@ -182,7 +185,7 @@ html:not([data-wb-preview]) :is([data-sky-id], [data-sky-id] :is(button, a, .btn
 }
 
 /* === 画布右键菜单 === */
-.wb-ctx-menu {
+[data-wb-chrome-root] .wb-ctx-menu {
   position: fixed;
   z-index: 100090;
   max-height: calc(100vh - 10px);
@@ -196,7 +199,7 @@ html:not([data-wb-preview]) :is([data-sky-id], [data-sky-id] :is(button, a, .btn
   font-size: 13px;
   color: var(--wb-ink, #1a1d21);
 }
-.wb-ctx-menu button {
+[data-wb-chrome-root] .wb-ctx-menu button {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -210,25 +213,25 @@ html:not([data-wb-preview]) :is([data-sky-id], [data-sky-id] :is(button, a, .btn
   font: inherit;
   color: inherit;
 }
-.wb-ctx-menu button:hover { background: var(--wb-hover, #eceef1); }
-.wb-ctx-ico {
+[data-wb-chrome-root] .wb-ctx-menu button:hover { background: var(--wb-hover, #eceef1); }
+[data-wb-chrome-root] .wb-ctx-ico {
   display: inline-flex;
   flex: none;
   width: 15px;
   height: 15px;
   color: var(--wb-muted, #6b7280);
 }
-.wb-ctx-ico svg { width: 15px; height: 15px; display: block; }
-.wb-ctx-sep { height: 1px; background: var(--wb-divider, #e5e7eb); margin: 4px 0; }
-.wb-ctx-sub-wrap { position: relative; }
-.wb-ctx-parent::after {
+[data-wb-chrome-root] .wb-ctx-ico svg { width: 15px; height: 15px; display: block; }
+[data-wb-chrome-root] .wb-ctx-sep { height: 1px; background: var(--wb-divider, #e5e7eb); margin: 4px 0; }
+[data-wb-chrome-root] .wb-ctx-sub-wrap { position: relative; }
+[data-wb-chrome-root] .wb-ctx-parent::after {
   content: "›";
   margin-left: auto;
   color: var(--wb-muted, #9ca3af);
   font-size: 14px;
   line-height: 1;
 }
-.wb-ctx-sub {
+[data-wb-chrome-root] .wb-ctx-sub {
   position: fixed;
   max-height: calc(100vh - 8px);
   overflow: auto;
@@ -241,8 +244,8 @@ html:not([data-wb-preview]) :is([data-sky-id], [data-sky-id] :is(button, a, .btn
   padding: 4px;
   z-index: 100000;
 }
-.wb-ctx-sub-wrap.is-open > .wb-ctx-sub { display: block; }
-.wb-ctx-group {
+[data-wb-chrome-root] .wb-ctx-sub-wrap.is-open > .wb-ctx-sub { display: block; }
+[data-wb-chrome-root] .wb-ctx-group {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -251,10 +254,10 @@ html:not([data-wb-preview]) :is([data-sky-id], [data-sky-id] :is(button, a, .btn
   color: var(--wb-muted, #6b7280);
   font-weight: 600;
 }
-.wb-ctx-group svg { width: 13px; height: 13px; flex: none; }
+[data-wb-chrome-root] .wb-ctx-group svg { width: 13px; height: 13px; flex: none; }
 
 /* === 网格分栏预览与列宽拖拽手柄 === */
-.wb-grid-preview {
+[data-wb-chrome-root] .wb-grid-preview {
   position: fixed;
   display: flex;
   gap: 5px;
@@ -262,7 +265,7 @@ html:not([data-wb-preview]) :is([data-sky-id], [data-sky-id] :is(button, a, .btn
   pointer-events: none;
   padding: 3px;
 }
-.wb-grid-preview span {
+[data-wb-chrome-root] .wb-grid-preview span {
   min-width: 0;
   overflow: hidden;
   border-radius: 4px;
@@ -274,17 +277,17 @@ html:not([data-wb-preview]) :is([data-sky-id], [data-sky-id] :is(button, a, .btn
   line-height: 24px;
   text-align: center;
 }
-.wb-grid-preview .is-drop {
+[data-wb-chrome-root] .wb-grid-preview .is-drop {
   background: rgba(100, 92, 224, .32);
   border-style: solid;
 }
-.wb-column-handles {
+[data-wb-chrome-root] .wb-column-handles {
   position: fixed;
   inset: 0;
   z-index: 100050;
   pointer-events: none;
 }
-.wb-column-handles button {
+[data-wb-chrome-root] .wb-column-handles button {
   position: absolute;
   display: grid;
   place-items: center;
@@ -300,7 +303,7 @@ html:not([data-wb-preview]) :is([data-sky-id], [data-sky-id] :is(button, a, .btn
   min-width: 0;
   color: var(--wb-line, #5145cf);
 }
-.wb-column-handles button::after {
+[data-wb-chrome-root] .wb-column-handles button::after {
   content: "";
   width: 5px;
   height: min(36px, 80%);
@@ -308,10 +311,10 @@ html:not([data-wb-preview]) :is([data-sky-id], [data-sky-id] :is(button, a, .btn
   border-radius: 5px;
   box-shadow: 0 0 0 2px var(--wb-surface, #fff), 0 1px 5px #0003;
 }
-.wb-column-handles button:is(:hover, :focus-visible, .dragging) {
+[data-wb-chrome-root] .wb-column-handles button:is(:hover, :focus-visible, .dragging) {
   background: linear-gradient(to right, transparent 6px, currentColor 6px 8px, transparent 8px);
 }
-.wb-column-handles .dragging::before {
+[data-wb-chrome-root] .wb-column-handles .dragging::before {
   position: absolute;
   top: 0;
   content: attr(data-ratio);
@@ -322,7 +325,7 @@ html:not([data-wb-preview]) :is([data-sky-id], [data-sky-id] :is(button, a, .btn
   color: #fff;
   border-radius: 5px;
 }
-.wb-ctx-menu .wb-grid-picker {
+[data-wb-chrome-root] .wb-ctx-menu .wb-grid-picker {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 4px;
@@ -330,7 +333,7 @@ html:not([data-wb-preview]) :is([data-sky-id], [data-sky-id] :is(button, a, .btn
   padding: 4px 6px;
   box-sizing: border-box;
 }
-.wb-ctx-menu .wb-grid-picker button {
+[data-wb-chrome-root] .wb-ctx-menu .wb-grid-picker button {
   display: grid;
   gap: 4px;
   text-align: center;
@@ -341,36 +344,36 @@ html:not([data-wb-preview]) :is([data-sky-id], [data-sky-id] :is(button, a, .btn
   border: 1px solid var(--wb-divider, #dcdfe5);
   font-size: 11px;
 }
-.wb-ctx-menu .wb-grid-picker button[aria-pressed="true"],
-.wb-ctx-menu .wb-grid-picker button:hover {
+[data-wb-chrome-root] .wb-ctx-menu .wb-grid-picker button[aria-pressed="true"],
+[data-wb-chrome-root] .wb-ctx-menu .wb-grid-picker button:hover {
   color: var(--wb-line, #5145cf);
   border-color: currentColor;
 }
-.wb-ctx-menu .wb-grid-picker span {
+[data-wb-chrome-root] .wb-ctx-menu .wb-grid-picker span {
   display: flex;
   gap: 2px;
   height: 17px;
   margin: 0 3px;
 }
-.wb-ctx-menu .wb-grid-picker i {
+[data-wb-chrome-root] .wb-ctx-menu .wb-grid-picker i {
   background: currentColor;
   border-radius: 2px;
   opacity: .7;
 }
-.wb-ctx-menu .wb-grid-picker button[data-wb-split="auto-fit"] i {
+[data-wb-chrome-root] .wb-ctx-menu .wb-grid-picker button[data-wb-split="auto-fit"] i {
   background: transparent;
   border: 1px dashed currentColor;
 }
 
 /* === 几何选框、手柄、工具条、读数、参考线、框选与批量工具条 === */
-[data-wb-geometry-layer] {
+[data-wb-chrome-root] [data-wb-geometry-layer] {
   position: fixed;
   inset: 0;
   overflow: clip;
   pointer-events: none;
   transform: translateZ(0);
 }
-[data-wb-geometry] {
+[data-wb-chrome-root] [data-wb-geometry] {
   position: fixed;
   z-index: 30;
   pointer-events: none;
@@ -378,7 +381,7 @@ html:not([data-wb-preview]) :is([data-sky-id], [data-sky-id] :is(button, a, .btn
   box-sizing: border-box;
   display: none;
 }
-[data-wb-geometry-handle] {
+[data-wb-chrome-root] [data-wb-geometry-handle] {
   position: absolute;
   padding: 0;
   border: 1px solid var(--wb-line, #08633e);
@@ -388,7 +391,7 @@ html:not([data-wb-preview]) :is([data-sky-id], [data-sky-id] :is(button, a, .btn
   touch-action: none;
   box-sizing: border-box;
 }
-[data-wb-geometry-toolbar] {
+[data-wb-chrome-root] [data-wb-geometry-toolbar] {
   position: fixed;
   display: flex;
   flex-wrap: wrap;
@@ -403,13 +406,13 @@ html:not([data-wb-preview]) :is([data-sky-id], [data-sky-id] :is(button, a, .btn
   border-radius: 8px;
   padding: 2px 2px 2px 32px;
 }
-[data-wb-geometry-toolbar] > div {
+[data-wb-chrome-root] [data-wb-geometry-toolbar] > div {
   display: flex;
   gap: 2px;
   border-left: 1px solid #ffffff33;
   padding-left: 3px;
 }
-[data-wb-geometry-toolbar] button {
+[data-wb-chrome-root] [data-wb-geometry-toolbar] button {
   color: inherit;
   background: transparent;
   border: 0;
@@ -417,7 +420,7 @@ html:not([data-wb-preview]) :is([data-sky-id], [data-sky-id] :is(button, a, .btn
   font: inherit;
   cursor: pointer;
 }
-[data-wb-geometry-move-badge] {
+[data-wb-chrome-root] [data-wb-geometry-move-badge] {
   position: fixed;
   display: none;
   width: 26px;
@@ -432,7 +435,7 @@ html:not([data-wb-preview]) :is([data-sky-id], [data-sky-id] :is(button, a, .btn
   touch-action: none;
   place-items: center;
 }
-[data-wb-geometry-readout] {
+[data-wb-chrome-root] [data-wb-geometry-readout] {
   position: fixed;
   pointer-events: none;
   background: var(--wb-action, #161617);
@@ -442,28 +445,28 @@ html:not([data-wb-preview]) :is([data-sky-id], [data-sky-id] :is(button, a, .btn
   max-width: calc(100vw - 36px);
   display: none;
 }
-[data-wb-guides] {
+[data-wb-chrome-root] [data-wb-guides] {
   position: fixed;
   inset: 0;
   pointer-events: none;
 }
-[data-wb-guide] {
+[data-wb-chrome-root] [data-wb-guide] {
   position: absolute;
   pointer-events: auto;
   touch-action: none;
   background: var(--wb-guide, #704e00);
   opacity: 1;
 }
-[data-wb-guide][data-state="hit"] {
+[data-wb-chrome-root] [data-wb-guide][data-state="hit"] {
   pointer-events: none;
   background: var(--wb-line, #08633e);
 }
-[data-wb-guide][data-state="near"] {
+[data-wb-chrome-root] [data-wb-guide][data-state="near"] {
   pointer-events: none;
   background: var(--wb-muted, #59595e);
   opacity: .5;
 }
-[data-wb-marquee] {
+[data-wb-chrome-root] [data-wb-marquee] {
   position: fixed;
   z-index: 100034;
   display: none;
@@ -472,7 +475,7 @@ html:not([data-wb-preview]) :is([data-sky-id], [data-sky-id] :is(button, a, .btn
   background: color-mix(in srgb, var(--wb-line, #08633e) 12%, transparent);
   box-sizing: border-box;
 }
-[data-wb-batch-toolbar] {
+[data-wb-chrome-root] [data-wb-batch-toolbar] {
   position: fixed;
   display: none;
   align-items: center;
@@ -484,7 +487,7 @@ html:not([data-wb-preview]) :is([data-sky-id], [data-sky-id] :is(button, a, .btn
   box-shadow: 0 4px 16px #0004;
   white-space: nowrap;
 }
-[data-wb-batch-toolbar] button {
+[data-wb-chrome-root] [data-wb-batch-toolbar] button {
   color: inherit;
   background: transparent;
   border: 0;
@@ -493,7 +496,7 @@ html:not([data-wb-preview]) :is([data-sky-id], [data-sky-id] :is(button, a, .btn
   cursor: pointer;
   border-radius: 4px;
 }
-[data-wb-layout-tool="spacing"] {
+[data-wb-chrome-root] [data-wb-layout-tool="spacing"] {
   position: fixed;
   display: none;
   z-index: 100070;
@@ -506,7 +509,7 @@ html:not([data-wb-preview]) :is([data-sky-id], [data-sky-id] :is(button, a, .btn
   color: var(--wb-ink, #17171b);
   box-shadow: 0 3px 15px #0003;
 }
-[data-wb-spacing] {
+[data-wb-chrome-root] [data-wb-spacing] {
   display: grid;
   gap: 2px;
   background: var(--wb-hover, #eee);
@@ -520,7 +523,7 @@ html:not([data-wb-preview]) :is([data-sky-id], [data-sky-id] :is(button, a, .btn
   cursor: ew-resize;
   touch-action: none;
 }
-[data-wb-layout-tool="extension"] {
+[data-wb-chrome-root] [data-wb-layout-tool="extension"] {
   position: absolute;
   top: 0;
   left: 0;
@@ -528,4 +531,17 @@ html:not([data-wb-preview]) :is([data-sky-id], [data-sky-id] :is(button, a, .btn
   height: 1px;
   visibility: hidden;
   pointer-events: none;
+}
+
+/* 量取组件固有尺寸时保留站点样式，只冻结测量所需的几何与动效。 */
+[data-wb-measure-clone] {
+  position: absolute !important;
+  visibility: hidden !important;
+  left: 0 !important;
+  top: 0 !important;
+  transform: none !important;
+  transition: none !important;
+  animation: none !important;
+  width: max-content !important;
+  height: auto !important;
 }
