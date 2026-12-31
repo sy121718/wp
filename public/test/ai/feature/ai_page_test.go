@@ -229,7 +229,7 @@ func TestAISessionsPageRendersUsageHovercard(t *testing.T) {
 	for _, want := range []string{
 		`data-wb-hover`,
 		`class="wb-hover-trigger"`,
-		`<template class="wb-hover-panel">`,
+		`<template data-wb-hover-panel>`,
 		`opencode-go`,
 		`muse-spark`,
 		`未记录`,
@@ -252,7 +252,7 @@ func TestAISessionsPageRendersUsageHovercard(t *testing.T) {
 	if strings.Contains(body, aienums.ErrInternal) {
 		t.Fatalf("悬浮卡里出现了未翻译的 i18n key：%s", aienums.ErrInternal)
 	}
-	if got := strings.Count(body, `class="wb-hover-panel"`); got != 1 {
+	if got := strings.Count(body, `data-wb-hover-panel`); got != 1 {
 		t.Fatalf("悬浮面板应恰好一个，实际 %d", got)
 	}
 	if strings.Contains(body, `{{`) {

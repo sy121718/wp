@@ -178,7 +178,7 @@
                             <td t:data-label="auditColDet|详情" class="peek-cell">
                                 <span class="peek-host" data-wb-hover="pin">
                                     <button type="button" class="wb-hover-trigger peek-trigger" aria-expanded="false">{{textOr(row.ClientIP, t("auditViewDet", "查看"))}}</button>
-                                    <template class="wb-hover-panel">
+                                    <template data-wb-hover-panel>
                                         <div class="peek-panel audit-peek-panel" role="dialog" t:aria-label="auditColDet|详情">
                                             <div class="peek-head">
                                                 <span class="peek-title">{{yield auditModLabel(mod=row.Module)}} · {{actLabel}}</span>

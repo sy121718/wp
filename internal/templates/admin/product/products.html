@@ -169,7 +169,7 @@
                         {{if len(p.Variants) > 0}}
                         <span class="peek-host" data-wb-hover="pin">
                             <button type="button" class="wb-hover-trigger peek-trigger" aria-expanded="false" :aria-label='t("pVariantCount", "变体数 {count}", map("count", p.VariantCount))'>{{if p.ProductType == "simple" && p.VariantCount == 1}}{{ t("pTypeSimple", "简单商品") }}{{else}}{{p.VariantCount}}{{end}}</button>
-                            <template class="wb-hover-panel">
+                            <template data-wb-hover-panel>
                                 <div class="peek-panel peek-panel--variants">
                                     <div class="peek-head">
                                         <span class="peek-title" t="pVars">变体数</span>
@@ -216,7 +216,7 @@
                                     <span x-default class="text-mute" t="pStockNone">未入库</span>
                                 </template>
                             </button>
-                            <template class="wb-hover-panel">
+                            <template data-wb-hover-panel>
                                 <div class="peek-panel peek-panel--stock">
                                     <div class="peek-head">
                                         <span class="peek-title" t="pStock">库存</span>

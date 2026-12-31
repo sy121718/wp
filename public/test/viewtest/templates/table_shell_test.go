@@ -528,7 +528,7 @@ func TestTableThumbRender(t *testing.T) {
 		`data-wb-hover="preview"`,
 		`data-wb-hover-placement="auto-x"`,
 		`class="wb-hover-trigger list-thumb list-thumb--md"`,
-		`<template class="wb-hover-panel">`,
+		`<template data-wb-hover-panel>`,
 		`<div class="list-thumb-preview">`,
 		`/storage/demo.png`,
 		`示例主图`,
@@ -548,7 +548,7 @@ func TestTableThumbRender(t *testing.T) {
 			t.Errorf("tableThumb 无图时缺少 %s，实际：%s", want, emptySrc)
 		}
 	}
-	if strings.Contains(emptySrc, `wb-hover-panel`) {
+	if strings.Contains(emptySrc, `data-wb-hover-panel`) {
 		t.Errorf("tableThumb 无图时不应渲染悬浮预览模板，实际：%s", emptySrc)
 	}
 }

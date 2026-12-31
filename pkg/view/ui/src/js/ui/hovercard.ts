@@ -13,7 +13,7 @@
  * 契约（一个触发器 + 一份面板，缺任一个则整个 host 不生效）：
  *   <span data-wb-hover>
  *     <button type="button" class="wb-hover-trigger">…</button>
- *     <template class="wb-hover-panel">…任意 HTML（不能带 <script>）…</template>
+ *     <template data-wb-hover-panel>…任意 HTML（不能带 <script>）…</template>
  *   </span>
  *
  * 触发与关闭：鼠标进入触发器或面板（面板里可能有链接，所以要能移进去）、键盘聚焦、
@@ -29,7 +29,7 @@
 
     var HOST = '[data-wb-hover]';
     var TRIGGER = '.wb-hover-trigger';
-    var PANEL = 'template.wb-hover-panel';
+    var PANEL = 'template[data-wb-hover-panel]';
     var CLOSE_BTN = '[data-wb-hover-close]';
     var GAP = 6;   // 触发器与卡片之间的间距
     var EDGE = 8;  // 距视口边缘的安全距离
