@@ -65,3 +65,13 @@ dropdb wp_schema_tmp
 
 生成物含时间戳与序列当前值，重生成后摘要会变；确认差异后刷新业务库水位。测试不跑迁移链：
 `support.NewMigratedPGTestDB` 克隆的模板库由 `schema.Apply` 建。
+
+### 主体授权前置
+
+完整 `Apply` 必须由具备创建角色、转移函数属主及全局结构安装能力的管理连接执行（建议超级管理连接）。base.sql 严格核验独立 `businessentity_checker`：NOLOGIN/NOSUPERUSER/NOBYPASSRLS/NOINHERIT、无角色成员关系；属性冲突直接失败。安装在事务内短暂授予 public CREATE 以转移函数属主，随后撤销，只保留五表 SELECT 和 sys_admin 三列 SELECT。运行连接不得继承或 SET ROLE checker。
+
+五表的固定 be_* 判定函数在 comment 阶段收尾，依赖五表、sys_admin、projects、sites 与 base.sql 全局前置。`TableStructureSQL` 不包含 base.sql；子集装载调用者必须先执行全局前置并提供完整依赖，缺少会明确报 role/function/relation 不存在，不得略过角色准备。固定函数撤销 PUBLIC EXECUTE；安装后运行 `scripts/rls-role-setup.sh` 按实际 `$ROLE` 逐函数授予 EXECUTE，或由测试管理装配给随机运行角色同样授权。缺少函数执行权限按拒绝处理。GUC 只承载可信服务设置的事务范围，并不抵抗数据库凭据泄露。
+
+治理目录是唯一无 subject 的读取：仅 business_entities SELECT 允许 active 真实超管且 app.subject_governance 严格等于 actor 文本；其他授权表及所有写入仍要求显式匹配的主体范围。该目录标志不授予业务数据权限。
+
+`public.be_lock_scope(subject uuid, actor bigint) RETURNS boolean` 是第八个固定函数：VOLATILE、checker SECURITY DEFINER、无表写权限。先核验匹配scope的active成员或严格治理，再以 `hashtextextended(subject::text,7640891576956012809)` 获取事务级advisory锁并重新核验。所有治理写与普通授权Scope必须共用此函数；仅调用判定函数不构成撤权并发保护。UUID哈希碰撞只保守串行。锁持续到事务结束，目录读取无主体时不得调用。
