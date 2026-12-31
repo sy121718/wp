@@ -30,7 +30,7 @@ func NewPublicSearchService(articles *Service, entitySource contentcontract.Enti
 	return s
 }
 func (s *PublicSearchService) PublicSearch(ctx context.Context, req *contentdto.PublicSearchReq) (*contentcontract.PublicSearchData, error) {
-	if req == nil || uuid.Validate(req.ProjectID) != nil || utf8.RuneCountInString(req.Query) > 64 || req.Limit < 0 || req.Limit > 20 {
+	if req == nil || uuid.Validate(req.ProjectID) != nil || uuid.Validate(req.SiteID) != nil || utf8.RuneCountInString(req.Query) > 64 || req.Limit < 0 || req.Limit > 20 {
 		return nil, contentenums.Err(contentenums.ErrInvalidParam)
 	}
 	out := &contentcontract.PublicSearchData{Articles: []contentcontract.PublicArticleHit{}, Products: []contentcontract.PublicProductHit{}}
@@ -45,7 +45,7 @@ func (s *PublicSearchService) PublicSearch(ctx context.Context, req *contentdto.
 	if limit == 0 {
 		limit = 8
 	}
-	articlePaths, err := s.publications.PublishedEntityIndex(ctx, req.ProjectID, contentcontract.EntityTypeArticle, req.Lang)
+	articlePaths, err := s.publications.PublishedEntityIndex(ctx, req.ProjectID, req.SiteID, contentcontract.EntityTypeArticle, req.Lang)
 	if err != nil {
 		return nil, err
 	}
@@ -73,11 +73,21 @@ func (s *PublicSearchService) PublicSearch(ctx context.Context, req *contentdto.
 	}
 	kind := strings.TrimSpace(s.entitySource.EntityKind())
 	if kind != "" {
-		entityPaths, err := s.publications.PublishedEntityIndex(ctx, req.ProjectID, kind, req.Lang)
+		entityPaths, err := s.publications.PublishedEntityIndex(ctx, req.ProjectID, req.SiteID, kind, req.Lang)
 		if err != nil {
 			return nil, err
 		}
-		entities, err := s.entitySource.SearchPublishedEntities(ctx, req.ProjectID, query, 20)
+		publishedEntityIDs := make([]string, 0, len(entityPaths))
+		for id, path := range entityPaths {
+			if strings.TrimSpace(id) != "" && strings.TrimSpace(path) != "" {
+				publishedEntityIDs = append(publishedEntityIDs, id)
+			}
+		}
+		if len(publishedEntityIDs) == 0 {
+			return out, nil
+		}
+		sort.Strings(publishedEntityIDs)
+		entities, err := s.entitySource.SearchPublishedEntities(ctx, req.ProjectID, query, publishedEntityIDs, limit)
 		if err != nil {
 			return nil, err
 		}

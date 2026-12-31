@@ -19,15 +19,15 @@ type ContentPublicHandle struct {
 func NewContentPublicHandle(search func(context.Context, *contentdto.PublicSearchReq) (*contentcontract.PublicSearchData, error)) *ContentPublicHandle {
 	return &ContentPublicHandle{search: search}
 }
-func resolvePublicSearchProjectID(c *web.Ctx, raw string) (string, bool) {
+func resolvePublicSearchScope(c *web.Ctx, raw string) (string, string, bool) {
 	reqProjectID := strings.TrimSpace(raw)
-	if trustedProjectID, _, _, _, ok := builtin.SiteScopeFromCtx(c); ok && trustedProjectID != "" {
-		if reqProjectID != "" && reqProjectID != trustedProjectID {
-			return "", false
+	if projectID, siteID, _, _, ok := builtin.SiteScopeFromCtx(c); ok && projectID != "" {
+		if reqProjectID != "" && reqProjectID != projectID {
+			return "", "", false
 		}
-		return trustedProjectID, true
+		return projectID, siteID, true
 	}
-	return reqProjectID, true
+	return "", "", false
 }
 
 func (h *ContentPublicHandle) Search(c *web.Ctx) (any, error) {
@@ -36,11 +36,12 @@ func (h *ContentPublicHandle) Search(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	projectID, ok := resolvePublicSearchProjectID(c, req.ProjectID)
+	projectID, siteID, ok := resolvePublicSearchScope(c, req.ProjectID)
 	if !ok {
 		return nil, contentenums.SiteForbidden()
 	}
 
 	req.ProjectID = projectID
+	req.SiteID = siteID
 	return h.search(c.Context(), req)
 }

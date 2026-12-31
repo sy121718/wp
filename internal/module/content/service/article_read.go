@@ -147,7 +147,7 @@ func articlePublicationFilter(ctx context.Context, index presentationcontract.Pu
 	if index == nil || req.ProjectID == "" {
 		return nil, nil
 	}
-	paths, err := index.PublishedEntityIndex(ctx, req.ProjectID, req.EntityType, "")
+	paths, err := index.PublishedEntityIndex(ctx, req.ProjectID, "", req.EntityType, "")
 	if err != nil {
 		return nil, err
 	}

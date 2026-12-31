@@ -101,8 +101,8 @@ func TestKeywordEntrancesShareOnePattern(t *testing.T) {
 				}, 20, 0)
 				return err
 			}},
-			{"站内搜索", func() error { _, err := m.SearchPublished(ctx, projectID, keywordProbe, 20, false); return err }},
-			{"工作台选品", func() error { _, err := m.SearchPublished(ctx, projectID, keywordProbe, 20, true); return err }},
+			{"站内搜索", func() error { _, err := m.SearchPublished(ctx, projectID, keywordProbe, nil, 20, false); return err }},
+			{"工作台选品", func() error { _, err := m.SearchPublished(ctx, projectID, keywordProbe, nil, 20, true); return err }},
 			{"分类搜索森林", func() error {
 				_, _, err := m.ListCategorySearchForest(ctx, projectID, keywordProbe)
 				return err

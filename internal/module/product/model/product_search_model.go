@@ -11,7 +11,7 @@ import (
 	"go_wp/pkg/rls"
 )
 
-func (m *Model) SearchPublished(ctx context.Context, projectID, keyword string, limit int, matchSKU bool) (list []*ProductEntity, err error) {
+func (m *Model) SearchPublished(ctx context.Context, projectID, keyword string, publishedIDs []string, limit int, matchSKU bool) (list []*ProductEntity, err error) {
 	projectID = strings.TrimSpace(projectID)
 	keyword = strings.TrimSpace(keyword)
 	if projectID == "" || keyword == "" {
@@ -31,6 +31,9 @@ func (m *Model) SearchPublished(ctx context.Context, projectID, keyword string, 
 			Select(columns).
 			Where("project_id = ?", projectID).
 			Where("status = ?", productenums.StatusPublished)
+		if len(publishedIDs) > 0 {
+			q = q.Where("id IN ?", publishedIDs)
+		}
 		const text = `products.name ILIKE ? ESCAPE '\' OR products.subtitle ILIKE ? ESCAPE '\'`
 		if matchSKU {
 			// 仅工作台可按编码定位商品。用 EXISTS 保留每件商品一行，命中多个规格也只占一个名额。

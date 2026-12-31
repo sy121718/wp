@@ -22,5 +22,5 @@ type EntitySearchHit struct {
 // 由上层或业务模块提供适配器并在组合根登记，content 不直接依赖业务模块包。
 type EntitySearchSource interface {
 	EntityKind() string
-	SearchPublishedEntities(ctx context.Context, projectID, keyword string, limit int) ([]*EntitySearchHit, error)
+	SearchPublishedEntities(ctx context.Context, projectID, keyword string, publishedIDs []string, limit int) ([]*EntitySearchHit, error)
 }

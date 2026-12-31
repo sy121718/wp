@@ -171,9 +171,12 @@ func (s *Service) EntityKind() string {
 	return productcontract.EntityTypeProduct
 }
 
-func (s *Service) SearchPublishedEntities(ctx context.Context, projectID, keyword string, limit int) ([]*contentcontract.EntitySearchHit, error) {
-	// 公开站内搜索仅匹配名称与副标题，避免暴露内部 SKU 组成。
-	hits, err := s.m.SearchPublished(ctx, projectID, keyword, limit, false)
+func (s *Service) SearchPublishedEntities(ctx context.Context, projectID, keyword string, publishedIDs []string, limit int) ([]*contentcontract.EntitySearchHit, error) {
+	// 公开站内搜索先限定本站发布ID再分页，仅匹配名称与副标题。
+	if len(publishedIDs) == 0 {
+		return nil, nil
+	}
+	hits, err := s.m.SearchPublished(ctx, projectID, keyword, publishedIDs, limit, false)
 	if err != nil {
 		return nil, err
 	}
@@ -197,7 +200,7 @@ func (s *Service) SearchPublishedProducts(ctx context.Context, projectID, keywor
 	if projectID == "" || keyword == "" {
 		return nil, nil
 	}
-	rows, err := s.m.SearchPublished(ctx, projectID, keyword, limit, true)
+	rows, err := s.m.SearchPublished(ctx, projectID, keyword, nil, limit, true)
 	if err != nil {
 		return nil, err
 	}

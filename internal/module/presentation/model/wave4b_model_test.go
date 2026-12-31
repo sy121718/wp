@@ -155,7 +155,7 @@ func TestWave4BModelSoftDeleteGCVersionAndLocator(t *testing.T) {
 	if err := m.MarkPublishedLang(ctx, presentationmodel.PublicationRecord{PresentationID: instArch, Lang: "zh-CN", ActivePath: "/p/archive", ArtifactID: artArch, ArtifactHash: "h-arch", PublishedAt: now}); err != nil {
 		t.Fatal(err)
 	}
-	pubPaths, err := m.ListPublicEntityPaths(ctx, projectID, "product", "zh-CN")
+	pubPaths, err := m.ListPublicEntityPaths(ctx, projectID, "", "product", "zh-CN")
 	if err != nil || pubPaths[entID] != "/p/detail" {
 		t.Fatalf("ListPublicEntityPaths 应仅返回 detail 实例路径: got=%v err=%v", pubPaths, err)
 	}

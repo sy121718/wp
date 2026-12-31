@@ -74,7 +74,7 @@ func TestWorkbenchProductPicker(t *testing.T) {
 		for _, q := range []string{"disabled-code", "SKU-058", "' OR 1=1 --"} {
 			check(t, q, nil, 20)
 		}
-		if found, err := products.SearchPublishedEntities(ctx, pid, "PART-501", 20); err != nil || len(found) != 0 {
+		if found, err := products.SearchPublishedEntities(ctx, pid, "PART-501", []string{one}, 20); err != nil || len(found) != 0 {
 			t.Fatalf("公开检索不应暴露内部规格：%v %v", found, err)
 		}
 		if found, err := svc.ProductSearchItems(ctx, other, "SKU-060", nil, 20); err != nil || len(found) != 0 {

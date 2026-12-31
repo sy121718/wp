@@ -7,12 +7,12 @@ import (
 	"strings"
 )
 
-func (s *Service) PublishedEntityIndex(ctx context.Context, projectID, entityType, lang string) (map[string]string, error) {
-	if uuid.Validate(projectID) != nil || strings.TrimSpace(entityType) == "" {
+func (s *Service) PublishedEntityIndex(ctx context.Context, projectID, siteID, entityType, lang string) (map[string]string, error) {
+	if uuid.Validate(projectID) != nil || (siteID != "" && uuid.Validate(siteID) != nil) || strings.TrimSpace(entityType) == "" {
 		return map[string]string{}, nil
 	}
 	if strings.TrimSpace(lang) == "" {
 		lang = projectcontract.DefaultLocale(ctx, s.project, projectID)
 	}
-	return s.m.ListPublicEntityPaths(ctx, projectID, entityType, lang)
+	return s.m.ListPublicEntityPaths(ctx, projectID, siteID, entityType, lang)
 }

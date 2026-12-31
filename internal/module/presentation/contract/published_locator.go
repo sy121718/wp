@@ -38,7 +38,8 @@ type PublishedEntityLocator interface {
 }
 
 type PublishedEntityIndex interface {
-	PublishedEntityIndex(context.Context, string, string, string) (map[string]string, error)
+	// PublishedEntityIndex 的 siteID 为空时供后台按工程汇总，访客必须传可信站点。
+	PublishedEntityIndex(ctx context.Context, projectID, siteID, entityType, lang string) (map[string]string, error)
 }
 
 type ArchiveStateReader interface {
