@@ -187,6 +187,8 @@ func HTTPIdempotencyMiddleware(store IdempotencyStore, required bool) web.Middle
 		capture := &idempotencyWriter{ResponseWriter: c.Writer()}
 		c.SetWriter(capture)
 		c.Next()
+		// 返回 Result 的处理器在链结束后才渲染，台账需要先取得真实响应。
+		c.RenderPending()
 		if !c.Written() {
 			return
 		}
