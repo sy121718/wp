@@ -1,5 +1,5 @@
 import { observeGeometrySnapshot, rebaseGeometryJournal } from '../geometry-journal.js';
-import { applyHistoryStep, captureDocument, makeHistoryStepFromCapture, mergeHistoryStep, type DocumentCapture } from '../history-patch.js';
+import { applyHistoryStep, captureDocument, makeHistoryStepFromCapture, mergeHistoryStep } from '../history-patch.js';
 import { invalidateGeometry } from '../geometry-epoch.js';
 import { wbText, wbFormat } from '../i18n.js';
 import { cancelGeometry, refreshGeometry, installGeometry } from '../geometry-canvas.js';
@@ -7,7 +7,7 @@ import { cancelGeometry, refreshGeometry, installGeometry } from '../geometry-ca
 // 方法以 `this` 互调，由 index.js 用 Object.assign 合并为同一个 workbench 实例。
 import { meta, draftBackupKey, paletteItems, paletteGroups, controlLabel } from '../core.js';
 import { alignKeyOf, alignIsPlain, repairOrphanNodes } from '../catalog.js';
-import type { EditorInstance, EditorMethods, Device } from '../instance.ts';
+import type { EditorInstance, StateController, Device } from '../instance.ts';
 import type { EditorDocument, ComponentNode } from '../contracts.ts';
 
 /** 插件组件声明：应用注入的 `meta.plugins` 条目只用到 type。 */
@@ -15,30 +15,17 @@ interface PluginItem {
     type: string;
 }
 
-/**
- * 运行态实例：恢复备份时脚本会把 selectedId 清成 null（无选中），
- * 节流定时器的清空写 null（与 setTimeout 返回值同语义）。
- */
-type StateThis = Omit<EditorInstance, 'selectedId' | '_backupTimer'> & {
-    selectedId: string | null;
-    _backupTimer: ReturnType<typeof setTimeout> | null;
-    insertPlacement: InsertPlacement;
-    renderInsertPlacement(): void;
-    renderOrphanDiagnostics(): void;
-};
-
 /** meta 上应用额外写入的键（EditorMeta 不声明，但运行时存在）。 */
 type MetaWithPlugins = typeof meta & { plugins?: PluginItem[] };
 
-/** 插入落点：实例接口未声明，由 state 模块与 canvas 模块各自收窄运行态。 */
+/** 插入落点与组件库选择器共用。 */
 export type InsertPlacement = 'root' | 'inside' | 'before' | 'after';
 
 /** 把 snapshot() 留下的占位步用「变更前 → 当前」的浅节点增量 Patch 填充。 */
 function commitPendingHistory(self: EditorInstance): void {
-    var box = self as unknown as { _historyCapture?: DocumentCapture | null; _pendingPatchIds?: Set<string> | null; _canvasNeedsFull?: boolean };
-    if (!box._historyCapture) return;
-    var capture = box._historyCapture;
-    box._historyCapture = null;
+    if (!self._historyCapture) return;
+    var capture = self._historyCapture;
+    self._historyCapture = null;
     var step = makeHistoryStepFromCapture(capture, self.doc);
     var top = self.undoStack[self.undoStack.length - 1];
     var previous = self.undoStack.length >= 2 ? self.undoStack[self.undoStack.length - 2] : undefined;
@@ -47,29 +34,29 @@ function commitPendingHistory(self: EditorInstance): void {
         if (mergeHistoryStep(previous, step)) {
             // 同节点、同字段、500ms 内连续编辑合并：当前占位步直接丢弃，前一歩已更新。
             self.undoStack.pop();
-            recordDirtyPreview(box, previous!);
+            recordDirtyPreview(self, previous!);
             return;
         }
         self.undoStack[self.undoStack.length - 1] = step;
-        recordDirtyPreview(box, step);
+        recordDirtyPreview(self, step);
         return;
     }
     if (step) {
         const last = self.undoStack[self.undoStack.length - 1];
         if (mergeHistoryStep(last, step)) {
-            recordDirtyPreview(box, last!);
+            recordDirtyPreview(self, last!);
             return;
         }
         self.undoStack.push(step);
         if (self.undoStack.length > 100) self.undoStack.shift();
-        recordDirtyPreview(box, step);
+        recordDirtyPreview(self, step);
     }
 }
 
-function moveHistory(self: StateThis, direction: -1 | 1) {
+function moveHistory(self: EditorInstance, direction: -1 | 1) {
     // 先落定待提交快照，避免重做覆盖尚未提交的编辑。
     cancelGeometry(self);
-    commitPendingHistory(self as unknown as EditorInstance);
+    commitPendingHistory(self);
     const undo = direction === -1;
     const step = (undo ? self.undoStack : self.redoStack).pop();
     if (!step) return;
@@ -89,11 +76,11 @@ function moveHistory(self: StateThis, direction: -1 | 1) {
         var selectionLabel = document.getElementById('wb-selection-label');
         if (selectionLabel) selectionLabel.textContent = '';
     }
-    rebaseGeometryJournal(self as unknown as EditorInstance);
-    recordDirtyPreview(self as unknown as { _pendingPatchIds?: Set<string> | null; _canvasNeedsFull?: boolean }, step);
+    rebaseGeometryJournal(self);
+    recordDirtyPreview(self, step);
     // 撤销和重做强制走整页收敛：确保之前拖拽产生的 <style data-node-style> 与绝对定位样式彻底清除，
     // 250ms 防抖会合并连续 Ctrl+Z 的整页刷新。
-    (self as unknown as { _canvasNeedsFull?: boolean })._canvasNeedsFull = true;
+    self._canvasNeedsFull = true;
     self.renderTree(); self.refreshCanvas(); self.syncInspector();
     self.saveState = 'dirty';
     self.notice = '';
@@ -112,14 +99,7 @@ function recordDirtyPreview(
     step.changes.forEach(function (change) { box._pendingPatchIds!.add(change.nodeId); });
 }
 
-export const stateMethods: EditorMethods<
-    | 'setDevice' | 'renderUI' | 'registerPluginPalette' | 'snapshot' | 'commitPendingHistory' | 'undo' | 'redo'
-    | 'bindStateControls' | 'backupKey' | 'backupDoc' | 'clearBackup' | 'maybeOfferBackup'
-> &
-    ThisType<StateThis> & {
-        renderInsertPlacement(): void;
-        renderOrphanDiagnostics(): void;
-    } = {
+export const stateMethods: StateController & ThisType<EditorInstance> = {
     // ---------------- 视图动作 ----------------
     // 设备预设：画布宽度 → iframe 视口宽度，媒体查询自动命中对应断点。
     // bp 仅用于画布外框样式（desktop/tablet/mobile 三档真实断点）。
@@ -128,7 +108,11 @@ export const stateMethods: EditorMethods<
         const changed = this.device !== d;
         cancelGeometry(this);
         this.device = d;
-        if (changed) this.syncDiagnostics?.();
+        if (changed) {
+            // 旧设备的请求即使在切回原设备后才返回，也不允许再写入。
+            if (this._geometryPendingPatch) this.refreshCanvas();
+            this.syncDiagnostics?.();
+        }
         refreshGeometry(this);
         var DEF: Record<Device, { w: number; bp: Device }> = {
             desktop: { w: 0, bp: 'desktop' },
@@ -277,10 +261,10 @@ export const stateMethods: EditorMethods<
     },
     // ---------------- 快照与提交 ----------------
     snapshot() {
-        observeGeometrySnapshot(this as unknown as EditorInstance);
+        observeGeometrySnapshot(this);
         invalidateGeometry(this);
-        commitPendingHistory(this as unknown as EditorInstance);
-        (this as unknown as { _historyCapture?: DocumentCapture | null })._historyCapture = captureDocument(this.doc);
+        commitPendingHistory(this);
+        this._historyCapture = captureDocument(this.doc);
         this.undoStack.push({ nodeId: '$pending', beforePatch: null, afterPatch: null, changes: [] });
         if (this.undoStack.length > 100) this.undoStack.shift();
         this.redoStack.length = 0;
@@ -291,7 +275,7 @@ export const stateMethods: EditorMethods<
     },
     /** commitPendingHistory 将 snapshot() 留下的待提交快照落定为增量步骤（画布刷新前调用）。 */
     commitPendingHistory() {
-        commitPendingHistory(this as unknown as EditorInstance);
+        commitPendingHistory(this);
     },
     undo() { moveHistory(this, -1); },
     redo() { moveHistory(this, 1); },
@@ -306,7 +290,7 @@ export const stateMethods: EditorMethods<
         var self = this;
         if (this._backupTimer) return; // 节流 500ms
         this._backupTimer = setTimeout(function () {
-            self._backupTimer = null;
+            self._backupTimer = undefined;
             try {
                 localStorage.setItem(self.backupKey(), JSON.stringify({
                     doc: self.doc,
@@ -319,7 +303,7 @@ export const stateMethods: EditorMethods<
     clearBackup() {
         if (this._backupTimer) {
             clearTimeout(this._backupTimer);
-            this._backupTimer = null;
+            this._backupTimer = undefined;
         }
         try { localStorage.removeItem(this.backupKey()); } catch (e) {}
     },
@@ -346,9 +330,9 @@ export const stateMethods: EditorMethods<
             : wbFormat(wbText('wbBackupFound', '检测到未保存的草稿备份（{time}）'), { time: savedAt });
         var applyBackup = function () {
             self.doc = backup!.doc!;
-            rebaseGeometryJournal(self as unknown as EditorInstance);
+            rebaseGeometryJournal(self);
             self.draftVersion = backup!.version || self.draftVersion;
-            self.selectedId = null;
+            self.selectedId = '';
             self.saveState = 'dirty';
             self.renderTree(); self.flushCanvas(); self.syncInspector(); self.renderUI();
             if (self.scheduleAutoSave) self.scheduleAutoSave();

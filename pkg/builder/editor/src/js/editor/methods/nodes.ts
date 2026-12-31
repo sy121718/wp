@@ -11,54 +11,8 @@ import { reclaimColumns } from '../layout-edit.js';
 import { locate } from '../geometry-transaction.js';
 import { gridOf, gridChoice, gridPicker, layoutLabels } from '../grid-layout.js';
 import { MAX_NEST_DEPTH } from '../geometry.js';
-import type { EditorInstance, DropPlacement, NodeLocation, SelectOptions } from '../instance.ts';
+import type { EditorInstance, DropPlacement, NodeLocation, SelectOptions, NodeController, WalkCallback, AlignAction, SlotFrame } from '../instance.ts';
 import type { ComponentNode } from '../contracts.ts';
-
-/** 树遍历回调：叶子需要兄弟数组与下标来定位。 */
-type WalkCallback = (node: ComponentNode, parent: ComponentNode | null, siblings: ComponentNode[], index: number) => void | boolean;
-
-/** 对齐动作（结构型组件的 children ↔ props 数组同步）。 */
-interface AlignAction {
-    op: 'insert' | 'remove' | 'move';
-    index: number;
-    to?: number;
-}
-
-/** 遍历时的筹集位置：NodeLocation 的 TS 镜像只声明了「父 + 下标」，
- *  但运行时 findLocation 还带 node / siblings（删除与移动都要用），
- *  因此本模块用更宽的形状实现，调用方按 NodeLocation 消费。 */
-interface Located extends NodeLocation {
-    node: ComponentNode;
-    siblings: ComponentNode[];
-}
-
-/**
- * 本模块实现的成员相对实例接口更宽（walk 的回调多两个参数、
- * findLocation 带 node/siblings、syncAlignFromChildren 收结构化动作），
- * 用覆盖签名把实现与消费两侧都表达清楚：消费侧仍按 EditorInstance 的窄签名，
- * 实现侧按下列宽签名。
- */
-/**
- * 本模块对实例方法的**宽实现**：实例接口里的签名更窄（例如 walk 返回 void），
- * 这里按实际返回值声明，构造成员后再与实例接口对上。
- *
- * 必须列全本模块的每个方法：漏列的方法不会从 EditorInstance 的 Omit 里剔除，
- * 于是 instance.ts 会认为「没人实现它」而报缺成员。
- */
-type NodesOverrides = Pick<EditorInstance,
-    'findNode' | 'findParent' | 'isInsideTarget' | 'containsNode'
-    | 'maxDepth' | 'moveNode' | 'showNodeMenu' | 'moveNodeOrder'
-    | 'normalizeSelection' | 'select' | 'selectMany' | 'exitMultiSelection'
-    | 'selectSlotFrame'
-> & {
-    walk(list: ComponentNode[], fn: WalkCallback, parent?: ComponentNode | null): boolean;
-    findLocation(id: string): Located | null;
-    syncAlignFromChildren(parent: ComponentNode, action: AlignAction): boolean;
-    removeById(id: string): Located | null;
-};
-
-/** 方法体里的 this：实例 + 本模块的宽签名。 */
-type NodesThis = Omit<EditorInstance, keyof NodesOverrides> & NodesOverrides;
 
 /** 右键菜单项：enabled 为 false 时显示为禁用态。 */
 interface MenuItem {
@@ -68,32 +22,7 @@ interface MenuItem {
     danger?: boolean;
 }
 
-/** 槽位选择帧：桥接层上报的槽位事实。 */
-interface SlotFrame {
-    slot?: unknown;
-    ref?: unknown;
-    refKind?: unknown;
-    id?: unknown;
-    degrade?: unknown;
-}
-
-/** 槽位运行态：页面里没有它的节点，只记录引用与可编辑目标。 */
-interface SlotState {
-    slot: string;
-    ref: string;
-    refKind: string;
-    nodeId: string;
-    degradable: boolean;
-}
-
-/** 恢复的实例运行态：selectedSlot 在运行时是槽位对象（接口里声明为 string | null），
- *  pendingInsertTarget 在运行时是 { id, placement }（接口里声明为 string | null）。 */
-type SlotThis = Omit<NodesThis, 'selectedSlot' | 'pendingInsertTarget'> & {
-    selectedSlot: SlotState | null;
-    pendingInsertTarget: { id: string; placement: DropPlacement } | null;
-};
-
-export const nodesMethods = {
+export const nodesMethods: NodeController & ThisType<EditorInstance> = {
             // ---------------- 节点查找 ----------------
             walk(list: ComponentNode[], fn: WalkCallback, parent?: ComponentNode | null): boolean {
                 for (var i = 0; i < list.length; i++) {
@@ -115,8 +44,8 @@ export const nodesMethods = {
                 });
                 return found;
             },
-            findLocation(id: string): Located | null {
-                var location: Located | null = null;
+            findLocation(id: string): NodeLocation | null {
+                var location: NodeLocation | null = null;
                 this.walk(this.doc.root, function (n, p, siblings, idx) {
                     if (n.id === id) { location = { node: n, parent: p, parentId: p ? p.id : '', siblings: siblings, index: idx }; return false; }
                 });
@@ -126,7 +55,7 @@ export const nodesMethods = {
             // （tabs/accordion —— 拖入其内部即新增一个面板 / 折叠项，props 数组同步补一条）。
             // 条目只是 props 数组的原子组件（开关组、筛选标签……）不能作为容器：
             // 选中它时再点组件库应落在它之后，插进去会得到「原子组件带子节点」的编译错误。
-            isInsideTarget(node: ComponentNode): boolean {
+            isInsideTarget(node: ComponentNode | null | undefined): boolean {
                 if (!node) return false;
                 if ([
                     'core.container', 'core.dialog', 'core.bottomsheet', 'core.slider',
@@ -152,7 +81,7 @@ export const nodesMethods = {
             // removeById 画布删除的唯一入口：先把父级（结构型组件）的内容数组同步删掉
             // 对应条目，再摘除节点 —— 删除页签面板 / 折叠项不再留下「标签数 ≠ 面板数」。
             // 顺序：先删 children 再对齐，alignFromChildren 才能看到「变更后」的子节点数。
-            removeById(id: string): Located | null {
+            removeById(id: string): NodeLocation | null {
                 var location = this.findLocation(id);
                 if (!location) return null;
                 var parent = location.parent, index = location.index;
@@ -168,7 +97,7 @@ export const nodesMethods = {
                 return (node.children || []).some(function (child) { return self.containsNode(child, id); });
             },
             // maxDepth 统计某节点子树最大深度（叶子=1，含自身），用于限制容器嵌套层级。
-            maxDepth(node: ComponentNode): number {
+            maxDepth(node: ComponentNode | null | undefined): number {
                 if (!node || !(node.children && node.children.length)) return 1;
                 var self = this, max = 0;
                 node.children.forEach(function (c) {
@@ -318,7 +247,7 @@ export const nodesMethods = {
 
             // 同层上移/下移（dir: -1 上移, 1 下移）。
             moveNodeOrder(id: string, dir: number): void {
-                moveSelection(this as unknown as EditorInstance,id,dir);
+                moveSelection(this,id,dir);
             },
 
             // ---------------- 选择与联动 ----------------
@@ -449,4 +378,4 @@ export const nodesMethods = {
                 this.markTreeSelection(); // 结构树里没有槽位节点，此举只为清掉旧高亮
                 this.showEdit();
             },
-} as NodesOverrides & ThisType<SlotThis>;
+};

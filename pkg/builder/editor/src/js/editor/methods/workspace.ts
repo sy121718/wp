@@ -5,7 +5,7 @@ import { layoutLabels } from '../grid-layout.js';
 import { wbText } from '../i18n.js';
 import { postToCanvas } from '../bridge-channel.js';
 // 工作区交互只控制面板与画布状态，文档仍由既有节点方法维护。
-import type { EditorInstance } from '../instance.ts';
+import type { EditorInstance, WorkspaceController } from '../instance.ts';
 import type { ComponentNode } from '../contracts.ts';
 
 /** 画布状态上报的一条节点事实。 */
@@ -21,23 +21,7 @@ interface CanvasNodeState {
     bindingFallback?: string;
 }
 
-/**
- * 本模块的宽实现：实例接口里这几个方法声明得不带参数或收 string
- * （toggleNavigator() / setMobilePanel(open) / setPreviewMode(mode)），
- * 而调用方实际传布尔值 —— 运行时按真值使用，这里按实际参数声明。
- */
-interface WorkspaceOverrides {
-    initWorkspace(): void;
-    setMobilePanel(open: boolean): void;
-    toggleNavigator(open: boolean): void;
-    setPreviewMode(preview: boolean): void;
-    syncCanvasState(): void;
-}
-
-/** 方法体里的 this：实例 + 本模块的宽签名。 */
-type WorkspaceThis = Omit<EditorInstance, keyof WorkspaceOverrides> & WorkspaceOverrides;
-
-export const workspaceMethods = {
+export const workspaceMethods: WorkspaceController & ThisType<EditorInstance> = {
     initWorkspace() {
         var self = this;
         document.querySelectorAll<HTMLElement>('[data-wb-icon]').forEach(function (el) {
@@ -54,7 +38,11 @@ export const workspaceMethods = {
             }
         });
         document.querySelectorAll<HTMLElement>('[data-wb-view]').forEach(function (button) {
-            button.addEventListener('click', function () { self.showPanel(button.dataset.wbView as string); });
+            button.addEventListener('click', function () {
+                const view = button.dataset.wbView;
+                if (view === 'library' || view === 'edit' || view === 'settings' ||
+                    view === 'global' || view === 'history' || view === 'diagnostics') self.showPanel(view);
+            });
         });
         // 空画布只展示目录中当前上下文可插入的组件，默认值、校验及撤销均沿用组件库。
         document.querySelectorAll<HTMLButtonElement>('[data-wb-quick-type]').forEach(button => {
@@ -145,8 +133,7 @@ export const workspaceMethods = {
             });
         }
         collect(this.doc.root);
-        var box = this as unknown as { _bridgeDocRev?: number };
-        box._bridgeDocRev = (box._bridgeDocRev || 0) + 1;
+        this._bridgeDocRev = (this._bridgeDocRev || 0) + 1;
         postToCanvas('wb-editor-state', {
             nodes: nodes,
             layoutLabels: layoutLabels(),
@@ -158,7 +145,7 @@ export const workspaceMethods = {
             busy: !!this.busy,
             device: this.device,
             doc: this.doc,
-            docRev: box._bridgeDocRev
+            docRev: this._bridgeDocRev
         });
     }
-} as Pick<EditorInstance, never> & WorkspaceOverrides & ThisType<WorkspaceThis>;
+};

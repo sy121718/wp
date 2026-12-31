@@ -757,8 +757,11 @@ export interface ProductSearchQuery {
  * 扩展点（媒体库、业务面板）走 extras，不进这个接口。
  */
 export interface EditorHost {
+    fetchPreview(wb: EditorInstance): Promise<string>;
+    fetchInspector(wb: EditorInstance, node: ComponentNode, reason?: 'tab'): Promise<string>;
+    createNavigation(wb: EditorInstance, item: {title: string; path: string; kind: string}): Promise<{id: string; label: string; title: string}>;
     /** 传入画布或候选预览的 iframe；null 为独立的只读交互预览。 */
-    submitPreview?: (wb: EditorInstance, frame: HTMLIFrameElement | null) => void;
+    submitPreview: (wb: EditorInstance, frame: HTMLIFrameElement | null) => void;
     csrfHeaders(extra?: Record<string, string>): Record<string, string>;
     save(wb: EditorInstance, savedDocument: string): Promise<Record<string, unknown>>;
     afterSave(wb: EditorInstance, savedDocument: string): void;

@@ -12,29 +12,13 @@ import { loadCollections, fillInspectorSlots, renderInspectorExtras, sectionFor,
 import { attachDynamicBindings } from './controls/dynamic-binding.js';
 import { inspectorTabOf } from '../experience.js';
 import { renderActionTargets, renderButtonTargets } from '../actions.js';
-import type { InspectorContext } from '../actions.ts';
 import { clearFieldError, fieldContract, fieldContractError, showFieldError } from './controls/base.js';
 import { get, set, unbindBoundProp } from './controls/base.js';
 import { bindColumnFields } from './controls/columns.js';
 import type { ControlContext } from './controls/base.ts';
 import { upgradeNativeSelects, renderFieldHints, refreshFieldHints } from './controls/selects.js';
 import type { ComponentNode } from '../contracts.ts';
-import type { EditorInstance } from '../instance.ts';
-
-/** 宿主提供的检查器扩展：片段渲染与菜单项创建（EditorHost 索引签名下的实际形状）。 */
-interface NavigationItem {
-    id?: string;
-    label?: string;
-    title?: string;
-}
-
-interface InspectorHost {
-    fetchInspector(wb: EditorInstance, node: ComponentNode, reason?: 'tab'): Promise<string> | string;
-    createNavigation(
-        wb: EditorInstance,
-        item: { title: string; path: string; kind: string },
-    ): Promise<NavigationItem | null> | NavigationItem | null;
-}
+import type { EditorInstance, InspectorController } from '../instance.ts';
 
 /** 检查器面板根：除常规 HTMLElement 外，运行时还挂了 focusout / composition 处理器字段。 */
 type InspectorPanel = HTMLElement & {
@@ -60,33 +44,6 @@ interface FieldElement extends HTMLElement {
     checked?: boolean;
     validity?: ValidityState | null;
 }
-
-/**
- * 本模块方法的实现签名（节点/面板形状与实例接口的窄声明不同）：
- * 片段端点实际收面板元素、编排入口收控件上下文、创建菜单项走宿主扩展。
- *
- * 必须列全本模块的方法：漏列的方法不会从 EditorInstance 的 Omit 里剔除，
- * 实例装配时会被认为「没人实现它」。
- */
-interface InspectorOverrides {
-    invalidateInspector(): void;
-    fetchInspectorPanel(node: ComponentNode, panel: Element, done: () => void, reason?: 'tab'): void;
-    arrangeInspector(ctx: ControlContext): void;
-    bindInspector(): void;
-    refreshFieldHints(): void;
-    applyLinkedFields(changedPath: string): boolean;
-    syncInspector(reason?: 'tab'): void;
-}
-
-/** 内部状态的实际形状：_inspectorNode 运行时是「上回渲染的节点对象或 null」，接口里声明为 string。 */
-interface InspectorState {
-    _inspectorNode: ComponentNode | null;
-}
-
-/** 方法体里的 this：实例 + 本模块的宽签名 + 宿主注入的工程上下文（无工程时返回空）。 */
-type InspectorThis = Omit<EditorInstance, keyof InspectorOverrides | '_inspectorNode'> & InspectorOverrides & InspectorState & {
-    contextProjectId?: () => string | null;
-};
 
 interface TextFocusRequest {
     doc: EditorInstance['doc'];
@@ -154,7 +111,7 @@ function enhanceSyncGroupField(ctx: ControlContext): void {
     input.addEventListener('input', updatePeers);
 }
 
-export const inspectorMethods = {
+export const inspectorMethods: InspectorController & ThisType<EditorInstance> = {
             // 撤销替换了节点对象：先废止请求与旧控件，再读取新快照。
             invalidateInspector(): void {
                 this._inspectorReq = (this._inspectorReq || 0) + 1;
@@ -182,9 +139,9 @@ export const inspectorMethods = {
                 var seq = (this._inspectorReq = (this._inspectorReq || 0) + 1);
                 // 检查器片段由宿主端点渲染（组件 schema、工程实体选项与文案都属于应用）。
                 // 局部变量仍是同一个宿主对象：方法调用保持原接收者，不改运行时语义。
-                var host = getHost() as unknown as InspectorHost;
+                var host = getHost();
                 panel.setAttribute('aria-busy', 'true');
-                Promise.resolve(host.fetchInspector(self as unknown as EditorInstance, node, reason)).then(function (html) {
+                Promise.resolve(host.fetchInspector(self, node, reason)).then(function (html) {
                     if (seq !== self._inspectorReq) return;   // 过期响应：丢弃
                     panel.removeAttribute('aria-busy');
                     // morph 前记录分组开合态与正在聚焦的同路径输入控件：
@@ -363,7 +320,7 @@ export const inspectorMethods = {
                     const path = el.getAttribute('data-wb-path');
                     if (!path) return;
                     const liveNode = self.findNode(boundNode.id);
-                    if (!liveNode || !canEditInspectorFields(self as unknown as EditorInstance, liveNode, ['props.' + path])) return;
+                    if (!liveNode || !canEditInspectorFields(self, liveNode, ['props.' + path])) return;
                     var kind = el.getAttribute('data-wb-kind') || 'text';
                     var value: unknown;
                     if (el.type === 'checkbox') { value = el.checked; }
@@ -423,7 +380,7 @@ export const inspectorMethods = {
                     // P2-1：字段契约前置校验。非法组合就地提示并阻止写入，
                     // 不让它进入草稿后在存草稿时才由服务端 422 打回。
                     var contract = fieldContract(boundNode, 'props.' + path, value);
-                    var errorCtx: ControlContext = { panel: panel!, node: boundNode, self: self as unknown as EditorInstance };
+                    var errorCtx: ControlContext = { panel: panel!, node: boundNode, self: self };
                     const invalid = contract.error || (boundNode.type === 'core.productList' ? catalogError(path,String(value)) : '');
                     if (invalid) {
                         showFieldError(errorCtx, 'props.' + path, invalid);
@@ -434,7 +391,7 @@ export const inspectorMethods = {
                         value = contract.normalized;
                         el.value = String(value);
                     }
-                    if(geometryField("props."+path)){void commitGeometryEdit(self as unknown as EditorInstance,boundNode,{["props."+path]:value},(_target,proxy)=>{proxy.applyLinkedFields("props."+path);});return;}
+                    if(geometryField("props."+path)){void commitGeometryEdit(self,boundNode,{["props."+path]:value},(_target,proxy)=>{proxy.applyLinkedFields("props."+path);});return;}
                     // 值没变就不写历史：点别的控件会让当前输入框先失焦并补发一次
                     // change，同一个值被提交两遍就把一次动作记成两条历史，
                     // 用户要按两次撤销才回到原状。数字字段在上面已判等，
@@ -561,7 +518,7 @@ export const inspectorMethods = {
                     const media = e.target as HTMLInputElement | null;
                     const key = media?.getAttribute?.('data-wb-media-url');
                     if (media && key && boundNode && self.selectedId === boundNode.id) {
-                        const ctx = { panel: panel!, node: boundNode, self: self as unknown as EditorInstance };
+                        const ctx = { panel: panel!, node: boundNode, self: self };
                         const path = 'props.' + key;
                         const err = fieldContractError(boundNode, path, media.value);
                         if (err) { media.setAttribute('aria-invalid', 'true'); showFieldError(ctx, path, err); }
@@ -622,8 +579,8 @@ export const inspectorMethods = {
                     btn.disabled = true;
                     say('');
                     // 菜单项创建是宿主业务写操作（权限与实体校验在应用）；工具只接返回的实体事实。
-                    var host = getHost() as unknown as InspectorHost;
-                    Promise.resolve(host.createNavigation(self as unknown as EditorInstance, { title: title, path: path, kind: kind })).then(function (item) {
+                    var host = getHost();
+                    Promise.resolve(host.createNavigation(self, { title: title, path: path, kind: kind })).then(function (item) {
                         btn.disabled = false;
                         if (!item || !item.id) { say(wbText('wbSys196', '新建失败，请稍后重试。')); return; }
                         var sel = panel!.querySelector<HTMLSelectElement>('select[data-wb-path="' + fieldKey + '"]');
@@ -781,7 +738,7 @@ export const inspectorMethods = {
                 var panel = document.getElementById('inspector-panel');
                 var node = this.findNode(this.selectedId);
                 if (!panel || !node) return;
-                refreshFieldHints({ panel: panel, node: node, self: this as unknown as EditorInstance });
+                refreshFieldHints({ panel: panel, node: node, self: this });
                 updatePropertyTools(panel);
             },
 
@@ -844,7 +801,7 @@ export const inspectorMethods = {
                 // 简单字段由服务端渲染（fragments/inspector_panel）；增强字段（取色器/
                 // 联动锁/媒体选择等）由服务端输出 slot，这里用既有控件函数就地填充。
                 // 旧「schema → DOM」渲染路径已删除，此处是唯一入口。
-                var ctx: ControlContext = { panel: panel, node: node, self: self as unknown as EditorInstance };
+                var ctx: ControlContext = { panel: panel, node: node, self: self };
                 // 展开态搬运：morph 会整体替换客户端创建的下拉子树（服务端片段里没有它），
                 // 不在这里记录，重渲染就等于把用户刚点开的下拉强行收起。
                 var openSelectKeys = window.WBUI && window.WBUI.select ? window.WBUI.select.openKeys(panel) : [];
@@ -854,9 +811,9 @@ export const inspectorMethods = {
                     fillInspectorSlots(ctx);
                     attachDynamicBindings(ctx);
                     renderInspectorExtras(ctx);
-                    renderButtonTargets(ctx as unknown as InspectorContext);
+                    renderButtonTargets(ctx);
                     enhanceSyncGroupField(ctx);
-                    renderActionTargets(ctx as unknown as InspectorContext, meta);
+                    renderActionTargets(ctx, meta);
                     // 剪掉空分组后再判「只剩一个分组」：顺序不能反，否则会先静默化再删掉。
                     arrangeProperties(ctx);
                     pruneInspectorSections(panel!);
@@ -902,7 +859,7 @@ export const inspectorMethods = {
                             batchArea.setAttribute('aria-label', wbText('wbSys202', '批量粘贴图片地址或采集包本地路径，每行一个'));
                             var batchBtn = document.createElement('button');
                             batchBtn.type = 'button';
-                            batchBtn.className = 'wb-btn wb-btn-secondary wb-btn-sm';
+                            batchBtn.className = 'btn btn-secondary btn-sm';
                             batchBtn.textContent = wbText('wbSys203', '导入图片地址');
                             batchBtn.setAttribute('data-wb-media-batch', 'items');
                             batch.appendChild(batchLabel); batch.appendChild(batchArea); batch.appendChild(batchBtn);
@@ -959,4 +916,4 @@ export const inspectorMethods = {
                 }, sameNode ? reason : undefined);
             },
 
-} as Pick<EditorInstance, never> & InspectorOverrides & ThisType<InspectorThis>;
+};

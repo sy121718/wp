@@ -12,23 +12,8 @@ import { installBridgeChannel, onCanvasMessage, postToCanvas, sendBridgeInit } f
 import { unbindBoundProp } from './controls/base.js';
 import type { EditorInstance, EditorMethods } from '../instance.ts';
 
-/** 插入目标：接口里声明为 string | null，运行时实际是 { id, placement }。 */
-interface PendingInsertTarget {
-    id: string;
-    placement: 'before' | 'after' | 'inside';
-}
-
-/** 方法体里的 this：pendingInsertTarget 按运行时对象形状收窄；
- *  setPreviewMode 在接口里声明为收 string，实际调用点传的是布尔值（运行时按真值使用）。 */
-type ShortcutsThis = Omit<EditorInstance, 'pendingInsertTarget' | 'setPreviewMode' | 'toggleNavigator'> & {
-    pendingInsertTarget: PendingInsertTarget | null;
-    setPreviewMode(mode: string | boolean): void;
-    // 接口声明为 0 参，实现接收 open:boolean（同 setPreviewMode 的情况）。
-    toggleNavigator(open: boolean): void;
-};
-
 export const shortcutsMethods: EditorMethods<'onKeydown' | 'init' | 'toggleImmersive'> &
-    ThisType<ShortcutsThis> = {
+    ThisType<EditorInstance> = {
             // ---------------- 快捷键体系（§5.2） ----------------
             onKeydown(e: KeyboardEvent) {
                 var mod = e.ctrlKey || e.metaKey;
@@ -153,12 +138,10 @@ export const shortcutsMethods: EditorMethods<'onKeydown' | 'init' | 'toggleImmer
                 // 不再强制包裹「页面主体」容器：骨架由 settings 层稳定
                 //（structure/版心/主题），正文顶级 Section 平铺是一等形态，
                 // 容器按需添加；空文档/多根文档打开即干净（不再误标 dirty）。
-                // 实例的 pendingInsertTarget 在运行时是对象（见 ShortcutsThis），
-                // 与接口的窄声明不同，这里是同一对象的再挂载，按接口形状断言。
-                window.__wb = this as unknown as EditorInstance;
+                window.__wb = this;
                 this.registerPluginPalette();
                 this.initWorkspace();
-                installStageViewport(this as unknown as EditorInstance);
+                installStageViewport(this);
                 this.setDevice(this.device);
                 this.initPreviewControls();
                 this.renderPalette();
@@ -173,21 +156,14 @@ export const shortcutsMethods: EditorMethods<'onKeydown' | 'init' | 'toggleImmer
                 // 画布消息只经 bridge-channel 校验（event.source === 画布窗口、信封、令牌）。
                 onCanvasMessage(function (d) {
                     if (d.type === 'wb-scroll') {
-                        var scrollBox = self as unknown as { _restoringCanvasScroll?: boolean; _canvasScroll?: { x: number; y: number } };
                         var sFrame = document.getElementById('wb-canvas') as HTMLIFrameElement | null;
-                        if (scrollBox._restoringCanvasScroll || (sFrame && sFrame.dataset.canvasLoading === 'true')) return;
-                        scrollBox._canvasScroll = { x: Number(d.x) || 0, y: Number(d.y) || 0 };
+                        if (self._restoringCanvasScroll || (sFrame && sFrame.dataset.canvasLoading === 'true')) return;
+                        self._canvasScroll = { x: Number(d.x) || 0, y: Number(d.y) || 0 };
                         return;
                     }
                     if (d.type === 'wb-bridge-ready') {
                         // 桥脚本已就绪：清 loading 并同步当前状态（首次加载与重载都走这里）。
-                        var readyBox = self as unknown as {
-                            _canvasBridgeAlive?: boolean;
-                            _restoringCanvasScroll?: boolean;
-                            _canvasScroll?: { x: number; y: number } | null;
-                            _pendingScrollNodeId?: string;
-                        };
-                        readyBox._canvasBridgeAlive = true;
+                        self._canvasBridgeAlive = true;
                         self.feedback?.clear('preview');
                         var bridgeFrame = document.getElementById('wb-canvas') as HTMLIFrameElement | null;
                         if (bridgeFrame) delete bridgeFrame.dataset.canvasLoading;
@@ -195,16 +171,16 @@ export const shortcutsMethods: EditorMethods<'onKeydown' | 'init' | 'toggleImmer
                         self.syncPreviewControls();
                         self.markTreeSelection();
                         self.syncCanvasState();
-                        var savedScroll = readyBox._canvasScroll;
-                        var pendingId = readyBox._pendingScrollNodeId || '';
-                        readyBox._pendingScrollNodeId = '';
+                        var savedScroll = self._canvasScroll;
+                        var pendingId = self._pendingScrollNodeId || '';
+                        self._pendingScrollNodeId = '';
                         if (savedScroll && (savedScroll.x > 0 || savedScroll.y > 0)) {
                             postToCanvas('wb-restore-scroll', { x: savedScroll.x, y: savedScroll.y });
                         }
                         if (pendingId && typeof self.scrollCanvasToNode === 'function') {
                             self.scrollCanvasToNode(pendingId);
                         }
-                        var releaseScroll = function () { readyBox._restoringCanvasScroll = false; };
+                        var releaseScroll = function () { self._restoringCanvasScroll = false; };
                         if (typeof requestAnimationFrame === 'function') {
                             requestAnimationFrame(function () { requestAnimationFrame(releaseScroll); });
                         } else {
@@ -216,7 +192,7 @@ export const shortcutsMethods: EditorMethods<'onKeydown' | 'init' | 'toggleImmer
                     if (d.type === 'wb-select' && d.id) { self.select(String(d.id), { scroll: false, additive: !!(d.shiftKey || d.ctrlKey || d.metaKey) }); return; }
                     // 结构槽位（页眉 / 页脚）：桥接层把「点到了槽位区域」单独上报，
                     // 它没有对应的 AST 节点，走 select() 只会得到一次查不到的静默失败。
-                    if (d.type === 'wb-slot-select') { self.selectSlotFrame(d); return; }
+                    if (d.type === 'wb-slot-select') { self.selectSlotFrame({slot: d.slot, ref: d.ref, refKind: d.refKind, id: d.id, degrade: d.degrade}); return; }
                     if (d.type === 'wb-slot-edit') {
                         var host = getHost() as { slotFacts?: (wb: unknown, slot: unknown) => { editURL?: string } | null };
                         var facts = host.slotFacts ? host.slotFacts(self, d) : null;
@@ -234,7 +210,7 @@ export const shortcutsMethods: EditorMethods<'onKeydown' | 'init' | 'toggleImmer
                     }
                     if (d.type === 'wb-slot-configure') {
                         (window as unknown as { __wbPendingSlotFocus?: string }).__wbPendingSlotFocus = String(d.slot || '');
-                        (self as unknown as { showPanel(v: string): void }).showPanel('settings');
+                        self.showPanel('settings');
                         return;
                     }
                     if (d.type === 'wb-insert-here' && d.id) {
@@ -248,13 +224,13 @@ export const shortcutsMethods: EditorMethods<'onKeydown' | 'init' | 'toggleImmer
                         return;
                     }
                     if (d.type === 'wb-set-tracks' && typeof d.id === 'string' && typeof d.tracks === 'string') {
-                        if (self.device !== d.device || d.docRev !== (self as unknown as {_bridgeDocRev?:number})._bridgeDocRev) return;
-                        splitContainer(self as unknown as EditorInstance,d.id,'tracks',d.tracks);
+                        if (self.device !== d.device || d.docRev !== self._bridgeDocRev) return;
+                        splitContainer(self,d.id,'tracks',d.tracks);
                         return;
                     }
                     if (d.type === 'wb-canvas-drop' && d.nodeID) {
                         if ((d.placement === 'left' || d.placement === 'right') && d.targetID) {
-                            dropBeside(self as unknown as EditorInstance, String(d.targetID), d.placement, String(d.nodeID));
+                            dropBeside(self, String(d.targetID), d.placement, String(d.nodeID));
                             return;
                         }
                         // 画布内元素拖动重排：桥接已算好落点，容器中带按内部插入。

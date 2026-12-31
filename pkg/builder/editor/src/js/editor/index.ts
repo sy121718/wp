@@ -111,7 +111,7 @@ export function workbench(extraMethods?: Record<string, unknown>): EditorInstanc
         stateMethods, canvasMethods, nodesMethods,
         treeMethods, inspectorMethods, apiMethods,
         workspaceMethods, panelsMethods, shortcutsMethods, previewMethods, extraMethods || {},
-    ) as EditorInstance;
+    );
 }
 
 // mount 装配并启动编辑器；extraMethods 是应用宿主提供的方法（媒体库、业务面板等）。

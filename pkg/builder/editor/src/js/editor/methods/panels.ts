@@ -2,16 +2,7 @@
 // 方法以 `this` 互调，由 index.js 用 Object.assign 合并为同一个编辑器实例。
 import { showPanelMessage, controlLabel, getHost, normalizeAssetURL } from '../core.js';
 import { wbText, wbFormat } from '../i18n.js';
-import type { EditorInstance } from '../instance.ts';
-
-/** 槽位运行态：与 nodes.ts 的 SlotState 同形（选中槽位时面板据此渲染）。 */
-interface SlotState {
-    slot: string;
-    ref: string;
-    refKind: string;
-    nodeId: string;
-    degradable: boolean;
-}
+import type { EditorInstance, PanelController, SlotState, EditorView } from '../instance.ts';
 
 /** 宿主给出的槽位事实：字段随宿主不同，缺省即不渲染对应分支。 */
 interface SlotFacts {
@@ -28,43 +19,18 @@ type SlotHost = {
     slotFacts?: (wb: unknown, slot: SlotState | null) => SlotFacts | null;
 };
 
-/**
- * 本模块的宽实现：接口里 showPanel 收 string（接口 view 只剩 library/edit），
- * 面板实际还会切到 settings / global / history / diagnostics。
- */
-interface PanelsOverrides {
-    showPanel(view: string): void;
-    showLibraryPanel(): void;
-    showEditPanel(): void;
-    renderSlotPanel(): void;
-    showLibrary(): void;
-    showEdit(): void;
-}
-
-/** 方法体里的 this：view 按任意页签名收窄，selectedSlot / pendingInsertTarget
- *  按运行时对象形状收窄，setPreviewMode 实际接收布尔值。 */
-type PanelsThis = Omit<
-    EditorInstance,
-    keyof PanelsOverrides | 'view' | 'selectedSlot' | 'pendingInsertTarget' | 'setPreviewMode'
-> & PanelsOverrides & {
-    view: string;
-    selectedSlot: SlotState | null;
-    pendingInsertTarget: { id: string; placement: string } | null;
-    setPreviewMode(mode: string | boolean): void;
-};
-
-export const panelsMethods = {
-    showPanel(view: string) {
+export const panelsMethods: PanelController & ThisType<EditorInstance> = {
+    showPanel(view: EditorView) {
         this.view = view;
         if (this.immersive) this.setPreviewMode(false);
         this.setMobilePanel(true);
-        var titles: Record<string, string> = { library: wbText('wbPanLib', '组件库'), edit: wbText('wbPanEdit', '元素属性'), settings: wbText('wbPanSettings', '页面设置'), global: wbText('wbPanGlobal', '全局设置'), history: wbText('wbPanHistory', '修订历史'), diagnostics: wbText('wbPanDiag', '检查') };
+        var titles: Record<EditorView, string> = { library: wbText('wbPanLib', '组件库'), edit: wbText('wbPanEdit', '元素属性'), settings: wbText('wbPanSettings', '页面设置'), global: wbText('wbPanGlobal', '全局设置'), history: wbText('wbPanHistory', '修订历史'), diagnostics: wbText('wbPanDiag', '检查') };
         var heading = document.querySelector('.wb-sidebar-top > span');
         if (heading) heading.textContent = titles[view] || wbText('wbPanLib', '组件库');
         var backLib = document.getElementById('wb-back-library');
         if (backLib) backLib.hidden = (view === 'library');
         document.querySelectorAll<HTMLDetailsElement>('.wb-document-menu[open]').forEach(function (menu) { menu.open = false; });
-        var views = ['library', 'edit', 'settings', 'global', 'history', 'diagnostics'];
+        var views = Object.keys(titles);
         views.forEach(function (v) {
             var el = document.getElementById('wb-panel-' + v);
             if (el) {
@@ -158,4 +124,4 @@ export const panelsMethods = {
     },
     showLibrary() { this.showPanel('library'); },
     showEdit() { this.showPanel('edit'); },
-} as Pick<EditorInstance, never> & PanelsOverrides & ThisType<PanelsThis>;
+};

@@ -6,7 +6,7 @@ import {
 import { spacingPopover } from "./geometry-spacing.js";
 import { layoutLabels } from "./grid-layout.js";
 import { visibleOverflow } from "./geometry-visibility.js";
-import { invalidateGeometry } from "./geometry-epoch.js";
+import { invalidateCanvas, invalidateGeometry } from "./geometry-epoch.js";
 import { provisional, presentGeometry } from "./geometry-present.js";
 export { presentGeometry };
 import {
@@ -1185,8 +1185,7 @@ export function installGeometry(
     invalidateGeometry(self);
     cancel();
     const pending = !!self._canvasTimer || !!self._geometryPendingPatch;
-    self._geometryPendingPatch = undefined;
-    self._patchSeq++;
+    invalidateCanvas(self);
     if (self._canvasTimer) {
       clearTimeout(self._canvasTimer);
       self._canvasTimer = undefined;

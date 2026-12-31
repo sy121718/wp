@@ -1,3 +1,5 @@
+import { patchCanvasNode } from '../canvas-patch.js';
+import { invalidateCanvas } from '../geometry-epoch.js';
 import { copySelection, pasteSelection, duplicateSelection } from '../selection-edit.js';
 import { cancelGeometry, refreshGeometry, installGeometry } from '../geometry-canvas.js';
 import { commitGeometryEdit, submitGeometryCommit } from '../geometry-inspector.js';
@@ -27,22 +29,8 @@ export { applyNestedContainerDefaults };
 
 import type { PaletteItem } from '../catalog.ts';
 import type { LibraryCategory } from '../experience.ts';
-import type { EditorInstance, DropPlacement, BatchAlign } from '../instance.ts';
+import type { EditorInstance, DropPlacement, BatchAlign, CanvasController, CanvasInsertItem } from '../instance.ts';
 import type { BlockSummary, BusinessPreset, ComponentNode, EditorPreset } from '../contracts.ts';
-
-/** 可插入条目：组件库条目与全局引用条目共用。 */
-interface CanvasInsertItem {
-    type: string;
-    label?: string;
-    hint?: string;
-    props: Record<string, unknown>;
-}
-
-/** 插入目标：接口里声明为 string | null，运行时实际是 { id, placement }。 */
-interface PendingInsertTarget {
-    id: string;
-    placement: DropPlacement;
-}
 
 // paletteIconSvg 组件库调色板图标：服务端内联的 sprite（#wb-icon-sprite）优先，
 // 其次用已加载的图标库；两者都没有时留空，不在首屏为装饰图标拉取整包 icons.js。
@@ -55,84 +43,8 @@ function paletteIconSvg(name: string): string {
     return node ? node.innerHTML : '';
 }
 
-/** 节点位置的运行态形状：比实例接口多带 node / siblings（插入与粘贴要用）。 */
-interface CanvasLocated {
-    node: ComponentNode;
-    parent: ComponentNode | null;
-    parentId: string;
-    siblings: ComponentNode[];
-    index: number;
-}
-
-/** 样式剪贴板：节点类型 + props 快照。 */
-interface CanvasStyleClipboard {
-    type: string;
-    props: Record<string, unknown>;
-}
-
 /** 画布 iframe 文档：一次性拖放绑定的标记挂在文档对象上。 */
 type CanvasFrameDocument = Document & { __wbDropBound?: boolean };
-
-/** 宿主端口：本模块用到的那些操作（比 EditorHost 的索引签名更窄）。 */
-interface CanvasHost {
-    submitPreview(wb: EditorInstance, frame: HTMLIFrameElement): void;
-    fetchPreview(wb: EditorInstance): Promise<string>;
-    fetchNodePreview?: (wb: EditorInstance, nodeId: string) => Promise<{ html: string; css: string }>;
-    presets?: () => BusinessPreset[] | null | undefined;
-    openBusinessPreset(wb: EditorInstance, preset: BusinessPreset): void;
-    cloneBlock(block: BlockSummary): unknown;
-}
-
-/**
- * 本模块对实例方法的宽实现：实例接口里的签名更窄（剪贴板形状、位置返回值等），
- * 这里按运行态声明，构造成员后再与实例接口对上。必须列全本模块的每个方法。
- */
-type CanvasOverrides = Pick<EditorInstance,
-    'textFieldOf' | 'bumpCanvasRevision' | 'latestCanvasRevision' | 'applyCanvasField'
-    | 'handleCanvasCtx' | 'presetList' | 'presetIdentity' | 'openBusinessPreset'
-    | 'cloneBlock' | 'renderPalette' | 'renderPaletteComponents' | 'renderPaletteBlocks'
-    | 'slotRoleOf' | 'insertBlockClone' | 'makeIdAllocator' | 'insertPreset'
-    | 'refreshCanvas' | 'flushCanvas' | 'submitCanvas' | 'fetchCanvasHTML'
-    | 'patchCanvas' | 'bindCanvasDrop' | 'highlightInCanvas' | 'scrollCanvasToNode'
-    | 'replayCanvasMotion' | 'newId' | 'deepCopyStripMeta' | 'copyNode'
-    | 'cutNode' | 'pasteInto' | 'pasteAfter' | 'copyStyle'
-    | 'pasteStyle' | 'duplicate' | 'deleteSelected' | 'batchAlignSelection'
-    | 'batchDistributeSelection' | 'batchToggleSelectionHidden' | 'batchToggleSelectionLocked' | 'groupSelection'
-    | 'applyBridgeEditorOp' | 'applyBridgeGeometryCommit' | 'applyBridgeBatchOp'
-> & {
-    globalRefItem(b: BlockSummary): CanvasInsertItem;
-    resolveDropItem(type: string, dataTransfer: DataTransfer | null): CanvasInsertItem | undefined;
-    insertComponent(item: CanvasInsertItem, targetID?: string | null, placement?: DropPlacement | 'left' | 'right'): void;
-    prepareInsertedNodes(nodes: ComponentNode[]): void;
-};
-
-/** 本模块调用的节点/选择方法：按运行态放宽（接受 null、结构化对齐动作）。 */
-interface CanvasNodeHelpers {
-    findLocation(id: string): CanvasLocated | null;
-    isInsideTarget(node: ComponentNode | null | undefined): boolean;
-    maxDepth(node: ComponentNode | null | undefined): number;
-    syncAlignFromChildren(parent: ComponentNode, action: { op: string; index: number; to?: number }): boolean;
-}
-
-/** 方法体里的 this：实例 + 本模块宽签名 + 运行态字段。 */
-type CanvasThis = Omit<EditorInstance, keyof CanvasOverrides | keyof CanvasNodeHelpers | 'pendingInsertTarget' | 'styleClipboard' | '_canvasTimer'> & CanvasOverrides & CanvasNodeHelpers & {
-    pendingInsertTarget: PendingInsertTarget | null;
-    styleClipboard: CanvasStyleClipboard | null;
-    _canvasTimer: ReturnType<typeof setTimeout> | null | undefined;
-    _pendingPatchIds?: Set<string> | null;
-    _canvasNeedsFull?: boolean;
-    _canvasScroll?: { x: number; y: number } | null;
-    _restoringCanvasScroll?: boolean;
-    _pendingScrollNodeId?: string;
-    insertPlacement: 'root' | 'inside' | 'before' | 'after';
-};
-
-// nodeStyleCSS 取该节点自己的样式块（预览产物里的 <style data-node-style="<id>">）。
-// 找不到时回退 null：桥接会保留现有样式，而不是把节点样式清空。
-function nodeStyleCSS(doc: Document, nodeId: string): string | null {
-    var el = doc.querySelector('style[data-node-style="' + nodeId + '"]');
-    return el ? el.textContent : null;
-}
 
 // 本地预设包含整套节点树，仅在组合区块、全部或搜索入口读取。
 let starterPresets: LocalPreset[] | undefined;
@@ -147,12 +59,8 @@ function loadPresets(): Promise<void> {
     return pendingPresets;
 }
 
-function canvasHost(): CanvasHost {
-    return getHost() as unknown as CanvasHost;
-}
-
 // 点击与拖入共用成功路径。首个可见组件立即预览，后续连续插入仍合并刷新。
-function finishInsertion(self: CanvasThis, node: ComponentNode, first: boolean): void {
+function finishInsertion(self: EditorInstance, node: ComponentNode, first: boolean): void {
     self.selectedSlot = null;
     self.pendingInsertTarget = null;
     self.feedback?.clear('insert');
@@ -171,11 +79,10 @@ function finishInsertion(self: CanvasThis, node: ComponentNode, first: boolean):
 function flushCanvasChanges(self: EditorInstance): void {
     // 先落定尚未提交的编辑快照，局部回写才能知道哪些节点是脏的。
     if (self.commitPendingHistory) self.commitPendingHistory();
-    var box = self as unknown as { _pendingPatchIds?: Set<string> | null; _canvasNeedsFull?: boolean };
-    var ids = box._pendingPatchIds ? Array.from(box._pendingPatchIds) : [];
-    box._pendingPatchIds = null;
-    var needsFull = !!box._canvasNeedsFull;
-    box._canvasNeedsFull = false;
+    var ids = self._pendingPatchIds ? Array.from(self._pendingPatchIds) : [];
+    self._pendingPatchIds = null;
+    var needsFull = !!self._canvasNeedsFull;
+    self._canvasNeedsFull = false;
     var frame = document.getElementById('wb-canvas') as HTMLIFrameElement | null;
     if (!needsFull && ids.length && frame && frame.contentWindow) {
         ids.forEach(function (id) { self.patchCanvas(id); });
@@ -184,7 +91,7 @@ function flushCanvasChanges(self: EditorInstance): void {
     self.submitCanvas();
 }
 
-export const canvasMethods = {
+export const canvasMethods: CanvasController & ThisType<EditorInstance> = {
             // ---------------- 画布直改支持 ----------------
             // textFieldOf 组件类型 → 就地编辑的文本 prop 键（双击编辑回写目标）。
             textFieldOf(type: string): string | null {
@@ -218,7 +125,7 @@ export const canvasMethods = {
             },
             // handleCanvasCtx 画布右键/快捷条操作分发（复用既有方法）。
             handleCanvasCtx(id: string, op: string, value: string): void {
-                const editor = this as unknown as EditorInstance;
+                const editor = this;
                 if (op === 'arrange-selection') { arrangeSelection(editor, value); return; }
                 if (op === 'split') { splitContainer(editor,id,value); return; }
                 if (op === 'column-left' || op === 'column-right' || op === 'merge-column') { changeColumn(editor,id,op); return; }
@@ -375,12 +282,12 @@ export const canvasMethods = {
                 }
             },
             // 起始模板直接插入 AST，业务预设由宿主按来源创建或引用。
-            presetList(): EditorPreset[] { return [...(starterPresets || []), ...(canvasHost().presets?.() || [])]; },
+            presetList(): EditorPreset[] { return [...(starterPresets || []), ...(getHost().presets?.() || [])]; },
             presetIdentity(preset: EditorPreset): string {
                 return 'presetKey' in preset ? 'business:' + preset.presetKey + '@' + preset.presetVersion : (preset.id || '');
             },
-            openBusinessPreset(preset: BusinessPreset): void { canvasHost().openBusinessPreset(this as unknown as EditorInstance, preset); },
-            cloneBlock(block: BlockSummary): Promise<unknown> { return Promise.resolve(canvasHost().cloneBlock(block)); },
+            openBusinessPreset(preset: BusinessPreset): void { getHost().openBusinessPreset(this, preset); },
+            cloneBlock(block: BlockSummary): Promise<unknown> { return Promise.resolve(getHost().cloneBlock(block)); },
             renderPalette(): void {
                 const blocks = document.getElementById('wb-palette-blocks');
                 const categories = document.getElementById('wb-library-categories');
@@ -736,12 +643,12 @@ export const canvasMethods = {
                     this.feedback?.fail('insert', wbFormat(wbText('wbSys181', '「{name}」已是本站{role}：点画布上的页眉 / 页脚区域即可进入编辑，不要再往页面里插一份。'), { name: String(item.label), role: slotRole === 'header' ? wbText('wbSys157', '页眉') : wbText('wbSys094', '页脚') }));
                     return;
                 }
-                var node = buildInsertNode(item as unknown as PaletteItem, this.makeIdAllocator());
+                var node = buildInsertNode(item as PaletteItem, this.makeIdAllocator());
                 if (!node) return;
                 if (placement === 'left' || placement === 'right') {
                     if (!targetID) return;
                     applyNestedContainerDefaults(node, true);
-                    dropBeside(this as unknown as EditorInstance, targetID, placement, node);
+                    dropBeside(this, targetID, placement, node);
                     return;
                 }
                 var inserted = node;
@@ -871,43 +778,47 @@ export const canvasMethods = {
             refreshCanvas(): void {
                 var self = this;
                 if (!document.getElementById('wb-canvas')) return;
-                // 撤销/结构变更已切换文档，等待中的局部结果从此失效。
-                this._patchSeq = (this._patchSeq || 0) + 1;
+                // 调度时就淘汰旧结果，合并尚未完成的节点，避免连续编辑丢掉前一处变化。
+                if (this._canvasPatches?.size) {
+                    const dirty = this._pendingPatchIds ??= new Set();
+                    for (const id of this._canvasPatches.keys()) dirty.add(id);
+                } else if (this._geometryPendingPatch) {
+                    this._canvasNeedsFull = true;
+                }
+                invalidateCanvas(this);
                 if (this._canvasTimer) return; // 已排程：等待合并，提交时使用最新 doc
                 this._canvasTimer = setTimeout(function () {
-                    self._canvasTimer = null;
-                    flushCanvasChanges(self as unknown as EditorInstance);
+                    self._canvasTimer = undefined;
+                    flushCanvasChanges(self);
                 }, 250);
             },
             // flushCanvas 立即提交当前画布（清掉未决的防抖定时器）。
             flushCanvas(): void {
                 if (this._canvasTimer) {
                     clearTimeout(this._canvasTimer);
-                    this._canvasTimer = null;
+                    this._canvasTimer = undefined;
                 }
-                flushCanvasChanges(this as unknown as EditorInstance);
+                flushCanvasChanges(this);
             },
             // submitCanvas 实际提交：整文档 JSON → /editor/preview 重载 iframe。
             submitCanvas(): void {
- cancelGeometry(this);
+                cancelGeometry(this);
                 // 运行期不校验元素种类（同原实现），只是宿主端口要求 iframe 类型。
                 var frame = document.getElementById('wb-canvas') as HTMLIFrameElement | null;
                 if (!frame) return;
                 frame.dataset.canvasLoading = "true";
-                (this as unknown as { _canvasBridgeAlive?: boolean })._canvasBridgeAlive = false;
+                this._canvasBridgeAlive = false;
                 this._restoringCanvasScroll = true;
                 delete frame.dataset.geometryDocument;
-                this._geometryPendingPatch=undefined;
                 this._gestureHadPending = false;
                 this._gestureActive = false;
-                (this as unknown as { _activePatchCount?: number })._activePatchCount = 0;
                 // flushCanvas 和直接提交也必须终止上一轮局部回写。
-                this._patchSeq = (this._patchSeq || 0) + 1;
-                (this as unknown as { _pendingPatchIds?: Set<string> | null; _canvasNeedsFull?: boolean })._pendingPatchIds = null;
-                (this as unknown as { _canvasNeedsFull?: boolean })._canvasNeedsFull = false;
+                invalidateCanvas(this);
+                this._pendingPatchIds = null;
+                this._canvasNeedsFull = false;
                 // 预览端点、字段与目标属于宿主；工具只交当前文档、版本与模拟状态。
                 try {
-                    canvasHost().submitPreview(this as unknown as EditorInstance, frame);
+                    getHost().submitPreview(this, frame);
                 } catch {
                     delete frame.dataset.canvasLoading;
                     this._restoringCanvasScroll = false;
@@ -916,114 +827,10 @@ export const canvasMethods = {
             },
             // fetchCanvasHTML 拉取整页预览 HTML（不重载 iframe），供局部刷新提取节点片段。
             fetchCanvasHTML(): Promise<string> {
-                return canvasHost().fetchPreview(this as unknown as EditorInstance);
+                return getHost().fetchPreview(this);
             },
-            // canvasRevision 取该节点的下一个单调序号：迟到的旧响应拿不到相等值就被丢弃。
-            bumpCanvasRevision(nodeId: string): number {
-                var store = (this as unknown as { _nodeRevisions?: Record<string, number> })._nodeRevisions;
-                if (!store) { store = {}; (this as unknown as { _nodeRevisions?: Record<string, number> })._nodeRevisions = store; }
-                store[nodeId] = (store[nodeId] || 0) + 1;
-                return store[nodeId];
-            },
-            latestCanvasRevision(nodeId: string): number {
-                var store = (this as unknown as { _nodeRevisions?: Record<string, number> })._nodeRevisions;
-                return store && store[nodeId] ? store[nodeId] : 0;
-            },
-            // patchCanvas 局部刷新：把目标节点的新 DOM 与它的节点样式送进 iframe 替换，
-            // 不重载 iframe（滚动位置/输入焦点保持）；失败或无节点上下文回退整页刷新。
-            //
-            // 三层保护：revision 丢掉乱序迟到的响应；节点已不存在时顺手清掉它的样式块；
-            // 样式按 data-node-style 逐节点同步，节点删除后不会留下继续命中的残留规则。
             patchCanvas(nodeId: string): void {
-                var self = this;
-                var frameEl = document.getElementById('wb-canvas') as HTMLIFrameElement | null;
-                if (!nodeId || !frameEl || !frameEl.contentWindow) { this.refreshCanvas(); return; }
-                // 桥接未就绪（例如刚因 422 预览错误进入错误页）时禁止盲发 postMessage，改为整页重载恢复。
-                if ((this as unknown as { _canvasBridgeAlive?: boolean })._canvasBridgeAlive === false) {
-                    this.refreshCanvas();
-                    return;
-                }
-                // 列表的子组件按条目重复渲染。单独取第一个同 ID 节点会给其他卡片套上错误的数据。
-                for (let parent = this.findParent(nodeId); parent; parent = this.findParent(parent.id)) {
-                    if (['core.productList','core.articleList','core.collectionLoop'].includes(parent.type)) {
-                        this.refreshCanvas();
-                        return;
-                    }
-                }
-                var revision = this.bumpCanvasRevision(nodeId);
-                self._geometryPendingPatch = revision;
-                var patchBox = self as unknown as { _activePatchCount?: number };
-                patchBox._activePatchCount = (patchBox._activePatchCount || 0) + 1;
-                var counted = true;
-                var finishPatch = function (): number {
-                    if (!counted) return patchBox._activePatchCount || 0;
-                    counted = false;
-                    patchBox._activePatchCount = Math.max(0, (patchBox._activePatchCount || 1) - 1);
-                    return patchBox._activePatchCount;
-                };
-                var host = canvasHost();
-                var applyPreview = function (piece: { html: string; css: string }): void {
-                    var remaining = finishPatch();
-                    if (self.latestCanvasRevision(nodeId) !== revision) return;
-                    if (self._geometryPendingPatch === revision) self._geometryPendingPatch = undefined;
-                    var payload: Record<string, unknown> = {
-                        id: nodeId,
-                        html: piece.html,
-                        css: piece.css,
-                        styles: [{ id: nodeId, css: piece.css }],
-                        revision: revision,
-                    };
-                    if (remaining === 0) payload.model = self.doc;
-                    postToCanvas('wb-patch', payload);
-                };
-                var fallbackToFull = function (): void {
-                    self.fetchCanvasHTML().then(function (html) {
-                        var remaining = finishPatch();
-                        if (self.latestCanvasRevision(nodeId) !== revision) return;
-                        if (self._geometryPendingPatch === revision) self._geometryPendingPatch = undefined;
-                        var doc = new DOMParser().parseFromString(html, 'text/html');
-                        var styles: { id: string; css: string }[] = [];
-                        doc.querySelectorAll('style[data-node-style]').forEach(function (el) {
-                            var styleId = el.getAttribute('data-node-style') || '';
-                            if (styleId) styles.push({ id: styleId, css: el.textContent || '' });
-                        });
-                        var fresh = doc.querySelector('.sky-c-' + nodeId);
-                        if (!fresh) {
-                            postToCanvas('wb-patch', { id: nodeId, removed: true, styles: styles, revision: revision });
-                            return;
-                        }
-                        var cssText = nodeStyleCSS(doc, nodeId);
-                        if (cssText === null) {
-                            var pageStyle = doc.querySelector('style');
-                            if (pageStyle) cssText = pageStyle.textContent || '';
-                        }
-                        var payload: Record<string, unknown> = {
-                            id: nodeId,
-                            html: fresh.outerHTML,
-                            css: cssText,
-                            styles: styles,
-                            fullStyles: true,
-                            revision: revision,
-                        };
-                        if (remaining === 0) payload.model = self.doc;
-                        postToCanvas('wb-patch', payload);
-                    }).catch(function () {
-                        finishPatch();
-                        if (self._geometryPendingPatch === revision) self._geometryPendingPatch = undefined;
-                        if (self.latestCanvasRevision(nodeId) === revision) self.refreshCanvas();
-                    });
-                };
-                if (typeof host.fetchNodePreview === 'function') {
-                    host.fetchNodePreview(self as unknown as EditorInstance, nodeId).then(function (piece) {
-                        if (piece && piece.html) { applyPreview(piece); return; }
-                        fallbackToFull();
-                    }).catch(function () {
-                        if (self.latestCanvasRevision(nodeId) !== revision) { finishPatch(); return; }
-                        fallbackToFull();
-                    });
-                    return;
-                }
-                fallbackToFull();
+                void patchCanvasNode(this, nodeId);
             },
             bindCanvasDrop(): void {
                 // 落点事件与几何控制器都在画布桥脚本内安装（sandbox 后父页不可访问画布文档）；
@@ -1089,10 +896,9 @@ export const canvasMethods = {
                         this._gestureHadPending = !!this._canvasTimer || !!this._geometryPendingPatch;
                         if (this._canvasTimer) {
                             clearTimeout(this._canvasTimer);
-                            this._canvasTimer = null;
+                            this._canvasTimer = undefined;
                         }
-                        this._geometryPendingPatch = undefined;
-                        this._patchSeq = (this._patchSeq || 0) + 1;
+                        invalidateCanvas(this);
                         break;
                     }
                     case 'geometry-gesture-cancel': {
@@ -1143,14 +949,14 @@ export const canvasMethods = {
                     var node = this.findNode(String(msg.id || ''));
                     if (!node) return;
                     var changes = (msg.changes && typeof msg.changes === 'object') ? msg.changes as Record<string, unknown> : {};
-                    void commitGeometryEdit(this as unknown as EditorInstance, node, changes);
+                    void commitGeometryEdit(this, node, changes);
                     return;
                 }
                 if (kind === 'commit-geometry') {
                     var commit = msg.commit as Parameters<typeof submitGeometryCommit>[1];
                     var frame = document.getElementById('wb-canvas') as HTMLIFrameElement | null;
                     if (!commit || !frame) return;
-                    submitGeometryCommit(this as unknown as EditorInstance, commit, this.doc, frame);
+                    submitGeometryCommit(this, commit, this.doc, frame);
                 }
             },
             applyBridgeBatchOp(msg: Record<string, unknown>): void {
@@ -1233,10 +1039,10 @@ export const canvasMethods = {
                 (function strip(list: ComponentNode[] | null | undefined) { (list || []).forEach(function (c: ComponentNode) { c.locked = false; c.hidden = false; strip(c.children); }); })(copy.children);
                 return copy;
             },
-            copyNode(): void { copySelection(this as unknown as EditorInstance,'copy'); },
-            cutNode(): void { copySelection(this as unknown as EditorInstance,'cut'); },
-            pasteInto(parentId: string): void { pasteSelection(this as unknown as EditorInstance,parentId,false); },
-            pasteAfter(nodeId: string): void { pasteSelection(this as unknown as EditorInstance,nodeId,true); },
+            copyNode(): void { copySelection(this,'copy'); },
+            cutNode(): void { copySelection(this,'cut'); },
+            pasteInto(parentId: string): void { pasteSelection(this,parentId,false); },
+            pasteAfter(nodeId: string): void { pasteSelection(this,nodeId,true); },
             copyStyle(part = 'all'): void {
                 const node = this.findNode(this.selectedId);
                 if (!node) return;
@@ -1269,7 +1075,7 @@ export const canvasMethods = {
                 this.renderTree(); this.refreshCanvas(); this.syncInspector(); this.renderUI();
             },
             duplicate(): void {
-                duplicateSelection(this as unknown as EditorInstance);
+                duplicateSelection(this);
             },
             deleteSelected(): void {
                 var ids = typeof this.normalizeSelection === 'function'
@@ -1289,10 +1095,10 @@ export const canvasMethods = {
                 this.renderTree(); this.refreshCanvas(); this.syncInspector(); this.renderUI();
                 this.showLibrary();
             },
-            batchAlignSelection(mode: BatchAlign): void { batchAlignSelection(this as unknown as EditorInstance, mode); },
-            batchDistributeSelection(axis: 'x' | 'y'): void { batchDistributeSelection(this as unknown as EditorInstance, axis); },
-            batchToggleSelectionHidden(): void { batchToggleSelectionHidden(this as unknown as EditorInstance); },
-            batchToggleSelectionLocked(): void { batchToggleSelectionLocked(this as unknown as EditorInstance); },
-            groupSelection(): void { groupSelection(this as unknown as EditorInstance); },
+            batchAlignSelection(mode: BatchAlign): void { batchAlignSelection(this, mode); },
+            batchDistributeSelection(axis: 'x' | 'y'): void { batchDistributeSelection(this, axis); },
+            batchToggleSelectionHidden(): void { batchToggleSelectionHidden(this); },
+            batchToggleSelectionLocked(): void { batchToggleSelectionLocked(this); },
+            groupSelection(): void { groupSelection(this); },
 
-} as CanvasOverrides & ThisType<CanvasThis>;
+};

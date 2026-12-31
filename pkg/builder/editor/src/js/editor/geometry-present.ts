@@ -1,3 +1,4 @@
+import { beginGeometryPresentation } from "./geometry-epoch.js";
 // 几何局部预览接管：只替换变化节点 DOM/样式，不重载 iframe。
 //
 // 几何改变后的局部呈现分两段：
@@ -165,13 +166,12 @@ export function presentGeometry(
 ): void {
   const model = self.doc,
     device = self.device,
-    seq = ++self._patchSeq,
+    seq = beginGeometryPresentation(self),
     fingerprint = JSON.stringify(self.doc);
   if (self._canvasTimer) {
     clearTimeout(self._canvasTimer);
     self._canvasTimer = undefined;
   }
-  self._geometryPendingPatch = seq;
   self
     .fetchCanvasHTML()
     .then((html) => {
@@ -183,16 +183,19 @@ export function presentGeometry(
       )
         return;
       postToCanvas("wb-present-geometry", { html: html, model: model });
-      self._geometryPendingPatch = undefined;
-      (self as unknown as { _pendingPatchIds?: Set<string> | null; _canvasNeedsFull?: boolean })._pendingPatchIds = null;
-      (self as unknown as { _canvasNeedsFull?: boolean })._canvasNeedsFull = false;
+      self._pendingPatchIds = null;
+      self._canvasNeedsFull = false;
     })
     .catch((error) => {
       if (self._patchSeq === seq) {
         frame.dataset.geometryPresentError =
           error instanceof Error ? error.message : String(error);
         self._geometryPendingPatch = undefined;
+        self._canvasNeedsFull = true;
         self.flushCanvas();
       }
+    })
+    .finally(() => {
+      if (self._geometryPendingPatch === seq) self._geometryPendingPatch = undefined;
     });
 }
