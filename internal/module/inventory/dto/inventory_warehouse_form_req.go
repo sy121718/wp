@@ -69,7 +69,7 @@ func (r *WarehouseFormReq) CreateReq() *CreateWarehouseReq {
 		IsDefault:      formBool(r.IsDefault),
 		Sort:           formInt(r.Sort, 0),
 		DeductPriority: formInt(r.DeductPriority, DefaultDeductPriority),
-		Sellable:       warehouseBoolPtr(formBoolDefault(r.Sellable)),
+		Sellable:       warehouseBoolPtr(formBool(r.Sellable)),
 		ThirdParty:     r.ThirdParty(typ),
 	}
 }
@@ -85,7 +85,7 @@ func (r *WarehouseFormReq) UpdateReq() *UpdateWarehouseReq {
 	}
 	sort := formInt(r.Sort, 0)
 	priority := formInt(r.DeductPriority, DefaultDeductPriority)
-	sellable := formBoolDefault(r.Sellable)
+	sellable := formBool(r.Sellable)
 	return &UpdateWarehouseReq{
 		ProjectID:      strings.TrimSpace(r.ProjectID),
 		ID:             strings.TrimSpace(r.ID),
@@ -115,14 +115,8 @@ type WarehouseBulkFormReq struct {
 	IDs       []string `form:"ids"`
 }
 
-// formBoolDefault 把「缺省即 true」的布尔字段解析出来：checkbox 未勾选时表单不提交该键，
-// 与「显式提交 0 / false」要区分开。这里按常见约定：空串 = false。
 // warehouseBoolPtr 给「显式提交的复选框值」取地址，与 CreateWarehouseReq.Sellable 的指针语义对齐。
 func warehouseBoolPtr(v bool) *bool { return &v }
-
-func formBoolDefault(raw string) bool {
-	return formBool(raw)
-}
 
 // BulkDeleteRequest 核对批量选择并构造服务请求。
 func (r *WarehouseBulkFormReq) BulkDeleteRequest() (*BulkDeleteWarehouseReq, error) {

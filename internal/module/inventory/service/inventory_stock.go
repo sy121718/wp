@@ -474,21 +474,6 @@ func (s *Service) ResolveWarehouse(ctx context.Context, projectID, warehouseID s
 	}, nil
 }
 
-func (s *Service) WarehouseStockIDBySKU(ctx context.Context, projectID, warehouseID, skuCode string) (stockID string, err error) {
-	projectID, err = s.resolveProjectID(ctx, projectID)
-	if err != nil {
-		return "", err
-	}
-	e, ferr := s.m.FindStockByWarehouseSKU(ctx, projectID, strings.TrimSpace(warehouseID), strings.TrimSpace(skuCode))
-	if errors.Is(ferr, gorm.ErrRecordNotFound) {
-		return "", nil
-	}
-	if ferr != nil {
-		return "", ferr
-	}
-	return e.ID, nil
-}
-
 func finiteStockAvailability(ids []string, byStock map[string]*inventorycontract.StockFact) (int, bool) {
 	if len(ids) == 0 {
 		return 0, false
@@ -803,14 +788,6 @@ func (s *Service) BindExternalSKU(ctx context.Context, req *inventorydto.BindExt
 	}
 	row.ExternalSKU = code
 	return s.toStockResp(ctx, row), nil
-}
-
-func (s *Service) CheckExternalSKUProductScope(ctx context.Context, projectID, warehouseID, externalSKU, productID string) (err error) {
-	code, err := NormalizeExternalSKU(externalSKU)
-	if err != nil {
-		return err
-	}
-	return s.assertExternalSKUProductScope(ctx, projectID, warehouseID, code, productID)
 }
 
 func (s *Service) lookupWarehouseSKU(ctx context.Context, projectID, warehouseID, skuCode string) (e *inventorymodel.StockEntity, err error) {

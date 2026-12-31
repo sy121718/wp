@@ -59,13 +59,6 @@ type StockFact struct {
 	ImageURL string
 }
 
-type ProductStockTarget struct {
-	StockID     string
-	WarehouseID string
-	SKUCode     string
-	Quantity    int
-}
-
 type ProductStockPort interface {
 	VariantDeletionFactsTx(context.Context, *gorm.DB, string, []string, []string) (*VariantDeletionFacts, error)
 

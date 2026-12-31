@@ -199,7 +199,7 @@ func (h *Handle) ShipTransfer(c *web.Ctx) error {
 		return err
 	}
 
-	transferShipOperator(c, req)
+	req.OperatorID, req.OperatorName = transferOperatorOf(c)
 
 	_, err = h.svc.ShipTransfer(c.Context(), req)
 	return err
@@ -211,7 +211,7 @@ func (h *Handle) ReceiveTransfer(c *web.Ctx) error {
 		return err
 	}
 
-	transferReceiveOperator(c, req)
+	req.OperatorID, req.OperatorName = transferOperatorOf(c)
 
 	_, err = h.svc.ReceiveTransfer(c.Context(), req)
 	return err
@@ -232,7 +232,7 @@ func (h *Handle) ApproveTransfer(c *web.Ctx) error {
 		return err
 	}
 
-	transferApproveOperator(c, req)
+	req.OperatorID, req.OperatorName = transferOperatorOf(c)
 
 	_, err = h.svc.ApproveTransfer(c.Context(), req)
 	return err
@@ -244,7 +244,7 @@ func (h *Handle) RejectTransfer(c *web.Ctx) error {
 		return err
 	}
 
-	transferRejectOperator(c, req)
+	req.OperatorID, req.OperatorName = transferOperatorOf(c)
 
 	_, err = h.svc.RejectTransfer(c.Context(), req)
 	return err
@@ -296,20 +296,4 @@ func (h *Handle) InventoryTransfersBulkCancel(c *web.Ctx) error {
 
 func transferOperatorOf(c *web.Ctx) (int64, string) {
 	return int64(builtin.CurrentUserID(c)), builtin.OperatorName(c)
-}
-
-func transferShipOperator(c *web.Ctx, req *inventorydto.TransferShipReq) {
-	req.OperatorID, req.OperatorName = transferOperatorOf(c)
-}
-
-func transferReceiveOperator(c *web.Ctx, req *inventorydto.TransferReceiveReq) {
-	req.OperatorID, req.OperatorName = transferOperatorOf(c)
-}
-
-func transferApproveOperator(c *web.Ctx, req *inventorydto.TransferApproveReq) {
-	req.OperatorID, req.OperatorName = transferOperatorOf(c)
-}
-
-func transferRejectOperator(c *web.Ctx, req *inventorydto.TransferRejectReq) {
-	req.OperatorID, req.OperatorName = transferOperatorOf(c)
 }

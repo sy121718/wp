@@ -33,11 +33,6 @@ type WarehouseSKUFormReq struct {
 	AlertThreshold string `form:"alertThreshold"`
 }
 
-func (r *WarehouseSKUFormReq) ValidStatus() bool {
-	status := strings.TrimSpace(r.Status)
-	return status == "" || status == inventoryenums.StatusActive || status == inventoryenums.StatusDisabled
-}
-
 func (r *WarehouseSKUFormReq) StatusValue() string {
 	status := strings.TrimSpace(r.Status)
 	if status == "" {

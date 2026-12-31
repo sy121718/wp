@@ -265,7 +265,7 @@ func (m *Model) GetStockScopedTx(ctx context.Context, tx *gorm.DB, id, projectID
 	}
 	e = &StockEntity{}
 	if gerr := tx.WithContext(ctx).Model(&StockEntity{}).
-		Where("id = ?", id).First(e).Error; gerr != nil {
+		Where("id = ? AND project_id = ?", id, projectID).First(e).Error; gerr != nil {
 		return nil, gerr
 	}
 	return e, nil
@@ -424,13 +424,6 @@ func (m *Model) ListStockFactsByIDs(ctx context.Context, projectID string, stock
 			Scan(&list).Error
 	})
 	return list, err
-}
-
-func (m *Model) ListAllStockIDs(ctx context.Context, projectID string) (ids []string, err error) {
-	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return tx.WithContext(ctx).Model(&StockEntity{}).Order("id ASC").Pluck("id", &ids).Error
-	})
-	return ids, err
 }
 
 // ListStocksByIDsTx 在事务内按库存行 ID 集合读取本工程库存行。
