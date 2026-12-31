@@ -235,7 +235,8 @@ git status --short   # 生成物应无意外漂移
 
 ## 组件资产与 CSS 分层
 
-- 组件 CSS 写 `<name>.css`；共用的控件样式在 `pkg/view/ui/assets/css`，组件只声明自身密度与变量。
+- 组件 CSS 写 `<name>.css`。共用控件样式源在 `pkg/view/ui/src/css`，由 `assetbuild` 生成资产和分片索引，组件只声明自身密度与变量。
+- 正式发布按实际控件选择内联样式，增强脚本按入口裁剪后随运行时外链。预览保留内联，详见[网页优化方案](../web-delivery-and-contracts.md)。
 - 交互脚本源 `enhance.ts`，`assetbuild` 生成 `assets/enhance.js`；浏览器只加载生成物。
 - `core.CSSBuckets` 负责把组件 CSS 编进页面产物；不要在模板里内联随机样式。
 - 组件颜色/命名受 `scripts/check-component-colors.sh`、`scripts/check-frontend-naming.sh` 约束。
