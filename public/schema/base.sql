@@ -173,3 +173,48 @@ ALTER TABLE ONLY public.sys_baseline ALTER COLUMN id SET DEFAULT nextval('public
 
 ALTER TABLE ONLY public.sys_baseline
     ADD CONSTRAINT sys_baseline_pkey PRIMARY KEY (id);
+
+-- 主体查证角色只读；安装需要能创建角色及转移函数属主的管理连接。
+DO $be$
+BEGIN
+    IF NOT EXISTS (SELECT FROM pg_catalog.pg_roles WHERE rolname = 'businessentity_checker') THEN
+        CREATE ROLE businessentity_checker NOLOGIN NOSUPERUSER NOBYPASSRLS NOINHERIT NOCREATEDB NOCREATEROLE NOREPLICATION;
+    END IF;
+    IF EXISTS (SELECT FROM pg_catalog.pg_roles WHERE rolname = 'businessentity_checker'
+        AND (rolcanlogin OR rolsuper OR rolbypassrls OR rolinherit OR rolcreatedb OR rolcreaterole OR rolreplication))
+        OR EXISTS (SELECT FROM pg_catalog.pg_auth_members WHERE roleid = 'businessentity_checker'::regrole OR member = 'businessentity_checker'::regrole) THEN
+        RAISE EXCEPTION 'businessentity_checker must be isolated NOLOGIN NOSUPERUSER NOBYPASSRLS NOINHERIT without memberships';
+    END IF;
+END;
+$be$;
+
+CREATE FUNCTION public.be_subject() RETURNS uuid LANGUAGE plpgsql STABLE
+SET search_path = pg_catalog, public AS $be$
+BEGIN
+    RETURN NULLIF(current_setting('app.subject_id', true), '')::uuid;
+EXCEPTION WHEN invalid_text_representation THEN RETURN NULL;
+END;
+$be$;
+CREATE FUNCTION public.be_actor() RETURNS bigint LANGUAGE plpgsql STABLE
+SET search_path = pg_catalog, public AS $be$
+DECLARE v bigint;
+BEGIN
+    v := NULLIF(current_setting('app.actor_id', true), '')::bigint;
+    RETURN CASE WHEN v > 0 THEN v ELSE NULL END;
+EXCEPTION WHEN invalid_text_representation OR numeric_value_out_of_range THEN RETURN NULL;
+END;
+$be$;
+CREATE FUNCTION public.be_identity_guard() RETURNS trigger LANGUAGE plpgsql
+SET search_path = pg_catalog, public AS $be$
+DECLARE k text;
+BEGIN
+    IF TG_OP = 'DELETE' THEN RAISE EXCEPTION 'businessentity history cannot be deleted'; END IF;
+    FOREACH k IN ARRAY TG_ARGV LOOP
+        IF to_jsonb(OLD)->k IS DISTINCT FROM to_jsonb(NEW)->k THEN
+            RAISE EXCEPTION 'businessentity identity column % is immutable', k;
+        END IF;
+    END LOOP;
+    RETURN NEW;
+END;
+$be$;
+REVOKE ALL ON FUNCTION public.be_subject(), public.be_actor(), public.be_identity_guard() FROM PUBLIC;

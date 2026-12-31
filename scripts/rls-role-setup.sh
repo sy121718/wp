@@ -178,6 +178,16 @@ printf '%s\n' "GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO $ROLE" |
 printf '%s\n' "ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO $ROLE" | run_as_admin >/dev/null
 printf '%s\n' "ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT USAGE, SELECT ON SEQUENCES TO $ROLE" | run_as_admin >/dev/null
 
+# 运行角色不得获得 checker 成员资格；不能靠本脚本静默修复既有越权配置。
+BE_CHECKER_MEMBER="$(printf '%s\n' "SELECT pg_has_role('$ROLE','businessentity_checker','MEMBER')" | run_as_admin)"
+if [ "$BE_CHECKER_MEMBER" != "f" ]; then
+    echo "✗ 运行角色 $ROLE 不得继承或切换 businessentity_checker；先由管理员核验角色成员关系" >&2
+    exit 1
+fi
+
+# 主体查证函数不向 PUBLIC 开放；只授权当前参数指定的运行角色。
+printf '%s\n' "GRANT EXECUTE ON FUNCTION public.be_subject(), public.be_actor(), public.be_is_active_admin(bigint,boolean), public.be_member(uuid,bigint), public.be_govern(uuid,bigint), public.be_resource(uuid,bigint,text,text,text), public.be_site(uuid,bigint,uuid,uuid,text), public.be_lock_scope(uuid,bigint) TO $ROLE" | run_as_admin >/dev/null
+
 # 2b) 插件迁移沙箱（B01）：本角色同时充当 `plugin.Service.PluginMigrationRole`。
 #
 #     插件迁移 SQL 直接来自插件 zip，此前只靠 validatePluginStatement 的正则黑名单拦。
