@@ -21,6 +21,7 @@ import (
 	contenttemplatemodel "go_wp/internal/module/contenttemplate/model"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/builder"
+	"go_wp/pkg/builder/designreset"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/rls"
 	"go_wp/pkg/task"
@@ -37,6 +38,14 @@ func (s *Service) Create(ctx context.Context, req *contenttemplatedto.CreateReq)
 	e, err := s.prepareTemplate(projectID, uuid.NewString(), req)
 	if err != nil {
 		return nil, err
+	}
+	if req.StructurePreset {
+		e.DraftDocument, err = designreset.Mark(e.DraftDocument, "import")
+	} else {
+		e.DraftDocument, err = designreset.Reconcile(nil, e.DraftDocument)
+	}
+	if err != nil {
+		return nil, contenttemplateenums.Err(contenttemplateenums.ErrDataInvalid)
 	}
 	if err = s.m.Transaction(ctx, func(tx *gorm.DB) error {
 		return s.createTemplateTx(ctx, tx, e)
@@ -158,6 +167,10 @@ func (s *Service) Update(ctx context.Context, req *contenttemplatedto.UpdateReq)
 	expectedVersion := e.DraftVersion
 	if req.ExpectedVersion > 0 {
 		expectedVersion = req.ExpectedVersion
+	}
+	doc, err = designreset.Reconcile(e.DraftDocument, doc)
+	if err != nil {
+		return nil, contenttemplateenums.Err(contenttemplateenums.ErrDataInvalid)
 	}
 	e.DraftDocument = doc
 	e.DraftVersion = expectedVersion + 1

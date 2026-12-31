@@ -3,8 +3,10 @@ package contenttemplatedto
 import json "go_wp/pkg/jsonx"
 
 type CreateReq struct {
-	EntityType string `json:"entityType" form:"entityType" binding:"required"`
-	Name       string `json:"name" form:"name" binding:"required"`
+	// StructurePreset 仅由服务端解析内置页眉页脚后设置，普通创建接口不可绑定。
+	StructurePreset bool   `json:"-" form:"-"`
+	EntityType      string `json:"entityType" form:"entityType" binding:"required"`
+	Name            string `json:"name" form:"name" binding:"required"`
 
 	TemplateRole  string          `json:"templateRole" form:"templateRole"`
 	DraftDocument json.RawMessage `json:"draftDocument" form:"draftDocument" binding:"required"`

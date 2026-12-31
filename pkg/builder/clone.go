@@ -2,6 +2,7 @@ package builder
 
 import (
 	json "go_wp/pkg/jsonx"
+	"maps"
 
 	"go_wp/pkg/builder/core"
 
@@ -47,7 +48,7 @@ func cloneEditorMetadata(source *EditorMetadata) *EditorMetadata {
 	if source == nil {
 		return nil
 	}
-	result := &EditorMetadata{SourceThemeID: source.SourceThemeID, ThemeTemplateIDs: append([]string(nil), source.ThemeTemplateIDs...), Guides: make(map[string][]EditorGuide, len(source.Guides))}
+	result := &EditorMetadata{DesignOrigins: maps.Clone(source.DesignOrigins), SourceThemeID: source.SourceThemeID, ThemeTemplateIDs: append([]string(nil), source.ThemeTemplateIDs...), Guides: make(map[string][]EditorGuide, len(source.Guides))}
 	for device, guides := range source.Guides {
 		result.Guides[device] = append([]EditorGuide(nil), guides...)
 	}

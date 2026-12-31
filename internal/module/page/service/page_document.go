@@ -25,6 +25,7 @@ import (
 	projectcontract "go_wp/internal/module/project/contract"
 	pubcontract "go_wp/internal/module/publication/contract"
 	"go_wp/pkg/builder"
+	"go_wp/pkg/builder/designreset"
 	"go_wp/pkg/database"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/l10n"
@@ -80,6 +81,11 @@ func (s *Service) prepareCreate(ctx context.Context, req *pagedto.CreateReq) (*p
 	path, doc, err := validateDraft(req.DraftPath, initial)
 	if err != nil {
 		return nil, nil, err
+	}
+	// 普通创建请求不能把客户端提供的来源提升为可信导入。
+	doc, err = designreset.Reconcile(nil, doc)
+	if err != nil {
+		return nil, nil, ErrInvalidDocument
 	}
 	site, err := s.draftSite(ctx, req.ProjectID, req.SiteID)
 	if err != nil {
@@ -297,6 +303,10 @@ func (s *Service) SaveDraft(ctx context.Context, req *pagedto.SaveDraftReq) (res
 		return nil, ErrDraftVersionConflict
 	}
 
+	doc, err = designreset.Reconcile(page.DraftDocument, doc)
+	if err != nil {
+		return nil, ErrInvalidDocument
+	}
 	nextVersion := page.DraftVersion + 1
 	now := time.Now().UTC()
 	revision := &pagemodel.RevisionEntity{

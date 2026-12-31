@@ -141,6 +141,7 @@ export interface BlockSummary {
 }
 
 export interface EditorMetadata {
+    designOrigins?: Record<string, string>;
     sourceThemeId?: string;
     themeTemplateIds?: Array<string>;
     guides?: Record<string, Array<EditorGuide> | null>;
