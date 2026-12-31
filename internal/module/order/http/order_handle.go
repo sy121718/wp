@@ -112,8 +112,7 @@ func (h *Handle) CreateOrder(c *web.Ctx) (any, error) {
 	return h.orders.CreateAPIOrder(c.Context(), req)
 }
 
-// GetOrder 取一条订单（JSON 数据出口）。
-func (h *Handle) GetOrder(c *web.Ctx) (any, error) {
+func (h *Handle) readOrderDetail(c *web.Ctx) (*orderdto.OrderDetailResp, error) {
 	req, err := binding.Query[orderdto.GetOrderReq](c)
 	if err != nil {
 		return nil, err
@@ -122,6 +121,11 @@ func (h *Handle) GetOrder(c *web.Ctx) (any, error) {
 		return nil, orderenums.Err(orderenums.ErrInvalidParam)
 	}
 	return h.orders.GetOrder(c.Context(), req)
+}
+
+// GetOrder 取一条订单（JSON 数据出口）。
+func (h *Handle) GetOrder(c *web.Ctx) (any, error) {
+	return h.readOrderDetail(c)
 }
 
 // ListOrders 列出订单（JSON 数据出口）。
@@ -188,14 +192,7 @@ func (h *Handle) RefundOrder(c *web.Ctx) error {
 }
 
 func (h *Handle) ListItems(c *web.Ctx) (any, error) {
-	req, err := binding.Query[orderdto.GetOrderReq](c)
-	if err != nil {
-		return nil, err
-	}
-	if req.OrderID == 0 {
-		return nil, orderenums.Err(orderenums.ErrInvalidParam)
-	}
-	res, err := h.orders.GetOrder(c.Context(), req)
+	res, err := h.readOrderDetail(c)
 	if err != nil {
 		return nil, err
 	}
@@ -204,14 +201,7 @@ func (h *Handle) ListItems(c *web.Ctx) (any, error) {
 
 // ListLogs 列出订单日志（JSON 数据出口）。
 func (h *Handle) ListLogs(c *web.Ctx) (any, error) {
-	req, err := binding.Query[orderdto.GetOrderReq](c)
-	if err != nil {
-		return nil, err
-	}
-	if req.OrderID == 0 {
-		return nil, orderenums.Err(orderenums.ErrInvalidParam)
-	}
-	res, err := h.orders.GetOrder(c.Context(), req)
+	res, err := h.readOrderDetail(c)
 	if err != nil {
 		return nil, err
 	}
