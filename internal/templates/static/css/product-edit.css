@@ -1,4 +1,5 @@
 /* 商品通用自定义规格参数表 */
+@layer pages {
 .custom-specs {
     display: flex;
     flex-direction: column;
@@ -216,3 +217,4 @@
 .sku-picker-row { cursor: pointer; }
 .sku-picker-row[hidden] { display: none; }
 .sku-picker-row:has(input:checked) { background: var(--sky-c-primary-bg, #eceef1); }
+}

@@ -19,28 +19,60 @@ func uiCssStripComments(src string) string {
 func uiCssSelectors(src string) []string {
 	css := uiCssStripComments(src)
 	var out []string
-	depth, start := 0, 0
-	for i := 0; i < len(css); i++ {
-		switch css[i] {
-		case 0x7B:
-			if depth == 0 {
-				for _, sel := range strings.Split(css[start:i], ",") {
-					sel = strings.Join(strings.Fields(sel), " ")
-					if sel != "" && !strings.HasPrefix(sel, "@") {
-						out = append(out, sel)
+	var walk func(s string)
+	walk = func(s string) {
+		depth, start := 0, 0
+		for i := 0; i < len(s); i++ {
+			switch s[i] {
+			case '{':
+				if depth == 0 {
+					head := strings.TrimSpace(s[start:i])
+					if strings.HasPrefix(head, "@layer") {
+						end := findMatchingBrace(s, i)
+						if end > i {
+							walk(s[i+1 : end])
+							i = end
+							start = end + 1
+							continue
+						}
+					}
+					if !strings.HasPrefix(head, "@") {
+						for _, sel := range strings.Split(head, ",") {
+							sel = strings.Join(strings.Fields(sel), " ")
+							if sel != "" {
+								out = append(out, sel)
+							}
+						}
 					}
 				}
-			}
-			depth++
-		case 0x7D:
-			depth--
-			if depth <= 0 {
-				depth = 0
-				start = i + 1
+				depth++
+			case '}':
+				depth--
+				if depth <= 0 {
+					depth = 0
+					start = i + 1
+				}
 			}
 		}
 	}
+	walk(css)
 	return out
+}
+
+func findMatchingBrace(s string, open int) int {
+	depth := 0
+	for i := open; i < len(s); i++ {
+		switch s[i] {
+		case '{':
+			depth++
+		case '}':
+			depth--
+			if depth == 0 {
+				return i
+			}
+		}
+	}
+	return -1
 }
 
 func uiCssHasSelector(sels []string, want string) bool {

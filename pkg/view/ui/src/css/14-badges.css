@@ -1,0 +1,49 @@
+/* ==========================================================================
+   徽章 / 标签 / 状态
+   ========================================================================== */
+.badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px var(--ui-sp-sm);
+    font-size: 12px;
+    font-weight: 500;
+    border-radius: var(--ui-r-pill);
+    line-height: 20px;
+}
+.badge-success { background: var(--sky-c-success-bg, #eef4ef); color: var(--sky-c-success, #3f6b4f); }
+/* badge 的两处兜底刻意比浅色真值**再深/再亮一档**：浅色真值自身的对比度不足
+   （--sky-c-warning on --sky-c-warning-bg = 4.37:1、--sky-c-text-mute on --sky-c-bg-hover
+   = 4.09:1，都低于 4.5:1）—— 那是 theme.css 浅色真值的问题（已有批次在处理），
+   但 ui.css 的兜底会进**没有 theme.css** 的产物，不能把不达标的组合复制过去。
+   有 theme.css 时这两处的计算值与改前完全一致（真值生效，兜底不参与）。 */
+.badge-warning { background: var(--sky-c-warning-bg, #fbf9f3); color: var(--sky-c-warning, #8a6d3b); }
+.badge-danger  { background: var(--sky-c-danger-bg, #f7eded);  color: var(--sky-c-danger, #b34a4a); }
+.badge-info { background: var(--sky-c-primary-bg, #eceef1); color: var(--sky-c-primary, #3d444f); }
+.badge-mute    { background: var(--sky-c-bg-hover, #ececec);   color: var(--sky-c-text-mute, #5f6670); }
+
+/* 语义名 → 外观的映射点。Go 侧一律出**语义** tone（ok / warn / danger / mute / info，
+   见 AGENTS.md §语义 vs 外观），颜色只在这两个别名里定义：
+   换一套视觉（改色、换图标、换成圆点）改这里，Go 与模板不动。
+   别名而不是把 Go 的 return 改成 success/warning：通用词在语义层更稳，且 "ok/warn"
+   这组说法已被 sessionEventTone 用着（ai/sessions 的事件徽标）。 */
+.badge-ok   { background: var(--sky-c-success-bg, #eef4ef); color: var(--sky-c-success, #3f6b4f); }
+.badge-warn { background: var(--sky-c-warning-bg, #fbf9f3); color: var(--sky-c-warning, #8a6d3b); }
+
+/* 徽章当筛选器用时的「当前项」：把整行计数徽章做成可点击筛选之后（见 admin-ui-logic §2），
+   选中态必须一眼可辨 —— 只靠一个 ✓ 前缀在 12px 的 pill 里几乎看不出来。
+   aria-current 是语义标记（屏幕阅读器读得到），这里是它的视觉对应。
+   用 currentColor 描边而不是写死颜色：徽章本身有 success/warning/danger/mute 多种语义色，
+   描边跟着它走才不会给「已停用」配一圈绿色。 */
+.badge[aria-current],
+.badge.is-active {
+    box-shadow: inset 0 0 0 1.5px currentColor;
+    font-weight: 600;
+}
+
+.dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    margin-inline-end: var(--ui-sp-xs);
+}

@@ -1,3 +1,4 @@
+@layer pages {
 #wb-ai-draft {
     width: min(680px, 92vw);
     max-height: 84vh;
@@ -61,3 +62,4 @@
 #wb-ai-block [data-before], #wb-ai-block [data-answer] { white-space: pre-wrap; }
 #wb-ai-block [data-before] { max-height: 110px; overflow-y: auto; }
 #wb-ai-block [data-status]:not(:empty) { margin-top: 12px; }
+}

@@ -1,4 +1,5 @@
 /* 站点管理（/admin/sites 与右侧抽屉） */
+@layer pages {
 .sites-site-cell {
     display: flex;
     flex-direction: column;
@@ -136,4 +137,5 @@
     border-radius: var(--ui-r-sm);
     background: var(--sky-c-bg-soft, #f7f7f8);
     font-size: 13px;
+}
 }

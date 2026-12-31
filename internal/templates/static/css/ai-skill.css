@@ -1,4 +1,5 @@
 /* 运行表单与工作台资料面板共用同一套原生字段。 */
+@layer pages {
 .skill-runner { scroll-margin-top: 72px; }
 .skill-run-head, .skill-guides {
     display: flex;
@@ -68,3 +69,4 @@
 .skill-repo-history { max-width: 24rem; white-space: normal; overflow-wrap: anywhere; }
 .skill-repo-review code, .skill-repo-history code { white-space: normal; overflow-wrap: anywhere; font-size: .82rem; }
 .skill-repo-review .skill-findings { max-height: 20rem; overflow: auto; }
+}

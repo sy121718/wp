@@ -1,0 +1,33 @@
+/* ===== 模态弹窗（js/ui/modal.js）=====
+   与确认框同源：<dialog> + showModal() 自带焦点陷阱、背景 inert、Esc 关闭。
+   弹窗本体**不设内边距**，内容包在 .wb-modal-inner 里 —— 这样「点框内留白区」的
+   事件 target 是 inner 而不是 dialog，不会误判成点遮罩。 */
+.wb-modal {
+    border-radius: var(--ui-sheet-radius, 14px); background: var(--ui-elevated-surface, var(--sky-c-surface, #fff));
+    width: min(92vw, 520px); max-height: min(88vh, 720px);
+    box-shadow: var(--ui-shadow-pop, 0 20px 60px rgba(16, 20, 26, .18));
+}
+.wb-modal::backdrop { --wb-backdrop-opacity: .38; }
+.wb-modal-inner { display: flex; flex-direction: column; max-height: inherit; }
+.wb-modal-head {
+    display: flex; align-items: center; justify-content: space-between; gap: var(--ui-sp-sm);
+    padding: var(--ui-sp-md, 12px) var(--ui-sp-lg, 16px);
+    border-bottom: 1px solid var(--sky-c-border, #e5e7eb);
+    font-size: 15px; font-weight: 600;
+}
+.wb-modal-body { padding: var(--ui-sp-lg, 16px); overflow: auto; }
+.wb-modal-foot {
+    display: flex; justify-content: flex-end; gap: var(--ui-sp-sm);
+    padding: var(--ui-sp-md, 12px) var(--ui-sp-lg, 16px);
+    border-top: 1px solid var(--sky-c-border, #e5e7eb);
+}
+.wb-modal-x {
+    border: 0; background: transparent; cursor: pointer; color: inherit;
+    font-size: 18px; line-height: 1; padding: 4px 6px; border-radius: var(--ui-r-md, 8px); opacity: .7;
+    transition: opacity var(--ui-motion-fast), background-color var(--ui-motion-fast);
+}
+@media (hover: hover) {
+.wb-modal-x:hover { opacity: 1; background: var(--sky-c-primary-bg, #eceef1); }
+}
+.wb-modal-x:focus-visible { outline: 2px solid var(--sky-c-primary, #3d444f); outline-offset: 1px; }
+

@@ -6,6 +6,9 @@
    顺序共同加载，不在本文件重复定义控件外观。
    ========================================================================== */
 
+@layer tokens, reset, base, components, layout, pages, utilities;
+
+@layer tokens {
 /* ===== 亮色主题（默认） ===== */
 [data-theme="light"] {
     --c-primary:          #161617;
@@ -72,6 +75,9 @@
     --c-primary: #b19ef0; --c-primary-deep: #9b84e6; --c-primary-press: #846bd6; --c-primary-soft: #c6b8f5; --c-primary-bg: #27213d; --ui-on-primary: #151220;
 }
 
+}
+
+@layer layout {
 /* 系统设置 → 跨模块顶部标签栏（路由式，与页内 [data-tabs] 子页签视觉区分） */
 .system-hub-tabs {
     display: flex;
@@ -109,8 +115,9 @@
     font-weight: 600;
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
 }
+}
 
-
+@layer tokens {
 /* ===== 基础档位令牌（间距 / 圆角 / 字号 / 动效） =====
  *
  * 为什么补这一层：theme.css 原本只有颜色(46) + 阴影(3) + 字体(2)，**没有**间距、
@@ -280,11 +287,13 @@ html[data-theme="dark"].admin-list-view-cards .list-card :is(table.data-table, t
     --tr-norm:  220ms cubic-bezier(0.22, 1, 0.36, 1);
 
     /* 语义层级令牌（非 Top-Layer 区域有序堆叠；浮层优先进原生 Top-Layer） */
-    --z-sticky:  10;
-    --z-nav:     30;
-    --z-drawer:  50;
-    --z-popover: 70;
-    --z-toast:   90;
+    --z-sticky:   10;
+    --z-nav:      30;
+    --z-panel:    40;
+    --z-dropdown: 60;
+    --z-popover:  70;
+    --z-drawer:   80;
+    --z-toast:    100;
 }
 
 /* ===== 基座令牌别名（两端同名，审计 UIK-003 / UIK-004） =====
@@ -359,6 +368,9 @@ html[data-theme="dark"].admin-list-view-cards .list-card :is(table.data-table, t
 [data-theme-toggle][aria-pressed="true"] svg { transform: rotate(180deg); }
 .console-error { width: min(100%, 540px); margin: 12vh auto; padding: var(--sp-xl); background: var(--sky-c-surface); border-radius: var(--r-lg); box-shadow: var(--shadow-md); }
 
+}
+
+@layer reset {
 /* ===== Reset ===== */
 *, *::before, *::after { box-sizing: border-box; }
 /* 显式归零 —— 不用通配符 margin/padding，避免清掉 <dialog> 的 UA margin:auto（showModal 居中）。 */
@@ -390,7 +402,9 @@ a:hover { text-decoration: underline; }
 ul, ol { list-style: none; }
 img { max-width: 100%; display: block; }
 button, input, select, textarea { font: inherit; color: inherit; }
+}
 
+@layer layout {
 /* ==========================================================================
    布局
    ========================================================================== */
@@ -470,7 +484,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 .user-menu-trigger[aria-expanded="true"] .user-menu-caret { transform: rotate(180deg); }
 .user-menu-pop {
-    position: absolute; right: 0; top: calc(100% + 6px); z-index: 40;
+    position: absolute; right: 0; top: calc(100% + 6px); z-index: var(--z-panel, 40);
     min-width: 180px; padding: 6px; display: flex; flex-direction: column; gap: 2px;
     background: var(--sky-c-bg); border: 1px solid var(--sky-c-border);
     border-radius: var(--r-md); box-shadow: var(--shadow-lg, 0 12px 32px rgba(15, 23, 42, .16));
@@ -1090,7 +1104,7 @@ a.pagination-btn:hover { background: var(--sky-c-bg-hover); color: var(--sky-c-t
 
     /* 一级图标栏：固定在最左，默认移出视口（-100% 即自身宽度 88px）。 */
     .rail {
-        position: fixed; left: 0; top: 0; bottom: 0; z-index: 61;
+        position: fixed; left: 0; top: 0; bottom: 0; z-index: calc(var(--z-dropdown, 60) + 1);
         width: var(--rail-w, 88px); overflow-y: auto;
         transform: translateX(-100%);
         transition: transform 220ms cubic-bezier(.4, 0, .2, 1);
@@ -1098,7 +1112,7 @@ a.pagination-btn:hover { background: var(--sky-c-bg-hover); color: var(--sky-c-t
     /* 二级栏：起点接在图标栏右侧，关闭态要连自己宽度带图标栏宽度一起移出屏幕，
        故位移量是 calc(-100% - 图标栏宽) —— 只写 -100% 会在左侧露出 88px。 */
     .subnav {
-        position: fixed; left: var(--rail-w, 88px); top: 0; bottom: 0; z-index: 60;
+        position: fixed; left: var(--rail-w, 88px); top: 0; bottom: 0; z-index: var(--z-dropdown, 60);
         width: min(var(--subnav-w, 224px), calc(100vw - var(--rail-w, 88px)));
         max-width: calc(100vw - var(--rail-w, 88px));
         transform: translateX(calc(-100% - var(--rail-w, 88px)));
@@ -1119,7 +1133,7 @@ a.pagination-btn:hover { background: var(--sky-c-bg-hover); color: var(--sky-c-t
     body.nav-open .rail, body.nav-open .subnav { transform: translateX(0); }
     body.nav-open { overflow: hidden; }
 
-    .nav-scrim { position: fixed; inset: 0; z-index: 59; background: rgba(15, 23, 42, .45); }
+    .nav-scrim { position: fixed; inset: 0; z-index: calc(var(--z-dropdown, 60) - 1); background: rgba(15, 23, 42, .45); }
     body.nav-open .nav-scrim { display: block; }
 
     .admin-content { padding: var(--sp-lg) var(--sp-md); --mobile-filter-top: calc(-1 * var(--sp-lg)); }
@@ -1976,7 +1990,7 @@ a.pagination-btn:hover { background: var(--sky-c-bg-hover); color: var(--sky-c-t
     border: 1px solid var(--sky-c-border, #e5e7eb); border-radius: 4px;
 }
 .wb-cmd-backdrop {
-    position: fixed; inset: 0; z-index: 90;
+    position: fixed; inset: 0; z-index: calc(var(--z-drawer, 80) + 5);
     display: flex; align-items: flex-start; justify-content: center;
     padding: min(14vh, 100px) 16px 16px;
     background: rgba(15, 23, 42, 0.35);
@@ -2010,12 +2024,12 @@ a.pagination-btn:hover { background: var(--sky-c-bg-hover); color: var(--sky-c-t
    抽屉只装原筛选条（DOM 移动，不克隆），表单值与提交地址不变。 */
 button.list-filter-toggle { display: none; }
 .mobile-filter-scrim {
-    position: fixed; inset: 0; z-index: 70;
+    position: fixed; inset: 0; z-index: var(--z-popover, 70);
     background: rgba(15, 23, 42, .45);
 }
 .mobile-filter-scrim[hidden] { display: none; }
 .mobile-filter-drawer {
-    position: fixed; inset: auto 0 0; z-index: 71;
+    position: fixed; inset: auto 0 0; z-index: calc(var(--z-popover, 70) + 1);
     display: flex; flex-direction: column;
     max-height: 85vh; max-height: 85dvh;
     border-radius: 20px 20px 0 0;
@@ -3219,7 +3233,7 @@ html:not(.admin-list-fit-viewport) .admin-content > .stack:not(.dash-page):not(.
 .stack.fill-page > section.card:last-of-type > .table-scroll { flex: 1 1 auto; min-height: 0; }
 
 /* 后台跳到主要内容链接：默认移出视口，聚焦时可见。 */
-.skip-link{position:absolute;left:-9999px;top:0;z-index:9999;padding:10px 16px;background:var(--sky-c-surface,#fff);color:var(--sky-c-text,#111);border:1px solid var(--sky-c-border,#d1d5db);border-radius:6px}
+.skip-link{position:absolute;left:-9999px;top:0;z-index:calc(var(--z-toast, 100) + 10);padding:10px 16px;background:var(--sky-c-surface,#fff);color:var(--sky-c-text,#111);border:1px solid var(--sky-c-border,#d1d5db);border-radius:6px}
 .skip-link:focus{left:16px;top:16px}
 
 /* 后台命令面板（Ctrl/⌘+K） */
@@ -3293,3 +3307,4 @@ html:not(.admin-list-fit-viewport) .admin-content > .stack:not(.dash-page):not(.
 /* ===== SSE 进度条（admin/system/ui_kit.html，原内联 width:0%） ===== */
 .progress { height: 8px; border-radius: 4px; overflow: hidden; background: var(--sky-c-border, #e5e7eb); }
 .progress-bar { width: 0; height: 100%; background: var(--sky-c-primary, #3d444f); }
+}

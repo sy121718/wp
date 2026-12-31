@@ -1,4 +1,5 @@
 /* 远程管理抽屉。保持公共表单、按钮、键盘焦点和主题色。 */
+@layer pages {
 .aim {
     display: grid;
     gap: var(--sp-md);
@@ -249,3 +250,4 @@
 .aim .aop-terms[hidden], .aim [data-plan-expert][hidden] { display: none; }
 .aop-alert [data-op-read] > .form-actions, .aop-alert [data-op-read] > [data-write-result]:empty { display: none; }
 .aop-alert [data-op-report] { color: var(--sky-c-primary); text-decoration: underline; text-underline-offset: 3px; }
+}

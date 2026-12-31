@@ -1,0 +1,51 @@
+/* ===== 轻提示（js/ui/toast.js）=====
+   非模态操作反馈：底部居中、自动消失、不打断用户。与确认框/弹窗（模态）分工见 toast.js 头部。
+   容器与提示文字不拦截输入，仅关闭按钮可点，避免窄屏提示遮挡底下的操作。 */
+.wb-toasts {
+    position: fixed; z-index: var(--z-toast, 100);
+    top: 68px;
+    right: max(16px, env(safe-area-inset-right, 0px));
+    display: flex; flex-direction: column; align-items: flex-end; gap: var(--ui-sp-sm);
+    width: min(92vw, 380px);
+    pointer-events: none;
+}
+.wb-toast {
+    pointer-events: auto;
+    display: flex; align-items: center; gap: var(--ui-sp-sm);
+    width: 100%; box-sizing: border-box;
+    padding: var(--ui-sp-sm) var(--ui-sp-md, 12px);
+    border: 1px solid var(--sky-c-border, #e5e7eb);
+    border-radius: var(--ui-r-md, 8px);
+    background: var(--ui-elevated-surface, var(--sky-c-surface, #fff));
+    color: inherit; font-size: 13px; line-height: 1.5;
+    box-shadow: var(--ui-shadow-md);
+    transform: scale(calc(1 - min(var(--toast-idx, 0), 3) * 0.025));
+    transform-origin: center bottom;
+    transition: transform var(--ui-duration-enter) var(--ui-spring-snappy),
+        opacity var(--ui-duration-exit) var(--ui-ease-out);
+    animation: wb-toast-in var(--ui-duration-enter) var(--ui-spring-press);
+}
+.wb-toast.is-leaving {
+    pointer-events: none;
+    opacity: 0;
+    transform: translateY(6px) scale(0.97);
+    transition: opacity var(--ui-duration-exit) var(--ui-ease-out),
+        transform var(--ui-duration-exit) var(--ui-ease-out);
+}
+.wb-toast.is-success { border-color: var(--sky-c-success, #059669); }
+.wb-toast.is-error { border-color: var(--sky-c-danger, #dc2626); }
+.wb-toast-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.wb-toast-x {
+    pointer-events: auto;
+    flex: none; border: 0; background: transparent; cursor: pointer; color: inherit;
+    opacity: .6; font-size: 15px; line-height: 1; padding: 0 2px; border-radius: var(--ui-r-sm, 6px);
+}
+@media (hover: hover) {
+.wb-toast-x:hover { opacity: 1; }
+}
+@keyframes wb-ui-enter { from { opacity: 0; transform: translateY(5px) scale(0.99); } to { opacity: 1; transform: none; } }
+@keyframes wb-toast-in {
+    from { opacity: 0; transform: translateY(12px) scale(0.96); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+

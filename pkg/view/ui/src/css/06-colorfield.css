@@ -1,0 +1,59 @@
+/* ===== 颜色字段（js/ui/colorfield.js）=====
+   文本框是唯一真值来源（可留空 / 可写 rgba() / var(--token)），色块只是取色入口。
+   色块的棋盘格是 background-image —— JS 只改 backgroundColor，两者叠加才能同时
+   表达「半透明色」和「未设置」。 */
+.wbc { position: relative; display: flex; align-items: center; gap: var(--ui-sp-xs); width: 100%; }
+/* 输入框左侧一条色带：hex 字符串本身看不出「偏亮偏暗」，色带 + 右侧色块两处呼应，
+   用户扫一眼就知道自己填的值是不是想要的那个颜色。
+   用 background-image 而不是 border-left —— 色带两侧要各画一条极淡的分界线，
+   否则 #ffffff / #f4f5f6 这类浅色在白底输入框里等于不存在（实测过）。
+   padding-inline-start 相应让到色带内侧，文字不压在色带上。
+
+   选择器用 `.form-input` 而不是裸 `input`：色带是**基座输入框**的补充外观，
+   而包装层里还有一个隐藏的原生 `input[type=color]`（.wbc-native）—— 用裸 input
+   会连它一起命中（今天无害，但下一个往这里加外观的人会误伤它）；
+   按基座类选也顺带满足「给原生控件提供外观的选择器必须含基座类」这条契约。 */
+.wbc > .form-input {
+    flex: 1 1 auto; min-width: 0; width: auto;
+    padding-inline-start: 14px;
+    background-repeat: no-repeat;
+    background-image: linear-gradient(to right,
+        rgba(16, 20, 26, .3) 0 1px,
+        var(--wbc-color, transparent) 1px 7px,
+        rgba(16, 20, 26, .3) 7px 8px,
+        transparent 8px);
+}
+/* RTL 色带（审计 I18N-02）：渐变没有「内侧/外侧」的逻辑写法，只能显式翻向 ——
+   不翻的话色带在 RTL 下留在右边，而文字已经让到右边 14px，两者叠在同一处。 */
+[dir="rtl"] .wbc > .form-input {
+    background-image: linear-gradient(to left,
+        rgba(16, 20, 26, .3) 0 1px,
+        var(--wbc-color, transparent) 1px 7px,
+        rgba(16, 20, 26, .3) 7px 8px,
+        transparent 8px);
+}
+.wbc-swatch {
+    flex: none; width: 34px; height: 34px; padding: 0; cursor: pointer;
+    border: 1px solid var(--sky-c-border, #e5e7eb);
+    border-radius: var(--ui-r-md, 8px);
+    background-color: var(--sky-c-surface, #fff);
+    background-image:
+        linear-gradient(45deg, rgba(16, 20, 26, .10) 25%, transparent 25%, transparent 75%, rgba(16, 20, 26, .10) 75%),
+        linear-gradient(45deg, rgba(16, 20, 26, .10) 25%, transparent 25%, transparent 75%, rgba(16, 20, 26, .10) 75%);
+    background-size: 10px 10px;
+    background-position: 0 0, 5px 5px;
+}
+@media (hover: hover) {
+.wbc-swatch:hover { border-color: var(--sky-c-border-strong, #d1d5db); }
+}
+.wbc-swatch:focus-visible { outline: 2px solid var(--sky-c-primary, #3d444f); outline-offset: 1px; }
+/* 未设置：棋盘格 + 一道斜线，与「白色」区分得开 */
+.wbc.is-empty .wbc-swatch::after {
+    content: ''; position: absolute; inset: 0; border-radius: inherit;
+    background: linear-gradient(to top right,
+        transparent 45%, var(--sky-c-danger, #dc2626) 45%,
+        var(--sky-c-danger, #dc2626) 55%, transparent 55%);
+}
+.wbc.is-empty .wbc-swatch { position: relative; }
+.wbc-native { position: absolute; left: 0; bottom: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+

@@ -13,7 +13,7 @@ func fullUICSS(t *testing.T) string {
 	if strings.TrimSpace(css) == "" {
 		t.Fatal("ui.css 为空：切分断言会空转")
 	}
-	if !strings.Contains(css, "/* ===== 按钮忙碌态（js/ui/busy.js）=====") {
+	if !strings.Contains(css, "/* @ui-section:busy */") {
 		t.Fatal("ui.css 缺少段标记：切分器会退化成「未切分源」，本文件全部断言随之失效")
 	}
 	return css
@@ -40,11 +40,12 @@ func TestUICSSSplitReassemblesSource(t *testing.T) {
 func TestUICSSSplitSectionTableMatchesSource(t *testing.T) {
 	src := fullUICSS(t)
 	for _, sec := range uiCSSSections() {
-		if sec.anchor == "" {
+		if sec.id == "head" {
 			continue
 		}
-		if !strings.Contains(src, sec.anchor) {
-			t.Errorf("段 %s 的标题在 ui.css 里找不到：切分会报错（构建失败），请同步段表与源文件", sec.id)
+		marker := uiSectionMarker(sec.id)
+		if !strings.Contains(src, marker) {
+			t.Errorf("段 %s 的标记 %s 在 ui.css 里找不到：切分会报错（构建失败），请同步段表与 src/css", sec.id, marker)
 		}
 	}
 

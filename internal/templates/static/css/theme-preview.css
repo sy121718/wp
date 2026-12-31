@@ -1,4 +1,5 @@
 /* 页面示意只在本地作用域消费设计令牌，外层沿用后台外观。 */
+@layer pages {
 .theme-settings-page { container-type: inline-size; }
 .theme-studio {
     display: grid;
@@ -286,3 +287,4 @@ dialog.theme-preview-card {
 .design-reset iframe { width:100%; height:min(58vh,680px); border:0; }
 .design-reset [data-dr-force], .design-reset [data-dr-shared] { font-weight:600; }
 .design-reset [data-dr-status]:empty { display:none; }
+}

@@ -50,6 +50,7 @@ const (
 	trixScriptOut    = "internal/templates/static/vendor/trix/trix.umd.min.js"
 	themeCSSRel      = "pkg/view/ui/assets/css/theme.css"
 	themeCSSOut      = "pkg/view/ui/assets/css/theme.min.css"
+	uiCSSSrcDir      = "pkg/view/ui/src/css"
 	uiCSSRel         = "pkg/view/ui/assets/css/ui.css"
 	uiCSSOut         = "pkg/view/ui/assets/css/ui.min.css"
 
@@ -334,9 +335,15 @@ func buildAll(root string) ([]generated, error) {
 	}
 	out = append(out, generated{rel: themeCSSOut, data: append([]byte(markerCSS), theme...)})
 
-	uiCSS, err := minifyFile(m, root, uiCSSRel, "text/css")
+	uiCSSBytes, err := buildUICSS(root)
 	if err != nil {
 		return nil, err
+	}
+	out = append(out, generated{rel: uiCSSRel, data: uiCSSBytes})
+
+	uiCSS, err := m.Bytes("text/css", uiCSSBytes)
+	if err != nil {
+		return nil, fmt.Errorf("压缩 %s: %w", uiCSSRel, err)
 	}
 	out = append(out, generated{rel: uiCSSOut, data: append([]byte(markerCSS), uiCSS...)})
 
@@ -393,6 +400,83 @@ func renderStaticEmbedManifest(root string, fresh map[string][]byte) ([]byte, er
 	}
 	b.WriteString("var staticAssetsFS embed.FS\n")
 	return []byte(b.String()), nil
+}
+
+// buildUICSS 按文件名顺序把 pkg/view/ui/src/css/*.css 合成为 ui.css：
+// - 00-head.css 保留首字节文件头注释（供预览态标识识别），其规则包入 @layer base；
+// - 除 head 外的每段前插入机器可读标记 /* @ui-section:<id> */，供 pkg/builder 精确切段；
+// - 按职责分别包入 @layer base / @layer components / @layer utilities，块内规则保持 0 缩进。
+func buildUICSS(root string) ([]byte, error) {
+	dir := filepath.Join(root, uiCSSSrcDir)
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return nil, fmt.Errorf("读取 %s: %w", uiCSSSrcDir, err)
+	}
+	var names []string
+	for _, e := range entries {
+		if e.IsDir() || !strings.HasSuffix(e.Name(), ".css") {
+			continue
+		}
+		names = append(names, e.Name())
+	}
+	sort.Strings(names)
+	if len(names) == 0 {
+		return nil, fmt.Errorf("%s 下没有找到分段 CSS 源", uiCSSSrcDir)
+	}
+	var b strings.Builder
+	for _, name := range names {
+		raw, err := os.ReadFile(filepath.Join(dir, name))
+		if err != nil {
+			return nil, fmt.Errorf("读取 %s/%s: %w", uiCSSSrcDir, name, err)
+		}
+		id := strings.TrimSuffix(name, ".css")
+		if len(id) > 3 && id[0] >= '0' && id[0] <= '9' && id[1] >= '0' && id[1] <= '9' && id[2] == '-' {
+			id = id[3:]
+		}
+		layer := uiSectionLayer(id)
+		src := string(raw)
+		if id == "head" {
+			// 首段文件头注释留在 @layer 外，保证预览态识别 /* ui.css — */ 且不破坏首字节注释。
+			if end := strings.Index(src, "*/"); strings.HasPrefix(src, "/*") && end >= 0 {
+				headEnd := end + 2
+				for headEnd < len(src) && (src[headEnd] == '\n' || src[headEnd] == '\r') {
+					headEnd++
+				}
+				b.WriteString(src[:headEnd])
+				writeLayeredBlock(&b, layer, src[headEnd:])
+				continue
+			}
+			writeLayeredBlock(&b, layer, src)
+			continue
+		}
+		b.WriteString("/* @ui-section:")
+		b.WriteString(id)
+		b.WriteString(" */\n")
+		writeLayeredBlock(&b, layer, src)
+	}
+	return []byte(b.String()), nil
+}
+
+func uiSectionLayer(id string) string {
+	switch id {
+	case "head", "base-doc", "tokens":
+		return "base"
+	case "utilities":
+		return "utilities"
+	default:
+		return "components"
+	}
+}
+
+func writeLayeredBlock(b *strings.Builder, layer, body string) {
+	b.WriteString("@layer ")
+	b.WriteString(layer)
+	b.WriteString(" {\n")
+	b.WriteString(body)
+	if !strings.HasSuffix(body, "\n") {
+		b.WriteByte('\n')
+	}
+	b.WriteString("}\n")
 }
 
 // buildTranspiledTS 把 tsTrees 里的每个 .ts 逐文件转译成同名 .js。

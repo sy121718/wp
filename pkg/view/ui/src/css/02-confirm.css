@@ -1,0 +1,73 @@
+/* ===== 确认框（js/ui/confirm.js）=====
+   替代原生 confirm 与内联 onclick/onsubmit：模板里只留 data-confirm 一个属性。
+   用 <dialog> 承载 —— showModal() 自带焦点陷阱与 Esc 关闭，背景自动 inert。 */
+:is(.wb-confirm, .wb-modal) {
+    position: fixed; inset: 0; margin: auto;
+    padding: 0; border: 1px solid var(--sky-c-border, #e5e7eb);
+    color: inherit;
+    opacity: 0;
+    transition: opacity var(--ui-duration-exit) var(--ui-ease-out),
+        transform var(--ui-duration-exit) var(--ui-ease-out),
+        display var(--ui-duration-exit),
+        overlay var(--ui-duration-exit);
+    transition-behavior: allow-discrete;
+}
+:is(.wb-confirm, .wb-modal)::backdrop {
+    background-color: rgba(16, 20, 26, 0);
+    -webkit-backdrop-filter: blur(0px);
+    backdrop-filter: blur(0px);
+    transition: background-color var(--ui-duration-exit) var(--ui-ease-out),
+        -webkit-backdrop-filter var(--ui-duration-exit) var(--ui-ease-out),
+        backdrop-filter var(--ui-duration-exit) var(--ui-ease-out),
+        display var(--ui-duration-exit),
+        overlay var(--ui-duration-exit);
+    transition-behavior: allow-discrete;
+}
+@media (prefers-reduced-motion: no-preference) {
+    :is(.wb-confirm, .wb-modal) { transform: translateY(8px) scale(0.96); }
+}
+:is(.wb-confirm, .wb-modal)[open]:where(:not([data-closing])) {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    transition: opacity var(--ui-duration-exit) var(--ui-ease-out),
+        transform var(--ui-duration-enter) var(--ui-spring-snappy),
+        display var(--ui-duration-enter),
+        overlay var(--ui-duration-enter);
+    transition-behavior: allow-discrete;
+}
+:is(.wb-confirm, .wb-modal)[open]:where(:not([data-closing]))::backdrop {
+    background-color: rgba(16, 20, 26, var(--wb-backdrop-opacity, .35));
+    -webkit-backdrop-filter: blur(2px);
+    backdrop-filter: blur(2px);
+    transition: background-color var(--ui-duration-enter) var(--ui-ease-out),
+        -webkit-backdrop-filter var(--ui-duration-enter) var(--ui-ease-out),
+        backdrop-filter var(--ui-duration-enter) var(--ui-ease-out),
+        display var(--ui-duration-enter),
+        overlay var(--ui-duration-enter);
+    transition-behavior: allow-discrete;
+}
+@starting-style {
+    :is(.wb-confirm, .wb-modal)[open]:where(:not([data-closing])) { opacity: 0; }
+    :is(.wb-confirm, .wb-modal)[open]:where(:not([data-closing]))::backdrop {
+        background-color: rgba(16, 20, 26, 0);
+        -webkit-backdrop-filter: blur(0px);
+        backdrop-filter: blur(0px);
+    }
+}
+@media (prefers-reduced-motion: no-preference) {
+    @starting-style {
+        :is(.wb-confirm, .wb-modal)[open]:where(:not([data-closing])) { transform: translateY(10px) scale(0.95); }
+    }
+}
+.wb-confirm {
+    border-radius: 12px; background: var(--sky-c-surface, #fff);
+    max-width: min(92vw, 420px); box-shadow: 0 16px 48px rgba(16, 20, 26, .18);
+}
+.wb-confirm-inner { padding: 20px; display: flex; flex-direction: column; gap: 10px; }
+.wb-confirm-title { margin: 0; font-size: 15px; font-weight: 600; }
+.wb-confirm-msg { white-space: pre-line; overflow-wrap: anywhere; margin: 0; font-size: 13px; line-height: 1.6; color: var(--sky-c-text-mute, #6b7280); }
+.wb-confirm-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
+/* 提示框（WBUI.alert）：只有一个按钮，取消位靠类隐去 —— 不用 [hidden]，
+   因为 ui.css 要能单独引（不依赖其它样式表里的 hidden 规则）。 */
+.wb-confirm.is-alert .wb-confirm-cancel { display: none; }
+

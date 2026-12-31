@@ -1,4 +1,5 @@
 /* 分类与商品共用：分类与品牌 + 图集（左 50%）| 大主图（右 50%） */
+@layer pages {
 .pd-tax-media-grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -36,4 +37,5 @@
     .pd-tax-media-grid {
         grid-template-columns: 1fr;
     }
+}
 }

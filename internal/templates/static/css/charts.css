@@ -5,6 +5,7 @@
    固定 180px + preserveAspectRatio="none"：纵向锁死，横向变化只让图变宽/变窄，
    文字不会跟着放大。viewBox 的宽高比（900×180）刻意贴着 1440 视口下的实际卡宽，
    这样常态下横向缩放也接近 1，文字既不放大也不被明显拉扁。 */
+@layer pages {
 .trend-chart, .trend-stage > .trend-plot { display: block; width: 100%; height: 180px; }
 .trend-stage { display: flex; flex-direction: column; padding-top: 6px; }
 
@@ -74,7 +75,7 @@
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     max-width: min(48vw, 260px);
 }
-.chart-trend-legend-value { color: var(--sky-c-text-muted, #6b7280); flex: none; }
+.chart-trend-legend-value { color: var(--sky-c-text-mute, #59595e); flex: none; }
 /* 图例项可点：跳到会话列表并带上这条序列的供应商 / 模型与时间窗。 */
 .chart-trend-legend-link {
     display: inline-flex; align-items: center; gap: 6px; min-width: 0;
@@ -167,3 +168,4 @@
 .stack.fill-page > .tabs:last-child > .tab-panel > :last-child .compare-chart { flex: 1 1 auto; min-height: 0; }
 .stack.fill-page > .tabs:last-child > .tab-panel .compare-chart-stage { flex: 1 1 auto; min-height: 0; }
 .stack.fill-page > .tabs:last-child > .tab-panel .compare-chart-svg { height: 100%; }
+}

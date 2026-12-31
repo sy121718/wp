@@ -1,4 +1,5 @@
 /* ===== 媒体库：左树右库（/admin/media 与工作台弹窗共用基础） ===== */
+@layer pages {
 .media-lib {
     display: flex;
     gap: 16px;
@@ -159,3 +160,4 @@
     accent-color: var(--sky-c-primary, #2563eb);
 }
 .media-card { position: relative; }
+}

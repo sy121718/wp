@@ -1,4 +1,5 @@
 /* 系统设置 → 顶部生效概览与作用域说明 */
+@layer pages {
 .settings-summary-grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -197,3 +198,4 @@ button.settings-summary-card:hover {
 }
 
 .settings-fields { min-inline-size: 0; margin: 0; padding: 0; border: 0; }
+}

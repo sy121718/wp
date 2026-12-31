@@ -4,6 +4,7 @@
    summary 用专用类而**不是 .btn**：折叠开关做成按钮样子会让用户以为点了会执行动作
    （原来的写法就是 <summary class="btn">），这是控件形态欺骗。
    触屏：summary 是可聚焦元素，点击即展开，不依赖 hover；行高 ≥40px 保证可点。 */
+@layer pages {
 .nav-source-group {
     border: 1px solid var(--sky-c-border, #e5e7eb);
     border-radius: var(--ui-r-md, 8px);
@@ -53,4 +54,5 @@
 .nav-source-item:has(input:disabled) { opacity: .55; cursor: not-allowed; }
 @media (prefers-reduced-motion: reduce) {
     .nav-source-summary::before { transition: none; }
+}
 }

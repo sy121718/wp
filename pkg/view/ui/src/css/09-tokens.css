@@ -1,0 +1,86 @@
+/* ===== 尺寸与动效的基础量（theme.css 缺失时的兜底）===== */
+:root {
+    interpolate-size: allow-keywords;
+    --ui-sp-xxs: var(--sp-xxs, 2px);
+    --ui-sp-xs: var(--sp-xs, 4px);
+    --ui-sp-sm: var(--sp-sm, 8px);
+    --ui-sp-md: var(--sp-md, 12px);
+    --ui-sp-lg: var(--sp-lg, 16px);
+    --ui-sp-xl: var(--sp-xl, 24px);
+    --ui-sp-xxl: var(--sp-xxl, 32px);
+    /* 统一控件尺度（紧凑 / 默认 / 大），确保同行按钮、输入、选择与步进器高度及基线一致。 */
+    --ui-control-h-sm: 28px;
+    --ui-control-h-md: 36px;
+    --ui-control-h-lg: 42px;
+    --ui-icon-sm: 14px;
+    --ui-icon-md: 16px;
+    --ui-icon-lg: 20px;
+    --ui-focus-offset: 2px;
+    --ui-r-sm: var(--r-sm, 6px);
+    --ui-r-md: var(--r-md, 8px);
+    --ui-r-lg: var(--r-lg, 10px);
+    --ui-r-pill: var(--r-pill, 999px);
+    /* 时长与曲线分开，避免把“120ms ease”再次与曲线拼接成无效 CSS。
+       节奏档语义（2026-11 从 Motion Prompt 的 ask/spec 语料归纳，供全局控件与
+       可视化基础共用，取值沿用既有两档，不新增第三套时间尺度）：
+         fast  = 即时反馈：按下、勾选、状态切换、微提示出现（语料常见 0.1–0.3s）。
+         base  = 形态过渡：展开、滑入、抽屉位移、轻提示退场（语料常见 0.3–0.6s）。
+       弹簧曲线用于“过冲回弹”类效果（语料 2-001/2-005/2-119）；
+       ease-out 用于普通减速（语料 2-004）。更长的叙事时长不进全局基座。 */
+    --ui-duration-fast: 120ms;
+    --ui-duration-base: 200ms;
+    --ui-duration-enter: 280ms;
+    --ui-duration-exit: 170ms;
+    --ui-duration-sheet: 360ms;
+    --ui-duration-sheet-exit: var(--ui-duration-base);
+    --ui-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    --ui-ease-in: cubic-bezier(0.4, 0, 1, 1);
+    --ui-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+    /* 物理弹簧曲线（仅用于 transform/scale/translate，opacity 仍配 --ui-ease-out 防过冲闪烁） */
+    --ui-spring-snappy: linear(0, 0.0183 3.18%, 0.0704 6.66%, 0.2247 13.7%, 0.4064 21.4%, 0.5811 29.8%, 0.7642 39.8%, 0.8794 48.9%, 0.9591 58.3%, 1.0015 66.1%, 1.0173 76.1%, 1.0126 84.3%, 1.0017 92.9%, 0.9995 97.1%, 1);
+    --ui-spring-sheet: linear(0, 0.0088 2.86%, 0.0347 5.83%, 0.1413 12.1%, 0.2981 18.6%, 0.4629 24.9%, 0.7415 35%, 0.8683 41.4%, 0.9727 49.5%, 1.0072 53.7%, 1.0209 59.7%, 1.0161 66%, 0.9885 75.4%, 0.9829 80.9%, 0.9854 86.9%, 0.9967 95.1%, 1);
+    --ui-spring-press: linear(0, 0.0272 4.03%, 0.1137 9.06%, 0.2601 14.5%, 0.4021 19.9%, 0.6259 28.8%, 0.7605 36.4%, 0.8379 44.4%, 0.9145 54.1%, 0.9569 62.9%, 0.9836 73.1%, 1.0039 84.4%, 1.0083 89.9%, 1.0011 97.4%, 1);
+    --ui-motion-fast: var(--ui-duration-fast) var(--ui-ease-out);
+    --ui-motion-base: var(--ui-duration-base) var(--ui-ease-out);
+    --ui-tr-fast: var(--ui-motion-fast);
+    --ui-tr-base: var(--ui-motion-base);
+    /* 字号令牌（2026-11 补）：此前字号全部硬编码在规则里 —— 统计 ui.css 一处就有
+       8 个不同取值（11/12/13/14/15/16/18/22px）散落 41 条规则，改一处统一字号要逐条找。
+       令牌取值刻意等于**现有实际值**，所以替换时零视觉变化；新增规则一律用令牌。
+       命名跟 --ui-sp-* 同一档（xs/sm/md/lg/xl/2xl），不引入第二套尺度。 */
+    --ui-fs-2xs: 11px;
+    --ui-fs-xs: 12px;
+    --ui-fs-sm: 13px;
+    --ui-fs-md: 14px;
+    --ui-fs-base: 15px;
+    --ui-fs-lg: 16px;
+    --ui-fs-xl: 18px;
+    --ui-fs-2xl: 22px;
+    --ui-shadow-sm: var(--shadow-sm, 0 1px 2px rgba(16, 20, 26, .06));
+    --ui-shadow-md: var(--shadow-md, 0 4px 12px rgba(16, 20, 26, .10));
+    --ui-shadow-hover: 0 10px 24px rgba(16, 20, 26, .14);
+
+    /* ---- 下拉 / 折叠的指示图标 ----------------------------------------
+       三处「三角」原先各画各的：原生 select 用浏览器默认箭头（每个平台一个样子）、
+       自研 .wbs 用 border 拼出的 7px L 形、details 用文字 ▾ / ▸（字形随字体变），
+       同一屏上三种箭头。这里统一到同一枚 Lucide 描边图标，与 js/icons.js 的
+       'chevron-down' 逐字同源（24×24 viewBox、stroke-width 2、round cap/join）。
+
+       两条形态各一份：mask 版本给伪元素用（取 alpha 通道，颜色由 background-color 给，
+       所以随主题与上下文自动变）；background-image 版本给原生 select 用 —— 表单控件
+       没有伪元素，颜色只能烘进 SVG，因此按主题各一条。 */
+    --ui-icon-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    --ui-icon-chevron-line: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    --ui-icon-chevron-size: 16px;
+    --ui-select-caret-gap: 10px;
+    /* 日历图标：日期区间触发器的前缀（Lucide calendar，与 chevron 同一套描边口径）。
+       只给 mask 版 —— 它用在伪元素上，颜色随上下文。 */
+    --ui-icon-calendar: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='18' rx='2'/%3E%3Cpath d='M16 2v4M8 2v4M3 10h18'/%3E%3C/svg%3E");
+}
+
+/* 深色主题下 select 的箭头换成深色 token 的描边色（--c-text-mute dark = #8a9199）：
+   #8a9199 on #1e222a ≈ 6:1，过 WCAG 1.4.11 对「有意义的图形」要求的 3:1。 */
+[data-theme="dark"] {
+    --ui-icon-chevron-line: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a9199' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+

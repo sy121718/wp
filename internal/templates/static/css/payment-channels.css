@@ -3,6 +3,7 @@
    代号与模式、币种/费率/金额区间，底部是「配置（抽屉）」与「测试连接（写表单）」。
    网格复用 .stat-grid（auto-fit + min(100%, 180px)），窄屏自动落行；
    密钥永远不出现在卡面（ChannelView 已是脱敏投影）。 */
+@layer pages {
 .payment-channel-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
 .payment-driver-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); }
 .payment-channel-card,
@@ -35,3 +36,4 @@
 .payment-channel-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-sp-xs); margin-top: auto; }
 .payment-channel-actions form { margin: 0; }
 .payment-channel-actions [data-write-result] { flex-basis: 100%; }
+}

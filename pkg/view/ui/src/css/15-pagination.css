@@ -1,0 +1,58 @@
+/* ==========================================================================
+   分页
+   ========================================================================== */
+.pagination {
+    display: flex;
+    align-items: center;
+    gap: var(--ui-sp-xs);
+    padding: var(--ui-sp-md) var(--ui-sp-lg);
+    border-top: 1px solid var(--sky-c-border, #e5e7eb);
+    justify-content: space-between;
+}
+.pagination-info { font-size: 13px; color: var(--sky-c-text-mute, #6b7280); }
+.pagination-pages { display: flex; align-items: center; flex-wrap: wrap; gap: var(--ui-sp-xxs); }
+.pagination-pages[hidden] { display: none; }
+.pagination-pages .pagination-btn:focus-visible {
+    outline: 2px solid var(--sky-c-primary, #3d444f);
+    outline-offset: 2px;
+}
+/* 类选择器而非元素选择器：同一个分页条有三种载体 —— 链接（服务端渲染的翻页）、
+   span（当前页 / 不可点）、button（客户端 AJAX 分页，如媒体库）。
+   原先只写了 a，于是后台的「当前页」与「不可点」两个 span 根本没有样式。 */
+.pagination-pages .pagination-btn {
+    display: inline-flex;
+    text-decoration: none;
+    align-items: center;
+    justify-content: center;
+    min-width: 32px;
+    height: 32px;
+    padding: 0 var(--ui-sp-sm);
+    border-radius: var(--ui-r-sm);
+    font-size: 13px;
+    font-family: inherit;
+    color: var(--sky-c-text-secondary, #4b5563);
+    background: transparent;
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: background var(--ui-tr-fast), border-color var(--ui-tr-fast), transform var(--ui-duration-fast) var(--ui-ease-out);
+}
+@media (prefers-reduced-motion: no-preference) {
+    .pagination-pages .pagination-btn:not(:disabled):not(.is-disabled):active { transform: scale(0.96); }
+}
+@media (hover: hover) {
+.pagination-pages .pagination-btn:hover { background: var(--sky-c-bg-hover, #ececec); text-decoration: none; }
+}
+.pagination-pages .pagination-btn.is-active {
+    /* 兜底值同样是**浅色主题真值**（本文件会进没有 theme.css 的前台产物，
+       写深色主题的 #2a3038 / #aeb6c0 会让产物里的激活态偏暗）。 */
+    background: var(--sky-c-primary-bg, #eceef1);
+    color: var(--sky-c-primary, #3d444f);
+    font-weight: 500;
+}
+.pagination-pages .pagination-btn:disabled,
+.pagination-pages .pagination-btn.is-disabled {
+    opacity: .45;
+    cursor: not-allowed;
+    background: transparent;
+}
+

@@ -1,0 +1,347 @@
+/* ==========================================================================
+   表格
+   ========================================================================== */
+.table-wrap {
+    background: var(--sky-c-surface, #fff);
+    border: 1px solid var(--sky-c-border, #e5e7eb);
+    border-radius: var(--ui-r-lg);
+    /* 多端硬规则：宽表在窄视口下由容器自身横向滚动，绝不撑破卡片。
+       overflow-y 保持 hidden 以维持圆角裁切 —— 与 overflow-x: auto 是合法组合，
+       两者同时写不会把对方提升成 auto。 */
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    /* 滚动区自身是所有 absolute 后代的包含块。
+       没有它时，里面的 .sr-only 以**初始包含块**为参照：1px 的框被放到自己那一列的
+       横向位置（/admin/ai/mcp 第 3 列约 right=661），落在本容器的裁剪范围之外，
+       于是哪怕 overflow-x:auto 也裁不到，横向溢出直接顶到 html 上
+       （375 视口实测 documentElement.scrollWidth 661 vs clientWidth 360）。
+       让本容器成为包含块后，absolute 后代落在裁剪盒内，溢出随之消失。
+
+       为什么不用单元格承载：theme.css:1078 的窄屏断点把表头强制成
+       `position: static`（≤720px 时 .table-scroll 的 thead th 取消吸顶），宽屏则被
+       theme.css:1069 的 `position: sticky` 覆盖 —— 单元格在两种视口下都不可能稳定做
+       包含块，而窄屏正是出问题的视口。所以包含块只能落在这个裁剪盒本身。 */
+    position: relative;
+    /* 让内部表格的容器查询单位（cqi）以滚动区可视宽度为基准，而不是被横向滚动撑宽后的 <table> 总宽。 */
+    container-type: inline-size;
+    container-name: table-wrap;
+}
+/* 键盘用户 Tab 进容器后用方向键横向滚动（overflow 容器可聚焦）。 */
+.table-wrap:focus-visible { outline: 2px solid var(--sky-c-primary, #3d444f); outline-offset: 2px; }
+table.data-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.data-table-wide { min-width: min(100%, 480px); }
+.data-table thead th {
+    padding: var(--ui-sp-sm) var(--ui-sp-lg);
+    text-align: center;
+    font-weight: 500;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    /* text-secondary 而不是 text-mute：表头是 12px 小字，mute 在 bg-soft 上只有 4.43:1，
+       差一点点够不到 4.5:1（WCAG 1.4.3）。 */
+    color: var(--sky-c-text-secondary, #4b5563);
+    background: var(--sky-c-bg-soft, #f4f5f6);
+    border-bottom: 1px solid var(--sky-c-border, #e5e7eb);
+    white-space: nowrap;
+}
+.data-table tbody td {
+    padding: var(--ui-sp-md) var(--ui-sp-lg);
+    border-bottom: 1px solid var(--sky-c-border, #e5e7eb);
+    color: var(--sky-c-text, #1a1d21);
+    /* 表头与内容统一居中：表格是横向比对用的，居中的列边界更整齐，
+       短值（状态 / 计数 / 价格区间）不会各自贴着左边留下参差的空白。 */
+    text-align: center;
+    /* 默认不折行：中文在窄列里会被逐字竖排（「联调测试商品」变成一列竖字），
+       比横向滚动难读得多。列多放不下时由 .table-scroll 横向滚动承担 ——
+       表格的价值本来就是横向比对，压成竖排反而失去意义。
+       需要折行的单元格显式加 .cell-wrap（长描述、备注这类）。 */
+    white-space: nowrap;
+}
+.data-table tbody td.cell-wrap { white-space: normal; }
+/* 列表页的名称列：名称本身就是进详情的入口（操作列不再重复一个「详情」按钮）。
+   默认与正文同色、无下划线 —— 整列都是链接色会让表格花掉；靠 hover 变色 + 下划线
+   表达可点，键盘走 :focus-visible。文字本身多半已包 <strong>，这里不重复加粗。 */
+.data-table .row-title-link { color: inherit; text-decoration: none; }
+/* 名称列也可能是 <button>（点开编辑抽屉）：脱去原生外观，长得与正文链接一致 ——
+   用户看到的是「名称可以点」，而不是「这里有个按钮」。 */
+button.row-title-link {
+    border: 0; background: none; padding: 0; margin: 0;
+    font: inherit; color: inherit; cursor: pointer; text-align: inherit;
+}
+@media (hover: hover) {
+.data-table .row-title-link:hover { color: var(--sky-c-primary, #3d444f); text-decoration: underline; }
+}
+.data-table .row-title-link:focus-visible { outline: 2px solid var(--sky-c-primary, #3d444f); outline-offset: 2px; }
+/* 树形列表的树枝前缀（商品分类）：只出现在子行，颜色浅于正文，与名称之间留一点空隙。
+   层级本身由行内的 padding-inline-start（服务端按 Depth 算）表达，这里只补视觉引导。 */
+.data-table .tree-elbow { color: var(--sky-c-text-mute, #6b7280); margin-inline-end: 6px; }
+.data-table tbody tr:last-child td { border-bottom: none; }
+.data-table tbody tr { transition: background var(--ui-tr-fast); }
+@media (hover: hover) {
+.data-table tbody tr:hover { background: var(--sky-c-bg-hover, rgba(16, 20, 26, .04)); }
+}
+/* 操作列固定在右侧：列多的表格横向滚动时，操作列不跟着滚出视野。
+   表头同样吸顶，所以表头的操作列要压在普通表头之上（z-index 更高）。
+   必须给不透明背景，否则横向滚动时下面的单元格会从它背后透出来。
+
+   操作列按内容自适应，上限为可视区 15%（不足 15% 贴合按钮总宽，超出 15% 封顶换行）：
+   · 基础宽度设为 1%，只有 1 个可见按钮或空表时列宽贴合内容本身；
+   · 在 .table-wrap 建立 inline-size 容器，当表内存在 ≥2 个可见操作项时，通过
+     min(var(--col-actions-fit, 15cqi), 15cqi) 自动在「单行按钮实际所需宽度」与「可视区
+     15%」之间取较小值（--col-actions-fit 由 admin.js 量出各行单行所需最大宽度注入，
+     窗口缩放时 CSS 原生重算，无需 ResizeObserver）；
+   · 用 :where() 保持 (0,2,0) 特异性，不压过 theme.css 中卡片视图与 720px 堆叠表的复位。
+   15% 以内的按钮按自然顺序换行（white-space: normal），单个 .btn 自己保持 nowrap（见 .btn 规则），
+   所以按钮内的汉字不会被拆成竖排。列内若直接放 <form>（行内动作表单），也用 inline-block
+   参与同一行换行，避免每个表单独占一行把行高撑高。
+
+   注意不要把 td.col-actions 设成 display:flex：表格是 border-collapse: collapse，
+   单元格一旦变成 flex 容器，行高与边框渲染都会失真；换行交给文本流完成即可。 */
+.data-table .col-actions { text-align: center; white-space: normal; width: 1%; }
+@supports (width: 1cqi) and selector(:has(*)) {
+    .data-table:where(:has(tbody td.col-actions > :not(.hidden-form):not([hidden]) ~ :not(.hidden-form):not([hidden]))) .col-actions {
+        width: min(var(--col-actions-fit, 15cqi), 15cqi);
+        min-width: min(var(--col-actions-fit, 15cqi), 15cqi);
+    }
+}
+.data-table .col-actions form:not(.hidden-form) { display: inline-block; margin: 0; }
+.data-table .col-actions > * { vertical-align: middle; margin-block: 2px; }
+.data-table .col-actions details {
+    display: inline-block;
+    vertical-align: middle;
+}
+.data-table .col-actions details > summary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: var(--ui-sp-xs) var(--ui-sp-sm);
+    font-size: 13px;
+    line-height: 18px;
+    border: 1px solid transparent;
+    border-radius: var(--ui-r-pill);
+    color: var(--sky-c-text-secondary, #4b5563);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background var(--ui-tr-fast), color var(--ui-tr-fast);
+}
+@media (hover: hover) {
+.data-table .col-actions details > summary:hover {
+    background: var(--sky-c-bg-hover, #ececec);
+    color: var(--sky-c-text, #1a1d21);
+}
+}
+.data-table .col-actions details > summary:focus-visible {
+    outline: 2px solid var(--sky-c-primary, #3d444f);
+    outline-offset: 2px;
+}
+
+/* .col-fill —— 显式声明「这一列吸收表格的富余宽度」。
+ *
+ * 为什么需要它：表是 width:100% + 全列 auto，富余宽度会被**均摊**给每一列，
+ * 于是内容只有几十像素的列也各占一两百像素（实测 /admin/roles 改前：编码列 151、
+ * 排序列 127 装一个「1」）。想要表格紧凑、留白集中到一列，就得有一列站出来吃掉它 ——
+ * HTML 表格的经典写法。谁该吃由**该列的内容语义**决定（备注 / 描述这类可长可短的文本列），
+ * 所以由页面显式声明，不做位置推断。
+ *
+ * 为什么不按位置自动指定（如「操作列前一列」）：列顺序是各页面自己排的，同一个位置在
+ * 列表页是「备注」、在明细表是「库存」「金额」这类数字化短列 —— 自动指定会把它们拉成
+ * 一屏宽的空白，比现在更刺眼；而且调整列顺序的人不会知道自己刚把某张表的布局弄坏了
+ * （静默失效，正是本项目其它机制一直在避免的那类缺陷）。
+ *
+ * 用法：**表头与数据行的这一列都要带上类** —— 列宽由 <th> 那一格决定，而对齐是单元格
+ * 自己的属性，只写在表头上会出现「表头靠左、内容仍居中」的错位：
+ *   <th class="col-fill">{{ .["t"]("admin.roles.col.remark", "备注") }}</th>
+ *   <td class="col-fill">{{r.Remark}}</td>
+ *
+ * 它同时把这一列改成左对齐（含表头）：全局的居中是为短值列设计的（状态 / 计数 / 价格区间
+ * 居中对齐后列边界更整齐，见上面 tbody td 的注释），而吃满宽度的列装的是可长可短的文本 ——
+ * 文本在一屏宽的格子里居中会离左边的相邻列很远，读起来是「飘」的。表头跟内容同侧才不会参差。
+ * 用逻辑值 start：RTL 站点下自动靠右（与抽屉 / 侧栏同一套逻辑属性约定）。
+ *
+ * 默认不加：列多的表格靠 .table-scroll 横向滚动，本来就该按内容宽排布，
+ * 加一个吃满的列反而会把某列撑开、把别的列挤进滚动区。 */
+.data-table .col-fill { width: 100%; text-align: start; }
+/* 固定列（左右悬浮）与现代滚动感知投影：
+   · 右侧操作列默认固定在视口右缘，表格添加 .is-unpin-actions 时取消固定；
+   · 左侧多选列默认开启（或由表格/用户勾选控制），表格带 .is-pin-check 时固定在视口左缘；
+   · 使用横向柔和多层渐变 ::after 伪元素（不占布局空间、pointer-events: none）表现内容被
+     收进固定列底下的层次感；仅当该方向仍有可滚动隐藏内容时才显现，滚到尽头或无需滚动时
+     平滑淡出。优先使用原生 @container scroll-state(scrollable: inline-start / inline-end)，
+     不支持 scroll-state 的浏览器由列表脚本维护 .table-wrap.is-scroll-left / .is-scroll-right。 */
+.data-table:not(.is-unpin-actions) td.col-actions {
+    position: sticky; right: 0; z-index: 1;
+    background: var(--sky-c-surface, #fff);
+    box-shadow: inset 1px 0 0 var(--sky-c-border, #e5e7eb);
+}
+.data-table:not(.is-unpin-actions) thead th.col-actions {
+    position: sticky; right: 0; z-index: 3;
+    /* 空表时旁边若有 .col-fill 吃满宽度，操作列表头会被压成「操 / 作」两行。 */
+    white-space: nowrap;
+    background: var(--sky-c-bg-soft, #f4f5f6);
+    box-shadow: inset 1px 0 0 var(--sky-c-border, #e5e7eb),
+                inset 0 -1px 0 var(--sky-c-border, #e5e7eb);
+}
+.data-table:not(.is-unpin-actions) td.col-actions::after,
+.data-table:not(.is-unpin-actions) thead th.col-actions::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: -1px;
+    right: 100%;
+    width: 24px;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 180ms ease;
+    background: linear-gradient(
+        to left,
+        rgba(15, 23, 42, .14) 0%,
+        rgba(15, 23, 42, .06) 32%,
+        rgba(15, 23, 42, .015) 68%,
+        transparent 100%
+    );
+}
+.data-table:not(.is-unpin-actions) tbody tr:last-child td.col-actions::after {
+    bottom: 0;
+}
+
+.data-table.is-pin-check td.col-check {
+    position: sticky; left: 0; z-index: 1;
+    background: var(--sky-c-surface, #fff);
+}
+.data-table.is-pin-check thead th.col-check {
+    position: sticky; left: 0; z-index: 3;
+    background: var(--sky-c-bg-soft, #f4f5f6);
+    box-shadow: inset 0 -1px 0 var(--sky-c-border, #e5e7eb);
+}
+.data-table.is-pin-check td.col-check::after,
+.data-table.is-pin-check thead th.col-check::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: -1px;
+    left: 100%;
+    width: 24px;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 180ms ease;
+    background: linear-gradient(
+        to right,
+        rgba(15, 23, 42, .14) 0%,
+        rgba(15, 23, 42, .06) 32%,
+        rgba(15, 23, 42, .015) 68%,
+        transparent 100%
+    );
+}
+.data-table.is-pin-check tbody tr:last-child td.col-check::after {
+    bottom: 0;
+}
+
+@supports (container-type: scroll-state) {
+    .table-wrap {
+        container-type: inline-size scroll-state;
+        container-name: table-wrap;
+    }
+    @container table-wrap scroll-state(scrollable: inline-start) {
+        .data-table.is-pin-check td.col-check {
+            box-shadow: inset -1px 0 0 var(--sky-c-border, #e5e7eb);
+        }
+        .data-table.is-pin-check thead th.col-check {
+            box-shadow: inset -1px 0 0 var(--sky-c-border, #e5e7eb),
+                        inset 0 -1px 0 var(--sky-c-border, #e5e7eb);
+        }
+        .data-table.is-pin-check td.col-check::after,
+        .data-table.is-pin-check thead th.col-check::after {
+            opacity: 1;
+        }
+    }
+    @container table-wrap scroll-state(scrollable: inline-end) {
+        .data-table:not(.is-unpin-actions) td.col-actions::after,
+        .data-table:not(.is-unpin-actions) thead th.col-actions::after {
+            opacity: 1;
+        }
+    }
+}
+
+.table-wrap.is-scroll-left .data-table.is-pin-check td.col-check {
+    box-shadow: inset -1px 0 0 var(--sky-c-border, #e5e7eb);
+}
+.table-wrap.is-scroll-left .data-table.is-pin-check thead th.col-check {
+    box-shadow: inset -1px 0 0 var(--sky-c-border, #e5e7eb),
+                inset 0 -1px 0 var(--sky-c-border, #e5e7eb);
+}
+.table-wrap.is-scroll-left .data-table.is-pin-check td.col-check::after,
+.table-wrap.is-scroll-left .data-table.is-pin-check thead th.col-check::after {
+    opacity: 1;
+}
+.table-wrap.is-scroll-right .data-table:not(.is-unpin-actions) td.col-actions::after,
+.table-wrap.is-scroll-right .data-table:not(.is-unpin-actions) thead th.col-actions::after {
+    opacity: 1;
+}
+
+/* 定宽长文本表允许断行。窄屏堆叠和列名回显由表格按需启用。 */
+.data-table.is-fixed { table-layout: fixed; }
+.data-table.is-fixed :is(tbody td, thead th) {
+    white-space: normal;
+    word-break: break-word;
+    overflow-wrap: anywhere;
+}
+@media (max-width: 720px) {
+    .data-table.is-stacked thead { display: none; }
+    .data-table.is-stacked,
+    .data-table.is-stacked :is(tbody, tr, td) { display: block; width: auto; }
+    .data-table.is-stacked tbody tr {
+        border: 1px solid var(--sky-c-border, #e5e7eb);
+        border-radius: 10px;
+        padding: 8px 10px;
+        margin-bottom: 8px;
+    }
+    .data-table.is-stacked tbody td {
+        min-width: 0;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        border: 0;
+        padding: 2px 0;
+    }
+    .data-table.is-stacked.with-labels td[data-label]:not([data-label=""])::before {
+        content: attr(data-label) " ";
+        color: var(--sky-c-text-mute, #6b7280);
+        font-size: var(--ui-fs-xs, 12px);
+    }
+    .data-table:not(.is-unpin-actions) td.col-actions,
+    .data-table:not(.is-unpin-actions) thead th.col-actions,
+    .data-table.is-pin-check td.col-check,
+    .data-table.is-pin-check thead th.col-check {
+        position: static;
+        box-shadow: none;
+    }
+    .data-table:not(.is-unpin-actions) td.col-actions::after,
+    .data-table:not(.is-unpin-actions) thead th.col-actions::after,
+    .data-table.is-pin-check td.col-check::after,
+    .data-table.is-pin-check thead th.col-check::after {
+        content: none;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .data-table:not(.is-unpin-actions) td.col-actions::after,
+    .data-table:not(.is-unpin-actions) thead th.col-actions::after,
+    .data-table.is-pin-check td.col-check::after,
+    .data-table.is-pin-check thead th.col-check::after {
+        transition: none;
+    }
+}
+/* 行悬停时 sticky 列必须自己也变色：它有独立的不透明背景，不会跟随 tr:hover，
+   否则整行只剩操作列「断了一截」不变色。
+
+   两条规则的命中集合**互斥**，不依赖书写顺序：悬停那条带 :not(.is-selected)，
+   选中行永远落不进它。于是「选中行悬停保持选中色」是选择器的语义结论，
+   而不是「谁写在后面」的结果 —— 同权重靠顺序取胜时，任何一次重排都会静默回归
+   （本文件里已经发生过一次这类事故，见下面的下拉箭头注释）。 */
+@media (hover: hover) {
+.data-table tbody tr:not(.is-selected):hover td.col-actions { background: var(--sky-c-bg-hover, #ececec); }
+.data-table.is-pin-check tbody tr:not(.is-selected):hover td.col-check { background: var(--sky-c-bg-hover, #ececec); }
+}
+.data-table tbody tr.is-selected td.col-actions { background: var(--sky-c-bg-active, #e4e4e4); }
+.data-table.is-pin-check tbody tr.is-selected td.col-check { background: var(--sky-c-bg-active, #e4e4e4); }
+

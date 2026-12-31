@@ -78,7 +78,7 @@ func TestPublishedUIStylesSeparateSources(t *testing.T) {
 		})
 	}
 	wg.Wait()
-	page.UIStyle = strings.Replace(src, "/* ===== 自绘下拉", "/* ===== 缺少标题", 1)
+	page.UIStyle = strings.Replace(src, "/* @ui-section:select */", "/* @ui-section:missing */", 1)
 	if doc, err := render(page); err == nil || doc != "" {
 		t.Fatal("复用旧源掩盖了切段失败")
 	}

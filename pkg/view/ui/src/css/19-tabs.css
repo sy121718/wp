@@ -1,0 +1,237 @@
+/* ==========================================================================
+   页签（tabs）基座 —— UIK-011
+   ==========================================================================
+   判据来自审计 UIK-011：**基座只归纳有实际使用点的组件**。复核当时后台零页签用法，
+   所以 ui.css 刻意没有这一块，并由 ui_css_ownership_test.go 双向守卫
+   （既禁「无使用点的预置样式」，也禁「有用法却没基座」）。
+   现在后台确实有了用法（admin/masterdata_changes.html 的「逐条记录 / 按实体汇总」），
+   基座随之在此补齐 —— 这是当初约定的补齐时机，不是新增死样式。
+
+   与 workbench 的边界：工作台另有一套（editor.css 的 .wb-tabs），
+   那是检查器里的等分页签，用 is-active 类名、宽度等分；这里的 .tabs 是后台通用的
+   内容区页签（role=tablist/tab/tabpanel + aria-selected），两类互不复用、互不引用。
+
+   选择器用 [role="tab"] 而不是只认类名：role 是 tabs 模式的必需属性，模板不会漏写。
+   曾经只写 .tab 而模板漏了类名，样式整段落空，页签退化成浏览器默认的描边方块按钮。 */
+.tabs { display: flex; flex-direction: column; gap: var(--ui-sp-md); min-width: 0; }
+.list-card > .tabs { gap: 0; }
+.tab-list {
+    position: relative;
+    display: flex; flex-wrap: wrap; gap: var(--ui-sp-xxs);
+    padding: 0 var(--ui-sp-lg);
+    border-bottom: 1px solid var(--sky-c-border, #e5e7eb);
+}
+.tab-list > [role="tab"] {
+    appearance: none; -webkit-appearance: none;
+    padding: var(--ui-sp-sm) var(--ui-sp-md); margin-bottom: -1px;
+    font: inherit; font-size: 13px; font-weight: 500; line-height: 1.4;
+    color: var(--sky-c-text-mute, #6b7280);
+    background: none; border: none; border-bottom: 2px solid transparent;
+    border-radius: 0;
+    cursor: pointer;
+    transition: color var(--ui-motion-fast), border-color var(--ui-motion-fast);
+}
+@media (hover: hover) {
+    .tab-list > [role="tab"]:hover { color: var(--sky-c-text, #1a1d21); }
+}
+.tab-list > [role="tab"][aria-selected="true"] {
+    color: var(--sky-c-text, #1a1d21);
+    border-bottom-color: var(--sky-c-primary, #3d444f);
+}
+.tab-list[data-tab-ready="1"] > [role="tab"][aria-selected="true"] {
+    border-bottom-color: transparent;
+}
+.tab-list[data-tab-ready="1"]::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: var(--tab-y, calc(100% - 1px));
+    height: 2px;
+    width: var(--tab-w, 0px);
+    border-radius: 999px;
+    background: var(--sky-c-primary, #3d444f);
+    transform: translateX(var(--tab-x, 0px));
+    pointer-events: none;
+}
+.tab-list[data-tab-animated="1"]::after {
+    transition: transform var(--ui-duration-enter) var(--ui-spring-snappy),
+        width var(--ui-duration-enter) var(--ui-spring-snappy),
+        top var(--ui-duration-enter) var(--ui-spring-snappy);
+}
+.tab-list > [role="tab"]:focus-visible { outline: 2px solid var(--sky-c-primary, #3d444f); outline-offset: -2px; }
+.tab-panel { min-width: 0; }
+.tab-panel[hidden] { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+    .tab-panel:not([hidden]) {
+        animation: wb-content-settle var(--ui-motion-fast);
+    }
+}
+/* 内边距容器与页面堆叠容器里的页签组：左右缩进交给容器（或直接与卡片左缘对齐），
+   不归零会出现页签与下方卡片/面板内容错位。
+   仅 .card.list-card（无内边距且面板内嵌满宽表格）不命中这条，保留 .tab-list 自带缩进。 */
+.stack > .tabs > .tab-list,
+.card-body > .tabs > .tab-list,
+.drawer-body > .tabs > .tab-list { padding-inline: 0; }
+
+/* ===== 媒体字段（ui/mediafield.js）=====
+   字段结构：预览块 + 一行（输入框 / 媒体库 / 清除）。
+   预览是**有图才占位**的：没选图时只有一行虚线提示，不给它留一块空白高度 ——
+   后台表单里这类字段常常连续出现好几个（封面 / 图集 / 背景），
+   每个都留一块空预览会把表单拉得很长。 */
+.media-field { display: flex; flex-direction: column; gap: var(--ui-sp-sm); min-width: 0; }
+.media-field-preview {
+    display: flex; align-items: center; justify-content: center;
+    min-height: 0; padding: var(--ui-sp-sm);
+    background: var(--sky-c-surface, #f4f5f6);
+    border: 1px dashed var(--sky-c-border, #e5e7eb);
+    border-radius: 8px;
+}
+.media-field.has-image .media-field-preview {
+    padding: 0; border-style: solid; background: none;
+}
+.media-field-preview img {
+    display: block; max-width: 100%; max-height: 220px;
+    width: auto; height: auto; border-radius: 8px;
+}
+.media-field-preview img[hidden] { display: none; }
+.media-field-tip { font-size: 13px; color: var(--sky-c-text-mute, #6b7280); }
+.media-field-tip[hidden] { display: none; }
+.media-field-row { display: flex; align-items: center; gap: var(--ui-sp-xs); min-width: 0; }
+.media-field-row .form-input { flex: 1 1 auto; min-width: 0; }
+
+/* ===== 媒体库选图弹窗 ===== */
+.media-pick-mask {
+    position: fixed; inset: 0; z-index: calc(var(--z-drawer, 80) + 10);
+    display: flex; align-items: center; justify-content: center;
+    padding: var(--ui-sp-md);
+    background: rgba(15, 23, 42, .45);
+}
+.media-pick-mask[hidden] { display: none; }
+/* 三栏面板（左分类 + 中网格 + 右详情）：960px 放不下三栏，宽度与高度都要放开。
+   窄屏（<=900px）退回两栏 —— 分类树收进顶部、详情改在网格下方。 */
+.media-pick-panel {
+    display: flex; flex-direction: column;
+    width: min(1200px, 100%); height: min(88vh, 860px);
+    background: var(--sky-c-bg, #fff);
+    border-radius: 12px;
+    box-shadow: 0 20px 48px rgba(0, 0, 0, .24);
+    overflow: hidden;
+}
+.media-pick-head {
+    display: flex; align-items: center; gap: var(--ui-sp-sm);
+    padding: var(--ui-sp-md);
+    border-bottom: 1px solid var(--sky-c-border, #e5e7eb);
+}
+.media-pick-search { flex: 1 1 auto; min-width: 0; }
+.media-pick-grid {
+    flex: 1 1 auto; overflow-y: auto; min-height: 160px;
+    display: grid;
+    /* 行列都用**显式值**，不引用变量：这一段的样式直接决定「看得清不清楚」，
+       不该把它的生效取决于别处某个自定义属性有没有被定义/被覆盖。 */
+    gap: 16px;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    /* 行高按内容走、行不拉伸：
+       aspect-ratio 在 grid item 上遇到「行高由轨道决定」时会失效 ——
+       图片于是各按自身比例出高矮，看起来像挤在一起。这两条把它钉死。 */
+    grid-auto-rows: min-content;
+    align-content: start;
+    padding: var(--ui-sp-md);
+}
+/* 格子 = 正方形缩图 + 一行文件名。
+   aspect-ratio 从格子移到 img 上：格子本身现在是「图 + 名称」的纵向盒子，
+   再锁 1/1 会把名称行挤进图里。 */
+.media-pick-cell {
+    appearance: none; -webkit-appearance: none;
+    display: flex; flex-direction: column;
+    padding: 0; height: auto; min-height: 0;
+    overflow: hidden;
+    background: var(--sky-c-surface, #f4f5f6);
+    border: 1px solid var(--sky-c-border-strong, #c9ced6);
+    border-radius: 8px; cursor: pointer;
+    transition: box-shadow var(--ui-tr-fast), transform var(--ui-duration-fast) var(--ui-spring-snappy);
+}
+@media (prefers-reduced-motion: no-preference) {
+    .media-pick-cell:active { transform: scale(0.985); }
+}
+.media-pick-cell img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; display: block; }
+/* 文件名：单行、超出省略；完整名称由 title 提供（hover 可见）。
+   不换行是刻意的 —— 换行会让同一行的格子高度不一致，网格看起来就散了。 */
+.media-pick-name { display: block; width: 100%; padding: 4px 6px; font-size: 11px; line-height: 1.5; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--sky-c-text-mute, #6b7280); background: var(--sky-c-surface, #fff); border-top: 1px solid var(--sky-c-border, #e5e7eb); }
+@media (hover: hover) {
+    .media-pick-cell:hover { box-shadow: var(--ui-shadow-hover); }
+}
+.media-pick-cell:focus-visible { outline: 2px solid var(--sky-c-primary, #3d444f); outline-offset: 2px; }
+.media-pick-empty {
+    grid-column: 1 / -1; margin: 0; padding: var(--ui-sp-lg) 0;
+    text-align: center; font-size: 13px; color: var(--sky-c-text-mute, #6b7280);
+}
+.media-pick-foot {
+    display: flex; align-items: center; gap: var(--ui-sp-xs);
+    padding: var(--ui-sp-sm) var(--ui-sp-md);
+    border-top: 1px solid var(--sky-c-border, #e5e7eb);
+    font-size: 13px; color: var(--sky-c-text-mute, #6b7280);
+}
+.media-pick-spacer { flex: 1 1 auto; }
+
+/* ===== 媒体选择面板的三区（ui/mediafield.js）=====
+   与媒体库列表页同构：左分类树 / 中网格 / 右详情。 */
+.media-pick-body { display: grid; grid-template-columns: 200px minmax(0, 1fr) 260px; flex: 1 1 auto; min-height: 0; }
+/* 详情栏只在选中图片后才占列：它的 hidden 属性挡得住自身渲染，挡不住 grid 轨道 ——
+   否则打开面板时右侧永远空着一块 260px。 */
+.media-pick-body:has(> [data-pick-detail][hidden]) { grid-template-columns: 200px minmax(0, 1fr); }
+.media-pick-body.is-no-tree:has(> [data-pick-detail][hidden]) { grid-template-columns: minmax(0, 1fr); }
+.media-pick-body.is-no-tree:not(:has(> [data-pick-detail][hidden])) { grid-template-columns: minmax(0, 1fr) 260px; }
+.media-pick-tree { display: flex; flex-direction: column; gap: 6px; padding: var(--ui-sp-sm); border-right: 1px solid var(--sky-c-border, #e5e7eb); overflow-y: auto; }
+/* 无分类时 hideTreePanel() 给 aside 加 hidden；但上一条 display:flex 会压过 UA 的
+   [hidden]{display:none}，面板会留下一个空白搜索框占着左栏 —— 必须显式退出布局。 */
+.media-pick-tree[hidden] { display: none; }
+.media-pick-tree-search { width: 100%; }
+.media-pick-tree-box { display: flex; flex-direction: column; gap: 2px; }
+.media-pick-tree-node { appearance: none; -webkit-appearance: none; width: 100%; text-align: left; padding: 6px 8px; border: 0; border-radius: 6px; background: none; font-size: 13px; cursor: pointer; color: inherit; }
+.media-pick-tree-node.is-selected { background: var(--sky-c-surface, #f4f5f6); font-weight: 600; }
+@media (hover: hover) { .media-pick-tree-node:hover { background: var(--sky-c-surface, #f4f5f6); } }
+.media-pick-main { display: flex; flex-direction: column; min-height: 0; }
+.media-pick-detail { padding: var(--ui-sp-md); border-left: 1px solid var(--sky-c-border, #e5e7eb); overflow-y: auto; }
+.media-pick-detail-img { width: 100%; border-radius: 8px; background: var(--sky-c-surface, #f4f5f6); }
+.media-pick-detail-kv { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 10px; margin: var(--ui-sp-md) 0; font-size: 12px; }
+.media-pick-detail-kv dt { color: var(--sky-c-text-mute, #6b7280); }
+.media-pick-detail-kv dd { margin: 0; overflow-wrap: anywhere; }
+.media-pick-detail-act { width: 100%; }
+@media (max-width: 900px) {
+    .media-pick-body { grid-template-columns: minmax(0, 1fr); }
+    .media-pick-tree { border-right: 0; border-bottom: 1px solid var(--sky-c-border, #e5e7eb); max-height: 30vh; }
+    .media-pick-detail { border-left: 0; border-top: 1px solid var(--sky-c-border, #e5e7eb); }
+}
+
+/* ===== 单图字段：图像框（ui/mediafield.js）=====
+   空态是虚线框 + 一句提示，点击即开媒体库；有图时换成缩略图。
+   宽度跟着字段走（min(100%, 320px)），不让一个图片框独占整行。 */
+/* 图像框的公共观感（单图框 / 多图格子 / 多图的「＋」框共用）：
+   同一套虚实线、圆角、悬停反馈 —— 三处的差别只在尺寸与内容，
+   不共用的话改一次要改三处，很快它们就会长得不一样。 */
+.media-field-box,
+.media-gallery-cell,
+.media-gallery-addbox {
+    display: flex; align-items: center; justify-content: center;
+    padding: 0; overflow: hidden;
+    background: var(--sky-c-surface, #f4f5f6);
+    border: 1px solid var(--sky-c-border-strong, #c9ced6);
+    border-radius: 8px; cursor: pointer;
+}
+/* 单图框比多图格子大一点（主图/封面要看清），但不再占掉半个表单宽度。 */
+.media-field-box { width: min(100%, 180px); aspect-ratio: 1 / 1; border-style: dashed; }
+.media-field-box img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.media-field-empty { color: var(--sky-c-text-mute, #6b7280); font-size: 13px; }
+.media-field-foot { display: flex; align-items: center; gap: 8px; margin-top: 6px; width: min(100%, 320px); }
+.media-field-url { flex: 1 1 auto; min-width: 0; font-size: 12px; color: var(--sky-c-text-mute, #6b7280); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.media-field.is-filled .media-field-box { border-style: solid; }
+/* hidden 属性只是 UA 的 display:none —— 本块里任何显式 display 都会盖掉它：
+   img 的 display:block 会让空框里塞进一个 100% 宽的占位（提示文字被挤到框外），
+   .btn 的 inline-flex 会让空态的「清除」照样显示。这两条把它钉回去。 */
+.media-field [hidden] { display: none !important; }
+@media (hover: hover) { .media-field-box:hover { border-color: var(--sky-c-primary, #3d444f); } }
+
+/* 多图网格末尾的「＋」框：与图片格子等宽等高，虚线、不带文件名行。 */
+.media-gallery-addbox { appearance: none; -webkit-appearance: none; aspect-ratio: 1 / 1; font-size: 22px; color: var(--sky-c-text-mute, #6b7280); background: transparent; border-style: dashed; }
+@media (hover: hover) { .media-gallery-addbox:hover { border-color: var(--sky-c-primary, #3d444f); color: var(--sky-c-primary, #3d444f); } }
+

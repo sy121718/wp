@@ -1,0 +1,21 @@
+/* ==========================================================================
+   主题切换按钮
+   ========================================================================== */
+.theme-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border: 1px solid var(--sky-c-border, #e5e7eb);
+    border-radius: var(--ui-r-pill);
+    background: var(--sky-c-surface, #fff);
+    cursor: pointer;
+    font-size: 16px;
+    color: var(--sky-c-text-secondary, #4b5563);
+    transition: background var(--ui-tr-fast), border-color var(--ui-tr-fast);
+}
+@media (hover: hover) {
+.theme-toggle:hover { background: var(--sky-c-bg-hover, #ececec); }
+}
+

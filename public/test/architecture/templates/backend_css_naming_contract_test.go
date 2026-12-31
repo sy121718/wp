@@ -8,23 +8,35 @@ import (
 )
 
 var pageStyleFiles = []string{
+	"ai-fab.css",
+	"ai-manage.css",
 	"ai-providers.css",
+	"ai-skill.css",
 	"ai-workbench.css",
+	"automation.css",
 	"canvas-ai.css",
+	"charts.css",
 	"dashboard.css",
 	"data-rules.css",
 	"login.css",
 	"login-visual.css",
+	"mail-canvas.css",
 	"masterdata.css",
 	"navigation.css",
 	"payment-channels.css",
+	"permissions.css",
 	"pricing.css",
 	"product-edit.css",
+	"product-launch.css",
 	"purchase.css",
+	"rich-editor.css",
+	"security-waf.css",
 	"site-domains.css",
 	"system-audit.css",
 	"system-settings.css",
 	"taxonomy-media.css",
+	"template-binding.css",
+	"template_editor.css",
 	"theme-preview.css",
 	"translations.css",
 }
@@ -88,11 +100,7 @@ func stripThemeAliasBlock(src string) string {
 	return src
 }
 
-var backendTokensWithoutSupplier = map[string]string{
-	"--sky-c-warn":       "后台色板无 --c-warn（只有 --c-warning）：两处引用改名前同样永远取兜底",
-	"--sky-c-text-muted": "后台色板无 --c-text-muted（应为 --c-text-mute）：改名前同样永远取兜底",
-	"--sky-c-text-dim":   "后台色板无 dim 档（最淡是 --c-text-faint）：改名前同样永远取兜底",
-}
+var backendTokensWithoutSupplier = map[string]string{}
 
 func backendStaticAliasConsumers(t *testing.T) map[string]bool {
 	t.Helper()

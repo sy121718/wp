@@ -1,6 +1,7 @@
 /* 数据规则配置编辑器（admin/datarule_edit.html + partials/datarule_config_editor.html）。
    鼠标 / 触屏 / 键盘三路都要能用，所以控件全用原生表单元素（select / input / checkbox）、
    布局用 grid：窄屏自动堆叠，宽度一律 min(100%, …)，不写死像素宽度（见组件多端规范）。 */
+@layer pages {
 .datarule-editor { display: grid; gap: 12px; }
 .datarule-editor .checkbox-grid {
     display: grid;
@@ -33,4 +34,5 @@
 @media (max-width: 900px) {
     .datarule-row { grid-template-columns: 1fr; }
     .datarule-row .btn { justify-self: start; }
+}
 }

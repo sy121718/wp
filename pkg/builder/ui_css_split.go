@@ -26,8 +26,6 @@ const (
 type uiCSSSection struct {
 	id string
 
-	anchor string
-
 	trigger int
 
 	owner uiCSSOwner
@@ -37,33 +35,33 @@ type uiCSSSection struct {
 
 func uiCSSSections() []uiCSSSection {
 	return []uiCSSSection{
-		{id: "head", anchor: "", trigger: sectionTriggerPublic},
-		{id: "select", anchor: "/* ===== 自绘下拉（js/ui/select.js）=====", trigger: sectionTriggerClasses, files: []string{"select.js"}},
-		{id: "confirm", anchor: "/* ===== 确认框（js/ui/confirm.js）=====", trigger: sectionTriggerClasses, files: []string{"confirm.js"}},
-		{id: "modal", anchor: "/* ===== 模态弹窗（js/ui/modal.js）=====", trigger: sectionTriggerClasses, files: []string{"modal.js"}},
-		{id: "toast", anchor: "/* ===== 轻提示（js/ui/toast.js）=====", trigger: sectionTriggerClasses},
-		{id: "drawer", anchor: "/* ===== 抽屉（js/ui/drawer.js）=====", trigger: sectionTriggerClasses, files: []string{"drawer.js"}},
-		{id: "colorfield", anchor: "/* ===== 颜色字段（js/ui/colorfield.js）=====", trigger: sectionTriggerClasses, files: []string{"colorfield.js"}},
-		{id: "busy", anchor: "/* ===== 按钮忙碌态（js/ui/busy.js）=====", trigger: sectionTriggerClasses},
+		{id: "head", trigger: sectionTriggerPublic},
+		{id: "select", trigger: sectionTriggerClasses, files: []string{"select.js"}},
+		{id: "confirm", trigger: sectionTriggerClasses, files: []string{"confirm.js"}},
+		{id: "modal", trigger: sectionTriggerClasses, files: []string{"modal.js"}},
+		{id: "toast", trigger: sectionTriggerClasses},
+		{id: "drawer", trigger: sectionTriggerClasses, files: []string{"drawer.js"}},
+		{id: "colorfield", trigger: sectionTriggerClasses, files: []string{"colorfield.js"}},
+		{id: "busy", trigger: sectionTriggerClasses},
 
-		{id: "base-doc", anchor: "/* ===== 原始控件基座（js/ui/*.js）=====", trigger: sectionTriggerPublic},
-		{id: "tokens", anchor: "/* ===== 尺寸与动效的基础量（theme.css 缺失时的兜底）=====", trigger: sectionTriggerPublic},
-		{id: "buttons", anchor: "按钮", trigger: sectionTriggerClasses, files: []string{"spring.js", "split_button.js"}},
-		{id: "cards", anchor: "卡片", trigger: sectionTriggerClasses},
-		{id: "tables", anchor: "表格", trigger: sectionTriggerClasses},
+		{id: "base-doc", trigger: sectionTriggerPublic},
+		{id: "tokens", trigger: sectionTriggerPublic},
+		{id: "buttons", trigger: sectionTriggerClasses, files: []string{"spring.js", "split_button.js"}},
+		{id: "cards", trigger: sectionTriggerClasses},
+		{id: "tables", trigger: sectionTriggerClasses},
 
-		{id: "forms", anchor: "表单", trigger: sectionTriggerClasses, files: []string{"select.js", "scrub.js", "vernier.js", "segmented.js", "reset_dot.js", "swipe_check.js", "guarded_switch.js", "count_ring.js", "inline_edit.js", "push_range.js", "aspect_lock.js", "priority_toolbar.js", "token_search.js", "privacy_mask.js", "micro_charts.js"}},
+		{id: "forms", trigger: sectionTriggerClasses, files: []string{"select.js", "scrub.js", "vernier.js", "segmented.js", "reset_dot.js", "swipe_check.js", "guarded_switch.js", "count_ring.js", "inline_edit.js", "push_range.js", "aspect_lock.js", "priority_toolbar.js", "token_search.js", "privacy_mask.js", "micro_charts.js"}},
 
-		{id: "badges", anchor: "徽章 / 标签 / 状态", trigger: sectionTriggerClasses},
-		{id: "pagination", anchor: "分页", trigger: sectionTriggerClasses},
-		{id: "utilities", anchor: "工具类", trigger: sectionTriggerPublic},
-		{id: "themetoggle", anchor: "主题切换按钮", trigger: sectionTriggerClasses, files: []string{"themetoggle.js"}},
+		{id: "badges", trigger: sectionTriggerClasses},
+		{id: "pagination", trigger: sectionTriggerClasses},
+		{id: "utilities", trigger: sectionTriggerPublic},
+		{id: "themetoggle", trigger: sectionTriggerClasses, files: []string{"themetoggle.js"}},
 
-		{id: "langswitch", anchor: "语言切换（后台外壳，多语言 P1 第二步）：GET /admin/lang 表单，零 JS 依赖", trigger: sectionTriggerClasses, owner: ownerBackend},
+		{id: "langswitch", trigger: sectionTriggerClasses, owner: ownerBackend},
 
-		{id: "tabs", anchor: "页签（tabs）基座 —— UIK-011", trigger: sectionTriggerClasses},
+		{id: "tabs", trigger: sectionTriggerClasses},
 
-		{id: "request-progress", anchor: "/* ===== 请求全局进度（js/ui/request-progress.js）=====", trigger: sectionTriggerClasses},
+		{id: "request-progress", trigger: sectionTriggerClasses},
 	}
 }
 
@@ -101,6 +99,10 @@ type uiCSSChunk struct {
 	text string
 }
 
+func uiSectionMarker(id string) string {
+	return "/* @ui-section:" + id + " */"
+}
+
 func splitUICSS(src string) (chunks []uiCSSChunk, ok bool, err error) {
 	sections := uiCSSSections()
 	starts := make([]int, len(sections))
@@ -108,18 +110,19 @@ func splitUICSS(src string) (chunks []uiCSSChunk, ok bool, err error) {
 	found := 0
 	from := 0
 	for i, sec := range sections {
-		if sec.anchor == "" {
+		if sec.id == "head" {
 			starts[i] = 0
 			found++
 			continue
 		}
-		idx := indexAnchorLine(src, sec.anchor, from)
+		marker := uiSectionMarker(sec.id)
+		idx := indexSectionMarkerLine(src, marker, from)
 		if idx < 0 {
 			missing[i] = sec.id
 			continue
 		}
 		starts[i] = idx
-		from = idx + len(sec.anchor)
+		from = idx + len(marker)
 		found++
 	}
 	if found <= 1 {
@@ -132,7 +135,7 @@ func splitUICSS(src string) (chunks []uiCSSChunk, ok bool, err error) {
 				gone = append(gone, id)
 			}
 		}
-		return nil, false, fmt.Errorf("ui.css 段标记不完整，缺少段 %v：标题被改动后切分会静默丢掉样式，请同步 uiCSSSections", gone)
+		return nil, false, fmt.Errorf("ui.css 段标记不完整，缺少段 %v：请由 cmd/assetbuild 从 pkg/view/ui/src/css 重新生成", gone)
 	}
 	for i, sec := range sections {
 		end := len(src)
@@ -147,34 +150,19 @@ func splitUICSS(src string) (chunks []uiCSSChunk, ok bool, err error) {
 	return chunks, true, nil
 }
 
-func indexAnchorLine(src, anchor string, from int) int {
+func indexSectionMarkerLine(src, marker string, from int) int {
 	for {
-		idx := strings.Index(src[from:], anchor)
+		idx := strings.Index(src[from:], marker)
 		if idx < 0 {
 			return -1
 		}
 		at := from + idx
 		lineStart := strings.LastIndexByte(src[:at], '\n') + 1
 		if strings.TrimSpace(src[lineStart:at]) == "" {
-			if open := openCommentStart(src, lineStart); open >= 0 {
-				return open
-			}
 			return lineStart
 		}
-		from = at + len(anchor)
+		from = at + len(marker)
 	}
-}
-
-func openCommentStart(src string, pos int) int {
-	if !inOpenCSSComment(src[:pos]) {
-		return -1
-	}
-
-	i := strings.LastIndex(src[:pos], "/*")
-	if i < 0 {
-		return -1
-	}
-	return strings.LastIndexByte(src[:i], '\n') + 1
 }
 
 func sectionClasses(text string) htmlFeatures {

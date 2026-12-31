@@ -1,3 +1,4 @@
+@layer pages {
 .ai-fab-panel {
     position: absolute;
     right: 0;
@@ -336,4 +337,5 @@
     .ai-fab[data-guide-compact] :is(.ai-fab-head, .ai-fab-model, .ai-fab-body, .ai-fab-form, .ai-guide > .ai-guide-bar, .ai-guide-note) { display: none; }
     .ai-fab[data-guide-compact] .ai-fab-panel { max-height: 44dvh; }
     .ai-fab[data-guide-above] .ai-fab-panel { position: fixed; top: var(--sp-md); right: var(--sp-md); bottom: auto; }
+}
 }

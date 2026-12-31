@@ -1,0 +1,206 @@
+/* ==========================================================================
+   按钮
+   ========================================================================== */
+.btn, .wb-btn, .wb-icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--ui-sp-xs);
+    box-sizing: border-box;
+    min-height: var(--ui-control-h-md);
+    padding: 0 var(--ui-sp-lg);
+    font-size: var(--ui-fs-md);
+    font-family: inherit;
+    font-weight: var(--ui-action-weight, 400);
+    line-height: 20px;
+    border: 1px solid var(--sky-c-border-input, #89898e);
+    border-radius: var(--ui-r-pill);
+    background: var(--sky-c-surface, #fff);
+    color: var(--sky-c-text, #1a1d21);
+    cursor: pointer;
+    vertical-align: middle;
+    transition: background var(--ui-tr-fast), border-color var(--ui-tr-fast), box-shadow var(--ui-tr-fast), color var(--ui-tr-fast), transform var(--ui-duration-fast) var(--ui-spring-snappy);
+    white-space: nowrap;
+    text-decoration: none;
+}
+@media (hover: hover) {
+.btn:hover:not(:disabled), .wb-btn:hover:not(:disabled) {
+    background: var(--sky-c-bg-hover, rgba(16, 20, 26, .04));
+    border-color: var(--sky-c-border-input, #c6ccd4);
+}
+}
+@media (prefers-reduced-motion: no-preference) {
+    .btn:active:not(:disabled), .wb-btn:active:not(:disabled), .wb-icon-btn:active:not(:disabled) { transform: scale(0.97); }
+}
+.btn:disabled, .wb-btn:disabled, .wb-icon-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+/* 写按钮的「无 JS 隐藏」保留占位：模板用 [data-requires-js] hidden disabled 声明
+   「没有 JS 时别露出来」，requires_js.js 在页面脚本起来后才摘标记。hidden 若是
+   display:none，按钮从无到有会让 .form-actions 从 13px 长到 51px，把下方内容整体
+   推下去（Google 授权 / 商品设置实测 CLS ≈0.01~0.014）。这里让隐藏态仍占原盒子：
+   不可见、不可点，JS 放行时只切可见性，不触发重排。
+   注意两点：① 不能用 display:revert —— 会退回 UA 的 [hidden]{display:none}；
+   ② 基座有全局 [hidden]{display:none !important}，这里必须同样带 !important 且
+   选择器更具体才压得住。全站 188 个此类元素都是 .btn 写按钮，用 inline-flex 占位。 */
+[data-requires-js][hidden] {
+    display: inline-flex !important;
+    visibility: hidden;
+    pointer-events: none;
+}
+.btn:focus-visible, .wb-btn:focus-visible, .wb-icon-btn:focus-visible {
+    outline: 2px solid var(--sky-c-primary, #3d444f); outline-offset: var(--ui-focus-offset);
+}
+.btn-primary, .wb-btn-primary {
+    background: var(--sky-c-primary, #3d444f);
+    border-color: transparent;
+    color: var(--ui-on-primary, #fff);
+}
+@media (hover: hover) {
+.btn-primary:hover:not(:disabled), .wb-btn-primary:hover:not(:disabled) {
+    background: var(--sky-c-primary-deep, #2f353d);
+    border-color: transparent;
+}
+}
+.btn-secondary, .wb-btn-secondary {
+    background: var(--sky-c-bg, #fff);
+    color: var(--sky-c-primary, #3d444f);
+    border-color: var(--sky-c-border-input, #89898e);
+}
+@media (hover: hover) {
+.btn-secondary:hover:not(:disabled), .wb-btn-secondary:hover:not(:disabled) { background: var(--sky-c-bg-hover, rgba(16, 20, 26, .04)); }
+}
+.btn-ghost, .wb-btn-ghost, .wb-icon-btn {
+    border-color: transparent;
+    background: transparent;
+    color: var(--sky-c-text-secondary, #4b5563);
+}
+@media (hover: hover) {
+.btn-ghost:hover:not(:disabled), .wb-btn-ghost:hover:not(:disabled), .wb-icon-btn:hover:not(:disabled) {
+    background: var(--sky-c-bg-hover, rgba(16, 20, 26, .04));
+    border-color: transparent;
+}
+}
+.btn-danger {
+    background: var(--sky-c-danger, #b42328);
+    border-color: transparent;
+    color: var(--ui-on-danger, #fff);
+}
+@media (hover: hover) {
+.btn-danger:hover:not(:disabled) {
+    filter: brightness(0.9);
+    border-color: transparent;
+}
+}
+.btn-sm { min-height: var(--ui-control-h-sm); padding: 0 var(--ui-sp-md); font-size: var(--ui-fs-sm); line-height: 18px; }
+.btn-lg { min-height: var(--ui-control-h-lg); padding: 0 var(--ui-sp-xl); font-size: var(--ui-fs-base); line-height: 22px; }
+.btn-icon { padding: 0; width: var(--ui-control-h-md); height: var(--ui-control-h-md); min-height: 0; }
+.btn-sm.btn-icon { padding: 0; width: var(--ui-control-h-sm); height: var(--ui-control-h-sm); min-height: 0; }
+.btn-lg.btn-icon { padding: 0; width: var(--ui-control-h-lg); height: var(--ui-control-h-lg); min-height: 0; }
+/* 工作台紧凑规格：共用控件实现，只声明密度。 */
+.wb-btn { min-height: 32px; padding: 4px 12px; border-radius: var(--ui-r-sm); font-size: 13px; }
+.wb-btn-sm { min-height: 28px; padding: 4px 8px; font-size: 12px; }
+.wb-icon-btn { width: 28px; height: 28px; padding: 0; border-radius: var(--ui-r-sm); font-size: 15px; }
+.wb-panel { animation: wb-ui-enter var(--ui-motion-base); }
+
+[data-copy].is-copied {
+    border-color: var(--sky-c-success, #059669);
+    color: var(--sky-c-success, #059669);
+}
+@media (prefers-reduced-motion: no-preference) {
+    [data-copy].is-copied {
+        animation: wb-copy-pop var(--ui-duration-enter) var(--ui-spring-press);
+    }
+}
+@keyframes wb-copy-pop {
+    0% { transform: scale(0.96); }
+    60% { transform: scale(1.03); }
+    100% { transform: scale(1); }
+}
+
+[data-hold-confirm] {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
+}
+[data-hold-confirm]::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: currentColor;
+    opacity: 0.16;
+    transform: scaleX(var(--hold-p, 0));
+    transform-origin: left center;
+    pointer-events: none;
+    z-index: -1;
+}
+[data-hold-confirm].btn-danger::before {
+    background: rgba(255, 255, 255, 0.34);
+    opacity: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+    [data-hold-confirm][data-hold-state="holding"] {
+        transform: scale(0.975);
+    }
+    [data-hold-confirm][data-hold-state="confirmed"] {
+        animation: wb-copy-pop var(--ui-duration-enter) var(--ui-spring-press);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :root {
+        --ui-duration-fast: 0ms;
+        --ui-duration-base: 0ms;
+        --ui-duration-enter: 0ms;
+        --ui-duration-exit: 0ms;
+        --ui-duration-sheet: 0ms;
+        --ui-duration-sheet-exit: 0ms;
+    }
+    .btn:active, .wb-btn:active, .wb-icon-btn:active { transform: none; }
+    [data-hold-confirm][data-hold-state="holding"],
+    [data-hold-confirm][data-hold-state="confirmed"],
+    [data-copy].is-copied { animation: none; transform: none; }
+}
+
+.wb-split-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: stretch;
+    max-width: 100%;
+    vertical-align: middle;
+}
+.wb-split-btn .wb-split-primary {
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+}
+.wb-split-btn[data-split-single="1"] .wb-split-primary {
+    border-start-end-radius: var(--ui-r-pill);
+    border-end-end-radius: var(--ui-r-pill);
+}
+.wb-split-toggle {
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
+    padding-inline: 10px;
+    border-inline-start: 1px solid rgba(255, 255, 255, 0.24);
+    transition: transform var(--ui-duration-fast) var(--ui-spring-snappy),
+        background var(--ui-tr-fast), border-color var(--ui-tr-fast);
+}
+.wb-split-toggle[hidden] { display: none; }
+.wb-split-btn .wb-split-primary:focus-visible,
+.wb-split-btn .wb-split-toggle:focus-visible { z-index: 1; }
+.wb-split-btn .btn-secondary.wb-split-toggle,
+.wb-split-btn .btn-ghost.wb-split-toggle {
+    border-inline-start-color: var(--sky-c-border-input, #89898e);
+}
+.wb-split-btn .btn-sm.wb-split-toggle { padding-inline: 8px; }
+@media (prefers-reduced-motion: no-preference) {
+    .wb-split-btn[data-state="open"] .wb-split-toggle {
+        transform: translateX(3px);
+    }
+    .wb-split-btn[data-state="open"] .wb-split-toggle .wbs-caret {
+        transform: rotate(180deg);
+    }
+}
+.wb-split-menu[hidden] { display: none; }
+

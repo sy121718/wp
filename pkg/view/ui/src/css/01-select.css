@@ -1,0 +1,331 @@
+/* ===== 自绘下拉（js/ui/select.js）=====
+   原生弹层在 Linux + Wayland 的 Chrome 上行为异常（点中部瞬开瞬关），
+   这里用 DOM 自绘菜单替代：行为跨平台一致，也能在无头环境验证。
+   原生 select 仍在 DOM 里（视觉隐藏），表单提交、name/value、label[for] 全部照旧。 */
+.wbs, .wbms { position: relative; display: block; width: 100%; min-width: 0; }
+.wbs-native,
+select.wbs-native.wbs-native {
+    position: absolute; width: 1px; height: 1px; min-width: 0; min-height: 0;
+    margin: 0; padding: 0; overflow: hidden; clip-path: inset(50%);
+    opacity: 0; pointer-events: none; border: 0;
+}
+/* 自绘下拉的可见触发器（`<button>`）：**外观来自下面 forms 段的共享外观组**
+   （与 .form-input / .form-select / .form-textarea 在同一条规则里），这里只声明
+   它作为「flex 触发器」特有的排布与交互 —— 盒模型 / 内边距 / 边线 / 圆角 / 底色 /
+   字号一律不再重复（这份外观此前被写了两遍，值还漂了：这里写死 8px 10px，
+   基座走 token 是 8px 12px）。
+
+   与共享外观组的属性**不重叠**（共享组管 width / padding / border / background /
+   color / font / transition / outline，本块管 display / gap / cursor / text-align），
+   所以本块写在共享组之前也不会被覆盖 —— 不依赖书写顺序。 */
+.wbms-trigger,
+.wbs-trigger {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    cursor: pointer; text-align: start;
+}
+.wbs-menu[hidden], .wbs-option[hidden],
+.wbms-panel[hidden], .wbms-option[hidden] { display: none; }
+/* 自绘触发器族的悬停反馈：触发器（单选 / 多选 / 日期区间）一份规则。
+   刻意**不进**基座共享组 —— 原生 input / select 没有 hover 边框反馈，
+   并进去等于改基座行为（超出「触发器族归一」的范围）。 */
+@media (hover: hover) {
+.wbms-trigger:hover,
+.wbs-trigger:hover,
+.wbd-trigger:hover { border-color: var(--sky-c-border-strong, #d1d5db); }
+}
+.wbms.is-open .wbms-trigger,
+.wbs.is-open .wbs-trigger { border-color: var(--sky-c-primary, #3d444f); }
+.wbs-value, .wbms-chip-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 下拉箭头与原生 select / 折叠共用同一枚图标（见文件顶部 --ui-icon-chevron）：
+   原来是 border 拼出的 7px L 形 —— 线宽 1.5 与图标库的 2 对不上，opacity .55 还把对比
+   压到 2:1 上下（低于「有意义的图形」要求的 3:1）。mask 取 alpha、颜色由 background-color
+   决定，深浅主题与上下文颜色都跟着走。 */
+.wbs-caret {
+    flex: 0 0 auto;
+    width: var(--ui-icon-chevron-size); height: var(--ui-icon-chevron-size);
+    margin-inline-end: 0;
+    background-color: currentColor;
+    -webkit-mask: var(--ui-icon-chevron) center / contain no-repeat;
+    mask: var(--ui-icon-chevron) center / contain no-repeat;
+    opacity: .75;
+    transition: transform var(--ui-motion-fast);
+}
+.wbms.is-open .wbs-caret,
+.wbs.is-open .wbs-caret { transform: rotate(180deg); }
+.wbs-menu, .wbms-panel {
+    position: absolute; z-index: var(--z-dropdown, 60); inset-inline: 0; margin: 4px 0 0; padding: 4px;
+    background: var(--ui-elevated-surface, var(--sky-c-surface, #fff));
+    border: 1px solid var(--sky-c-border, #e5e7eb);
+    border-radius: var(--ui-menu-radius, 10px); box-shadow: var(--ui-shadow-pop, 0 8px 24px rgba(16, 20, 26, .12));
+}
+.wbs-menu {
+    list-style: none; max-height: 260px; overflow: auto;
+    /* 菜单宽度不能等于触发器宽度。inset-inline: 0 会把菜单拉到与触发器同宽，
+       而触发器为了不占满整行只给 min-width: 8rem（128px）—— 选项放不下就**换行**，
+       表现为「某一项被挤成两行」（英文 "Last 30 days" 必现，中文「最近 30 天」贴着边）。
+       min-width: max-content 让菜单至少容纳最长的那一项；上限按视口收口，
+       免得靠近右边缘时整块被推出屏幕。 */
+    min-width: max-content;
+    max-width: calc(100vw - 2rem);
+}
+
+/* 多选搜索下拉（[data-ui-multiselect]）：文章多分类选择等场景。 */
+.wbms-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; flex: 1 1 auto; min-width: 0; }
+.wbms-placeholder { color: var(--sky-c-text-faint, #9ca3af); }
+.wbms-chip {
+    display: inline-flex; align-items: center; gap: 4px; max-width: 100%;
+    padding: 2px 7px; border-radius: 5px; font-size: 12px;
+    background: var(--sky-c-primary-bg, #eceef1); color: var(--sky-c-text, #1a1d21);
+}
+.wbms-chip-remove {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 14px; height: 14px; border-radius: 50%; cursor: pointer;
+    color: var(--sky-c-text-mute, #5f6670); line-height: 1;
+}
+.wbms-chip-remove:hover { background: var(--sky-c-border, #e5e7eb); color: var(--sky-c-text, #1a1d21); }
+.wbms-list { max-height: 240px; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
+.wbms-option {
+    display: flex; align-items: center; gap: 8px;
+    padding: 7px 10px; border-radius: 6px; font-size: 13px; cursor: pointer;
+}
+@media (hover: hover) {
+    .wbms-option:hover { background: var(--sky-c-primary-bg, #eceef1); }
+}
+.wbms-option-label { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+
+/* 筛选栏多选下拉紧凑修饰：仅显示首项 chip + 其余计数，避免把筛选行撑高。 */
+.filter-bar .wbms--filter { width: min(100%, 200px); }
+.wbms--filter .wbms-trigger { min-height: 36px; padding: 4px 10px; }
+.wbms--filter .wbms-chips { flex-wrap: nowrap; overflow: hidden; }
+.wbms--filter .wbms-chip { min-width: 0; }
+.wbms-count {
+    flex: none; padding: 1px 6px; border-radius: 999px;
+    font-size: 11px; font-weight: 600;
+    background: var(--sky-c-primary-bg, #eceef1); color: var(--sky-c-primary, #3d444f);
+}
+
+/* white-space: nowrap 与上面菜单的 min-width: max-content 是一对：光让菜单够宽还不够，
+   选项自身仍会在窄容器里折行（「最近 30 天」掉一个「天」到第二行）。两者缺任何一个，
+   症状都是「某一项被挤成两行」，而页面上不会有任何报错。 */
+.wbs-option {
+    padding: 7px 10px; border-radius: 6px; font-size: 13px; cursor: pointer; white-space: nowrap;
+    transition: background-color var(--ui-motion-fast), color var(--ui-motion-fast), transform var(--ui-duration-fast) var(--ui-ease-out);
+}
+@media (prefers-reduced-motion: no-preference) {
+    .wbs-option:not([aria-disabled="true"]):active { transform: scale(0.985); }
+}
+.wbs-option.is-active { background: var(--sky-c-primary-bg, #eceef1); }
+@media (hover: hover) {
+    .wbs-option:not([aria-disabled="true"]):hover { background: var(--sky-c-primary-bg, #eceef1); }
+}
+.wbs-option.is-selected { font-weight: 600; }
+.wbs-option[aria-disabled="true"] { opacity: .45; cursor: not-allowed; }
+.wbs-search-wrap {
+    position: sticky; top: -4px; z-index: 2;
+    margin: -4px -4px 4px; padding: 6px 4px 4px;
+    background: var(--sky-c-surface, #fff);
+    border-bottom: 1px solid var(--sky-c-border, #e5e7eb);
+}
+.wbs-search {
+    display: block; width: 100%; box-sizing: border-box;
+    padding: 6px 8px; font-size: 12px;
+    color: var(--sky-c-text, #111827);
+    background: var(--sky-c-surface, #fff);
+    border: 1px solid var(--sky-c-border, #e5e7eb);
+    border-radius: 6px; outline: none;
+}
+.wbs-search:focus { border-color: var(--sky-c-primary, #3d444f); }
+.wbs-empty { padding: 10px 8px; text-align: center; font-size: 12px; color: var(--sky-c-text-mute, #6b7280); }
+.wbs-empty.is-error { color: var(--sky-c-danger, #b42328); }
+.wbs-empty[hidden] { display: none; }
+
+/* ===== 日期区间（js/ui/daterange.js）=====
+   两个 <input type="date"> 合并成**一个区间控件**：触发器显示「起 至 止」，点了展开
+   双月日历 + 左侧快捷区间列。原生两个框仍留在 DOM 里（视觉隐藏），name/value、表单提交、
+   label[for] 全部照旧 —— 替换只发生在前端，服务端与已发布 URL 一个字都不用改。
+
+   触发器外观不在这里写：它是「显示当前值、点了展开」的同一语义角色，外观与自绘下拉的
+   .wbs-trigger 同源（见下方 forms 段的共享外观组）。这里只写它在这个 flex 行里的排布、
+   打开/悬停/禁用状态，以及弹层本身。 */
+.wbd { min-width: 0; }
+/* 异步懒加载 daterange.js 尚未接管前的稳态占位：单行不折行、高度锁定，避免首屏跳动（CLS = 0）。
+   宽度必须与接管后的触发器**完全一致**（同为 17.5rem）：此前占位按两个 10.5rem 原生框
+   排开约 21rem，接管后触发器缩到内容宽（空值约 10rem），筛选行从两行塌成一行，实测
+   CLS 0.155。两个状态同宽后，增强发生在首绘之后也不再改变行折行结果。
+   原生框用 flex 均分盒宽，min-width 归零才能压进窄盒（日期框默认有内容宽度下限）。 */
+/* 只锁定日期控件宽度，给同一容器里的查询和重置按钮留出空间。
+   两个原生框合计与触发器同宽：取 17.5rem 减去分隔符与两侧 6px 间距（≈19px），
+   接管前后控件占位一致，动作按钮的位置也一致。 */
+.date-filter[data-wb-daterange]:not(.wbd) {
+    display: flex; align-items: center; flex-wrap: nowrap; gap: 6px; min-height: 36px;
+}
+.date-filter[data-wb-daterange]:not(.wbd) .date-filter-date {
+    flex: 0 0 calc((17.5rem - 19px) / 2); min-width: 0; width: calc((17.5rem - 19px) / 2);
+}
+/* 视觉隐藏而不是 display:none：label[for] 的点击转焦仍在（JS 把焦点转给触发器），
+   表单提交与取值也完全不受影响。类由控件加，所以无 JS 时原生两个 date 仍可见可用。 */
+.wbd-native {
+    position: absolute; width: 1px; height: 1px; margin: 0; padding: 0;
+    opacity: 0; pointer-events: none; border: 0;
+}
+.wbd-trigger {
+    display: flex; align-items: center; justify-content: space-between; gap: var(--ui-sp-sm);
+    cursor: pointer; text-align: start;
+}
+/* 宽度属于布局差异，但基座共享组（.form-input, .wbd-trigger, …）已经把 width 定为 100%，
+   同特异性下后出现的会赢 —— 所以这里必须用两参选择器，而不是回基座组里改。
+   宽度跟随外层 .date-filter 的固定盒宽（17.5rem），与未接管时的占位一致；两端日期
+   超出时靠 .wbd-value 的 ellipsis 收口，弹层里仍可完整选择。 */
+.date-filter .wbd-trigger {
+    /* 固定控件宽：与未接管时两个原生框的合计一致（见上）。容器里可能还带
+       「查询 / 重置」按钮，所以既不能 100% 也不能让内容撑宽 —— 长日期值会把
+       按钮顶到第二行；值超长由 .wbd-value 的 ellipsis 收口。 */
+    flex: 0 0 17.5rem; width: 17.5rem; min-width: 0; max-width: 17.5rem;
+    padding-inline: 10px;
+}
+@media (max-width: 560px) {
+    /* 窄屏字段独占一行仍可能放不下「控件 + 动作」：允许按钮换到下一行。 */
+    .date-filter[data-wb-daterange] { flex-wrap: wrap; }
+}
+.wbd.is-open .wbd-trigger { border-color: var(--sky-c-primary, #3d444f); }
+.wbd-value {
+    flex: 1 1 auto;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    /* 值是这一行的主角：居中显示（与自绘下拉「左文右箭头」的差别在于这里只有一个值，
+       左右各有一个定宽图标，居中才不显得挂在左边）。 */
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+/* 日历图标走伪元素：不加 DOM，读屏器也就不必跳过它（纯装饰）。 */
+.wbd-trigger::before {
+    content: "";
+    flex: 0 0 auto;
+    width: var(--ui-icon-chevron-size); height: var(--ui-icon-chevron-size);
+    background-color: currentColor; opacity: .6;
+    -webkit-mask: var(--ui-icon-calendar) center / contain no-repeat;
+    mask: var(--ui-icon-calendar) center / contain no-repeat;
+}
+.wbd:not(.has-value) .wbd-value { color: var(--sky-c-text-mute, #6b7280); }
+/* 与自绘下拉的箭头同一枚图标、同一套取值（见 .wbs-caret 的理由）。 */
+.wbd-caret {
+    flex: 0 0 auto;
+    width: var(--ui-icon-chevron-size); height: var(--ui-icon-chevron-size);
+    background-color: currentColor;
+    -webkit-mask: var(--ui-icon-chevron) center / contain no-repeat;
+    mask: var(--ui-icon-chevron) center / contain no-repeat;
+    opacity: .75;
+    transition: transform var(--ui-motion-fast);
+}
+.wbd.is-open .wbd-caret { transform: rotate(180deg); }
+
+.wbd-pop {
+    position: absolute; z-index: var(--z-dropdown, 60); top: calc(100% + 4px); left: 0;
+    display: flex; align-items: stretch; gap: var(--ui-sp-sm);
+    box-sizing: border-box; padding: var(--ui-sp-sm);
+    /* 宽度由 JS 按「触发器到视口两侧的实际距离」算好写进 style；这一行只是首帧兜底，
+       避免极端窄屏下弹层比视口还宽。 */
+    width: min(100%, 660px); max-width: calc(100vw - 24px);
+    background: var(--ui-elevated-surface, var(--sky-c-surface, #fff));
+    border: 1px solid var(--sky-c-border, #e5e7eb);
+    border-radius: var(--ui-r-md, 10px);
+    box-shadow: var(--ui-shadow-pop, 0 8px 24px rgba(16, 20, 26, .12));
+}
+.wbd-pop[hidden] { display: none; }
+
+/* 左侧快捷区间列：竖向排列（横排六个会把弹层撑到满屏宽）。文案由模板渲染，
+   控件只提供容器与选中态 —— 换文案、增删档位都不用动 JS。 */
+.wbd-presets {
+    flex: 0 0 auto; display: flex; flex-direction: column; gap: 2px;
+    padding-inline-end: var(--ui-sp-sm);
+    border-inline-end: 1px solid var(--sky-c-border, #e5e7eb);
+}
+/* 未升级前模板里自带 hidden 属性；作者的 display:flex 优先级高于 UA 的 [hidden]，
+   必须显式声明 display:none，否则首绘瞬间 7 个快捷按钮竖排撑高 200px 再塌回去（严重 CLS）。 */
+.wbd-presets[hidden] { display: none; }
+.wbd-preset {
+    padding: 6px 10px; border: 0; border-radius: var(--ui-r-sm);
+    background: transparent; color: inherit; font: inherit; font-size: var(--ui-fs-sm);
+    line-height: 1.5; text-align: start; white-space: nowrap; cursor: pointer;
+    transition: background-color var(--ui-motion-fast);
+}
+.wbd-preset.is-active { background: var(--sky-c-primary-bg, #eceef1); font-weight: 600; }
+@media (hover: hover) {
+    .wbd-preset:hover { background: var(--sky-c-bg-hover, #ececec); }
+}
+
+.wbd-body { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.wbd-month { display: flex; flex-direction: column; min-width: 0; }
+/* 表头属于单栏：两栏各有自己的一组箭头（两栏是区间两端，月份本来就不相邻）。 */
+.wbd-mhead {
+    display: grid; grid-template-columns: auto auto 1fr auto auto; align-items: center;
+    gap: 2px; margin-bottom: var(--ui-sp-xs);
+}
+.wbd-mtitle {
+    text-align: center; font-size: var(--ui-fs-sm); font-weight: 600; white-space: nowrap;
+}
+/* 换月 / 清除是同一种「图标或短文本的小触发按钮」：共用一份外观，只留各自尺寸。
+   它们不是基座外观组成员（那一组管文本类控件与值触发器）—— 组规则与单类块属性不重叠，
+   所以写在共享外观组之前也不依赖顺序。 */
+.wbd-mnav,
+.wbd-clear {
+    display: inline-flex; align-items: center; justify-content: center;
+    border: 1px solid transparent; border-radius: var(--ui-r-sm);
+    background: transparent; color: inherit; font: inherit; font-size: var(--ui-fs-sm);
+    line-height: 1; padding: 0; cursor: pointer;
+    transition: background-color var(--ui-motion-fast);
+}
+.wbd-mnav { width: 22px; height: 24px; font-size: var(--ui-fs-xs); }
+.wbd-clear { height: 26px; padding: 0 8px; color: var(--sky-c-text-mute, #6b7280); }
+.wbd-clear[hidden] { display: none; }
+@media (hover: hover) {
+    .wbd-mnav:hover,
+    .wbd-clear:hover { background: var(--sky-c-bg-hover, #ececec); }
+    .wbd-clear:hover { color: var(--sky-c-text, #1a1d21); }
+}
+.wbd-mnav:focus-visible,
+.wbd-clear:focus-visible { outline: 2px solid var(--sky-c-primary, #3d444f); outline-offset: 1px; }
+
+.wbd-months { display: grid; grid-template-columns: 1fr; gap: var(--ui-sp-md, 14px); }
+.wbd-pop.is-double .wbd-months { grid-template-columns: 1fr 1fr; }
+.wbd-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+/* 空格也要参与布局：只漏掉它的话，有 6 行的月份与有 5 行的月份高度不同，
+   双月并排时两列底部差一行。 */
+.wbd-blank { min-height: 26px; }
+.wbd-weekday {
+    padding: 4px 0; text-align: center;
+    font-size: var(--ui-fs-2xs); color: var(--sky-c-text-mute, #6b7280);
+}
+.wbd-day {
+    position: relative; box-sizing: border-box; min-height: 26px; padding: 4px 0;
+    border: 1px solid transparent; border-radius: var(--ui-r-sm);
+    background: transparent; color: inherit; font: inherit;
+    font-size: var(--ui-fs-xs); font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    transition: background-color var(--ui-motion-fast), border-color var(--ui-motion-fast);
+}
+@media (hover: hover) {
+    .wbd-day:hover { background: var(--sky-c-primary-bg, #eceef1); }
+}
+.wbd-day:focus-visible { outline: 2px solid var(--sky-c-primary, #3d444f); outline-offset: -2px; }
+.wbd-day.is-today { border-color: var(--sky-c-border-strong, #d1d5db); }
+.wbd-day.is-between { background: var(--sky-c-primary-bg, #eceef1); border-radius: 0; }
+.wbd-day.is-start,
+.wbd-day.is-end {
+    background: var(--sky-c-primary-bg, #eceef1); color: var(--sky-c-primary, #3d444f);
+    font-weight: 600; box-shadow: inset 0 0 0 1px var(--sky-c-primary, #3d444f);
+}
+.wbd-foot {
+    display: flex; justify-content: flex-end; margin-top: var(--ui-sp-xs);
+    padding-top: var(--ui-sp-xs);
+    border-top: 1px solid var(--sky-c-border, #e5e7eb);
+}
+/* 触屏是独立环境：触摸目标单独放大（≥ 40px），hover 反馈在上面各自的 (hover: hover) 里。 */
+@media (pointer: coarse) {
+    .wbd-day { min-height: 40px; }
+    .wbd-mnav { width: 34px; height: 36px; }
+    .wbd-preset { padding-block: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .wbd-trigger, .wbd-caret, .wbd-day, .wbd-mnav, .wbd-clear, .wbd-preset { transition: none; }
+}
+

@@ -1,0 +1,120 @@
+/* ===== 抽屉（js/ui/drawer.js）=====
+   右侧滑入的表单容器：页面提供 <template>，脚本搬到 .drawer-body 后开合。
+   这套外观原先只写在 theme.css 的后台段（审计 UIK-011）—— 行为在基座（uiBlocks 已登记
+   drawer.js），外观却只服务后台，于是工作台之外的页面拿到的抽屉是残缺的。
+   @starting-style 解决从 hidden (display:none) 到显式的首帧丢失，让滑入与遮罩淡入真正丝滑。 */
+.drawer-mask {
+    position: fixed; inset: 0; z-index: var(--z-drawer, 80);
+    background: var(--ui-scrim, rgba(16, 20, 26, .4));
+    opacity: 0;
+    -webkit-backdrop-filter: blur(0px);
+    backdrop-filter: blur(0px);
+    transition: opacity var(--ui-duration-exit) var(--ui-ease-out),
+        -webkit-backdrop-filter var(--ui-duration-exit) var(--ui-ease-out),
+        backdrop-filter var(--ui-duration-exit) var(--ui-ease-out);
+}
+.drawer {
+    position: fixed; top: 0; inset-inline-end: 0; bottom: 0; z-index: calc(var(--z-drawer, 80) + 1);
+    width: min(560px, 92vw); box-sizing: border-box;
+    display: flex; flex-direction: column;
+    background: var(--ui-elevated-surface, var(--sky-c-surface, #fff));
+    border-inline-start: 1px solid var(--sky-c-border, #e5e7eb);
+    border-start-start-radius: var(--ui-sheet-radius, 0px);
+    border-end-start-radius: var(--ui-sheet-radius, 0px);
+    box-shadow: var(--ui-shadow-pop, -16px 0 40px rgba(16, 20, 26, .14));
+    transform: translateX(100%);
+    opacity: 0.94;
+    transition: transform var(--ui-duration-sheet-exit) var(--ui-ease-out),
+        opacity var(--ui-duration-exit) var(--ui-ease-out);
+}
+/* 宽抽屉（明细行 / 左右分栏表单）：发起处写 data-drawer-size="wide"，抽屉控件搬到外壳上。
+   桌面 920px 较默认 560px 放得下明细表，窄视口仍按 92vw 封顶不越界。 */
+.drawer[data-drawer-size="wide"] { width: min(920px, 92vw); }
+/* display:flex 会覆盖浏览器默认的 [hidden]，关闭后必须立即退出布局与命中测试。 */
+.drawer[hidden], .drawer-mask[hidden] { display: none; }
+/* RTL 抽屉基座（审计 I18N-02）：定位端点/边框/对齐已改成逻辑属性，自动跟随方向；
+   只有**位移量**与**投影方向**没有逻辑等价写法 —— 不显式翻转的话，右起抽屉在
+   RTL 站点上会从屏幕外右侧滑入再停到左侧，动画与落位对不上。 */
+[dir="rtl"] .drawer {
+    box-shadow: 16px 0 40px rgba(16, 20, 26, .14);
+    transform: translateX(-100%);
+}
+body.drawer-open .drawer:not([data-closing]) {
+    transform: translateX(0);
+    opacity: 1;
+    transition: transform var(--ui-duration-sheet) var(--ui-spring-sheet),
+        opacity var(--ui-duration-exit) var(--ui-ease-out);
+}
+body.drawer-open .drawer-mask:not([data-closing]) {
+    opacity: 1;
+    -webkit-backdrop-filter: blur(2px);
+    backdrop-filter: blur(2px);
+    transition: opacity var(--ui-duration-enter) var(--ui-ease-out),
+        -webkit-backdrop-filter var(--ui-duration-enter) var(--ui-ease-out),
+        backdrop-filter var(--ui-duration-enter) var(--ui-ease-out);
+}
+@media (prefers-reduced-motion: no-preference) {
+    @starting-style {
+        body.drawer-open .drawer:not([data-closing]) {
+            transform: translateX(100%);
+            opacity: 0.92;
+        }
+        [dir="rtl"] body.drawer-open .drawer:not([data-closing]) {
+            transform: translateX(-100%);
+        }
+        body.drawer-open .drawer-mask:not([data-closing]) {
+            opacity: 0;
+            -webkit-backdrop-filter: blur(0px);
+            backdrop-filter: blur(0px);
+        }
+    }
+}
+body.drawer-open { overflow: hidden; }
+.drawer-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: var(--ui-sp-lg, 16px) var(--ui-sp-xl, 24px);
+    border-bottom: 1px solid var(--sky-c-border, #e5e7eb);
+}
+.drawer-head .drawer-title { font-size: 15px; font-weight: 600; color: var(--sky-c-text, #1f2937); }
+.drawer-close {
+    width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center;
+    background: transparent; border: 0; border-radius: var(--ui-r-sm, 6px); cursor: pointer;
+    color: var(--sky-c-text-mute, #6b7280); font-size: 18px; line-height: 1;
+    transition: background-color var(--ui-motion-fast), color var(--ui-motion-fast);
+}
+@media (hover: hover) {
+.drawer-close:hover { background: var(--sky-c-bg-hover, #f3f4f6); color: var(--sky-c-text, #1f2937); }
+}
+.drawer-body { flex: 1; overflow-y: auto; padding: var(--ui-sp-xl, 24px); }
+/* 抽屉远程加载纯 CSS 骨架占位：不插入额外 DOM 子节点（维持 drawer-body 净空契约）。 */
+.drawer-body[aria-busy="true"]:empty::before {
+    content: "";
+    display: block;
+    height: 132px;
+    border-radius: var(--ui-r-md, 8px);
+    background-color: transparent;
+    background-image:
+        linear-gradient(var(--sky-c-bg-soft, #f4f5f6), var(--sky-c-bg-soft, #f4f5f6)),
+        linear-gradient(var(--sky-c-bg-soft, #f4f5f6), var(--sky-c-bg-soft, #f4f5f6)),
+        linear-gradient(var(--sky-c-bg-soft, #f4f5f6), var(--sky-c-bg-soft, #f4f5f6));
+    background-size: 42% 16px, 100% 36px, 84% 36px;
+    background-position: 0 0, 0 34px, 0 88px;
+    background-repeat: no-repeat;
+}
+@media (prefers-reduced-motion: no-preference) {
+    .drawer-body[aria-busy="true"]:empty::before {
+        animation: wb-skeleton-pulse 1.3s ease-in-out infinite;
+    }
+    .drawer-body > [data-drawer-fragment] {
+        animation: wb-content-settle var(--ui-motion-base);
+    }
+}
+@keyframes wb-skeleton-pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: .45; }
+}
+@keyframes wb-content-settle {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+

@@ -1,0 +1,18 @@
+/* ===== 按钮忙碌态（js/ui/busy.js）=====
+   通用选择器（不只 .btn）：忙碌态可能加在自有样式的按钮上。
+   转圈用伪元素，不占按钮内文本流的位置。 */
+.is-busy { opacity: .75; cursor: progress; position: relative; }
+.is-busy::after {
+    content: ''; display: inline-block; vertical-align: -2px;
+    width: 12px; height: 12px; margin-inline-start: var(--ui-sp-xs);
+    border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%;
+    animation: wb-busy-spin .6s linear infinite;
+}
+@keyframes wb-busy-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+    .is-busy::after { animation: none; }
+    .wb-toast, .wb-panel, .wb-confirm, .wb-modal { animation: none !important; }
+    /* 抽屉的位移不必在这里单独抑制：它的 transition 取 --ui-motion-base，
+       而「时长归零」段（本文件下方）在减弱动效下把 --ui-duration-* 置 0ms。 */
+}
+

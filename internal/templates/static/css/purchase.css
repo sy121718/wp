@@ -7,6 +7,7 @@
      · <select> 被 WBUI 自绘替身接管后可见元素是 .wbs，按同一档宽度收口；
      · 触屏只需原生控件，按压反馈走 .btn:active（不带媒体查询）；
      · 键盘：原生控件 Tab 序即视觉序；统计数字只作展示，不参与交互。 */
+@layer pages {
 :is(.source-page, .purchase-page) .card-header { flex-wrap: wrap; gap: 4px 8px; }
 :is(.source-page, .purchase-page) .card-header > * { min-width: 0; }
 .source-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; margin: 8px 0 12px; }
@@ -28,4 +29,5 @@
     .purchase-page .form-inline select,
     .purchase-page .form-inline .wbs { width: 100%; }
     .purchase-page .action-row .btn { width: 100%; }
+}
 }

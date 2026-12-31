@@ -1,4 +1,5 @@
 /* 工作台与后台使用同一控制台主题，只在检查器内使用紧凑规格。 */
+@layer pages {
 .wb-body {
     display: flex; flex-direction: column; height: 100dvh; margin: 0; overflow: hidden;
     color: var(--sky-c-text); background: var(--sky-c-surface); font-family: var(--font-sans);
@@ -8,7 +9,7 @@
 .wb-body button, .wb-body input, .wb-body textarea { font-family: inherit; }
 .wb-body [hidden] { display: none !important; }
 .wb-body svg { width: 17px; height: 17px; vertical-align: middle; flex: none; }
-.wb-topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 54px; flex-wrap: wrap; flex: none; padding: 0 14px; border-bottom: 1px solid var(--sky-c-border); background: var(--sky-c-surface); z-index: 50; }
+.wb-topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 54px; flex-wrap: wrap; flex: none; padding: 0 14px; border-bottom: 1px solid var(--sky-c-border); background: var(--sky-c-surface); z-index: calc(var(--z-panel, 40) + 10); }
 @media (min-width: 1180px) {
     .wb-topbar { flex-wrap: nowrap; }
     .wb-topbar-right { flex-wrap: nowrap; }
@@ -92,15 +93,18 @@
 .wb-breadcrumb { overflow: hidden; white-space: nowrap; }
 .wb-breadcrumb strong { font-weight: 500; color: var(--sky-c-text-secondary); }
 /* 独立于滚动层的零高锚点；提示不能参与设备宽高计算，正文不阻断画布操作。 */
-.wb-alert-anchor { position: relative; flex: 0 0 0; min-height: 0; z-index: 46; pointer-events: none; }
+.wb-alert-anchor { position: relative; flex: 0 0 0; min-height: 0; z-index: calc(var(--z-panel, 40) + 6); pointer-events: none; }
 .wb-alert:not([hidden]) {
     position: absolute; inset: 12px 0 auto; margin: 0 auto; box-sizing: border-box;
     display: flex; gap: 10px; align-items: flex-start; width: min(460px, calc(100% - 16px)); padding: 12px 10px 12px 14px;
-    border: 1px solid #fca5a5; border-inline-start: 4px solid #dc2626; border-radius: 10px;
-    background: #fff1f2; color: #991b1b; box-shadow: 0 5px 20px #450a0a24;
+    border: 1px solid color-mix(in srgb, var(--sky-c-danger, #b42328) 40%, var(--sky-c-border, #e7e7e9));
+    border-inline-start: 4px solid var(--sky-c-danger, #b42328);
+    border-radius: 10px;
+    background: var(--sky-c-danger-bg, #ffe9e8);
+    color: var(--sky-c-danger, #b42328);
+    box-shadow: 0 5px 20px color-mix(in srgb, var(--sky-c-danger, #b42328) 14%, transparent);
     font-size: 14px; line-height: 1.5; overflow-wrap: anywhere;
 }
-[data-theme="dark"] .wb-alert:not([hidden]) { background: #46181c; color: #ffe4e6; border-color: #a9424b; border-inline-start-color: #ff777d; }
 .wb-alert > svg { flex: none; }
 .wb-alert [role="alert"] { flex: 1; min-width: 0; }
 .wb-alert strong { display: block; margin-bottom: 2px; font-size: 15px; }
@@ -125,7 +129,7 @@
 .wb-canvas-frame.is-tablet,
 .wb-canvas-frame.is-mobile { outline: 1px solid var(--sky-c-border); overflow: hidden; box-shadow: 0 8px 30px #00000012; }
 #wb-canvas { display: block; width: 100%; height: 100%; border: 0; background: #fff; }
-.wb-navigator { position: absolute; right: 12px; top: 52px; width: min(268px, 92vw); max-height: calc(100% - 68px); display: flex; flex-direction: column; z-index: 45; background: var(--sky-c-surface); border: 1px solid var(--sky-c-border); border-radius: var(--r-lg); box-shadow: var(--shadow-lg); overflow: hidden; }
+.wb-navigator { position: absolute; right: 12px; top: 52px; width: min(268px, 92vw); max-height: calc(100% - 68px); display: flex; flex-direction: column; z-index: calc(var(--z-panel, 40) + 5); background: var(--sky-c-surface); border: 1px solid var(--sky-c-border); border-radius: var(--r-lg); box-shadow: var(--shadow-lg); overflow: hidden; }
 .wb-navigator.is-hidden { display: none; }
 .wb-navigator-head { display: flex; align-items: center; gap: 2px; padding: 10px 12px; cursor: grab; touch-action: none; }
 .wb-navigator-head strong { flex: 1; font-size: var(--ui-fs-xs); }
@@ -189,7 +193,7 @@
 .wb-empty { color: var(--sky-c-text-mute); font-size: var(--ui-fs-xs); line-height: 1.8; }
 .wb-main.is-immersive .wb-inspector, .wb-main.is-immersive .wb-navigator, .wb-main.is-immersive .wb-canvas-toolbar { display: none; }
 .wb-main.is-immersive .wb-canvas-wrap { padding: 0; }
-.wb-sidebar-restore { position: fixed; left: 0; top: 50%; z-index: 60; width: 26px; height: 64px; border: 1px solid var(--sky-c-border); border-left: 0; border-radius: 0 7px 7px 0; background: var(--sky-c-surface); color: var(--sky-c-text); cursor: pointer; box-shadow: 2px 0 10px #00000008; font-size: var(--ui-fs-xl); }
+.wb-sidebar-restore { position: fixed; left: 0; top: 50%; z-index: var(--z-dropdown, 60); width: 26px; height: 64px; border: 1px solid var(--sky-c-border); border-left: 0; border-radius: 0 7px 7px 0; background: var(--sky-c-surface); color: var(--sky-c-text); cursor: pointer; box-shadow: 2px 0 10px #00000008; font-size: var(--ui-fs-xl); }
 @media (hover: hover) {
     .wb-node:hover { background: var(--sky-c-bg-hover); border-color: var(--sky-c-border); }
     .wb-node:hover .wb-node-drag { opacity: 0.75; }
@@ -264,7 +268,7 @@
 }
 
 /* ===== 媒体库选择器弹层 ===== */
-#wb-media-modal { position: fixed; inset: 0; z-index: 100; }
+#wb-media-modal { position: fixed; inset: 0; z-index: calc(var(--z-drawer, 80) + 10); }
 #wb-media-modal[hidden] { display: none; }
 .wb-media-mask { position: absolute; inset: 0; background: var(--ui-scrim); }
 .wb-media-panel {
@@ -561,7 +565,7 @@ button.wb-palette-group:hover { color: var(--sky-c-primary, #3d444f); }
 
 /* ===== 结构树右键菜单 ===== */
 .wb-context-menu {
-    position: fixed; z-index: 1000; min-width: min(100%, 168px); max-height: calc(100vh - 16px); overflow: auto;
+    position: fixed; z-index: calc(var(--z-toast, 100) - 2); min-width: min(100%, 168px); max-height: calc(100vh - 16px); overflow: auto;
     background: var(--sky-c-surface, #fff);
     border: 1px solid var(--sky-c-border, #e5e7eb);
     border-radius: 10px; padding: 6px;
@@ -589,7 +593,7 @@ button.wb-palette-group:hover { color: var(--sky-c-primary, #3d444f); }
 .wb-diag-msg { flex: 1 1 100%; font-size: 12px; line-height: 1.5; color: var(--sky-c-text, #111827); }
 #wb-perf-list .wb-diag-item, #wb-audit-issues .wb-diag-item { overflow-wrap: anywhere; }
 #wb-audit-panel {
-    position: fixed; top: 64px; right: 12px; z-index: 60; width: min(512px, 100vw - 24px);
+    position: fixed; top: 64px; right: 12px; z-index: var(--z-dropdown, 60); width: min(512px, 100vw - 24px);
     max-height: calc(100dvh - 80px); overflow: auto; overscroll-behavior: contain;
     padding: 14px; border: 1px solid var(--sky-c-border); border-radius: 12px;
     background: var(--sky-c-surface); color: var(--sky-c-text); box-shadow: var(--ui-shadow-pop);
@@ -747,7 +751,7 @@ button.wb-palette-group:hover { color: var(--sky-c-primary, #3d444f); }
    滚动容器与 overflow 裁剪 —— absolute 会被滚动区裁掉。位置由
    iconPopupPicker 按触发按钮的 clientRect 写入。 */
 .wb-icon-pop-menu {
-    position: fixed; z-index: 400;
+    position: fixed; z-index: calc(var(--z-popover, 70) + 20);
     width: 260px; max-width: calc(100vw - 16px); max-height: min(420px, 70vh);
     overflow-y: auto;
     background: var(--sky-c-surface, #fff);
@@ -778,7 +782,7 @@ button.wb-palette-group:hover { color: var(--sky-c-primary, #3d444f); }
 
 /* 本地草稿备份恢复浮层（崩溃恢复，workbench.js maybeOfferBackup） */
 .wb-backup-banner {
-    position: fixed; z-index: 99999; top: 12px; left: 50%;
+    position: fixed; z-index: calc(var(--z-toast, 100) + 5); top: 12px; left: 50%;
     transform: translateX(-50%);
     display: flex; align-items: center; gap: 12px;
     max-width: 560px; padding: 10px 14px;
@@ -955,7 +959,7 @@ button.wb-color-swatch {
 button.wb-color-swatch:hover { border-color: var(--sky-c-primary, #3d444f); }
 }
 .wb-cp {
-    position: fixed; z-index: 90; width: min(100%, 236px); padding: 10px;
+    position: fixed; z-index: calc(var(--z-popover, 70) + 20); width: min(100%, 236px); padding: 10px;
     display: flex; flex-direction: column; gap: 8px;
     border: 1px solid var(--sky-c-border, #e5e7eb); border-radius: 10px;
     background: var(--sky-c-bg, #fff); box-shadow: 0 14px 34px rgba(15, 23, 42, .18);
@@ -987,7 +991,7 @@ button.wb-color-swatch:hover { border-color: var(--sky-c-primary, #3d444f); }
 .wb-cp-tools { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .wb-cp-fmt {
     flex: none; padding: 3px 7px; font-size: 11px; cursor: pointer; border-radius: 5px;
-    border: 1px solid var(--sky-c-border, #e5e7eb); background: transparent; color: var(--sky-c-text-muted, #6b7280);
+    border: 1px solid var(--sky-c-border, #e5e7eb); background: transparent; color: var(--sky-c-text-mute, #59595e);
 }
 .wb-cp-fmt.is-active { background: var(--sky-c-primary, #3d444f); border-color: var(--sky-c-primary, #3d444f); color: var(--ui-on-primary); }
 .wb-cp-chip {
@@ -1008,7 +1012,7 @@ button.wb-color-swatch:hover { border-color: var(--sky-c-primary, #3d444f); }
 .wb-margin-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) 30px; gap: 8px; align-items: end; }
 .wb-margin-side { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 /* 空角 = 继承：占位符显示继承来的值，弱色斜体与「本端已设置」区分开。 */
-.wb-margin-side > input.is-inherited, .wb-margin-side > input.is-inherited::placeholder { font-style: italic; color: var(--sky-c-text-muted, #6b7280); }
+.wb-margin-side > input.is-inherited, .wb-margin-side > input.is-inherited::placeholder { font-style: italic; color: var(--sky-c-text-mute, #59595e); }
 .wb-margin-link.is-on { border-color: var(--sky-c-primary, #3d444f); background: var(--sky-c-primary-bg, #eceef1); }
 
 /* ==========================================================================
@@ -1226,9 +1230,9 @@ button.wb-color-swatch:hover { border-color: var(--sky-c-primary, #3d444f); }
 .wb-field.is-auto .wb-size-row input.wb-range { opacity: .45; }
 .wb-field.is-auto .wb-size-value::placeholder { color: var(--sky-c-text-faint, #9ca3af); }
 /* 尺寸字段显示继承值时用斜体弱色：它不是作者在当前端写下的值，清空即回继承。 */
-.wb-field[data-inherited] .wb-size-value { font-style: italic; color: var(--sky-c-text-muted, #6b7280); }
+.wb-field[data-inherited] .wb-size-value { font-style: italic; color: var(--sky-c-text-mute, #59595e); }
 /* 来源端标注：告诉作者「去平板端改」，而不是只说「这是继承值」。 */
-.wb-inherit-note { flex: 0 0 auto; margin-left: auto; font-size: 11px; color: var(--sky-c-text-muted, #6b7280); white-space: nowrap; }
+.wb-inherit-note { flex: 0 0 auto; margin-left: auto; font-size: 11px; color: var(--sky-c-text-mute, #59595e); white-space: nowrap; }
 
 /* 多选实体（标签 id 列表等，审计 EDT-007）：勾选面板替代「手写一串 id」——
    id 既难记也难核对，勾选状态直接来自当前值，打开就知道选了什么。
@@ -1243,7 +1247,7 @@ button.wb-color-swatch:hover { border-color: var(--sky-c-primary, #3d444f); }
 .wb-range-sep { flex: 0 0 auto; opacity: .5; }
 
 /* 字段提示（如「先选内容集合」）：次要色小字，不抢控件视觉。 */
-.wb-hint { font-size: 11px; line-height: 1.5; color: var(--sky-c-text-dim, #8a93a3); }
+.wb-hint { font-size: 11px; line-height: 1.5; color: var(--sky-c-text-faint, #66666b); }
 
 /* 字段就地校验错误（controls/base.ts 的 showFieldError）：跨满紧凑网格列，危险色醒目提示。 */
 .wb-field-error {
@@ -1276,7 +1280,7 @@ button.wb-color-swatch:hover { border-color: var(--sky-c-primary, #3d444f); }
    （iframe 内由 editor_bridge 注入），点选后打开的是「去编辑那份全局块」的面板，
    而不是组件检查器 —— 这里没有可改的本页属性。 */
 .wb-slot-card { display: flex; flex-direction: column; gap: 10px; font-size: 13px; line-height: 1.6; }
-.wb-slot-note { margin: 0; color: var(--sky-c-text-dim, #8a93a3); }
+.wb-slot-note { margin: 0; color: var(--sky-c-text-faint, #66666b); }
 .wb-slot-note strong { color: var(--sky-c-text, #1a1d21); }
 .wb-slot-ref { margin: 0; overflow-wrap: anywhere; }
 .wb-slot-warn { margin: 0; color: #b45309; }
@@ -1300,7 +1304,7 @@ button.wb-color-swatch:hover { border-color: var(--sky-c-primary, #3d444f); }
    新增」搬到面板里，不必点画布逐屏进入编辑。尺寸全部走 token，不写死像素字号。 */
 .wb-slide-list { display: flex; flex-direction: column; gap: 8px; }
 .wb-slide-list-title { font-size: var(--ui-fs-sm, 13px); font-weight: 600; color: var(--sky-c-text, #1a1d21); }
-.wb-slide-list-count { font-size: var(--ui-fs-xs, 12px); color: var(--sky-c-text-dim, #8a93a3); }
+.wb-slide-list-count { font-size: var(--ui-fs-xs, 12px); color: var(--sky-c-text-faint, #66666b); }
 .wb-slide-list-add { margin-left: auto; }
 .wb-slide-list-items { display: flex; flex-direction: column; gap: 4px; }
 /* 行是一个整体单元：底、圆角、描边都长在行上，内部按钮不再各带一套框，
@@ -1317,30 +1321,30 @@ button.wb-color-swatch:hover { border-color: var(--sky-c-primary, #3d444f); }
 .wb-slide-list-item.is-current .wb-slide-list-no { background: var(--sky-c-primary, #2563eb); color: var(--ui-on-primary); }
 .wb-slide-list-pick { flex: 1 1 auto; min-width: 0; text-align: left; }
 .wb-slide-list-pick:focus-visible { outline-offset: -2px; }
-.wb-slide-list-pick.is-empty .wb-slide-list-name { color: var(--sky-c-text-dim, #8a93a3); font-style: italic; }
+.wb-slide-list-pick.is-empty .wb-slide-list-name { color: var(--sky-c-text-faint, #66666b); font-style: italic; }
 .wb-slide-list-no {
     flex: 0 0 auto; min-width: 18px; height: 18px; display: inline-flex;
     align-items: center; justify-content: center;
-    font-size: 11px; font-weight: 600; color: var(--sky-c-text-dim, #8a93a3);
+    font-size: 11px; font-weight: 600; color: var(--sky-c-text-faint, #66666b);
     background: var(--sky-c-bg-soft, #f3f4f6); border-radius: 4px;
 }
 .wb-slide-list-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* 行尾「+N」：这一屏还有几个组件（行标题只显示第一个组件的名字）。 */
 .wb-slide-list-more {
     flex: 0 0 auto; font-size: 11px; line-height: 1;
-    color: var(--sky-c-text-dim, #8a93a3);
+    color: var(--sky-c-text-faint, #66666b);
 }
 /* 图标默认压暗，行 hover / 聚焦时才提亮：静止时读起来是「一行屏名」，不是三个按钮。 */
 .wb-slide-list-acts { display: flex; align-items: stretch; }
 .wb-slide-list-act {
     flex: 0 0 auto; width: 26px; border-radius: 0;
-    color: var(--sky-c-text-dim, #8a93a3); opacity: .6;
+    color: var(--sky-c-text-faint, #66666b); opacity: .6;
     transition: opacity .12s ease, background-color .12s ease;
 }
 .wb-slide-list-item:hover .wb-slide-list-act { opacity: 1; }
 .wb-slide-list-act:hover { background: var(--sky-c-bg-soft, #f3f4f6); }
 .wb-slide-list-act:focus-visible { opacity: 1; outline: 2px solid var(--sky-c-primary, #2563eb); outline-offset: -2px; }
-.wb-slide-list-blank { margin: 0; font-size: var(--ui-fs-xs, 12px); line-height: 1.6; color: var(--sky-c-text-dim, #8a93a3); }
+.wb-slide-list-blank { margin: 0; font-size: var(--ui-fs-xs, 12px); line-height: 1.6; color: var(--sky-c-text-faint, #66666b); }
 /* 触屏没有 hover：行与按钮的点按态用底色表达，不能只写 :hover。 */
 @media (hover: none) {
     .wb-slide-list-pick:active { background: var(--sky-c-bg-soft, #f3f4f6); }
@@ -1358,9 +1362,9 @@ button.wb-color-swatch:hover { border-color: var(--sky-c-primary, #3d444f); }
 .wb-wf-errors {
     display: flex; flex-direction: column; gap: 4px;
     margin: 0; padding: 8px 10px; border-radius: 6px;
-    border: 1px solid var(--sky-c-warn, #b45309);
-    background: color-mix(in srgb, var(--sky-c-warn, #b45309) 10%, transparent);
-    color: var(--sky-c-warn, #b45309); font-size: 12px; line-height: 1.5;
+    border: 1px solid var(--sky-c-warning, #704e00);
+    background: color-mix(in srgb, var(--sky-c-warning, #704e00) 10%, transparent);
+    color: var(--sky-c-warning, #704e00); font-size: 12px; line-height: 1.5;
 }
 .wb-wf-error { white-space: normal; word-break: break-word; }
 .wb-wf-rule {
@@ -1884,4 +1888,5 @@ button.wb-color-swatch:hover { border-color: var(--sky-c-primary, #3d444f); }
 }
 .wb-card-skins [data-wb-seg-value="reveal"] .wb-card-sample::before {
     box-shadow: inset 0 -12px color-mix(in srgb, currentColor 75%, transparent);
+}
 }

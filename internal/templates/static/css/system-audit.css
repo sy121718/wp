@@ -1,3 +1,4 @@
+@layer pages {
 .audit-stat-link { text-decoration: none; }
 @media (hover: hover) {
 a.audit-stat-link:hover {
@@ -76,4 +77,5 @@ a.audit-stat-link:hover {
     color: var(--sky-c-text, #19191b);
     font-family: var(--font-mono);
     font-size: 12px;
+}
 }

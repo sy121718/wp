@@ -3,6 +3,7 @@
    这里用 max-width + 任意位置换行，而**不是** text-overflow: ellipsis：
    省略号会让两条不同的路径看起来一模一样（都是 /blog/2026-…），
    而这一列的价值恰好是「到底是哪个地址」。 */
+@layer pages {
 .cell-path { max-width: 22rem; }
 .cell-path > .text-mono { overflow-wrap: anywhere; }
 
@@ -324,4 +325,5 @@
     text-decoration: underline dotted;
     text-underline-offset: 3px;
     text-decoration-thickness: 1px;
+}
 }

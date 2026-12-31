@@ -1,4 +1,5 @@
 /* WAF 管理：业务计数由服务交付，视觉分档与图表布局留在前端。 */
+@layer pages {
 .waf-shell { gap: 16px; }
 .waf-header { display:flex; align-items:flex-start; justify-content:space-between; gap:20px; }
 .waf-header p { margin:0; max-width:850px; }
@@ -73,3 +74,4 @@
 [data-theme="dark"] .waf-world-stage path[data-waf-level="2"],[data-waf-screen] .waf-world-stage path[data-waf-level="2"],.waf-world--featured .waf-world-stage path[data-waf-level="2"] { fill:#338b75; }
 [data-theme="dark"] .waf-world-stage path[data-waf-level="3"],[data-waf-screen] .waf-world-stage path[data-waf-level="3"],.waf-world--featured .waf-world-stage path[data-waf-level="3"] { fill:#52baa0; }
 [data-theme="dark"] .waf-world-stage path[data-waf-level="4"],[data-waf-screen] .waf-world-stage path[data-waf-level="4"],.waf-world--featured .waf-world-stage path[data-waf-level="4"] { fill:#91e8ca; }
+}

@@ -1,4 +1,5 @@
 /* ── AI 工作台（AI 主舞台 + 右侧紧凑任务栏）────────────────────────────── */
+@layer pages {
 .dash-page .ai-wb-panel { flex: 1 1 auto; min-height: 0; }
 .dash-page .ai-wb-shell {
     display: grid;
@@ -1675,3 +1676,4 @@
     background: color-mix(in srgb, var(--sky-c-danger) 9%, var(--sky-c-surface));
 }
 .dash-page [data-op-inbox] { flex-wrap: wrap; min-height: fit-content; }
+}

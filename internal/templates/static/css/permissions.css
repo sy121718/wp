@@ -1,4 +1,5 @@
 /* 权限分配和令牌范围选择，复用后台操作行。 */
+@layer pages {
 .perm-toolbar .form-input, .perm-picker-tools .form-input { flex: 1 1 200px; min-width: 0; width: auto; }
 .perm-tree { padding: 4px 0 10px; }
 /* 分组卡片：顶层模块一组，组头给计数与「本组全选 / 清空」。
@@ -118,4 +119,5 @@
 @media (hover: hover) {
     .perm-node:hover, .perm-picker-group-title:hover,
     .perm-picker-row:hover, .role-pick-row:hover { background: var(--sky-c-bg-hover, #ececec); }
+}
 }

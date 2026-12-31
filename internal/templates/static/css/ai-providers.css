@@ -2,6 +2,7 @@
    <details class="card ai-provider"> 的头部借 .card-header 的 16/24 内边距；
    卡体与「模型目录」是这张卡内部的两个分区，内边距由本段提供 ——
    这三组类此前一个都没定义，整片卡体（密钥 / 地址 / 协议 / 模型行）贴着卡片左边渲染。 */
+@layer pages {
 .ai-provider-body { padding: var(--ui-sp-xl); }
 /* 模型目录是卡体内的分区，不是第二张卡：不让 .ai-models-head 再借 .card-header 的 padding
    （否则叠成 24+24=48px，比卡片头还深，还会多画一条内缩的分隔线）。 */
@@ -38,4 +39,5 @@
 /* 悬停反馈包在 hover 桶里：触屏上没有 hover，粘滞背景会让「勾过的那行」看起来像被选中。 */
 @media (hover: hover) {
     .ai-picker-row:hover { background: var(--sky-c-primary-bg, #eceef1); }
+}
 }

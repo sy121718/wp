@@ -1,3 +1,4 @@
+@layer pages {
 .product-launch-panel {
     margin-block-start: var(--sp-sm);
     border: 1px solid var(--sky-c-border);
@@ -71,4 +72,5 @@
 @media (max-width: 480px) {
     .product-launch-list { max-block-size: min(32dvh, 220px); }
     .product-launch-bar .btn { white-space: normal; }
+}
 }

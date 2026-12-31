@@ -1,6 +1,7 @@
 /* 多语言内容的 AI 预译进度事实区：空容器在 hx-trigger=load 后才填内容（约 5.75rem），
    不预留高度会把下方列表整体推下去（实测 CLS 0.0278）。有更多状态行/失败原因时会自然
    撑高 —— 那时页面本身就是在看作业详情，可接受。 */
+@layer pages {
 #l10n-ai-progress { min-height: 5.75rem; }
 
 /* ===== 多语言翻译工作台与列表完成度（.l10n-*） ===== */
@@ -351,4 +352,5 @@ html:not(.admin-list-fit-viewport) .admin-content > .stack.l10n-workbench:not(.d
     flex-wrap: wrap;
     align-items: center;
     gap: 6px;
+}
 }

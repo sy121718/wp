@@ -1,0 +1,70 @@
+/* ==========================================================================
+   卡片
+   ========================================================================== */
+.card {
+    background: var(--sky-c-surface, #fff);
+    border: 1px solid var(--sky-c-border, #e5e7eb);
+    border-radius: var(--ui-r-lg);
+    box-shadow: var(--ui-shadow-sm);
+    overflow: hidden;
+}
+.card-header {
+    padding: var(--ui-sp-lg) var(--ui-sp-xl);
+    border-bottom: 1px solid var(--sky-c-border, #e5e7eb);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ui-sp-sm) var(--ui-sp-md);
+}
+.card-title { font-size: var(--ui-fs-lg); font-weight: var(--ui-title-weight, 400); }
+.card-body { padding: var(--ui-sp-xl); }
+.card-footer,
+.card > [data-slot="card-footer"] {
+    padding: var(--ui-sp-md) var(--ui-sp-xl);
+    border-top: 1px solid var(--sky-c-border, #e5e7eb);
+    background: var(--sky-c-bg-soft, #f4f5f6);
+    justify-content: flex-end;
+}
+/* 整块表单卡片允许浮层越过边界；表格滚动由 table-wrap 独立负责。 */
+.card.card-body { padding: clamp(16px, 2vw, 24px); overflow: visible; }
+.stack, .form-stack { display: flex; flex-direction: column; min-width: 0; gap: var(--ui-sp-lg); }
+.form-inline { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-sp-sm); min-width: 0; }
+.form-inline > :is(.form-input, .form-select, .form-textarea, .wbs) { width: min(100%, 220px); min-width: 0; }
+.input-wide { width: min(100%, 320px) !important; }
+.action-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-sp-xs); }
+.hint { margin: 0; color: var(--sky-c-text-mute, #6b7280); font-size: 13px; line-height: 1.5; }
+.text-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; overflow-wrap: anywhere; }
+.disclosure { min-width: 0; }
+.disclosure > summary.card-header {
+    cursor: pointer; list-style: none; -webkit-user-select: none; user-select: none;
+    flex-wrap: wrap; gap: var(--ui-sp-sm); padding: var(--ui-sp-md) 0;
+}
+.disclosure > summary::-webkit-details-marker { display: none; }
+.disclosure > summary.card-header::before {
+    content: ''; flex: 0 0 auto; width: 7px; height: 7px;
+    border-right: 2px solid currentColor; border-bottom: 2px solid currentColor;
+    transform: rotate(-45deg); transition: transform var(--ui-duration-enter) var(--ui-spring-snappy);
+}
+.disclosure[open] > summary.card-header::before { transform: rotate(45deg); }
+@supports (interpolate-size: allow-keywords) {
+    .disclosure::details-content {
+        block-size: 0;
+        opacity: 0;
+        overflow: clip;
+        transition: block-size var(--ui-duration-enter) var(--ui-ease-out),
+            opacity var(--ui-duration-exit) var(--ui-ease-out),
+            content-visibility var(--ui-duration-enter);
+        transition-behavior: allow-discrete;
+    }
+    .disclosure[open]::details-content {
+        block-size: auto;
+        opacity: 1;
+    }
+}
+.disclosure > summary.card-header > strong { flex: 1 1 140px; }
+.disclosure > summary.card-header > code { flex: 1 1 160px; overflow-wrap: anywhere; }
+.disclosure > summary.card-header > * { min-width: 0; }
+.disclosure > summary:focus-visible { outline: 2px solid var(--sky-c-primary, #3d444f); outline-offset: 2px; }
+.disclosure[open] > summary { margin-bottom: var(--ui-sp-lg); }
+.disclosure > form + form { margin-top: var(--ui-sp-lg); }

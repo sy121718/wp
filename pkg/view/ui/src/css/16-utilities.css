@@ -1,0 +1,8 @@
+/* ==========================================================================
+   工具类
+   ========================================================================== */
+.flex { display: flex; }
+.mb-lg { margin-bottom: var(--ui-sp-lg); }
+.text-mute { color: var(--sky-c-text-mute, #6b7280); }
+.text-sm { font-size: 13px; }
+.text-xs { font-size: 12px; }

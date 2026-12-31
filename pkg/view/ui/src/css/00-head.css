@@ -1,0 +1,54 @@
+/* ui.css — 原始控件基座的外观（与 js/ui/*.js 配套）。
+ *
+ * 约定：颜色一律走 --sky-* 主题变量（可被主题覆写），不写死；
+ * 单个控件一个段落，选择器统一 .wbs-*（WBUI Select）前缀。
+ * **兜底值一律写浅色主题的真值**：本文件会被注入到没有 theme.css 的前台产物里，
+ * 兜底值在那里直接生效 —— 抄深色主题的值会让产物侧「浅底浅字 / 浅底深边」。
+ * 判据：ui_token_fallback_test.go（新写深色兜底直接红）。
+ * 后台/前台共用这一份：后台经 <link>，前台由构建期注入。
+ */
+
+/* 全局 [hidden] 兜底：作者规则的 display:flex/grid/inline-flex 优先级高于浏览器 UA 的
+   [hidden]{display:none}，缺此条会导致带 hidden 属性的组件在首绘或关闭时暴露并撑高布局。 */
+[hidden] { display: none !important; }
+
+/* 后台和商品目录共用。吸顶位置由滚动宿主提供，避免挡住固定页头。 */
+@media (max-width: 767px) {
+    .mobile-filter-sticky {
+        position: sticky;
+        top: var(--mobile-filter-top, 0px);
+        z-index: var(--mobile-filter-z, 12);
+        background: var(--sky-c-surface, #fff);
+    }
+    .mobile-filter-footer {
+        position: sticky;
+        bottom: 0;
+        z-index: 1;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 12px;
+        border-top: 1px solid var(--sky-c-border, #e5e7eb);
+        background: var(--sky-c-surface, #fff);
+    }
+    .mobile-filter-footer > :is(a, button) { min-height: 44px; }
+    .mobile-filter-footer > :last-child { flex: 1; }
+}
+.mobile-filter-count {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    min-width: 18px;
+    min-height: 18px;
+    padding: 0 4px;
+    box-sizing: border-box;
+    border-radius: 999px;
+    background: var(--sky-c-primary, #3d444f);
+    color: var(--ui-on-primary, #fff);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.25;
+    font-variant-numeric: tabular-nums;
+}
+.mobile-filter-count:empty { display: none; }
+

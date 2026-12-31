@@ -1,4 +1,5 @@
 /* ===== 后台登录页（admin/login.html，重设计 + 记住我 + 灵动微交互） ===== */
+@layer pages {
 .login-page, .login-page body { height: 100%; }
 body.login-page {
     position: relative;
@@ -220,3 +221,4 @@ body.login-page {
 .login-remember { -webkit-user-select: none; user-select: none; }
 
 .login-dev-note { margin-top: 14px; text-align: center; line-height: 1.7; }
+}

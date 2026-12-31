@@ -1,0 +1,46 @@
+/* ==========================================================================
+   语言切换（后台外壳，多语言 P1 第二步）：GET /admin/lang 表单，零 JS 依赖
+   ==========================================================================
+   【消费端归属 · 后台专属段（owner=backend）】产物注入时整段跳过（审计 UI-01）：
+   本段的使用点只有 admin/layout.html 与 admin/login.html。
+   注意本段含通用无障碍类 .sr-only：它当前在产物侧没有消费者（各组件的视觉隐藏
+   各自在自己的作用域里实现）；将来站点组件要用它，应把 .sr-only 拆到 shared 段，
+   而不是解除本段的 backend 归属（门禁：ui_css_split.go 的 BackendExclusiveSectionClasses）。 */
+.lang-switch { display: inline-flex; align-items: center; gap: 6px; margin: 0; }
+/* 语言下拉的**私有视觉已退场**：它现在是「基座外观 + 尺寸修饰类」——
+   模板写 class="form-select form-select--sm"，控件长什么样只有一个真源（forms 段）。
+   本段只留 .lang-switch 这层布局（inline-flex / 对齐 / 间距），不再给控件本身任何外观。
+   退场前它靠「排在基座之后」压掉基座尺寸，历史上已经被 background 简写抹掉过一次
+   刚加的箭头图；现在连这条顺序依赖的对象都没有了。 */
+.lang-submit {
+    height: 36px;
+    padding: 0 10px;
+    border: 1px solid var(--sky-c-border, #e5e7eb);
+    border-radius: var(--ui-r-pill);
+    background: var(--sky-c-surface, #fff);
+    color: var(--sky-c-text-secondary, #4b5563);
+    cursor: pointer;
+}
+/* 登录页语言切换：卡片底部右对齐（沿用 .form-select--sm，语言增多时不平铺占高） */
+.login-lang { position: relative; display: inline-block; width: auto; margin: 16px 0 0; }
+.login-lang > summary { list-style: none; width: auto; }
+.login-lang > summary::-webkit-details-marker { display: none; }
+.login-lang > summary::before,
+.login-lang > summary::after { content: none; display: none; }
+.login-lang[open] .wbs-trigger { border-color: var(--sky-c-primary, #3d444f); }
+.login-lang[open] .wbs-caret { transform: rotate(180deg); }
+.login-lang .wbs-menu { inset-inline-start: auto; inset-inline-end: 0; top: auto; bottom: calc(100% + 4px); margin: 0; }
+.login-lang a.wbs-option { display: block; color: inherit; text-decoration: none; }
+/* 视觉隐藏但屏幕阅读器可读（语言下拉的 label） */
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+

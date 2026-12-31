@@ -1,4 +1,5 @@
 /* ── 前端模板绑定双栏预览与选卡墙（partials/template_binding.html） ─────────── */
+@layer pages {
 .template-bind-slots {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
@@ -62,3 +63,4 @@
 }
 .template-bind-radio-text { min-width: 0; overflow-wrap: anywhere; }
 .template-bind-thumb { width: 100%; }
+}
