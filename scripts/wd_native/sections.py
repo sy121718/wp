@@ -18,6 +18,7 @@ from source_layout import (
     edges,
     elements,
     responsive,
+    safe_source_key,
     text,
 )
 from whb import Header
@@ -301,13 +302,22 @@ class SourceSections(Assets, Header, Widgets, DisplayWidgets, CommerceWidgets):
             customCss="overflow-wrap:anywhere" + (";text-align:" + align if align else ""),
         )
 
+    def route_key(self, key):
+        target = safe_source_key(key)
+        if target != key:
+            alias = {"sourceKey": key, "targetKey": target, "sourcePath": self.l.url(key),
+                     "targetPath": self.l.url(target), "status": "stable-safe-alias"}
+            if alias not in self.report.setdefault("routeAliases", []):
+                self.report["routeAliases"].append(alias)
+        return target
+
     def category_url(self, key):
         category = self.terms["product_cat"][str(key)]
         index = self.l.category(category["name"])
         if index is not None:
             return self.l.url("collection-" + str(index + 1))
         self.note("category:" + str(key), "来源分类不含商品，保留分类入口和实际空态。")
-        return self.l.url("category-" + category["slug"])
+        return self.l.url(self.route_key("category-" + category["slug"]))
 
     def resolve(self, value, label=""):
         url = value.get("url") if isinstance(value, dict) else value
@@ -779,7 +789,7 @@ class SourceSections(Assets, Header, Widgets, DisplayWidgets, CommerceWidgets):
         for key, category in self.terms.get("product_cat", {}).items():
             if l.category(category["name"]) is None:
                 l.page(
-                    "category-" + category["slug"],
+                    self.route_key("category-" + category["slug"]),
                     category["name"],
                     [
                         l.section(

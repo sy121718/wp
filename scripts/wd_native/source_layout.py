@@ -1,16 +1,28 @@
 """从本地同版 WXR、WHB 和主题选项建立结构索引，不隐式猜测来源页面。"""
 
 import base64
+import hashlib
 import json
 import re
 import subprocess
 from pathlib import Path
+from urllib.parse import unquote
 
 from lxml import etree, html
 from source_graph import index_source
 from sources import sha
 
 DEVICES = (("desktop", ""), ("tablet", "_tablet"), ("mobile", "_mobile"))
+
+
+def safe_source_key(value):
+    """安全键保持原字节；编码或Unicode来源键使用稳定可追溯别名。"""
+    if not isinstance(value, str) or not value:
+        raise ValueError("来源页面键为空或不是字符串")
+    if re.fullmatch(r"[A-Za-z0-9_-]+", value):
+        return value
+    stem = re.sub(r"[^A-Za-z0-9_-]+", "-", unquote(value)).strip("-") or "source"
+    return stem[:48] + "-" + hashlib.sha256(value.encode("utf8")).hexdigest()[:12]
 
 
 def text(value):

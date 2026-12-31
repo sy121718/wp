@@ -101,7 +101,7 @@ def build_site_candidate(source, catalog, layout, seed):
     for category in t.sections.terms.get("product_cat", {}).values():
         if t.category(category["name"]) is None:
             t.page(
-                "category-" + category["slug"],
+                t.sections.route_key("category-" + category["slug"]),
                 category["name"],
                 [
                     t.section(
@@ -181,7 +181,7 @@ def build_site_candidate(source, catalog, layout, seed):
     for category in t.sections.terms.get("category", {}).values():
         rows = articles.get(category["slug"], [])
         t.page(
-            "article-category-" + category["slug"],
+            t.sections.route_key("article-category-" + category["slug"]),
             category["name"],
             [
                 t.section(
@@ -215,4 +215,19 @@ def build_site_candidate(source, catalog, layout, seed):
     ]
     report["mapping"] = t.sections.report
     t.pack["media"] = list(t.media.values())
+    aliases = {a["sourcePath"]: a["targetPath"] for a in t.sections.report.get("routeAliases", [])}
+    if aliases:
+
+        def remap(value):
+            if isinstance(value, list):
+                return [remap(x) for x in value]
+            if isinstance(value, dict):
+                return {k: remap(v) for k, v in value.items()}
+            if isinstance(value, str):
+                path = re.split(r"[?#]", value, 1)[0]
+                if path in aliases:
+                    return aliases[path] + value[len(path) :]
+            return value
+
+        t.pack = remap(t.pack)
     return t.pack, report

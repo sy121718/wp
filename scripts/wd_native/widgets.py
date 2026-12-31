@@ -241,6 +241,21 @@ class Widgets:
         ids = p.get("ids") or list(categories)
         if p.get("orderby") == "id":
             ids = sorted(ids, key=int)
+        limit = number(p.get("number"), 0)
+        if int(limit) != limit or limit < 0:
+            raise ValueError("来源分类数量必须为非负整数")
+        selected_ids = list(ids)
+        if limit:
+            ids = selected_ids[: int(limit)]
+        self.report.setdefault("categoryQuerySnapshots", []).append(
+            {
+                "source": item["id"],
+                "number": int(limit),
+                "sourceIDs": selected_ids,
+                "displayedIDs": list(ids),
+                "rule": "source number slice after category ordering",
+            }
+        )
         cards = []
         design = p.get("categories_design")
         if design in (None, "", "inherit"):
