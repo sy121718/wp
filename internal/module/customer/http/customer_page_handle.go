@@ -166,41 +166,8 @@ func customerDetailPageData(listQuery string, detail *usercontract.CustomerResp,
 		ListQuery:       listQuery,
 	}
 	if detail != nil {
-		row := customerservice.CustomerRow(detail)
-		view.Customer = row
-		view.ID = detail.ID
-		view.Username = detail.Username
-		view.Email = detail.Email
-
-		view.DisplayName = row.DisplayName
-		view.Nickname = row.Nickname
-
-		view.Status = row.Status
-
-		view.StatusLabelKey = row.StatusLabelKey
-		view.StatusLabelFallback = row.StatusLabelFallback
-		view.EmailVerified = detail.EmailVerified
-		view.EmailVerifiedKey = row.EmailVerifiedKey
-		view.EmailVerifiedFallback = row.EmailVerifiedFallback
-
-		view.RegisteredAt = row.RegisteredAt
-		view.RegisterIP = row.RegisterIP
-		view.RegisterLocation = row.RegisterLocation
-		view.LastLoginTime = row.LastLoginTime
-		view.LastLoginIP = row.LastLoginIP
-		view.LastLoginLocation = row.LastLoginLocation
-		view.Locked = detail.Locked
-		view.LockedUntil = row.LockedUntil
-		view.LoginFailureCount = detail.LoginFailureCount
+		view.CustomerListRowResp = customerservice.CustomerRow(detail)
 		view.CanClearFailures = detail.CanClearFailures
-		view.Actionable = row.Actionable
-		view.NextStatus = row.NextStatus
-
-		view.PendingHintKey = row.PendingHintKey
-		view.PendingHintFallback = row.PendingHintFallback
-
-		view.LockHintKey = row.LockHintKey
-		view.LockHintFallback = row.LockHintFallback
 	}
 	if summary != nil {
 		view.OrderCount = summary.OrderCount

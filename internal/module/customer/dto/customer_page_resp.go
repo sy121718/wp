@@ -146,7 +146,7 @@ type CustomerDetailPageResp struct {
 
 	HasDetail bool
 
-	Customer any
+	CustomerListRowResp
 
 	Projects        []any
 	SelectedProject string
@@ -157,33 +157,7 @@ type CustomerDetailPageResp struct {
 
 	ListQuery string
 
-	ID                    uint64
-	Username              string
-	Email                 string
-	DisplayName           string
-	Nickname              string
-	Status                int
-	StatusLabelKey        string
-	StatusLabelFallback   string
-	EmailVerified         bool
-	EmailVerifiedKey      string
-	EmailVerifiedFallback string
-	RegisteredAt          any
-	RegisterIP            string
-	RegisterLocation      string
-	LastLoginTime         any
-	LastLoginIP           string
-	LastLoginLocation     string
-	Locked                bool
-	LockedUntil           any
-	LoginFailureCount     int
-	CanClearFailures      bool
-	Actionable            bool
-	NextStatus            int
-	PendingHintKey        string
-	PendingHintFallback   string
-	LockHintKey           string
-	LockHintFallback      string
+	CanClearFailures bool
 
 	OrderCount              int64
 	PaidOrderCount          int64
