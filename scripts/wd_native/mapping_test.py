@@ -376,7 +376,12 @@ class MappingTests(TestCase):
         self.assertEqual(nav["children"][0]["type"], "core.nav")
         self.assertEqual(nav["children"][0]["props"]["items"][0]["label"], "two")
         a.menus["primary"].append(row("three", "two"))
-        with self.assertRaisesRegex(ValueError, "超过两级"):
+        nested = a.menu("primary", a.nav_data("primary"))
+        second = nested["children"][0]["props"]["items"][0]
+        self.assertEqual(second["label"], "two")
+        self.assertEqual([c["label"] for c in second["children"]], ["three"])
+        a.menus["primary"].append(row("four", "three"))
+        with self.assertRaisesRegex(ValueError, "超过三级"):
             a.nav_data("primary")
 
     def test_empty_tabs_heading_and_unset_width(self):

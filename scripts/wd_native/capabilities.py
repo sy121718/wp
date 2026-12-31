@@ -50,7 +50,7 @@ HEADER_TYPES = {
     "social": rule("social_buttons", "社交平台及外部账户需另验。"),
     "HTMLBlock": rule("container", fields=["block_id"]),
     "categories": rule("nav", "按菜单层级展开，悬浮面板及更多项需另验。"),
-    "stickynavigation": rule(blocked="尚无贴边导航面板适配。"),
+    "stickynavigation": rule("nav", "保留来源触发器与原生下拉，贴边位置、图标及滚动行为待验。"),
 }
 
 WIDGET_TYPES = {

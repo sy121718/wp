@@ -35,6 +35,10 @@ def number(value, default=None):
 
 
 def dim(value):
+    if isinstance(value, str):
+        typed = re.fullmatch(r"(-?\d+(?:\.\d+)?)(px|em|rem|vh|vw|%)", value.strip())
+        if typed:
+            return f"{float(typed[1]):g}{typed[2]}"
     size = number(value)
     if size is None:
         return ""

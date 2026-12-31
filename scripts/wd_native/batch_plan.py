@@ -217,6 +217,24 @@ def analyze_theme(theme, assess):
     blockers = [x for x in findings if x["status"] == "blocked"]
     blockers += [x for x in issues if x.get("severity") == "error" and x.get("scope") != "inventory"]
     partial = [x for x in findings if x["status"] == "partial"]
+
+    def missing_popup_candidate(issue):
+        if not (
+            issue.get("code") == "missing-popup-content"
+            and issue.get("structureCandidateAllowed") is True
+            and issue.get("widgetType") == "wd_popup"
+            and issue.get("targetKind") == "cms_block"
+        ):
+            return False
+        return any(
+            n.get("widgetType") == "wd_popup"
+            and n.get("nodeID") == issue.get("nodeID")
+            and str((n.get("settings") or {}).get("content")) == issue.get("targetID")
+            and n.get("sourceField", "") + ".settings.content" == issue.get("field")
+            for doc in selected
+            for n in source_nodes(doc)
+        )
+
     return {
         "slug": theme["slug"],
         "sourceHashes": theme.get("sourceHashes", {}),
@@ -228,13 +246,17 @@ def analyze_theme(theme, assess):
         "issues": issues,
         "blockers": blockers,
         "partial": partial,
+        "structureLimitations": [x for x in blockers if missing_popup_candidate(x)],
         "candidate": not blockers,
         "fieldAuditState": "pending",
         "structureBlockers": [
             x
             for x in blockers
-            if x.get("scope") not in {"template", "page"}
-            or x.get("documentRole") in {"home", "header", "footer", "prefooter"}
+            if not missing_popup_candidate(x)
+            and (
+                x.get("scope") not in {"template", "page"}
+                or x.get("documentRole") in {"home", "header", "footer", "prefooter"}
+            )
         ],
         "coverage": {
             "selectedDocuments": len(selected),

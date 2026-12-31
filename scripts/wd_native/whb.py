@@ -30,7 +30,17 @@ class NavEntries:
         self.evidence.append({**evidence, "panelKey": key, "width": width, "target": child["id"]})
 
 
+def menu_label(value):
+    # 标签只能落为文字。编号上标与正文分隔，避免将装饰标签交给模板原样渲染。
+    return text(re.sub(r"<sup(?:\s[^>]*)?>", " ", value or "", flags=re.IGNORECASE))
+
+
 class Header:
+    def menu_exists(self, raw):
+        name = str(raw)
+        term = self.terms.get("nav_menu", {}).get(name)
+        return name in self.menus or bool(term and term["slug"] in self.menus)
+
     def menu_key(self, raw):
         name = str(raw)
         if name in self.menus:
@@ -45,7 +55,30 @@ class Header:
         target = m.get("_menu_item_object_id")
         obj = m.get("_menu_item_object")
         title = row.get("name")
-        if obj == "product_cat":
+        if (obj in ("page", "product") and (obj, target) not in self.lookup) or (
+            obj == "product_cat" and target not in self.terms.get("product_cat", {})
+        ):
+            # 只使用源定义的标签。不同菜单对同一个对象命名一致时，可恢复空标签。
+            labels = {
+                menu_label(entry.get("name"))
+                for rows in self.menus.values()
+                for entry in rows
+                if entry["meta"].get("_menu_item_object") == obj
+                and entry["meta"].get("_menu_item_object_id") == target
+                and menu_label(entry.get("name"))
+            }
+            if not title and len(labels) == 1:
+                title = next(iter(labels))
+            self.source_limit(
+                row["id"],
+                "_menu_item_object_id",
+                f"{obj}:{target}",
+                "text-only" if title else "unlabelled-source-omitted",
+            )
+            if not title:
+                return None
+            url = ""
+        elif obj == "product_cat":
             cat = self.terms["product_cat"][target]
             title = title or cat["name"]
             url = self.category_url(target)
@@ -62,7 +95,7 @@ class Header:
             raise ValueError(f"未支持的菜单类型 {obj} {row['id']}")
         if not text(title):
             raise ValueError(f"来源菜单项 {row['id']} 无可用标签")
-        item = {"id": "m" + str(row["id"]), "label": text(title), "url": url}
+        item = {"id": "m" + str(row["id"]), "label": menu_label(title), "url": "" if url == "#" else url}
         if m.get("_menu_item_target") == "_blank":
             item["target"] = "blank"
         return item
@@ -159,8 +192,8 @@ class Header:
                 if str(meta.get("_menu_item_menu_item_parent") or "0") != parent:
                     continue
                 rid = str(row["id"])
-                if depth >= 2 or rid in visited:
-                    raise ValueError(f"菜单 {menu} 条目 {rid} 超过两级或引用循环")
+                if depth >= 3 or rid in visited:
+                    raise ValueError(f"菜单 {menu} 条目 {rid} 超过三级或引用循环")
                 visited.add(rid)
                 block_fields = [
                     key
@@ -175,6 +208,16 @@ class Header:
                     raise ValueError(f"菜单 {menu} 条目 {rid} 有多个内容引用 {block_fields}")
                 item = self.menu_item(row)
                 nested = entries(rid, depth + 1)
+                if item is None:
+                    if not (nested.items or block_fields):
+                        continue
+                    block = (
+                        self.lookup.get(("cms_block", str(meta[block_fields[0]]))) if block_fields else None
+                    )
+                    if not block or not menu_label(block.get("name")):
+                        raise ValueError(f"菜单 {menu} 条目 {rid} 无可用面板标题")
+                    item = {"id": "m" + rid, "label": menu_label(block["name"]), "url": ""}
+                    self.note(rid, "菜单对象缺失，使用所引用来源区块的名称以保留面板入口。")
                 if nested.items:
                     if block_fields:
                         self.note(
@@ -280,6 +323,16 @@ class Header:
             )
         if t == "social":
             return self.map_wd_social_buttons(node, p)
+        if t == "stickynavigation":
+            key = self.menu_key(self.options.get("sticky_navigation_menu"))
+            label = menu_label(p.get("title"))
+            if not label:
+                raise ValueError("缺少贴边菜单入口名称")
+            self.source_limit(node["id"], "sticky_navigation_menu", key, "header-dropdown")
+            trigger = {"id": "sticky", "label": label, "url": ""}
+            entries = NavEntries([trigger])
+            self.menu_branch(entries, trigger, key, self.nav_data(key))
+            return self.menu(key, entries)
         if t in ("categories", "menu", "mainmenu", "burger"):
             resolved = self.resolved_menus[node["id"]]
             if not resolved.get("primary"):

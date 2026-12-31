@@ -42,6 +42,38 @@ def assess(domain, kind, settings):
 
 
 class BatchPlanTest(unittest.TestCase):
+    def test_only_source_matched_missing_popup_can_be_a_structure_limitation(self):
+        from capabilities import assess_component
+
+        doc = document("wd_popup")
+        doc["nodes"][0]["settings"] = {"content": "1570", "text": "Source trigger"}
+        issue = {
+            "severity": "error",
+            "source": "wine/content-elementor.xml",
+            "field": "home.nodes[0].settings.content",
+            "code": "missing-popup-content",
+            "structureCandidateAllowed": True,
+            "nodeID": "home1",
+            "widgetType": "wd_popup",
+            "targetKind": "cms_block",
+            "targetID": "1570",
+            "reason": "missing source",
+        }
+        theme = {"slug": "wine", "documents": [doc], "issues": [issue]}
+        result = batch_plan.analyze_theme(theme, assess_component)
+        self.assertEqual(result["blockers"], [issue])
+        self.assertEqual(result["structureBlockers"], [])
+        self.assertEqual(result["structureLimitations"], [issue])
+        for changes in (
+            {"targetID": "999"},
+            {"widgetType": "wd_text_block"},
+            {"code": "other-reference"},
+            {"field": "elsewhere.content"},
+        ):
+            with self.subTest(changes=changes):
+                theme["issues"] = [{**issue, **changes}]
+                self.assertTrue(batch_plan.analyze_theme(theme, assess_component)["structureBlockers"])
+
     def test_inventory_is_not_activity_and_conditional_template_is_separate(self):
         theme = {"slug": "test", "documents": [document(), document("unknown", selected=False)]}
         result = batch_plan.analyze_theme(theme, assess)

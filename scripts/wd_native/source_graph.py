@@ -480,6 +480,17 @@ class SourceGraph:
                 target = self.record(
                     "cms_block", s["content"], doc["source"], field_name + ".content", doc["origin"]
                 )
+                if target is None and not self.by_record.get(("cms_block", str(s["content"]))):
+                    for issue in self.issues:
+                        if issue["source"] == doc["source"] and issue["field"] == field_name + ".content":
+                            issue.update(
+                                code="missing-popup-content",
+                                structureCandidateAllowed=True,
+                                nodeID=node["nodeID"],
+                                widgetType="wd_popup",
+                                targetKind="cms_block",
+                                targetID=str(s["content"]),
+                            )
                 self.select(target, "popup-content", doc["scope"], doc["source"], field_name + ".content")
             if node.get("widgetType") in ("wd_sidebar", "sidebar"):
                 name = s.get("sidebar_name") if node["widgetType"] == "wd_sidebar" else s.get("sidebar")

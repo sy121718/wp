@@ -733,7 +733,14 @@ class SourceSections(Assets, Header, Widgets, DisplayWidgets, CommerceWidgets):
                 raise ValueError("缺少折叠开关")
             label = item["elements"][-1]["settings"]["text"]
             if len(children) != 2 or len(children[0].get("children", [])) < 3:
-                raise ValueError("折叠正文缺少独立首段")
+                if len(children) < 2:
+                    raise ValueError("折叠容器缺少正文")
+                # 标题、正文和开关为同级，缺少可单独折叠的尾段时完整展示正文。
+                self.source_limit(item["id"], "wd_collapsible_content_switcher", True, "expanded-content")
+                node["children"] = children[:-1]
+                toggle = next(n for n in self.report["nodes"] if n["target"] == children[-1]["id"])
+                toggle.update(target=node["id"], native=node["type"], omitted="expanded-content")
+                return node
             self.note(
                 item["id"],
                 "原生文本不支持按三端高度截断并渐隐展开，先显示标题和首段，余下内容由手风琴展开。",

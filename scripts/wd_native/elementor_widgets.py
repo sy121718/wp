@@ -185,6 +185,9 @@ class DisplayWidgets:
         if selected.get("library") == "svg":
             return self.map_image(item, {**p, "image": selected["value"], "width": p.get("size")})
         name = str(selected["value"]).split()[-1].removeprefix("fa-")
+        if name in ("map-marker-alt", "map-marker"):
+            self.note(item["id"], f"来源Font Awesome图标 {name} 对应原生 map-pin。")
+            name = "map-pin"
         if not re.fullmatch("[a-z0-9-]+", name):
             raise ValueError("未识别的图标 " + name)
         stacked = p.get("view") == "stacked"
@@ -459,7 +462,7 @@ class DisplayWidgets:
         )
 
     def map_wd_mega_menu(self, item, p):
-        if not p.get("nav_menu"):
+        if not p.get("nav_menu") or not self.menu_exists(p["nav_menu"]):
             self.source_limit(item["id"], "nav_menu", p.get("nav_menu"), "unbound-menu")
             return self.l.group([self.label(p["title"], 20)] if text(p.get("title")) else [], gap=0)
         key = self.menu_key(p.get("nav_menu"))

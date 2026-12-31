@@ -462,9 +462,19 @@ class Widgets:
                     "bgRepeat": "no-repeat",
                 }
                 if position == "custom":
-                    visual["bgPositionXY"] = (
-                        m["bg_image_position_x" + suffix] + " " + m["bg_image_position_y" + suffix]
+                    # 新版 slide 的前景 image_object_position 与旧背景字段分别保存。
+                    prefix = (
+                        "bg_image_position_"
+                        if m.get("bg_image_position" + suffix)
+                        else "image_object_position_"
                     )
+                    coords = []
+                    for axis in ("x", "y"):
+                        raw = m.get(prefix + axis + suffix)
+                        if raw in (None, ""):
+                            raw = m.get(prefix + axis + ("_desktop" if prefix.startswith("bg_") else ""), 0)
+                        coords.append(dim(raw or 0))
+                    visual["bgPositionXY"] = " ".join(coords)
                 layer["props"]["visual"] = visual
                 layers.append(layer)
             align = {"left": "flex-start", "center": "center", "right": "flex-end"}[
@@ -1044,18 +1054,46 @@ class Widgets:
         return self.label(p.get("text") or "Video", 18, fg=WHITE, weight=600, align="center")
 
     def map_wd_extra_menu_list(self, item, p):
-        items = [
-            {"label": row["title"], "url": self.resolve(row["link"], row["title"])}
-            for row in p["menu_items_repeater"]
-        ]
-        return self.menu(
-            item["id"],
-            items,
-            vertical=True,
-            fg="#ffffffaa" if self.dark else self.ink,
-            size=dim(p.get("item_typography_font_size")) or "16px",
-            gap="12px",
-        )
+        from whb import menu_label
+
+        label = menu_label(p.get("title"))
+        badge = menu_label(p.get("label"))
+        rows = []
+        for row in p.get("menu_items_repeater", []):
+            name = menu_label(row.get("title"))
+            if not name:
+                raise ValueError("来源菜单行缺少文字")
+            link = row.get("link")
+            if not link:
+                self.note(row.get("_id") or item["id"], "来源菜单未指定链接，保留文字。")
+            url = self.resolve(link, name) if link else ""
+            rows.append({"label": name, "url": "" if url == "#" else url})
+        children = []
+        if label or badge:
+            title = " · ".join(s for s in [label, badge] if s)
+            heading = self.label(title, 14, weight=600, fg=WHITE if self.dark else self.ink)
+            url = self.resolve(p["link"], label) if p.get("link") else ""
+            if url and url != "#":
+                heading = self.l.group([heading], gap=0)
+                heading["props"].update(linkUrl=url, linkLabel=title)
+            children.append(heading)
+        if rows:
+            # 对应来源 base.css 的 .wd-sub-menu li > a，不继承主菜单的字重、行高与间距。
+            nav = self.menu(
+                item["id"],
+                rows,
+                vertical=True,
+                fg=color(p.get("items_idle_color"), "#ffffffaa" if self.dark else "#656565"),
+                size=dim(p.get("item_typography_font_size")) or "14px",
+                gap="0px",
+            )
+            nav["props"]["itemPadding"] = desk("8px 0")
+            self.nav_weight(nav, p.get("item_typography_font_weight") or "400")
+            style(nav, fontFamily="body", width=desk("100%"), lineHeight=desk("1.3"))
+            children.append(nav)
+        if not children:
+            raise ValueError("空菜单组")
+        return self.l.group(children, gap=6) if len(children) > 1 else children[0]
 
     def map_wd_social_buttons(self, item, p):
         icons = []
@@ -1174,11 +1212,22 @@ class Widgets:
                     "required": bool(required),
                 }
             )
+        shortcode_fields, fields = fields, []
+        indices = iter(range(len(shortcode_fields)))
+        markup = re.sub(
+            r"(?:<label[^>]*>([^<]*)</label>\s*)?\[([a-z0-9_]+)(\*?)\s+([\w-]+)([^\]]*)\]",
+            lambda _: '<span data-wd-field="' + str(next(indices)) + '"></span>',
+            markup,
+        )
         doc = html.fragment_fromstring(markup, create_parent="div")
-        native_fields = doc.xpath(".//input|.//select|.//textarea")
-        if fields and native_fields:
-            raise ValueError("混合短代码和HTML表单字段的来源顺序尚未映射")
+        native_fields = doc.xpath(".//input|.//select|.//textarea|.//*[@data-wd-field]")
         for i, control in enumerate(native_fields):
+            if control.get("data-wd-field") is not None:
+                field = shortcode_fields[int(control.get("data-wd-field"))]
+                if field["name"] in {v["name"] for v in fields}:
+                    raise ValueError("来源混合表单字段名重复 " + field["name"])
+                fields.append(field)
+                continue
             kind = control.get("type", "text") if control.tag == "input" else control.tag
             if kind not in ("text", "textarea", "email", "tel", "url", "number", "date", "select"):
                 raise ValueError("未映射的HTML表单字段 " + kind)
