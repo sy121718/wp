@@ -8,7 +8,7 @@
 .cell-path > .text-mono { overflow-wrap: anywhere; }
 
 /* 路径下面那枚类型标签（只有 page 模块能给出类型时才渲染）。 */
-.cell-path > .badge { margin-top: var(--sp-xs); }
+.cell-path > .badge { margin-top: var(--ui-sp-xs); }
 
 /* ==========================================================================
    §11.5 概览页版式（设计稿 go_wp_ai_dashboard.html）
@@ -237,13 +237,13 @@
     margin-right: 10px;
     padding: 2px;
     border: 1px solid var(--sky-c-border);
-    border-radius: var(--r-sm);
+    border-radius: var(--ui-r-sm);
     background: var(--sky-c-bg-soft);
 }
 .stack.dash-page .gran-btn {
     padding: 2px 8px;
-    border-radius: var(--r-xs);
-    font-size: var(--fs-sm);
+    border-radius: var(--ui-r-xs);
+    font-size: var(--ui-fs-sm);
     line-height: 18px;
     color: var(--sky-c-text-mute);
     text-decoration: none;

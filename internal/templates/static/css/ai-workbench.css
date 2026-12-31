@@ -1666,11 +1666,11 @@
 .dash-page .ai-wb-match { flex-wrap: wrap; margin-block: 4px 9px; overflow-wrap: anywhere; }
 .dash-page .ai-wb-match strong { color: var(--dash-text); }
 
-.dash-page .aop-count { display: inline-flex; align-items: center; gap: var(--sp-xs); }
+.dash-page .aop-count { display: inline-flex; align-items: center; gap: var(--ui-sp-xs); }
 .dash-page .aop-unread {
     border-radius: 999px;
     padding: 2px 8px;
-    font-size: var(--fs-sm);
+    font-size: var(--ui-fs-sm);
     font-weight: 600;
     color: var(--sky-c-danger);
     background: color-mix(in srgb, var(--sky-c-danger) 9%, var(--sky-c-surface));

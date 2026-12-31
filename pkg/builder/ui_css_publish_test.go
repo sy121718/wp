@@ -78,9 +78,10 @@ func TestPublishedUIStylesSeparateSources(t *testing.T) {
 		})
 	}
 	wg.Wait()
-	page.UIStyle = strings.Replace(src, "/* @ui-section:select */", "/* @ui-section:missing */", 1)
-	if doc, err := render(page); err == nil || doc != "" {
-		t.Fatal("复用旧源掩盖了切段失败")
+	// 等长修改也必须按自定义源处理，不能误复用基座的段索引。
+	page.UIStyle = strings.Replace(src, ".btn-primary", ".btn-changed", 1)
+	if doc, err := render(page); err != nil || page.UIStyle == src || !strings.Contains(doc, page.UIStyle) {
+		t.Fatalf("等长自定义源没有完整保留: %v", err)
 	}
 }
 

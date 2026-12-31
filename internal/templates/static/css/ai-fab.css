@@ -2,14 +2,14 @@
 .ai-fab-panel {
     position: absolute;
     right: 0;
-    bottom: calc(48px + var(--sp-sm));
-    width: min(420px, calc(100vw - var(--sp-lg) * 2));
+    bottom: calc(48px + var(--ui-sp-sm));
+    width: min(420px, calc(100vw - var(--ui-sp-lg) * 2));
     max-height: min(70vh, 560px);
     display: flex;
     flex-direction: column;
     background: var(--sky-c-surface);
     border: 1px solid var(--sky-c-border);
-    border-radius: var(--r-md);
+    border-radius: var(--ui-r-md);
     box-shadow: var(--shadow-lg);
     overflow: hidden;
 }
@@ -23,8 +23,8 @@
 .ai-fab-head {
     display: flex;
     align-items: center;
-    gap: var(--sp-sm);
-    padding: var(--sp-sm) var(--sp-md);
+    gap: var(--ui-sp-sm);
+    padding: var(--ui-sp-sm) var(--ui-sp-md);
     border-bottom: 1px solid var(--sky-c-border);
 }
 
@@ -35,7 +35,7 @@
 .ai-fab-body {
     flex: 1 1 auto;
     overflow-y: auto;
-    padding: var(--sp-md);
+    padding: var(--ui-sp-md);
 }
 
 /* 回答要保留换行：模型经常给编号列表，pre-wrap 是唯一不丢结构又不需要 markdown 渲染器的做法。
@@ -48,16 +48,16 @@
 /* 轮次容器：空的时候不占位 —— 首访（还没有任何历史）时面板里只该有输入框。 */
 .ai-fab-turns { display: block; }
 .ai-fab-turns:empty { display: none; }
-.ai-turn { display: flex; flex-direction: column; gap: var(--sp-sm); }
-.ai-turn + .ai-turn { margin-top: var(--sp-lg); }
+.ai-turn { display: flex; flex-direction: column; gap: var(--ui-sp-sm); }
+.ai-turn + .ai-turn { margin-top: var(--ui-sp-lg); }
 .ai-turn-user {
     align-self: flex-end;
     max-width: 86%;
-    padding: 6px var(--sp-md);
-    border-radius: var(--r-md);
+    padding: 6px var(--ui-sp-md);
+    border-radius: var(--ui-r-md);
     background: var(--sky-c-primary);
     color: var(--ui-on-primary);
-    font-size: var(--fs-sm);
+    font-size: var(--ui-fs-sm);
     line-height: 1.6;
     white-space: pre-wrap;
     word-break: break-word;
@@ -66,28 +66,28 @@
 /* 只留 .ai-fab-note：.ai-fab-empty / .ai-fab-views 是旧结果片段的类名，
    现在空态与图表由 .ai-turn* 与 ui_blocks 自己表达。 */
 .ai-fab-note { color: var(--sky-c-text-mute); font-size: 13px; }
-.ai-fab-cards { display: flex; flex-direction: column; gap: var(--sp-sm); margin-top: var(--sp-sm); }
+.ai-fab-cards { display: flex; flex-direction: column; gap: var(--ui-sp-sm); margin-top: var(--ui-sp-sm); }
 .ai-action-card, .ai-preview-card {
     border: 1px solid var(--sky-c-border);
-    border-radius: var(--r-sm);
-    padding: var(--sp-sm) var(--sp-md);
+    border-radius: var(--ui-r-sm);
+    padding: var(--ui-sp-sm) var(--ui-sp-md);
     background: var(--sky-c-surface);
     font-size: 13px;
 }
-.ai-action-head { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-sm); margin-bottom: 4px; flex-wrap: wrap; }
+.ai-action-head { display: flex; justify-content: space-between; align-items: center; gap: var(--ui-sp-sm); margin-bottom: 4px; flex-wrap: wrap; }
 .ai-action-count { color: var(--sky-c-text-mute); font-size: 12px; }
 .ai-action-summary { margin: 4px 0; }
 .ai-action-warnings { margin: 4px 0; padding-left: 18px; color: var(--sky-c-danger); font-size: 12px; }
-.ai-action-btns { display: flex; gap: var(--sp-sm); margin-top: var(--sp-sm); flex-wrap: wrap; }
+.ai-action-btns { display: flex; gap: var(--ui-sp-sm); margin-top: var(--ui-sp-sm); flex-wrap: wrap; }
 .ai-action-status { margin: 6px 0 0; font-size: 12px; color: var(--sky-c-text-mute); }
 .ai-action-status.is-error { color: var(--sky-c-danger); }
 
 .ai-fab-model {
-    padding: var(--sp-sm) var(--sp-md) 0;
+    padding: var(--ui-sp-sm) var(--ui-sp-md) 0;
     color: var(--sky-c-text-mute);
     overflow-wrap: anywhere;
 }
-.ai-fab-target { display: flex; align-items: center; gap: var(--sp-sm); }
+.ai-fab-target { display: flex; align-items: center; gap: var(--ui-sp-sm); }
 .ai-fab-target select { flex: 1; min-width: 0; }
 .ai-fab-form {
     display: flex;
@@ -95,8 +95,8 @@
     flex: 0 0 auto;
     max-height: min(46dvh, 360px);
     overflow-y: auto;
-    gap: var(--sp-sm);
-    padding: var(--sp-sm) var(--sp-md);
+    gap: var(--ui-sp-sm);
+    padding: var(--ui-sp-sm) var(--ui-sp-md);
     border-top: 1px solid var(--sky-c-border);
 }
 
@@ -107,7 +107,7 @@
    用 max-width 而不是改 position —— 固定定位在窄屏上继续贴右下角是对的，
    要改的只是面板的宽度上限。 */
 @media (max-width: 480px) {
-    .ai-fab-panel { width: calc(100vw - var(--sp-md) * 2); }
+    .ai-fab-panel { width: calc(100vw - var(--ui-sp-md) * 2); }
 }
 
 /* §12.3 思考过程（用户反馈：思考过程没输出给用户）
@@ -115,20 +115,20 @@
    fetch + SSE 之后不再有 htmx 的 .htmx-request 状态，两句话也不需要各留一块。
    .ai-fab-think 用原生 <details>，键盘与读屏语义由浏览器给。 */
 .ai-fab-think {
-    margin: 0 0 var(--sp-sm);
+    margin: 0 0 var(--ui-sp-sm);
     border: 1px solid var(--sky-c-border);
-    border-radius: var(--r-sm);
+    border-radius: var(--ui-r-sm);
     background: var(--sky-c-surface);
 }
 .ai-fab-think summary {
-    padding: var(--sp-sm) var(--sp-md);
-    font-size: var(--fs-sm);
+    padding: var(--ui-sp-sm) var(--ui-sp-md);
+    font-size: var(--ui-fs-sm);
     color: var(--sky-c-text-mute);
     cursor: pointer;
 }
 .ai-fab-think-body {
-    padding: 0 var(--sp-md) var(--sp-sm);
-    font-size: var(--fs-sm);
+    padding: 0 var(--ui-sp-md) var(--ui-sp-sm);
+    font-size: var(--ui-fs-sm);
     color: var(--sky-c-text-mute);
     white-space: pre-wrap;
     border-top: 1px solid var(--sky-c-border);
@@ -139,8 +139,8 @@
    事件变化 —— 用 align 而不是固定高度，避免多行时把回答挤下去。 */
 .ai-fab-state {
     margin: 0;
-    padding: var(--sp-sm) var(--sp-md);
-    font-size: var(--fs-sm);
+    padding: var(--ui-sp-sm) var(--ui-sp-md);
+    font-size: var(--ui-fs-sm);
     color: var(--sky-c-text-mute);
     border-left: 2px solid var(--sky-c-primary);
     background: var(--sky-c-surface);
@@ -150,8 +150,8 @@
     display: inline-flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--sp-sm);
-    font-size: var(--fs-sm);
+    gap: var(--ui-sp-sm);
+    font-size: var(--ui-fs-sm);
     color: var(--sky-c-text-mute);
 }
 .ai-fab-personal { margin-inline-end: auto; cursor: pointer; }
@@ -160,7 +160,7 @@
 .ai-fab-role [hidden] { display: none; }
 .ai-fab-actions {
     display: flex;
-    gap: var(--sp-sm);
+    gap: var(--ui-sp-sm);
     justify-content: flex-end;
 }
 .ai-fab-actions .btn { flex: 0 0 auto; }
@@ -174,26 +174,26 @@
 .ai-fab-attach {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--sp-xs);
-    padding-bottom: var(--sp-xs);
+    gap: var(--ui-sp-xs);
+    padding-bottom: var(--ui-sp-xs);
 }
 .ai-fab-chip {
     display: inline-flex;
     align-items: center;
-    gap: var(--sp-xs);
+    gap: var(--ui-sp-xs);
     max-width: 100%;
     padding: 2px 4px 2px 2px;
     border: 1px solid var(--sky-c-border);
-    border-radius: var(--r-sm);
+    border-radius: var(--ui-r-sm);
     background: var(--sky-c-bg-soft);
-    font-size: var(--fs-sm);
+    font-size: var(--ui-fs-sm);
 }
 .ai-fab-chip-thumb {
     width: 28px;
     height: 28px;
     flex: 0 0 auto;
     object-fit: cover;
-    border-radius: var(--r-xs);
+    border-radius: var(--ui-r-xs);
 }
 /* 名字超长时省略号截断：文件名可以是几十个字符，撑开面板会让输入框变形。 */
 .ai-fab-chip-name {
@@ -216,7 +216,7 @@
     .ai-fab-chip-del:hover { color: var(--sky-c-danger); }
 }
 /* 只有标识、没有缩略图的那种 chip（历史轮次里的图片标识）。 */
-.ai-fab-chip-plain { padding: 2px var(--sp-sm); }
+.ai-fab-chip-plain { padding: 2px var(--ui-sp-sm); }
 .ai-fab-chip-icon { flex: 0 0 auto; display: inline-flex; align-items: center; color: var(--sky-c-text-mute); }
 .ai-fab-chip-icon svg { width: 14px; height: 14px; display: block; }
 /* 选图按钮留在操作行最左：发送/停止靠右是既有约定，附件属于输入侧。 */
@@ -224,7 +224,7 @@
     margin-right: auto;
     padding: 4px 6px;
     border: 0;
-    border-radius: var(--r-pill);
+    border-radius: var(--ui-r-pill);
     background: transparent;
     font-size: 16px;
     line-height: 1;
@@ -238,14 +238,14 @@
     display: flex;
     flex-wrap: wrap;
     justify-content: flex-end;
-    gap: var(--sp-xs);
-    margin-top: var(--sp-xs);
+    gap: var(--ui-sp-xs);
+    margin-top: var(--ui-sp-xs);
 }
 
 .ai-fab-form [hidden] { display: none; }
 .ai-fab-quote-box blockquote {
-    margin: var(--sp-xs) 0;
-    padding-left: var(--sp-sm);
+    margin: var(--ui-sp-xs) 0;
+    padding-left: var(--ui-sp-sm);
     border-left: 3px solid var(--sky-c-primary);
     max-height: 12vh;
     overflow: auto;
@@ -261,7 +261,7 @@
 .ai-fab-choice { display: flex; gap: 8px; align-items: baseline; overflow-wrap: anywhere; cursor: pointer; }
 .ai-fab-proposals {
     padding: 10px 12px;
-    border-radius: var(--r-md);
+    border-radius: var(--ui-r-md);
     border: 1px solid var(--sky-c-border);
     min-width: 0;
 }
@@ -272,39 +272,39 @@
 .ai-fab-proposals small { display: block; margin-top: 6px; color: var(--sky-c-text-mute); }
 
 /* 引导卡固定在回复上方。即使历史异步返回，当前位置也不会跟着列表滚走。 */
-.ai-guide { padding: 0 var(--sp-md) var(--sp-sm); font-size: var(--fs-sm); overflow: auto; flex: 0 1 auto; }
+.ai-guide { padding: 0 var(--ui-sp-md) var(--ui-sp-sm); font-size: var(--ui-fs-sm); overflow: auto; flex: 0 1 auto; }
 .ai-guide [hidden] { display: none; }
-.ai-guide-bar, .ai-guide-title { display: flex; align-items: center; gap: var(--sp-xs); flex-wrap: wrap; }
+.ai-guide-bar, .ai-guide-title { display: flex; align-items: center; gap: var(--ui-sp-xs); flex-wrap: wrap; }
 .ai-guide-bar .btn[aria-expanded="true"] { color: var(--ui-on-primary); background: var(--sky-c-primary); }
 .ai-guide-title { justify-content: space-between; }
 .ai-guide-title strong { overflow-wrap: anywhere; }
 .ai-guide-note, .ai-guide small { font-size: 12px; color: var(--sky-c-text-mute); }
-.ai-guide-note { display: block; margin: var(--sp-xs) 0 0; }
+.ai-guide-note { display: block; margin: var(--ui-sp-xs) 0 0; }
 .ai-guide [data-guide-finder], .ai-guide [data-guide-tour] {
-    padding: var(--sp-sm);
-    margin-top: var(--sp-sm);
+    padding: var(--ui-sp-sm);
+    margin-top: var(--ui-sp-sm);
     background: var(--sky-c-bg-soft);
-    border-radius: var(--r-md);
+    border-radius: var(--ui-r-md);
 }
-.ai-guide [data-guide-desc] { line-height: 1.6; margin: var(--sp-xs) 0 var(--sp-sm); }
+.ai-guide [data-guide-desc] { line-height: 1.6; margin: var(--ui-sp-xs) 0 var(--ui-sp-sm); }
 .ai-guide [data-guide-exit] { margin-inline-start: auto; }
 .ai-guide [data-guide-results] {
     display: grid;
-    margin-top: var(--sp-xs);
-    gap: var(--sp-xs);
+    margin-top: var(--ui-sp-xs);
+    gap: var(--ui-sp-xs);
     max-height: min(24dvh, 168px);
     overflow: auto;
 }
 .ai-guide [data-guide-link] {
     display: flex;
     align-items: center;
-    gap: var(--sp-xs);
-    padding: var(--sp-sm);
+    gap: var(--ui-sp-xs);
+    padding: var(--ui-sp-sm);
     background: var(--sky-c-surface);
     color: inherit;
     text-decoration: none;
     border: 1px solid var(--sky-c-border);
-    border-radius: var(--r-sm);
+    border-radius: var(--ui-r-sm);
     overflow-wrap: anywhere;
 }
 .ai-guide [data-guide-link] span { margin-inline-start: auto; }
@@ -318,13 +318,13 @@
 }
 .ai-fab-panel:has(:is([data-guide-tour], [data-guide-product-panel]):not([hidden])) .ai-fab-body { min-height: 72px; }
 .ai-fab-panel:has([data-guide-product-panel]:not([hidden])) :is([data-ai-fab-writing], [data-ai-fab-pick]) { display: none; }
-.ai-fab[data-guide-left] .ai-fab-panel { position: fixed; left: var(--sp-md); right: auto; bottom: var(--sp-md); }
+.ai-fab[data-guide-left] .ai-fab-panel { position: fixed; left: var(--ui-sp-md); right: auto; bottom: var(--ui-sp-md); }
 /* 外圈避开原生控件；内描边在卡片裁切外圈时仍保留高对比边缘。 */
 #adminMainContent [data-guide-focus] {
     --guide-accent: #1762e8;
     outline: 3px solid var(--guide-accent);
     outline-offset: 2px;
-    border-radius: var(--r-md, 9px);
+    border-radius: var(--ui-r-md, 9px);
     box-shadow: 0 0 0 9px color-mix(in srgb, var(--guide-accent) 19%, transparent),
                 inset 0 0 0 2px var(--guide-accent);
     scroll-margin: 14px;
@@ -336,6 +336,6 @@
 @media (max-width: 680px), (max-height: 600px) {
     .ai-fab[data-guide-compact] :is(.ai-fab-head, .ai-fab-model, .ai-fab-body, .ai-fab-form, .ai-guide > .ai-guide-bar, .ai-guide-note) { display: none; }
     .ai-fab[data-guide-compact] .ai-fab-panel { max-height: 44dvh; }
-    .ai-fab[data-guide-above] .ai-fab-panel { position: fixed; top: var(--sp-md); right: var(--sp-md); bottom: auto; }
+    .ai-fab[data-guide-above] .ai-fab-panel { position: fixed; top: var(--ui-sp-md); right: var(--ui-sp-md); bottom: auto; }
 }
 }

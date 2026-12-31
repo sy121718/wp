@@ -192,7 +192,7 @@
 
 .customer-pick-results {
     position: absolute;
-    z-index: 30;
+    z-index: calc(var(--z-panel, 40) - 10);
     inset-inline: 0;
     top: calc(100% + 4px);
     max-height: min(260px, 50vh);
@@ -214,7 +214,7 @@
     padding: 6px 10px;
     background: transparent;
     border: 0;
-    border-radius: var(--ui-r-xs, 6px);
+    border-radius: var(--radius-md, 6px);
     color: var(--sky-c-text, #111827);
     font-size: var(--ui-fs-sm, 13px);
     cursor: pointer;

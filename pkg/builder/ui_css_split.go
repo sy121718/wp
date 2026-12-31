@@ -1,6 +1,7 @@
 package builder
 
 import (
+	"crypto/sha256"
 	"fmt"
 	"regexp"
 	"sort"
@@ -95,74 +96,32 @@ func uiCSSSectionResourcesWithoutStyle() map[string]string {
 }
 
 type uiCSSChunk struct {
-	id   string
+	uiCSSSection
 	text string
 }
 
-func uiSectionMarker(id string) string {
-	return "/* @ui-section:" + id + " */"
-}
-
-func splitUICSS(src string) (chunks []uiCSSChunk, ok bool, err error) {
-	sections := uiCSSSections()
-	starts := make([]int, len(sections))
-	missing := make([]string, len(sections))
-	found := 0
-	from := 0
-	for i, sec := range sections {
-		if sec.id == "head" {
-			starts[i] = 0
-			found++
-			continue
-		}
-		marker := uiSectionMarker(sec.id)
-		idx := indexSectionMarkerLine(src, marker, from)
-		if idx < 0 {
-			missing[i] = sec.id
-			continue
-		}
-		starts[i] = idx
-		from = idx + len(marker)
-		found++
-	}
-	if found <= 1 {
+// 只有与构建时原文完全一致的基座才可复用字节偏移。自定义样式始终整份保留。
+func splitUICSS(src string) ([]uiCSSChunk, bool, error) {
+	if fmt.Sprintf("%x", sha256.Sum256([]byte(src))) != uiCSSDigest {
 		return nil, false, nil
 	}
-	if found != len(sections) {
-		var gone []string
-		for _, id := range missing {
-			if id != "" {
-				gone = append(gone, id)
-			}
-		}
-		return nil, false, fmt.Errorf("ui.css 段标记不完整，缺少段 %v：请由 cmd/assetbuild 从 pkg/view/ui/src/css 重新生成", gone)
+	sections := uiCSSSections()
+	if len(uiCSSIndex) != len(sections) {
+		return nil, false, fmt.Errorf("公共样式索引有 %d 段，选择表有 %d 段", len(uiCSSIndex), len(sections))
 	}
-	for i, sec := range sections {
-		end := len(src)
-		if i+1 < len(sections) {
-			end = starts[i+1]
+	chunks := make([]uiCSSChunk, len(sections))
+	start := 0
+	for i, entry := range uiCSSIndex {
+		if entry.id != sections[i].id || entry.end <= start || entry.end > len(src) {
+			return nil, false, fmt.Errorf("公共样式段 %s 索引不匹配，期望 %s，范围 [%d,%d)", entry.id, sections[i].id, start, entry.end)
 		}
-		if starts[i] > end {
-			return nil, false, fmt.Errorf("ui.css 段 %s 的标记顺序与段表不一致（切分会串段）", sec.id)
-		}
-		chunks = append(chunks, uiCSSChunk{id: sec.id, text: src[starts[i]:end]})
+		chunks[i] = uiCSSChunk{sections[i], src[start:entry.end]}
+		start = entry.end
+	}
+	if start != len(src) {
+		return nil, false, fmt.Errorf("公共样式索引只覆盖 %d/%d 字节", start, len(src))
 	}
 	return chunks, true, nil
-}
-
-func indexSectionMarkerLine(src, marker string, from int) int {
-	for {
-		idx := strings.Index(src[from:], marker)
-		if idx < 0 {
-			return -1
-		}
-		at := from + idx
-		lineStart := strings.LastIndexByte(src[:at], '\n') + 1
-		if strings.TrimSpace(src[lineStart:at]) == "" {
-			return lineStart
-		}
-		from = at + len(marker)
-	}
 }
 
 func sectionClasses(text string) htmlFeatures {
@@ -200,13 +159,12 @@ func indexedUIStyles(source string) ([]uiStyleSection, error) {
 		return nil, err
 	}
 	sections := make([]uiStyleSection, 0, len(chunks))
-	defs := uiCSSSections()
-	for i, chunk := range chunks {
-		sec := defs[i]
+	for _, chunk := range chunks {
+		sec := chunk.uiCSSSection
 		if sec.owner == ownerBackend {
 			continue
 		}
-		text := repairCommentBoundaries(chunk.text)
+		text := chunk.text
 		part := uiStyleSection{uiCSSSection: sec, text: text}
 		if sec.trigger == sectionTriggerClasses {
 			part.classes = sectionClasses(chunk.text)
@@ -266,47 +224,6 @@ func selectUIStyles(css string, scan htmlScan, compact bool) (string, error) {
 	return strings.Join(selected, ""), nil
 }
 
-func repairCommentBoundaries(text string) string {
-	if text == "" {
-		return text
-	}
-	const (
-		openMark  = "/*"
-		closeMark = "*/"
-	)
-	var b strings.Builder
-	if strings.HasPrefix(strings.TrimSpace(text), closeMark) {
-		b.WriteString(openMark + "\n")
-	}
-	b.WriteString(text)
-	if inOpenCSSComment(text) {
-		b.WriteString("\n" + closeMark + "\n")
-	}
-	return b.String()
-}
-
-func inOpenCSSComment(s string) bool {
-	for i := 0; i < len(s); i++ {
-		if i+1 < len(s) && s[i] == '/' && s[i+1] == '*' {
-			end := strings.Index(s[i+2:], "*/")
-			if end < 0 {
-				return true
-			}
-			i += 2 + end + 1
-		}
-	}
-	return false
-}
-
-func uiCSSSectionByID(id string) uiCSSSection {
-	for _, sec := range uiCSSSections() {
-		if sec.id == id {
-			return sec
-		}
-	}
-	panic("ui_css_split: 未知的段 id " + id)
-}
-
 func BackendExclusiveSectionClasses(css string) ([]string, error) {
 	if strings.TrimSpace(css) == "" {
 		return nil, nil
@@ -317,7 +234,7 @@ func BackendExclusiveSectionClasses(css string) ([]string, error) {
 	}
 	backend, other := map[string]bool{}, map[string]bool{}
 	for _, c := range chunks {
-		isBackend := uiCSSSectionByID(c.id).owner == ownerBackend
+		isBackend := c.owner == ownerBackend
 		for cls := range sectionClasses(c.text) {
 			if isBackend {
 				backend[cls] = true

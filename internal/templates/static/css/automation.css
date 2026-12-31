@@ -581,7 +581,7 @@
 
 /* ── 浮层菜单（palette 与边菜单） ── */
 .auto-palette-pop, .auto-edge-pop {
-  z-index: 60;
+  z-index: var(--z-dropdown, 60);
   min-width: min(100%, 196px);
   padding: 6px;
   border: 1px solid var(--sky-c-border);

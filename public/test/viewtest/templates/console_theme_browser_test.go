@@ -53,12 +53,12 @@ func TestConsoleThemeBrowser(t *testing.T) {
 		if r.URL.Query().Get("scheme") == "dark" {
 			mode = "dark"
 		}
-		fmt.Fprintf(w, `<!doctype html><html data-theme="%s" style="--sky-c-primary:green"><head><title>站点预览</title></head><body>
-		<p data-sky-id="n1">页面正文</p><div data-wb-geometry></div><script src="/static/js/workbench/editor_bridge.js"></script>
+		fmt.Fprintf(w, `<!doctype html><html data-theme="%s" style="--sky-c-primary:green"><head><title>站点预览</title><link rel="stylesheet" href="/static/css/canvas-chrome.css"></head><body>
+		<p data-sky-id="n1">页面正文</p><script src="/static/js/workbench/editor_bridge.js"></script>
 		<script>const id=performance.timeOrigin;window.addEventListener('message', e=>{
 		    if(e.data?.type==='wb-tool-palette')parent.postMessage({probe:true,id,
-		        line:getComputedStyle(document.querySelector('[data-wb-geometry]')).getPropertyValue('--wb-line'),
-		        site:getComputedStyle(document.body).getPropertyValue('--sky-c-primary'),mode:document.documentElement.dataset.theme,
+		        line:getComputedStyle(document.querySelector('[data-wb-chrome-root] .wb-drop-indicator')).getPropertyValue('--wb-line'),
+		        siteLine:getComputedStyle(document.querySelector('[data-sky-id]')).getPropertyValue('--wb-line'),site:getComputedStyle(document.body).getPropertyValue('--sky-c-primary'),mode:document.documentElement.dataset.theme,
 		        prefersDark:matchMedia('(prefers-color-scheme: dark)').matches},'*')
 		})</script></body></html>`, mode)
 	})
@@ -117,7 +117,7 @@ func TestConsoleThemeBrowser(t *testing.T) {
 			click(`[data-theme-toggle]`)
 		}
 		if path == "/wb" {
-			wait(`!!window.__wb?.doc?.root?.length && probe?.line==='#08633e' && probe.mode==='light' && probe.site==='green'`)
+			wait(`!!window.__wb?.doc?.root?.length && probe?.line==='#08633e' && probe.mode==='light' && probe.site==='green' && probe.siteLine===''`)
 		}
 		for _, mode := range []string{"light", "dark"} {
 			if mode == "dark" {
@@ -164,18 +164,18 @@ func TestConsoleThemeBrowser(t *testing.T) {
 			}
 		}
 	}
-	wait(`probe?.line==='#86e6b2' && probe.mode==='light' && probe.site==='green'`)
+	wait(`probe?.line==='#86e6b2' && probe.mode==='light' && probe.site==='green' && probe.siteLine===''`)
 	// 构造真实未保存快照，取消 fixture 无法处理的定时落库，切换不得重新安排保存。
 	step(`__wb.select('n1', {scroll:false}); __wb.snapshot(); clearTimeout(__wb._autoSaveTimer); delete __wb._autoSaveTimer;
 	    window.beforeTheme = JSON.stringify([__wb.doc,__wb.selectedId,__wb.undoStack,__wb.saveState,probe.id,probe.prefersDark]);`)
 	click(`[data-theme-toggle]`)
-	wait(`probe.line==='#08633e' && JSON.stringify([__wb.doc,__wb.selectedId,__wb.undoStack,__wb.saveState,probe.id,probe.prefersDark])===beforeTheme && !__wb._autoSaveTimer && probe.site==='green'`)
+	wait(`probe.line==='#08633e' && JSON.stringify([__wb.doc,__wb.selectedId,__wb.undoStack,__wb.saveState,probe.id,probe.prefersDark])===beforeTheme && !__wb._autoSaveTimer && probe.site==='green' && probe.siteLine===''`)
 	// 同源文档触发真实 storage 通知；站点深色画布与宿主明暗交叉验证。
 	step(`window.firstId=probe.id; window.peer=document.createElement('iframe'); peer.hidden=true; peer.src='/login'; document.body.append(peer);`)
 	wait(`window.peer.contentWindow.WBUI?.theme?.current()==='light'`)
 	step(`document.getElementById('wb-canvas').src='/workbench/preview?editor=1&scheme=dark';`)
-	wait(`probe.id!==firstId && probe.mode==='dark' && probe.line==='#08633e' && probe.site==='green'`)
+	wait(`probe.id!==firstId && probe.mode==='dark' && probe.line==='#08633e' && probe.site==='green' && probe.siteLine===''`)
 	step(`window.firstId=probe.id; window.firstMedia=probe.prefersDark; peer.contentWindow.WBUI.theme.apply('dark');`)
-	wait(`probe.line==='#86e6b2' && probe.id===firstId && probe.site==='green' && probe.mode==='dark' && probe.prefersDark===firstMedia && WBUI.theme.current()==='dark' && localStorage.theme==='light'`)
+	wait(`probe.line==='#86e6b2' && probe.id===firstId && probe.site==='green' && probe.siteLine==='' && probe.mode==='dark' && probe.prefersDark===firstMedia && WBUI.theme.current()==='dark' && localStorage.theme==='light'`)
 	assertNoRuntimeIssues(t, s)
 }

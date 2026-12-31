@@ -1,13 +1,13 @@
 /* ===== 尺寸与动效的基础量（theme.css 缺失时的兜底）===== */
 :root {
     interpolate-size: allow-keywords;
-    --ui-sp-xxs: var(--sp-xxs, 2px);
-    --ui-sp-xs: var(--sp-xs, 4px);
-    --ui-sp-sm: var(--sp-sm, 8px);
-    --ui-sp-md: var(--sp-md, 12px);
-    --ui-sp-lg: var(--sp-lg, 16px);
-    --ui-sp-xl: var(--sp-xl, 24px);
-    --ui-sp-xxl: var(--sp-xxl, 32px);
+    --ui-sp-xxs: var(--space-1, 2px);
+    --ui-sp-xs: var(--space-2, 4px);
+    --ui-sp-sm: var(--space-4, 8px);
+    --ui-sp-md: var(--space-6, 12px);
+    --ui-sp-lg: var(--space-7, 16px);
+    --ui-sp-xl: var(--space-8, 24px);
+    --ui-sp-xxl: var(--space-9, 32px);
     /* 统一控件尺度（紧凑 / 默认 / 大），确保同行按钮、输入、选择与步进器高度及基线一致。 */
     --ui-control-h-sm: 28px;
     --ui-control-h-md: 36px;
@@ -16,10 +16,12 @@
     --ui-icon-md: 16px;
     --ui-icon-lg: 20px;
     --ui-focus-offset: 2px;
-    --ui-r-sm: var(--r-sm, 6px);
-    --ui-r-md: var(--r-md, 8px);
-    --ui-r-lg: var(--r-lg, 10px);
-    --ui-r-pill: var(--r-pill, 999px);
+    --ui-r-xs: var(--radius-sm, 4px);
+    --ui-r-sm: var(--ui-skin-r-sm, var(--radius-md, 6px));
+    --ui-r-md: var(--ui-skin-r-md, var(--radius-lg, 8px));
+    --ui-r-lg: var(--ui-skin-r-lg, var(--radius-xl, 10px));
+    --ui-r-xl: var(--ui-skin-r-xl, var(--radius-2xl, 16px));
+    --ui-r-pill: var(--radius-pill, 999px);
     /* 时长与曲线分开，避免把“120ms ease”再次与曲线拼接成无效 CSS。
        节奏档语义（2026-11 从 Motion Prompt 的 ask/spec 语料归纳，供全局控件与
        可视化基础共用，取值沿用既有两档，不新增第三套时间尺度）：
@@ -48,14 +50,14 @@
        8 个不同取值（11/12/13/14/15/16/18/22px）散落 41 条规则，改一处统一字号要逐条找。
        令牌取值刻意等于**现有实际值**，所以替换时零视觉变化；新增规则一律用令牌。
        命名跟 --ui-sp-* 同一档（xs/sm/md/lg/xl/2xl），不引入第二套尺度。 */
-    --ui-fs-2xs: 11px;
-    --ui-fs-xs: 12px;
-    --ui-fs-sm: 13px;
-    --ui-fs-md: 14px;
-    --ui-fs-base: 15px;
-    --ui-fs-lg: 16px;
-    --ui-fs-xl: 18px;
-    --ui-fs-2xl: 22px;
+    --ui-fs-2xs: var(--text-xs, 11px);
+    --ui-fs-xs: var(--text-sm, 12px);
+    --ui-fs-sm: var(--text-base, 13px);
+    --ui-fs-md: var(--text-md, 14px);
+    --ui-fs-base: var(--text-body, 15px);
+    --ui-fs-lg: var(--text-lg, 16px);
+    --ui-fs-xl: var(--text-lead, 18px);
+    --ui-fs-2xl: var(--text-title, 22px);
     --ui-shadow-sm: var(--shadow-sm, 0 1px 2px rgba(16, 20, 26, .06));
     --ui-shadow-md: var(--shadow-md, 0 4px 12px rgba(16, 20, 26, .10));
     --ui-shadow-hover: 0 10px 24px rgba(16, 20, 26, .14);

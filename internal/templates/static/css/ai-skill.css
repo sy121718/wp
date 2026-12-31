@@ -18,7 +18,7 @@
 .skill-fields:not([hidden]) { display: grid; gap: 14px; min-width: 0; }
 .skill-dialog .skill-fields { margin-top: 12px; }
 .skill-guides {
-    border-radius: var(--r-md);
+    border-radius: var(--ui-r-md);
     padding: 12px 14px;
     background: color-mix(in srgb, var(--sky-c-text) 4%, transparent);
     font-size: 13px;
@@ -29,7 +29,7 @@
 .skill-fields textarea { min-height: 68px; max-height: 44dvh; }
 .skill-fields [data-skill-field="text"] { min-height: 106px; }
 .skill-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 10px; }
-.skill-fields details { border: 1px solid var(--sky-c-border); padding: 10px 14px; border-radius: var(--r-md); }
+.skill-fields details { border: 1px solid var(--sky-c-border); padding: 10px 14px; border-radius: var(--ui-r-md); }
 .skill-fields summary { display: flex; cursor: pointer; align-items: center; gap: 7px; font-weight: 550; font-size: 13px; }
 .skill-fields summary::after { margin-inline-start: auto; }
 .skill-fields details[open] summary { margin-bottom: 12px; }
@@ -59,7 +59,7 @@
 .skill-limits, .skill-report pre {
     padding: 14px 16px;
     background: color-mix(in srgb, var(--sky-c-text) 4%, transparent);
-    border-radius: var(--r-md);
+    border-radius: var(--ui-r-md);
 }
 .skill-action { padding-top: 5px; font-weight: 550; }
 

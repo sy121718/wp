@@ -3,43 +3,32 @@ package templates
 import (
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"testing"
 )
 
-var pageStyleFiles = []string{
-	"ai-fab.css",
-	"ai-manage.css",
-	"ai-providers.css",
-	"ai-skill.css",
-	"ai-workbench.css",
-	"automation.css",
-	"canvas-ai.css",
-	"charts.css",
-	"dashboard.css",
-	"data-rules.css",
-	"login.css",
-	"login-visual.css",
-	"mail-canvas.css",
-	"masterdata.css",
-	"navigation.css",
-	"payment-channels.css",
-	"permissions.css",
-	"pricing.css",
-	"product-edit.css",
-	"product-launch.css",
-	"purchase.css",
-	"rich-editor.css",
-	"security-waf.css",
-	"site-domains.css",
-	"system-audit.css",
-	"system-settings.css",
-	"taxonomy-media.css",
-	"template-binding.css",
-	"template_editor.css",
-	"theme-preview.css",
-	"translations.css",
-}
+// 扫描交付用复合文件系统，新增页面与嵌套目录不再需要手工登记。
+// 基座另有双端检查，画布内的独立站点文档不消费控制台令牌。
+var pageStyleFiles = func() []string {
+	assets, err := StaticAssets()
+	if err != nil {
+		panic(err)
+	}
+	var files []string
+	for _, key := range assets.Keys() {
+		if !strings.HasPrefix(key, "css/") || !strings.HasSuffix(key, ".css") || strings.HasSuffix(key, ".min.css") {
+			continue
+		}
+		name := strings.TrimPrefix(key, "css/")
+		switch name {
+		case "ui.css", "theme.css", "editor.css", "editor-a11y.css", "media-lib.css", "canvas-chrome.css":
+			continue
+		}
+		files = append(files, name)
+	}
+	return files
+}()
 
 var backendStaticCSSFiles = func() []string {
 	files := []string{
@@ -216,6 +205,97 @@ func TestUICSSCarriesNoLegacyPagesSelectors(t *testing.T) {
 		if strings.Contains(sel, ".pages-") {
 			t.Errorf("ui.css 仍有旧桥接选择器 %q：pages-* 已按归位判据迁到基座公共类，"+
 				"基座里不该再出现这个前缀（防回流，UIK-003 第四层）", sel)
+		}
+	}
+}
+
+func TestBackendThemeLayerOrder(t *testing.T) {
+	src := strings.TrimSpace(uiCssStripComments(readBackendStaticCSS(t, "static/css/theme.css")))
+	layers := []string{"tokens", "reset", "base", "components", "layout", "pages", "utilities"}
+	order := "@layer " + strings.Join(layers, ", ") + ";"
+	if !strings.HasPrefix(src, order) {
+		t.Fatalf("theme.css 首条声明应为 %s", order)
+	}
+	src = strings.TrimSpace(src[len(order):])
+	used := map[string]bool{}
+	for src != "" {
+		open := strings.IndexByte(src, '{')
+		if open < 0 || !strings.HasPrefix(src, "@layer ") {
+			t.Fatalf("主题存在未分层的规则 %q", src[:min(80, len(src))])
+		}
+		name := strings.TrimSpace(src[len("@layer "):open])
+		close := matchBrace(src, open)
+		if close <= open || src[close] != '}' || !strings.Contains(src[open+1:close], "{") {
+			t.Fatalf("主题层 %s 为空或未闭合", name)
+		}
+		used[name] = true
+		src = strings.TrimSpace(src[close+1:])
+	}
+	for _, layer := range layers {
+		if !used[layer] {
+			t.Errorf("主题未落实 %s 层", layer)
+		}
+		delete(used, layer)
+	}
+	if len(used) > 0 {
+		t.Errorf("主题有未声明层 %v", used)
+	}
+}
+
+func TestBackendScaleAndStackTokens(t *testing.T) {
+	const family = `--(?:space|text|radius|ui-sp|ui-r|ui-fs|ui-skin-r|sky-space|sky-radius|sky-fs|z)-[a-z0-9-]+`
+	defs := regexp.MustCompile(`(` + family + `)\s*:\s*([^;}]+)`)
+	ref := regexp.MustCompile(`^` + family + `$`)
+	scaleValues := map[string]string{}
+	retired := regexp.MustCompile(`--(?:(?:sp|r|fs)-[a-z0-9-]+|ui-sp-\d+)\b|\.page-head--sticky\b|z-index\s*:\s*\d{2,}\b`)
+	tokens := map[string]string{}
+	refs := map[string]string{}
+	for _, rel := range append([]string{"static/css/ui.css"}, backendStaticCSSFiles...) {
+		src := uiCssStripComments(readBackendStaticCSS(t, rel))
+		if bad := retired.FindString(src); bad != "" {
+			t.Errorf("%s 存在退役的尺度、层级或页头规则 %s", rel, bad)
+		}
+		for _, m := range defs.FindAllStringSubmatch(src, -1) {
+			name, value := m[1], strings.TrimSpace(m[2])
+			if _, exists := tokens[name]; exists {
+				t.Errorf("%s 重复定义 %s", rel, name)
+			}
+			tokens[name] = value
+			if strings.HasPrefix(name, "--space-") || strings.HasPrefix(name, "--radius-") || strings.HasPrefix(name, "--text-") {
+				prefix, _, _ := strings.Cut(name[2:], "-")
+				key := prefix + ":" + value
+				if other, found := scaleValues[key]; found {
+					t.Errorf("尺度 %s 与 %s 重复取值 %s", name, other, value)
+				}
+				scaleValues[key] = name
+			}
+			if (strings.HasPrefix(name, "--ui-") || strings.HasPrefix(name, "--sky-")) && !strings.HasPrefix(value, "var(") {
+				t.Errorf("%s 的 %s 应转供主题尺度，实际 %s", rel, name, value)
+			}
+		}
+		for _, m := range reAnyTokenRef.FindAllStringSubmatch(src, -1) {
+			if ref.MatchString(m[1]) {
+				refs[m[1]] = rel
+			}
+		}
+	}
+	for name, rel := range refs {
+		if _, ok := tokens[name]; !ok {
+			t.Errorf("%s 引用无供给令牌 %s", rel, name)
+		}
+	}
+	prev := 0
+	for _, name := range []string{"--z-sticky", "--z-panel", "--z-dropdown", "--z-popover", "--z-drawer", "--z-toast"} {
+		n, err := strconv.Atoi(tokens[name])
+		if err != nil || n <= prev {
+			t.Errorf("语义层级 %s=%q 应为递增整数", name, tokens[name])
+		}
+		prev = n
+		delete(tokens, name)
+	}
+	for name := range tokens {
+		if strings.HasPrefix(name, "--z-") {
+			t.Errorf("额外层级 %s", name)
 		}
 	}
 }

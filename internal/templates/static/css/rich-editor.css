@@ -641,7 +641,7 @@ dialog.sre-dialog::backdrop {
 .rich-editor-field--fullscreen {
     position: fixed;
     inset: 0;
-    z-index: 1200;
+    z-index: calc(var(--z-drawer, 80) + 10);
     margin: 0;
     padding: 16px 24px;
     display: flex;

@@ -77,7 +77,7 @@
 
 }
 
-@layer layout {
+@layer pages {
 /* 系统设置 → 跨模块顶部标签栏（路由式，与页内 [data-tabs] 子页签视觉区分） */
 .system-hub-tabs {
     display: flex;
@@ -118,17 +118,8 @@
 }
 
 @layer tokens {
-/* ===== 基础档位令牌（间距 / 圆角 / 字号 / 动效） =====
- *
- * 为什么补这一层：theme.css 原本只有颜色(46) + 阴影(3) + 字体(2)，**没有**间距、
- * 圆角、字号的档位。结果是同一类值在各处手写：border-radius 6px 出现 60 次、
- * gap 8px 66 次 —— 改一次视觉密度要动几十个文件，而且没人能说出「我们一共用了几档」。
- *
- * 档位取的是**代码里实际出现过的值**，不是凭空设计一套：这样替换进存量样式时
- * 每一处都能对应到相同数值（替换不改视觉），而档位数量收敛到能用手指数的程度。
- *
- * 命名遵循 --<类别>-<档位>：数字档位不是 px 的缩写（--space-3 是语义档位，不是 3px）。
- */
+/* 控制台的间距、圆角、字号在这里定义。基座与构建器组件分别用 --ui-* 和 --sky-* 转供，
+   访客 CSS 可独立使用基座的兜底值。 */
 [data-theme="light"], [data-theme="dark"] {
     /* 间距：4px 基准，档位取存量高频值 */
     --space-1:  2px;
@@ -139,12 +130,17 @@
     --space-6:  12px;
     --space-7:  16px;
     --space-8:  24px;
+    --space-9:  32px;
 
     /* 圆角 */
     --radius-sm:   4px;
     --radius-md:   6px;
     --radius-lg:   8px;
     --radius-xl:   12px;
+    --radius-2xl:  16px;
+    --radius-3xl:  18px;
+    --radius-4xl:  24px;
+    --radius-inset: 9px;
     --radius-pill: 999px;
 
     /* 字号（配 --font-sans；行高留给使用处，字号与行高不是一一绑定） */
@@ -152,11 +148,14 @@
     --text-sm:   12px;
     --text-base: 13px;
     --text-md:   14px;
+    --text-body: 15px;
     --text-lg:   16px;
+    --text-lead: 18px;
     --text-xl:   20px;
+    --text-title: 22px;
     --text-2xl:  24px;
 
-    /* 前台尺度令牌别名（--sky-space/radius/text-*）。
+    /* 前台尺度令牌别名（--sky-space/radius/fs-*）。
      *
      * 组件 CSS 消费的是 --sky-* 命名空间（前台产物与后台共用同一份组件样式），
      * 而档位定义在这里（后台主题）。两组名字一一对应，取值同源：
@@ -231,6 +230,9 @@
     --stat-tone-c4:       #f87171;
     --stat-tone-c5:       #a78bfa;
 }
+}
+
+@layer components {
 [data-theme="dark"] .data-table:not(.is-unpin-actions) td.col-actions::after,
 [data-theme="dark"] .data-table:not(.is-unpin-actions) thead th.col-actions::after {
     background: linear-gradient(
@@ -258,26 +260,14 @@ html[data-theme="dark"].admin-list-view-cards .list-card :is(table.data-table, t
     background: rgba(255, 255, 255, .025);
 }
 
+}
+
+@layer tokens {
 /* ===== 不变量（两主题共用） ===== */
 :root {
     --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue',
                  'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
     --font-mono: 'SF Mono', 'Fira Code', 'JetBrains Mono', Consolas, monospace;
-
-    --r-xs:    4px;
-    --r-sm:    6px;
-    --r-md:    8px;
-    --r-lg:    12px;
-    --r-xl:    16px;
-    --r-pill:  9999px;
-
-    --sp-xxs:  2px;
-    --sp-xs:   4px;
-    --sp-sm:   8px;
-    --sp-md:   12px;
-    --sp-lg:   16px;
-    --sp-xl:   24px;
-    --sp-xxl:  32px;
 
     --sidebar-w: 240px;
     --subnav-w:  168px;
@@ -288,7 +278,6 @@ html[data-theme="dark"].admin-list-view-cards .list-card :is(table.data-table, t
 
     /* 语义层级令牌（非 Top-Layer 区域有序堆叠；浮层优先进原生 Top-Layer） */
     --z-sticky:   10;
-    --z-nav:      30;
     --z-panel:    40;
     --z-dropdown: 60;
     --z-popover:  70;
@@ -341,12 +330,12 @@ html[data-theme="dark"].admin-list-view-cards .list-card :is(table.data-table, t
 
 /* 只在控制台提供组件规格；共享控件在访客产物中继续按站点取值。 */
 [data-ui-surface="console"][data-ui-skin="material3"] {
-    --r-sm: 9px;
-    --r-md: 12px;
-    --r-lg: 18px;
-    --r-xl: 24px;
-    --ui-sheet-radius: var(--r-xl);
-    --ui-menu-radius: var(--r-md);
+    --ui-skin-r-sm: var(--radius-inset);
+    --ui-skin-r-md: var(--radius-xl);
+    --ui-skin-r-lg: var(--radius-3xl);
+    --ui-skin-r-xl: var(--radius-4xl);
+    --ui-sheet-radius: var(--ui-r-xl);
+    --ui-menu-radius: var(--ui-r-md);
     --ui-elevated-surface: var(--sky-c-bg-elev);
     --ui-shadow-pop: var(--shadow-lg);
     --ui-field-hover: inset 0 0 0 1px var(--sky-c-text-secondary);
@@ -360,13 +349,16 @@ html[data-theme="dark"].admin-list-view-cards .list-card :is(table.data-table, t
     --ui-overlay-guide: var(--sky-c-warning);
     accent-color: var(--sky-c-primary);
 }
+}
+
+@layer base {
 [data-ui-surface="console"][data-theme="dark"] { color-scheme: dark; }
 /* 避免宿主的 color-scheme 改写沙箱内网站的 prefers-color-scheme。 */
 [data-ui-surface="console"] iframe { color-scheme: normal; }
 [data-ui-surface="console"] ::selection { background: var(--sky-c-primary); color: var(--ui-on-primary); }
 [data-theme-toggle] svg { width: 18px; height: 18px; transition: transform var(--tr-norm); }
 [data-theme-toggle][aria-pressed="true"] svg { transform: rotate(180deg); }
-.console-error { width: min(100%, 540px); margin: 12vh auto; padding: var(--sp-xl); background: var(--sky-c-surface); border-radius: var(--r-lg); box-shadow: var(--shadow-md); }
+.console-error { width: min(100%, 540px); margin: 12vh auto; padding: var(--ui-sp-xl); background: var(--sky-c-surface); border-radius: var(--ui-r-lg); box-shadow: var(--shadow-md); }
 
 }
 
@@ -386,6 +378,9 @@ details, summary {
     margin: 0;
     padding: 0;
 }
+}
+
+@layer base {
 html { font-size: 15px; -webkit-font-smoothing: antialiased; }
 body {
     font-family: var(--font-sans);
@@ -436,11 +431,11 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .admin-topbar {
     grid-area: topbar;
     flex: 0 0 auto;
-    z-index: 20;
+    z-index: calc(var(--z-sticky, 10) + 10);
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0 var(--sp-xl);
+    padding: 0 var(--ui-sp-xl);
     background: var(--sky-c-bg);
     border-bottom: 1px solid var(--sky-c-border);
     height: var(--topbar-h);
@@ -452,7 +447,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
     font-weight: 600;
     color: var(--sky-c-text);
 }
-.topbar-actions { display: flex; align-items: center; gap: var(--sp-sm); }
+.topbar-actions { display: flex; align-items: center; gap: var(--ui-sp-sm); }
 
 /* ===== 顶栏用户菜单 =====
    触发器显示当前登录人（头像 + 邮箱/姓名），弹层固定三项：个人中心 / 修改密码 / 退出登录。
@@ -460,7 +455,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .user-menu { position: relative; }
 .user-menu-trigger {
     display: inline-flex; align-items: center; gap: 8px; padding: 4px 8px;
-    border: 0; border-radius: var(--r-md); background: transparent; color: var(--sky-c-text);
+    border: 0; border-radius: var(--ui-r-md); background: transparent; color: var(--sky-c-text);
     font-family: inherit; font-size: 13px; cursor: pointer;
     transition: background var(--tr-fast), color var(--tr-fast);
 }
@@ -487,12 +482,12 @@ button, input, select, textarea { font: inherit; color: inherit; }
     position: absolute; right: 0; top: calc(100% + 6px); z-index: var(--z-panel, 40);
     min-width: 180px; padding: 6px; display: flex; flex-direction: column; gap: 2px;
     background: var(--sky-c-bg); border: 1px solid var(--sky-c-border);
-    border-radius: var(--r-md); box-shadow: var(--shadow-lg, 0 12px 32px rgba(15, 23, 42, .16));
+    border-radius: var(--ui-r-md); box-shadow: var(--shadow-lg, 0 12px 32px rgba(15, 23, 42, .16));
 }
 .user-menu-pop[hidden] { display: none; }
 .user-menu-item {
     display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 10px;
-    border: 0; border-radius: var(--r-sm, 6px); background: transparent;
+    border: 0; border-radius: var(--ui-r-sm, 6px); background: transparent;
     color: var(--sky-c-text); font-family: inherit; font-size: 13px; text-align: left;
     text-decoration: none; cursor: pointer;
     transition: background var(--tr-fast), color var(--tr-fast);
@@ -511,7 +506,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
     grid-area: content;
     flex: 1 1 auto;
     min-height: 0;
-    padding: var(--sp-xl);
+    padding: var(--ui-sp-xl);
     overflow-y: auto;
     overflow-x: hidden;
 }
@@ -522,7 +517,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: start;
-    row-gap: var(--sp-lg);
+    row-gap: var(--ui-sp-lg);
     min-width: 0;
 }
 .work-body { grid-column: 2; min-width: 0; }
@@ -530,20 +525,20 @@ button, input, select, textarea { font: inherit; color: inherit; }
     --work-top: 64px;
     position: sticky;
     top: var(--work-top);
-    max-height: calc(100dvh - var(--topbar-h) - var(--work-top) - var(--sp-lg));
+    max-height: calc(100dvh - var(--topbar-h) - var(--work-top) - var(--ui-sp-lg));
     scrollbar-width: thin;
     min-width: 0;
 }
 .work-nav {
     grid-column: 1 / -1;
     display: flex;
-    gap: var(--sp-xxs);
+    gap: var(--ui-sp-xxs);
     top: 0;
-    z-index: 12;
-    padding: var(--sp-xs);
+    z-index: calc(var(--z-sticky, 10) + 2);
+    padding: var(--ui-sp-xs);
     overflow: auto;
     border: 1px solid var(--sky-c-border);
-    border-radius: var(--r-md);
+    border-radius: var(--ui-r-md);
     background: var(--sky-c-surface);
     font-size: 13px;
     white-space: nowrap;
@@ -560,14 +555,14 @@ button, input, select, textarea { font: inherit; color: inherit; }
     flex: none;
     display: flex;
     align-items: center;
-    gap: var(--sp-sm);
-    padding: var(--sp-sm) var(--sp-md);
+    gap: var(--ui-sp-sm);
+    padding: var(--ui-sp-sm) var(--ui-sp-md);
 }
 .work-nav-head { justify-content: space-between; padding: 0; }
 .work-nav-head strong { display: none; }
 .work-nav [data-work-toggle] svg { width: 17px; height: 17px; }
 .work-nav a {
-    border-radius: var(--r-sm);
+    border-radius: var(--ui-r-sm);
     color: var(--sky-c-text-secondary);
     line-height: 1.45;
 }
@@ -588,12 +583,12 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .work-side {
     grid-column: 3;
     width: clamp(270px, 26cqi, 328px);
-    margin-inline-start: var(--sp-lg);
+    margin-inline-start: var(--ui-sp-lg);
     overflow-y: auto;
     overflow-wrap: anywhere;
 }
 .work-side > * { flex: none; min-width: 0; }
-.work-side > .card.card-body { padding: var(--sp-lg); }
+.work-side > .card.card-body { padding: var(--ui-sp-lg); }
 .work-area .work-side > .work-actions {
     position: sticky;
     top: 0;
@@ -602,22 +597,22 @@ button, input, select, textarea { font: inherit; color: inherit; }
     overflow-y: auto;
     scrollbar-width: thin;
 }
-.work-side .work-actions > .action-row { margin-top: var(--sp-sm); }
+.work-side .work-actions > .action-row { margin-top: var(--ui-sp-sm); }
 .work-side .work-actions > :first-child { margin-top: 0; }
-.work-actions .form-actions { margin-top: var(--sp-md); justify-content: stretch; }
-.work-actions .btn { scroll-margin-block-end: calc(48px + var(--sp-lg) * 2); }
+.work-actions .form-actions { margin-top: var(--ui-sp-md); justify-content: stretch; }
+.work-actions .btn { scroll-margin-block-end: calc(48px + var(--ui-sp-lg) * 2); }
 .work-actions .form-actions .btn, .work-actions > .btn { flex: 1 1 auto; max-width: 100%; white-space: normal; }
 .work-actions > .btn { width: 100%; }
-.work-actions > a:not(.btn) { display: block; margin-top: var(--sp-md); }
+.work-actions > a:not(.btn) { display: block; margin-top: var(--ui-sp-md); }
 .work-actions [data-work-pending], .work-actions [data-work-notice] {
-    padding: var(--sp-sm) var(--sp-md);
-    margin-block: var(--sp-sm);
+    padding: var(--ui-sp-sm) var(--ui-sp-md);
+    margin-block: var(--ui-sp-sm);
     background: var(--sky-c-warning-bg);
     color: var(--sky-c-text);
     font-size: 13px;
-    border-radius: var(--r-sm);
+    border-radius: var(--ui-r-sm);
 }
-.work-actions [data-work-links] { display: flex; flex-wrap: wrap; gap: var(--sp-xs) var(--sp-sm); }
+.work-actions [data-work-links] { display: flex; flex-wrap: wrap; gap: var(--ui-sp-xs) var(--ui-sp-sm); }
 .work-actions [data-work-links] a { text-decoration: underline; text-underline-offset: 3px; }
 .work-area [data-work-freeze-area][inert] { opacity: .7; }
 .work-area :is([id], [data-write-status], [aria-invalid="true"]) { scroll-margin-top: 64px; }
@@ -625,13 +620,13 @@ button, input, select, textarea { font: inherit; color: inherit; }
 body:has(.work-area) > .wb-toasts {
     top: auto;
     right: 50%;
-    bottom: max(var(--sp-lg), env(safe-area-inset-bottom, 0px));
+    bottom: max(var(--ui-sp-lg), env(safe-area-inset-bottom, 0px));
     width: min(calc(100vw - 144px), 380px);
     transform: translateX(50%);
 }
 body:has(.work-area) > .wb-toasts .wb-toast { pointer-events: none; }
-.work-history { font-size: 13px; line-height: 1.55; padding-inline-start: var(--sp-xs); }
-.work-history > li { position: relative; padding: 0 0 var(--sp-lg) var(--sp-lg); overflow-wrap: anywhere; }
+.work-history { font-size: 13px; line-height: 1.55; padding-inline-start: var(--ui-sp-xs); }
+.work-history > li { position: relative; padding: 0 0 var(--ui-sp-lg) var(--ui-sp-lg); overflow-wrap: anywhere; }
 .work-history > li:not(:last-child)::before {
     content: "";
     position: absolute;
@@ -650,14 +645,14 @@ body:has(.work-area) > .wb-toasts .wb-toast { pointer-events: none; }
     box-shadow: 0 0 0 3px var(--sky-c-surface);
 }
 .work-history > li:last-child { padding-bottom: 0; }
-.work-history > li > details { margin-top: var(--sp-xs); }
-.work-history-field { margin-block: var(--sp-sm); }
+.work-history > li > details { margin-top: var(--ui-sp-xs); }
+.work-history-field { margin-block: var(--ui-sp-sm); }
 .work-diff {
     display: grid;
     grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
-    gap: var(--sp-xs) var(--sp-sm);
-    margin-block: var(--sp-xs);
-    padding: var(--sp-sm);
+    gap: var(--ui-sp-xs) var(--ui-sp-sm);
+    margin-block: var(--ui-sp-xs);
+    padding: var(--ui-sp-sm);
     border-radius: 6px;
     background: var(--sky-c-bg-soft);
 }
@@ -666,23 +661,23 @@ body:has(.work-area) > .wb-toasts .wb-toast { pointer-events: none; }
 .work-diff dd:first-of-type { color: var(--sky-c-text-secondary); }
 .work-diff dd:last-of-type { font-weight: 500; }
 .work-history > li > small { display: block; color: var(--sky-c-text-mute); font-size: 12px; }
-.work-history > li > p { margin-block: var(--sp-xs); color: var(--sky-c-text-secondary); white-space: pre-wrap; }
+.work-history > li > p { margin-block: var(--ui-sp-xs); color: var(--sky-c-text-secondary); white-space: pre-wrap; }
 
 @container work (min-width: 1050px) {
-    .work-area:not(.work-wide) > :is(.work-side, .work-nav) { --work-top: var(--sp-md); top: var(--work-top); }
+    .work-area:not(.work-wide) > :is(.work-side, .work-nav) { --work-top: var(--ui-sp-md); top: var(--work-top); }
     .work-area:not(.work-wide) > .work-nav {
         grid-column: 1;
         flex-direction: column;
         width: 168px;
-        margin-inline-end: var(--sp-lg);
-        padding: var(--sp-sm);
+        margin-inline-end: var(--ui-sp-lg);
+        padding: var(--ui-sp-sm);
         white-space: normal;
         overflow-wrap: anywhere;
     }
-    .work-area:not(.work-wide) > .work-nav.is-collapsed { width: auto; padding: var(--sp-xs); }
+    .work-area:not(.work-wide) > .work-nav.is-collapsed { width: auto; padding: var(--ui-sp-xs); }
     .work-area:not(.work-wide) > .work-nav.is-collapsed > .work-jump { display: none; }
-    .work-area:not(.work-wide) .work-nav:not(.is-collapsed) strong { display: block; padding-inline-start: var(--sp-md); }
-    .work-area:not(.work-wide) .work-nav > .work-jump { border-top: 1px solid var(--sky-c-border); margin-top: var(--sp-xs); }
+    .work-area:not(.work-wide) .work-nav:not(.is-collapsed) strong { display: block; padding-inline-start: var(--ui-sp-md); }
+    .work-area:not(.work-wide) .work-nav > .work-jump { border-top: 1px solid var(--sky-c-border); margin-top: var(--ui-sp-xs); }
 }
 @container work (max-width: 790px) {
     .work-area > .work-side {
@@ -702,6 +697,9 @@ body:has(.work-area) > .wb-toasts .wb-toast { pointer-events: none; }
     .work-area .work-body .form-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
+}
+
+@layer pages {
 /* ===== 库存变动 / 流水 / 原因字典（admin/inventory.html，issue #16） =====
    多端适配（硬规则）：
      · 输入宽度一律 min(100%, <设计宽度>)，容器 flex+wrap，窄屏折行不溢出；
@@ -729,8 +727,8 @@ body:has(.work-area) > .wb-toasts .wb-toast { pointer-events: none; }
    两个控件都是「一行一条事实」的紧凑布局：凭证是缩略图 + 文件名，
    明细是「货品下拉 + 件数 + 删除」。宽度一律 min(100%, …)，
    触屏一列堆叠（375 宽下两个并排会让下拉只剩 100px，选货品等于盲选）。 */
-.attach-pick { display: flex; flex-direction: column; gap: var(--sp-sm, 8px); }
-.attach-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 96px), 1fr)); gap: var(--sp-sm, 8px); }
+.attach-pick { display: flex; flex-direction: column; gap: var(--ui-sp-sm, 8px); }
+.attach-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 96px), 1fr)); gap: var(--ui-sp-sm, 8px); }
 .attach-cell {
     position: relative; margin: 0; padding: 6px;
     display: flex; flex-direction: column; gap: 4px; align-items: center;
@@ -743,8 +741,8 @@ body:has(.work-area) > .wb-toasts .wb-toast { pointer-events: none; }
 .attach-del { position: absolute; top: 2px; right: 2px; padding: 0 6px; line-height: 1.4; }
 .attach-empty { margin: 0; font-size: var(--ui-fs-sm, 13px); color: var(--sky-c-text-mute, #6b7280); }
 
-.transfer-lines { display: flex; flex-direction: column; gap: var(--sp-sm, 8px); }
-.transfer-line { display: grid; grid-template-columns: minmax(0, 1fr) 96px 32px; gap: var(--sp-sm, 8px); align-items: center; }
+.transfer-lines { display: flex; flex-direction: column; gap: var(--ui-sp-sm, 8px); }
+.transfer-line { display: grid; grid-template-columns: minmax(0, 1fr) 96px 32px; gap: var(--ui-sp-sm, 8px); align-items: center; }
 .transfer-line [data-line-qty] { text-align: right; }
 @media (max-width: 480px) {
     /* 窄屏：下拉独占一行，件数与删除并排 —— 三者挤一行时下拉只剩可读宽度的一半。 */
@@ -805,6 +803,9 @@ body:has(.work-area) > .wb-toasts .wb-toast { pointer-events: none; }
    也退役了，settings.html 的语言行直接带 class="form-input" —— 于是这里连"被谁覆盖"都不用再记。
    若要恢复当年的 220px 固定宽度，就在模板那一行写 width，不要再回到容器选择器。 */
 
+}
+
+@layer components {
 /* ==========================================================================
    右侧抽屉（data-drawer）：新建/编辑表单容器，admin.js 驱动。
    外观（遮罩 / 面板 / 头 / 关闭钮 / 进出场）已提到 ui.css 的基座控件段
@@ -823,6 +824,9 @@ body:has(.work-area) > .wb-toasts .wb-toast { pointer-events: none; }
 .hidden-form { display: none; }
 .stack > [data-write-host]:not(:has(> :not([hidden]):not(.hidden-form))) { display: none; }
 
+}
+
+@layer layout {
 /* ==========================================================================
    侧边栏：一级图标栏（.rail）+ 二级递归树（.subnav）
    数据由 dashboard 注入（按权限过滤后的 .NavGroups），交互见 static/js/admin.js。
@@ -839,7 +843,7 @@ body:has(.work-area) > .wb-toasts .wb-toast { pointer-events: none; }
 }
 .rail-btn {
     position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: 5px; padding: 10px 4px; border: 0; border-radius: var(--r-lg); cursor: pointer;
+    gap: 5px; padding: 10px 4px; border: 0; border-radius: var(--ui-r-lg); cursor: pointer;
     background: transparent; color: var(--sky-c-text-mute); font-size: 12px; font-family: inherit;
     transition: background var(--tr-fast), color var(--tr-fast), transform .16s cubic-bezier(.34, 1.56, .64, 1);
 }
@@ -867,7 +871,7 @@ body:has(.work-area) > .wb-toasts .wb-toast { pointer-events: none; }
     padding: 12px 8px 0; display: flex; flex-direction: column; overflow: hidden;
     transition: flex-basis 220ms cubic-bezier(.4, 0, .2, 1), opacity 160ms ease;
 }
-.nav-links[popover] { min-width: 14rem; max-width: 90vw; max-height: 80vh; padding: 12px; background: var(--sky-c-bg); border: 1px solid var(--sky-c-border); border-radius: var(--r-lg); }
+.nav-links[popover] { min-width: 14rem; max-width: 90vw; max-height: 80vh; padding: 12px; background: var(--sky-c-bg); border: 1px solid var(--sky-c-border); border-radius: var(--ui-r-lg); }
 .rail-btn[aria-disabled="true"], .tree-link[aria-disabled="true"] { cursor: default; pointer-events: none; }
 .tree-link > svg { width: 16px; height: 16px; flex-shrink: 0; }
 .subnav-scroll { flex: 1; overflow-y: auto; padding-bottom: 12px; }
@@ -879,7 +883,7 @@ body.sidebar-collapsed .subnav { flex-basis: 0; width: 0; padding-inline: 0; bor
 }
 .subnav-overview {
     display: flex; align-items: center; gap: 7px; padding: 8px 10px; margin-bottom: 8px;
-    border-radius: var(--r-md); color: var(--sky-c-text); text-decoration: none; font-size: 13px; font-weight: 600;
+    border-radius: var(--ui-r-md); color: var(--sky-c-text); text-decoration: none; font-size: 13px; font-weight: 600;
     background: var(--sky-c-bg-soft, var(--sky-c-bg-hover));
     transition: background var(--tr-fast), color var(--tr-fast), transform .16s cubic-bezier(.34, 1.56, .64, 1);
 }
@@ -891,7 +895,7 @@ body.sidebar-collapsed .subnav { flex-basis: 0; width: 0; padding-inline: 0; bor
 .subnav-pin { display: flex; align-items: center; gap: 8px; padding: 10px 8px; border-top: 1px solid var(--sky-c-border); }
 .pin-btn {
     display: inline-flex; align-items: center; gap: 6px; padding: 5px 9px; border: 1px solid var(--sky-c-border);
-    border-radius: var(--r-md); background: var(--sky-c-bg); color: var(--sky-c-text-mute); font-size: 12px;
+    border-radius: var(--ui-r-md); background: var(--sky-c-bg); color: var(--sky-c-text-mute); font-size: 12px;
     font-family: inherit; cursor: pointer; transition: background var(--tr-fast), color var(--tr-fast), border-color var(--tr-fast);
 }
 @media (hover: hover) {
@@ -938,7 +942,7 @@ body.sidebar-collapsed .subnav { flex-basis: 0; width: 0; padding-inline: 0; bor
 .tree-node.is-open > .tree-branch-body { display: block; }
 .tree-link {
     position: relative; display: flex; align-items: center; gap: 7px; padding: 7px 8px; margin-bottom: 1px;
-    border-radius: var(--r-md); color: var(--sky-c-text-mute); text-decoration: none; font-size: 13px;
+    border-radius: var(--ui-r-md); color: var(--sky-c-text-mute); text-decoration: none; font-size: 13px;
     transition: background var(--tr-fast), color var(--tr-fast), transform .16s cubic-bezier(.34, 1.56, .64, 1);
     /* 缩进：模板只给层级（--tree-depth），间距在这里算 —— 模板不产出外观
        （AGENTS.md）。min() 保留旧的封顶口径：层级 > 3 后不再加宽。 */
@@ -947,7 +951,7 @@ body.sidebar-collapsed .subnav { flex-basis: 0; width: 0; padding-inline: 0; bor
 @media (hover: hover) {
 .tree-link:hover { background: var(--sky-c-bg-hover); color: var(--sky-c-text); transform: translateX(2px); }
 }
-.tree-link.is-active { border-radius: var(--r-pill); background: var(--sky-c-primary-bg); color: var(--sky-c-primary); font-weight: 600; }
+.tree-link.is-active { border-radius: var(--ui-r-pill); background: var(--sky-c-primary-bg); color: var(--sky-c-primary); font-weight: 600; }
 .tree-link.is-group { cursor: pointer; }
 .tree-link .dot { width: 5px; height: 5px; border-radius: 50%; background: var(--sky-c-border-strong); flex: 0 0 auto; }
 .tree-link.is-active .dot { background: var(--sky-c-primary); }
@@ -983,8 +987,8 @@ body.sidebar-collapsed .subnav { flex-basis: 0; width: 0; padding-inline: 0; bor
     justify-content: center;
     min-width: 32px;
     height: 32px;
-    padding: 0 var(--sp-sm);
-    border-radius: var(--r-sm);
+    padding: 0 var(--ui-sp-sm);
+    border-radius: var(--ui-r-sm);
     font-size: 13px;
     color: var(--sky-c-text-mute);
     border: 1px solid transparent;
@@ -1016,7 +1020,7 @@ a.pagination-btn:hover { background: var(--sky-c-bg-hover); color: var(--sky-c-t
 .sky-ip-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sky-ip-name.is-empty { color: var(--sky-c-text-faint); }
 .sky-ip-pop {
-    position: absolute; z-index: 70; left: 0; right: 0; top: calc(100% + 4px);
+    position: absolute; z-index: var(--z-popover, 70); left: 0; right: 0; top: calc(100% + 4px);
     background: var(--sky-c-bg); border: 1px solid var(--sky-c-border); border-radius: 8px;
     box-shadow: 0 8px 24px rgba(16, 20, 26, .14); padding: 8px;
 }
@@ -1083,13 +1087,13 @@ a.pagination-btn:hover { background: var(--sky-c-bg-hover); color: var(--sky-c-t
 @media (max-width: 1023px) {
     /* 顶栏：汉堡按钮与标题成组靠左，动作区（语言 / 主题）继续贴右。
        宽度不足时折行，避免 375px 下横向溢出。 */
-    .admin-topbar { justify-content: flex-start; gap: 8px; padding: 0 var(--sp-md); flex-wrap: wrap; min-height: var(--topbar-h); height: auto; }
+    .admin-topbar { justify-content: flex-start; gap: 8px; padding: 0 var(--ui-sp-md); flex-wrap: wrap; min-height: var(--topbar-h); height: auto; }
     .topbar-actions { margin-left: auto; }
     .topbar-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .nav-toggle {
         display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto;
         width: 40px; height: 40px; padding: 0;
-        border: 1px solid var(--sky-c-border); border-radius: var(--r-md);
+        border: 1px solid var(--sky-c-border); border-radius: var(--ui-r-md);
         background: var(--sky-c-bg); color: var(--sky-c-text); font-size: 17px; line-height: 1;
         font-family: inherit; cursor: pointer;
         transition: background var(--tr-fast), color var(--tr-fast);
@@ -1136,17 +1140,15 @@ a.pagination-btn:hover { background: var(--sky-c-bg-hover); color: var(--sky-c-t
     .nav-scrim { position: fixed; inset: 0; z-index: calc(var(--z-dropdown, 60) - 1); background: rgba(15, 23, 42, .45); }
     body.nav-open .nav-scrim { display: block; }
 
-    .admin-content { padding: var(--sp-lg) var(--sp-md); --mobile-filter-top: calc(-1 * var(--sp-lg)); }
-    .admin-layout:has(> .ai-fab) .admin-content { padding-bottom: var(--sp-lg); }
-    .page-head--sticky { top: calc(-1 * var(--sp-lg)); margin: calc(-1 * var(--sp-lg)) calc(-1 * var(--sp-md)) 0; padding: 10px var(--sp-md); }
+    .admin-content { padding: var(--ui-sp-lg) var(--ui-sp-md); --mobile-filter-top: calc(-1 * var(--ui-sp-lg)); }
+    .admin-layout:has(> .ai-fab) .admin-content { padding-bottom: var(--ui-sp-lg); }
 }
 
 /* 手机：内容区再收一档内边距，让卡片在 375px 上拿到最大可用宽度。
    表格的窄屏表现已由 .table-wrap（ui.css）的横向滚动与页面级 720px 堆叠承担，这里不重复。 */
 @media (max-width: 639px) {
-    .admin-content { padding: var(--sp-md) 10px; --mobile-filter-top: calc(-1 * var(--sp-md)); }
-    .admin-layout:has(> .ai-fab) .admin-content { padding-bottom: var(--sp-md); }
-    .page-head--sticky { top: calc(-1 * var(--sp-md)); margin: calc(-1 * var(--sp-md)) -10px 0; padding: 10px; }
+    .admin-content { padding: var(--ui-sp-md) 10px; --mobile-filter-top: calc(-1 * var(--ui-sp-md)); }
+    .admin-layout:has(> .ai-fab) .admin-content { padding-bottom: var(--ui-sp-md); }
 }
 
 /* ==========================================================================
@@ -1168,16 +1170,6 @@ a.pagination-btn:hover { background: var(--sky-c-bg-hover); color: var(--sky-c-t
     display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
     gap: var(--ui-sp-md) var(--ui-sp-lg);
     padding-bottom: var(--ui-sp-md);
-    border-bottom: 1px solid var(--sky-c-border, #e5e7eb);
-}
-.page-head--sticky {
-    position: sticky;
-    top: calc(-1 * var(--sp-xl));
-    z-index: 15;
-    align-items: center;
-    margin: calc(-1 * var(--sp-xl)) calc(-1 * var(--sp-xl)) 0;
-    padding: 10px var(--sp-xl);
-    background: var(--sky-c-surface, var(--sky-c-bg, #ffffff));
     border-bottom: 1px solid var(--sky-c-border, #e5e7eb);
 }
 .page-head-nav { display: flex; align-items: center; flex-wrap: wrap; gap: var(--ui-sp-sm, 8px); min-width: 0; }
@@ -1727,17 +1719,17 @@ a.pagination-btn:hover { background: var(--sky-c-bg-hover); color: var(--sky-c-t
 /* ── 会话详情的事件时间线 ─────────────────────────────────────────────
    一条事件 = 徽标行 + 正文 + 可选的图表区。正文必须保换行（模型回复是多段文本），
    这里用 pre-wrap 而不是 <pre>：等宽字体会让正文与页面其它文字脱节。 */
-.event-list { display: flex; flex-direction: column; gap: var(--sp-sm); margin-top: var(--sp-sm); }
+.event-list { display: flex; flex-direction: column; gap: var(--ui-sp-sm); margin-top: var(--ui-sp-sm); }
 .event-item {
-    display: flex; flex-direction: column; gap: var(--sp-xs); min-width: 0;
-    padding: var(--sp-sm) var(--sp-md);
+    display: flex; flex-direction: column; gap: var(--ui-sp-xs); min-width: 0;
+    padding: var(--ui-sp-sm) var(--ui-sp-md);
     border: 1px solid var(--sky-c-border, #e5e7eb);
-    border-radius: var(--r-sm);
+    border-radius: var(--ui-r-sm);
     background: var(--sky-c-surface, #fff);
 }
 /* 时间靠右用 margin-left:auto，而不是 space-between：徽标、序号、工具名要挨在一起，
    右侧只该把时间推过去。 */
-.event-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-sm); }
+.event-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--ui-sp-sm); }
 .event-time { margin-left: auto; font-size: 12px; color: var(--sky-c-text-mute, #6b7280); }
 .event-body { min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.7; }
 .event-views { min-width: 0; overflow-x: auto; }
@@ -1820,7 +1812,7 @@ a.pagination-btn:hover { background: var(--sky-c-bg-hover); color: var(--sky-c-t
     .list-tool-btn:hover { background: var(--sky-c-bg-hover, rgba(16, 20, 26, .04)); }
 }
 .list-columns-pop {
-    position: absolute; top: calc(100% + 6px); right: 0; z-index: 20;
+    position: absolute; top: calc(100% + 6px); right: 0; z-index: calc(var(--z-sticky, 10) + 10);
     display: flex; flex-direction: column; gap: 2px;
     min-width: 180px; max-height: 60vh; overflow: auto;
     padding: 8px;
@@ -1965,7 +1957,7 @@ a.pagination-btn:hover { background: var(--sky-c-bg-hover); color: var(--sky-c-t
     background: var(--sky-c-primary, #3d444f); margin-inline-start: 4px; display: inline-block;
 }
 .wb-pbar-menu {
-    position: absolute; inset-block-start: calc(100% + 4px); inset-inline-end: 0; z-index: 60;
+    position: absolute; inset-block-start: calc(100% + 4px); inset-inline-end: 0; z-index: var(--z-dropdown, 60);
     min-width: 168px; padding: 4px;
     background: var(--sky-c-surface, #fff);
     border: 1px solid var(--sky-c-border, #e5e7eb);
@@ -2263,7 +2255,7 @@ html.admin-list-view-cards .list-card :is(table.data-table, table[data-list-view
     position: absolute;
     right: 0;
     bottom: calc(100% + 6px);
-    z-index: 25;
+    z-index: calc(var(--z-sticky, 10) + 15);
     display: flex;
     flex-direction: column;
     align-items: stretch;
@@ -2496,7 +2488,7 @@ html.admin-list-view-cards .list-card :is(table.data-table, table[data-list-view
    卡片挂在 body 下的 fixed 图层里，**不能**用 absolute：列表包在 .table-scroll
    （overflow: auto）里，绝对定位的浮层会被容器裁掉。z-index 取 55 —— 压过 .help-pop(50)，
    但不越过抽屉与弹层（60/61），抽屉打开时不该被表格里的悬浮卡盖住。 */
-.wb-hover-layer { position: fixed; inset: 0; z-index: 55; pointer-events: none; }
+.wb-hover-layer { position: fixed; inset: 0; z-index: calc(var(--z-dropdown, 60) - 5); pointer-events: none; }
 .wb-hover-card {
     position: fixed;
     pointer-events: auto;
@@ -2884,24 +2876,24 @@ dialog.export-dialog::backdrop {
    用令牌而不是硬编码色值：主题切换与灰度打印都靠它们。 */
 .ai-fab {
     position: fixed;
-    right: var(--sp-lg);
-    bottom: var(--sp-lg);
-    z-index: 60;
+    right: var(--ui-sp-lg);
+    bottom: var(--ui-sp-lg);
+    z-index: var(--z-dropdown, 60);
 }
 
 /* 悬浮球的末尾留白只在「内容区真的需要滚动」时才预留（html.admin-content-scrolls 由
    admin.js 按 scrollHeight > clientHeight 打上）—— 目的是让最后一行能滚出遮挡区。
    一屏装得下的页面不预留：之前一律 80px，短页面（概览类）底部凭空多出一大块空白。 */
 .admin-layout:has(> .ai-fab) .admin-content {
-    padding-bottom: var(--sp-xl);
+    padding-bottom: var(--ui-sp-xl);
 }
 html.admin-content-scrolls .admin-layout:has(> .ai-fab) .admin-content {
-    padding-bottom: calc(48px + var(--sp-lg) * 2);
+    padding-bottom: calc(48px + var(--ui-sp-lg) * 2);
 }
 @media (min-width: 721px) {
     html.admin-list-fit-viewport .admin-layout:has(> .ai-fab) .admin-content,
     html.admin-list-fit-viewport .admin-content {
-        padding-bottom: var(--sp-lg);
+        padding-bottom: var(--ui-sp-lg);
     }
 }
 
@@ -2962,7 +2954,7 @@ html:not(.admin-list-fit-viewport) .admin-content > .stack:not(.dash-page):not(.
 }
 
 @media (max-width: 480px) {
-    .ai-fab { right: var(--sp-md); bottom: var(--sp-md); }
+    .ai-fab { right: var(--ui-sp-md); bottom: var(--ui-sp-md); }
 }
 
 /* AI 访问令牌：权限点默认折叠并按模块网格排列，避免一屏铺满上百个勾选框。 */
@@ -3076,7 +3068,7 @@ html:not(.admin-list-fit-viewport) .admin-content > .stack:not(.dash-page):not(.
 .stat-delta {
     display: inline-flex; align-items: center;
     padding: 1px 7px;
-    border-radius: var(--r-pill, 9999px);
+    border-radius: var(--ui-r-pill, 9999px);
     font-size: 11px; font-weight: 600; line-height: 1.5;
     white-space: nowrap;
 }
@@ -3232,12 +3224,15 @@ html:not(.admin-list-fit-viewport) .admin-content > .stack:not(.dash-page):not(.
 .stack.fill-page > section.card:last-of-type > .table-wrap,
 .stack.fill-page > section.card:last-of-type > .table-scroll { flex: 1 1 auto; min-height: 0; }
 
+}
+
+@layer components {
 /* 后台跳到主要内容链接：默认移出视口，聚焦时可见。 */
 .skip-link{position:absolute;left:-9999px;top:0;z-index:calc(var(--z-toast, 100) + 10);padding:10px 16px;background:var(--sky-c-surface,#fff);color:var(--sky-c-text,#111);border:1px solid var(--sky-c-border,#d1d5db);border-radius:6px}
 .skip-link:focus{left:16px;top:16px}
 
 /* 后台命令面板（Ctrl/⌘+K） */
-.admin-command-dialog { border: 0; padding: 0; border-radius: var(--r-xl); width: min(640px, 92vw); max-height: 76vh; background: var(--sky-c-surface, #fff); color: var(--sky-c-text, #111827); box-shadow: var(--shadow-lg); }
+.admin-command-dialog { border: 0; padding: 0; border-radius: var(--ui-r-xl); width: min(640px, 92vw); max-height: 76vh; background: var(--sky-c-surface, #fff); color: var(--sky-c-text, #111827); box-shadow: var(--shadow-lg); }
 .admin-command-dialog::backdrop { background: rgba(15,23,42,.42); }
 .admin-command-shell { display: flex; flex-direction: column; max-height: 76vh; }
 .admin-command-input { border: 0; border-bottom: 1px solid var(--sky-c-border, #e5e7eb); padding: 14px 16px; font-size: 15px; background: transparent; color: inherit; outline: none; }
@@ -3249,6 +3244,9 @@ html:not(.admin-list-fit-viewport) .admin-content > .stack:not(.dash-page):not(.
 .admin-command-empty { padding: 16px; text-align: center; color: var(--sky-c-text-mute, #64748b); margin: 0; }
 .admin-command-foot { border-top: 1px solid var(--sky-c-border, #e5e7eb); padding: 8px 12px; font-size: 12px; color: var(--sky-c-text-mute, #64748b); }
 
+}
+
+@layer utilities {
 /* ===== 全局键盘焦点与减少动效 ===== */
 :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
     outline: 2px solid var(--sky-c-primary);
@@ -3297,7 +3295,7 @@ html:not(.admin-list-fit-viewport) .admin-content > .stack:not(.dash-page):not(.
 .col-truncate-280 { max-width: min(100%, 280px); word-break: break-all; }
 .table-scroll-260 { max-height: 260px; overflow: auto; }
 .table-scroll-320 { max-height: 320px; overflow: auto; }
-.ui-error-panel { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border: 1px solid var(--sky-c-danger); border-radius: var(--r-sm); background: var(--sky-c-danger-bg); color: var(--sky-c-text); }
+.ui-error-panel { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border: 1px solid var(--sky-c-danger); border-radius: var(--ui-r-sm); background: var(--sky-c-danger-bg); color: var(--sky-c-text); }
 .shortcut-list { display: grid; gap: 8px; }
 .shortcut-list li { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .shortcut-list kbd { padding: 2px 6px; border: 1px solid var(--sky-c-border-strong); border-radius: 4px; background: var(--sky-c-bg-soft); font-family: var(--font-mono); font-size: 12px; }

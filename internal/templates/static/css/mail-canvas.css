@@ -146,7 +146,7 @@
 .mail-edge-tab {
   position: absolute;
   top: 14px;
-  z-index: 12;
+  z-index: calc(var(--z-sticky, 10) + 2);
   height: 32px;
   padding: 0 11px;
   display: inline-flex;

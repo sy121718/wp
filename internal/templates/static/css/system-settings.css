@@ -82,7 +82,7 @@ button.settings-summary-card:hover {
     display: inline-flex;
     align-items: center;
     padding: 5px 10px;
-    border-radius: var(--r-pill);
+    border-radius: var(--ui-r-pill);
     border: 1px solid var(--sky-c-border, #e5e7eb);
     background: var(--sky-c-surface, #fff);
     color: var(--sky-c-text, #19191b);

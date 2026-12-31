@@ -583,7 +583,7 @@
 /* 主题动态字段弹层 */
 .tpl-var-pop {
   position: fixed;
-  z-index: 70;
+  z-index: var(--z-popover, 70);
   width: min(100%, 280px);
   padding: 10px;
   border-radius: var(--radius-xl, 12px);

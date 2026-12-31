@@ -22,7 +22,7 @@
 
 #wb-block-ask {
     position: fixed;
-    z-index: 39;
+    z-index: calc(var(--z-panel, 40) - 1);
     inset-inline-end: 24px;
     bottom: calc(64px + env(safe-area-inset-bottom));
     min-height: 42px;
