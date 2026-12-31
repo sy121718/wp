@@ -691,18 +691,3 @@ func snapshotLines(v *productmodel.VariantEntity) []productcontract.SKUVariantLi
 	}
 	return out
 }
-
-// CheckoutSnapshotsTx 仅返回指定工程内仍在售的商品规格，不读取价格以外的成本和展示数据。
-func (s *Service) CheckoutSnapshotsTx(ctx context.Context, tx *gorm.DB, projectID string, ids []string) (map[string]*productcontract.VariantSnapshot, error) {
-	rows, err := s.m.CheckoutVariantsTx(ctx, tx, projectID, productenums.StatusPublished, ids)
-	if err != nil {
-		return nil, err
-	}
-	out := make(map[string]*productcontract.VariantSnapshot, len(rows))
-	for i := range rows {
-		v := &rows[i]
-		price, _ := money.YuanFloatToCentsChecked(v.Price)
-		out[v.ID] = &productcontract.VariantSnapshot{VariantID: v.ID, ProductID: v.ProductID, SKU: v.SKUCode, Price: price, SKULines: snapshotLines(v)}
-	}
-	return out, nil
-}
