@@ -9,6 +9,12 @@
 - bundle.min.js未跟踪且命中忽略规则，基线assetbuild退出0无额外tracked变更，不为凑清单强行添加忽略产物。
 - 基础与治理页已正式验收并提交至373ac7d08，A拥有providers/links/wire写边界直到验收。
 
+- 第2次运行只读交还、零编辑：`workbench_page_error_test.go` 持旧接口静态桩。批准第60文件 `internal/module/workbench/http/workbench_page_error_test.go` 同步构造接口/桩，保留原错误分支断言；总cap60，第3/3运行继续。剩余拟变接口消费者须一次完整核对后批量报告，不逐项冷交接。
+
+- 第3运行一次消费者核对补齐两旧接口桩：`public/test/content/feature/article_visual_transaction_test.go`、`internal/module/content/http/article_visual_body_handle_test.go`；批准仅必要类型/桩适配，保留故障注入/回滚断言。总cap62，仍在第3运行，不增加运行次数；消费者证据 `/tmp/shared-article-consumers.txt`。
+
+- 第3运行schema阶段查证：blocks的comment策略早于business_entity_site_grants的comment函数。批准第63文件 `public/schema/tables/business_entity_site_grants.sql`，将原comment基础收尾合并到已有fk段尾（删除comment标记、不重复phase）；全表DDL/主键此时已完成，业务策略留comment。不改schema引擎排序或函数权限语义。总cap63，须完整Apply及既有BusinessEntity角色回归。
+
 ## 1. Goal、交付边界与限额
 
 交付可真实操作的“创建主体源分类→创建文章→富文本保存/打开正文画布→保存主体正文块→重开/预览→具体域授权维护”。不是跨站发布批次。主体原稿创建不写site_publish_targets；不修改snapshot、presentation、媒体或译文表；不声明已完成共享投放。

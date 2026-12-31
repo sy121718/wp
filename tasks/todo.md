@@ -13,7 +13,7 @@
 - [x] C2-A 身份与强审计：subject-admin运行2/3，Lead验收通过；6文件复用QuerySummary，真实PG强审计失败/23514回滚/账号锁/摘要/旧审计兼容通过；治理专用401/403修复已J真实HTTP验证。
 - [x] C2-B 主体授权后端：ownership-seam实施运行2/3，9551514bd代码提交（README另文档提交）。8项B测试及J HTTP真实PG通过；补第二项审计失败全回滚/两条完整摘要/真实ProjectPorts通过；backend-review无确认缺陷。五表/RLS3907e42bd、admin强审计9cf8454ae已提交。
 - [x] C2-J 治理页面与装配：subject-ui运行2/3，373ac7d08已提交，13文件；独立审查发现枚举双语缺陷已返修并复核关闭。11顶层PASS/0skip含真实Chrome三视口，80次双语Jet渲染；Lead读代码/日志/截图并build/wp check。Lead无PG复跑枚举用例被环境守卫跳过，不计独立动态通过；菜单仅源码可达、登录为测试actor，未冒称真实会话。
-- [ ] D1 主体文章/源分类/正文画布：shared-article，运行2/3（进行中，首轮clean hand_back零编辑）；批准providers.go保存真实模块实例，cap59（原58+1，错误文件纠正content_enums.go），A独占providers/links/wire至验收；旧工程入口显式排除subject行，媒体/译文/发布后置且非法引用拒绝。
+- [ ] D1 主体文章/源分类/正文画布：shared-article，运行3/3（进行中，前两轮clean hand_back零编辑）；批准providers.go保存真实模块实例、workbench_page_error_test.go同步必要测试桩，cap63（原58+5，含两content旧接口桩、基础be_*收尾提前至fk阶段以供block comment策略依赖；错误文件纠正content_enums.go），A独占providers/links/wire至验收；旧工程入口显式排除subject行，媒体/译文/发布后置且非法引用拒绝。
 - [ ] D2 主体媒体/译文/完整闭包与单站确认：依赖D1，运行0/3；复用真实快照并纠正旧revision列语义，不造版本仓。
 - [ ] D3 商品共享原稿及依赖：运行0/3；未从总体任务删除，需D1基础后冻结交易消费者边界。
 - [ ] E 仓储采购履约迁移：依赖C与订单事务端口冻结；运行0/3。
