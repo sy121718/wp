@@ -6,9 +6,16 @@ from unittest import TestCase
 from capabilities import assess_component
 from layout import nodes
 from mapping_test import adapter, widget
+from source_layout import dim
 
 
 class OfflineMappingTest(TestCase):
+    def test_typed_source_dimensions_remain_safe(self):
+        self.assertEqual(dim("420px"), "420px")
+        self.assertEqual(dim("-290px"), "-290px")
+        with self.assertRaises(ValueError):
+            dim("420px;display:none")
+
     def subject(self):
         a = adapter()
         a.scope = "structure"
@@ -182,6 +189,49 @@ class OfflineMappingTest(TestCase):
             result["props"]["fields"][1]["options"][1], {"value": "2 People", "label": "2 People"}
         )
         self.assertEqual(result["props"]["submitLabel"], "Find a table")
+
+    def test_mixed_cf7_and_html_controls_preserve_document_order(self):
+        a = self.subject()
+        a.lookup["wpcf7_contact_form", "7"] = {
+            "desc": "stripped",
+            "meta": {
+                "_form": '[text* first placeholder "Name"]<select><option>Service</option></select>'
+                '[tel phone placeholder "Phone"][submit "Book"]'
+            },
+        }
+        result = a.element(widget("wd_contact_form_7", {"form_id": "7"}))
+        self.assertEqual([f["type"] for f in result["props"]["fields"]], ["text", "select", "tel"])
+        self.assertEqual([f["label"] for f in result["props"]["fields"]], ["Name", "Select", "Phone"])
+
+    def test_font_awesome_location_icon_maps_to_available_native_icon(self):
+        a = self.subject()
+        result = a.element(
+            widget("icon", {"selected_icon": {"value": "fas fa-map-marker-alt", "library": "fa-solid"}})
+        )
+        self.assertEqual(result["props"]["iconName"], "map-pin")
+        self.assertIn("map-marker-alt", a.report["downgrades"][0]["reason"])
+
+    def test_slide_image_object_custom_coordinates_use_source_fields(self):
+        a = self.subject()
+        a.terms["woodmart_slider"] = {"hero": {"meta": {"height": "420px"}}}
+        a.records.append(
+            {
+                "kind": "woodmart_slide",
+                "id": "90",
+                "taxonomy": [["woodmart_slider", "hero", "Hero"]],
+                "meta": {
+                    "image": '"url";s:1:"x";s:2:"id";i:1',
+                    "image_object_position": "left center",
+                    "image_object_position_mobile": "custom",
+                    "image_object_position_x_mobile": "-290",
+                },
+            }
+        )
+        a.contents = lambda r, scope: [a.l.group([a.label("Source slide")])]
+        a.element(widget("wd_slider", {"slider": "hero"}))
+        positions = a.report["slides"][0]["positions"]
+        self.assertEqual(positions[2]["bgPositionXY"], "-290px 0px")
+        self.assertEqual(a.report["slides"][0]["height"], {"desktop": "420px"})
 
     def test_missing_menu_popup_and_product_references_are_explicit_not_guessed(self):
         a = self.subject()

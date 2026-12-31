@@ -67,6 +67,19 @@ def xml(path, rows, terms=()):
 
 
 class SourceGraphTest(TestCase):
+    def test_missing_popup_content_is_precise_structure_limitation_not_generic_reference(self):
+        with TemporaryDirectory() as d:
+            source = self.fixture(
+                Path(d), home_nodes=[node("popup", "wd_popup", {"text": "Source", "content": "1570"})]
+            )
+            resolved = index_source(source)
+            issue = next(x for x in resolved.issues if x.get("code") == "missing-popup-content")
+            self.assertEqual(issue["severity"], "error")
+            self.assertEqual(issue["widgetType"], "wd_popup")
+            self.assertEqual(issue["nodeID"], "popup")
+            self.assertEqual(issue["targetID"], "1570")
+            self.assertTrue(issue["field"].endswith(".settings.content"))
+
     def test_wxr_dedicated_post_taxonomies_and_modified_date_are_preserved(self):
         with TemporaryDirectory() as d:
             source = self.fixture(Path(d))
