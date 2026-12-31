@@ -68,21 +68,12 @@ func (f CustomerBulkForm) CustomerBulkStatusValue() (int, error) {
 
 // customerBulkUintIDs 去掉空白与重复项后转成整数；非法项让整批失败。
 func customerBulkUintIDs(raw []string) ([]uint64, error) {
-	seen := make(map[string]bool, len(raw))
-	normalized := make([]string, 0, len(raw))
-	for _, item := range raw {
-		item = strings.TrimSpace(item)
-		if item == "" || seen[item] {
-			continue
-		}
-		seen[item] = true
-		normalized = append(normalized, item)
+	normalized, err := bulkids.Normalize(raw)
+	if err != nil {
+		return nil, err
 	}
 	if len(normalized) == 0 {
 		return nil, nil
-	}
-	if len(normalized) > bulkids.MaxIDs {
-		return nil, &bulkids.IDsError{Count: len(normalized), Max: bulkids.MaxIDs}
 	}
 	out := make([]uint64, 0, len(normalized))
 	for _, item := range normalized {

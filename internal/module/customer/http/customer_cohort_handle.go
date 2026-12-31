@@ -12,11 +12,7 @@ import (
 )
 
 func (h *CustomerHandle) CustomerCohortPage(c *web.Ctx) (any, error) {
-	query, err := binding.Query[customerdto.CustomerRangePageQuery](c)
-	if err != nil {
-		return nil, err
-	}
-	rng, selected, err := h.customerOverviewScope(c, query)
+	rng, selected, err := h.customerOverviewScope(c)
 	if err != nil {
 		return nil, err
 	}
@@ -30,7 +26,7 @@ func (h *CustomerHandle) CustomerCohortPage(c *web.Ctx) (any, error) {
 			return nil, err
 		}
 	}
-	view := &customerdto.CustomerCohort{Range: rng, CohortReady: res != nil}
+	view := &customerdto.CustomerCohort{Range: rng, SelectedProject: selected, CohortReady: res != nil}
 	if res != nil {
 		view.Cohorts, view.Customers = res.Cohorts, res.Customers
 		view.Rows = res.Rows
@@ -40,11 +36,7 @@ func (h *CustomerHandle) CustomerCohortPage(c *web.Ctx) (any, error) {
 }
 
 func (h *CustomerHandle) CustomerOverviewPage(c *web.Ctx) (any, error) {
-	query, err := binding.Query[customerdto.CustomerRangePageQuery](c)
-	if err != nil {
-		return nil, err
-	}
-	rng, selected, err := h.customerOverviewScope(c, query)
+	rng, selected, err := h.customerOverviewScope(c)
 	if err != nil {
 		return nil, err
 	}
@@ -67,11 +59,7 @@ func (h *CustomerHandle) CustomerOverviewPage(c *web.Ctx) (any, error) {
 // CustomerRfmPanelFragment 渲染客户概览「RFM 分层」按需片段（非默认页签首次激活时请求）。
 // 明确区分无数据与查询失败：失败返回真实状态码供组件内联错误与重试。
 func (h *CustomerHandle) CustomerRfmPanelFragment(c *web.Ctx) (any, error) {
-	query, err := binding.Query[customerdto.CustomerRangePageQuery](c)
-	if err != nil {
-		return nil, err
-	}
-	rng, selected, err := h.customerOverviewScope(c, query)
+	rng, selected, err := h.customerOverviewScope(c)
 	if err != nil {
 		return nil, err
 	}
@@ -93,8 +81,12 @@ func (h *CustomerHandle) CustomerRfmPanelFragment(c *web.Ctx) (any, error) {
 }
 
 // customerOverviewScope 取区间与经授权校验的选中工程。
-func (h *CustomerHandle) customerOverviewScope(c *web.Ctx, query *customerdto.CustomerRangePageQuery) (
+func (h *CustomerHandle) customerOverviewScope(c *web.Ctx) (
 	customerdto.CustomerOverviewRangeResp, string, error) {
+	query, err := binding.Query[customerdto.CustomerRangePageQuery](c)
+	if err != nil {
+		return customerdto.CustomerOverviewRangeResp{}, "", err
+	}
 	rng := customerservice.CustomerOverviewRange(query.Range, query.From, query.To, time.Now())
 	selected, err := h.search.AuthorizedProject(c.Context(), query.Project)
 	return rng, selected, err

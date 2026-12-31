@@ -9,6 +9,7 @@
 <div class="stack fill-page customers-page">
     <section x-list-filter>
         <form class="filter-fields" method="get" action="/admin/customers/cohort" data-auto-filter>
+            <input x-if=".SelectedProject" type="hidden" name="project" :value=".SelectedProject">
             <div x-date-range>
                 <input x-field filter sr-only t:label="uiFilterFrom|开始日期" type="date" class="form-input date-filter-date" id="ch-from" name="from" :value=".Range.From">
                 <span class="filter-sep" data-wb-sep-toggle aria-hidden="true">~</span>
@@ -16,7 +17,7 @@
                 <label class="sr-only" for="ch-to" t="uiFilterTo">结束日期</label>
                 <input type="hidden" name="range" value="custom" data-wb-preset-value>
             </div>
-            <a x-filter-reset href="/admin/customers/cohort" :active="true"></a>
+            <a x-filter-reset :href='queryURL("/admin/customers/cohort", "project", .SelectedProject)' :active="true"></a>
         </form>
     </section>
 

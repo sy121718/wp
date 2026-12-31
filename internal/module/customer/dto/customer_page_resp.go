@@ -16,8 +16,9 @@ type CustomerOverviewRangeResp struct {
 
 // CustomerActivityPageResp 在无工程时也保留查询区间。
 type CustomerActivityPageResp struct {
-	Range CustomerOverviewRangeResp
-	Ready bool
+	Range           CustomerOverviewRangeResp
+	SelectedProject string
+	Ready           bool
 	ordercontract.CustomerActivityResp
 }
 
@@ -43,6 +44,7 @@ type CustomerMembershipViewResp struct {
 
 type CustomerCohort struct {
 	Range              CustomerOverviewRangeResp
+	SelectedProject    string
 	CohortReady        bool
 	Cohorts, Customers int64
 	MonthIndices       []int

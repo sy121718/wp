@@ -8,7 +8,45 @@ import (
 	"testing"
 
 	orderdto "go_wp/internal/module/order/dto"
+	projectcontract "go_wp/internal/module/project/contract"
 )
+
+func TestCustomerRangePagesKeepSelectedProjectInFilters(t *testing.T) {
+	for _, path := range []string{"/admin/customers/cohort", "/admin/customers/activity"} {
+		t.Run(path, func(t *testing.T) {
+			cohort := &fakeCohortReader{res: cohortSample()}
+			h := NewCustomerHandle(CustomerDeps{
+				Users: &fakeCustomerAdmin{},
+				Projects: fakeProjects{items: []projectcontract.ProjectResp{
+					{ID: "p1", Name: "首个工程"}, {ID: "p2", Name: "选中工程"},
+				}},
+				Orders: customerTestOrders{CustomerCohortReader: cohort, CustomerActivityReader: &activityReport{}},
+			})
+			engine := newCustomerTestEngine(h)
+			handler := h.CustomerCohortPage
+			if path == "/admin/customers/activity" {
+				handler = h.CustomerActivityPage
+			}
+			engine.Group("").Page().GET(path, handler)
+			if err := engine.Group("/admin/customers").BindViews(); err != nil {
+				t.Fatal(err)
+			}
+			rec := httptest.NewRecorder()
+			engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path+"?project=p2&from=2026-01-02&to=2026-01-05", nil))
+			if rec.Code != http.StatusOK {
+				t.Fatalf("HTTP %d：%s", rec.Code, rec.Body.String())
+			}
+			for _, want := range []string{`name="project" value="p2"`, `href="` + path + `?project=p2"`} {
+				if !strings.Contains(rec.Body.String(), want) {
+					t.Errorf("日期筛选和重置必须保留已授权的第二个工程，缺少 %s", want)
+				}
+			}
+			if path == "/admin/customers/cohort" && (cohort.got == nil || cohort.got.ProjectID != "p2") {
+				t.Fatalf("群组查询未使用选中工程：%+v", cohort.got)
+			}
+		})
+	}
+}
 
 type fakeCohortReader struct {
 	res  *orderdto.CustomerCohortResp
