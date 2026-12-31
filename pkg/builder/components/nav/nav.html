@@ -23,7 +23,7 @@
     </span><label class="sky-nav-drawer-close" for="sky-nav-toggle-{{ .NodeID }}" t:aria-label="navclose|关闭菜单">×</label></li>
 {{- end }}
 {{- range idx, it := .V.Items -}}
-    <li :class='classList("sky-nav-item", "has-children", it.HasChildren, "has-panel", it.HasPanel, "has-panel-full", it.HasPanel && it.PanelFull, "is-current", it.Current)'{{ if it.PanelKey }} data-panel-key="{{ it.PanelKey }}"{{ end }}><a :href="it.URL"
+    <li :class='classList("sky-nav-item", "has-children", it.HasChildren, "has-panel", it.HasPanel, "has-panel-full", it.HasPanel && it.PanelFull, "is-current", it.Current)'{{ if it.PanelKey }} data-panel-key="{{ it.PanelKey }}"{{ end }}><a{{ if it.URL }} :href="it.URL"{{ else if it.HasPanel || it.HasChildren }} tabindex="-1"{{ end }}
         {{- if it.Target == "blank" }} target="_blank" rel="noopener"{{ end }}
         {{- if it.Current }} aria-current="page"{{ end }}>{{ it.Label }}</a>
     {{- if it.HasChildren -}}
@@ -33,7 +33,7 @@
         {{- end -}}
         </label><ul class="sky-nav-sub">
         {{- range _, c := it.Children -}}
-            <li :class='classList("sky-nav-sub-item", "is-current", c.Current)'><a :href="c.URL"
+            <li :class='classList("sky-nav-sub-item", "is-current", c.Current)'><a{{ if c.URL }} :href="c.URL"{{ end }}
                 {{- if c.Target == "blank" }} target="_blank" rel="noopener"{{ end }}
                 {{- if c.Current }} aria-current="page"{{ end }}>{{ c.Label }}</a></li>
         {{- end -}}

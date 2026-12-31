@@ -174,3 +174,18 @@ func TestNavJetDrawerBackdropAndClosePresent(t *testing.T) {
 		t.Errorf("竖向菜单 BuildView 不应开启 MobileCollapse")
 	}
 }
+
+func TestNavUnlinkedLabelsDoNotNavigateOrMatchHome(t *testing.T) {
+	items := []Item{
+		{Label: "首页", URL: "/"},
+		{Label: "没有目标", Children: []Item{{Label: "仅显示文字"}}},
+	}
+	MarkCurrent(items, "/")
+	if !items[0].Current || items[1].Current || items[1].Children[0].Current {
+		t.Fatalf("空目标被误认成首页: %+v", items)
+	}
+	html := renderNavHTML(t, BuildView(&Props{Items: items}))
+	if strings.Contains(html, `href=""`) || !strings.Contains(html, `tabindex="-1">没有目标</a>`) || !strings.Contains(html, `<a>仅显示文字</a>`) {
+		t.Fatalf("未绑定标题产生了导航或失去归焦节点: %s", html)
+	}
+}

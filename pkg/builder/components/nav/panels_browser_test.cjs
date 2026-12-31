@@ -95,6 +95,25 @@ async function check(browser, mobile, js) {
   }
   if(js || mobile) assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'无整页横向滚动');
   if(js) {
+    await page.goto(process.argv[2]+'/vertical');
+    await page.waitForFunction(()=>document.documentElement.dataset.skyNavBound === '1');
+    const trigger = '.sky-c-vertical > .sky-nav-list > [data-panel-key]';
+    const sibling = '.sky-c-vertical a[href="/sibling"]';
+    assert.equal(await page.$eval(link(trigger),a=>a.hasAttribute('href') || !!a.closest('.is-current')),false);
+    assert.equal(await page.$eval('.sky-c-vertical a[href="/long"]',a=>a.scrollWidth<=a.clientWidth+1),true,'长英文在列内换行');
+    if(mobile) await page.tap(link(trigger));
+    else await page.hover(link(trigger));
+    assert.equal(await visible(panel(trigger)),true);
+    const side = await box(panel(trigger));
+    if(!mobile) {
+      const parent = await box(trigger);
+      assert.ok(side[0]>=parent[1]-1 && side[1]<=1440,JSON.stringify({side,parent}));
+    }
+    assert.ok(await page.$eval(sibling,a=>{
+      const r=a.getBoundingClientRect();
+      return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===a;
+    }),'竖排面板不遮挡同级入口');
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
     await page.goto(process.argv[2]+'/edge');
     await page.waitForFunction(()=>document.documentElement.dataset.skyNavBound === '1');
     const sub = '.sky-c-edge .sky-nav-sub';

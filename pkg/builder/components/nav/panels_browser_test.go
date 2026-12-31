@@ -26,6 +26,14 @@ const panelDoc = `{"settings":{"layout":{"mode":"full"}},"root":[
 {"id":"deep","type":"core.heading","props":{"text":"产品明细"}}]}]}
 ]}`
 
+const verticalDoc = `{"settings":{"layout":{"mode":"full"}},"root":[
+{"id":"vertical","type":"core.nav","props":{"orientation":"vertical","advanced":{"width":{"desktop":"180px"}},"items":[
+{"label":"仅展开","panelKey":"first","panelWidth":"1500px"},
+{"label":"同级菜单","url":"/sibling"},
+{"label":"Examplewithanextremelylongwordthatmustwrap","url":"/long"}],"panels":[{"key":"first"}]},"children":[
+{"id":"deep","type":"core.heading","props":{"text":"分类面板"}}]}
+]}`
+
 const edgeDoc = `{"settings":{"layout":{"mode":"full"}},"root":[
 {"id":"edge","type":"core.nav","props":{"mobileCollapse":false,"align":"right","items":[
 {"label":"EN","url":"/en","children":[{"label":"International shopping and product support","url":"/help"}]},
@@ -78,6 +86,7 @@ func compiledPanels(t *testing.T, rawDoc string, expected ...string) string {
 
 func TestNavInlinePanelsBrowser(t *testing.T) {
 	html := compiledPanels(t, panelDoc, "产品明细", "品牌介绍", "sky-c-brand2", "sky-c-inside2", "640px", "data-nav-inline")
+	vertical := compiledPanels(t, verticalDoc, "分类面板")
 	edge := compiledPanels(t, edgeDoc, "data-nav-submenu", "sky-c-edge", "sky-nav-sub")
 	if _, err := exec.LookPath("node"); err != nil {
 		t.Skip("未安装浏览器驱动")
@@ -92,6 +101,8 @@ func TestNavInlinePanelsBrowser(t *testing.T) {
 		content := html
 		if r.URL.Path == "/edge" {
 			content = edge
+		} else if r.URL.Path == "/vertical" {
+			content = vertical
 		}
 		if _, err := fmt.Fprint(w, content); err != nil {
 			t.Error(err)

@@ -78,7 +78,7 @@ func MarkCurrent(items []Item, currentPath string) {
 		return
 	}
 	for i := range items {
-		if normalizePath(items[i].URL) == cur {
+		if strings.TrimSpace(items[i].URL) != "" && normalizePath(items[i].URL) == cur {
 			items[i].Current = true
 		}
 		MarkCurrent(items[i].Children, currentPath)

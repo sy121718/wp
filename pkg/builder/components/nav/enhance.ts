@@ -68,11 +68,27 @@
             var panel = panelOf(item);
             if (!panel) return;
             panel.style.removeProperty('--sky-panel-shift');
+            panel.style.removeProperty('--sky-panel-side');
+            panel.style.removeProperty('--sky-panel-height');
+            panel.removeAttribute('data-open-left');
             if (getComputedStyle(panel).position !== 'absolute') return;
             var rect = panel.getBoundingClientRect();
             if (!rect.width) return;
+            var anchor = item.getBoundingClientRect();
+            var viewport = document.documentElement.clientWidth;
+            if (item.parentElement && getComputedStyle(item.parentElement).flexDirection === 'column') {
+                // 垂直子菜单沿入口侧面展开，不能遮挡同级入口。优先右侧，空间不足时换边。
+                var right = viewport - 16 - anchor.right;
+                var left = anchor.left - 16;
+                if (right < rect.width && left > right) panel.setAttribute('data-open-left', '');
+                panel.style.setProperty('--sky-panel-side', Math.max(1, right, left).toFixed(1) + 'px');
+                rect = panel.getBoundingClientRect();
+            }
+            var pad = getComputedStyle(panel);
+            var room = window.innerHeight - Math.max(0, rect.top) - parseFloat(pad.paddingTop) - parseFloat(pad.paddingBottom) - 16;
+            panel.style.setProperty('--sky-panel-height', Math.max(96,room).toFixed(1) + 'px');
             // 通栏面板相对上层定位，悬停桥只能覆盖菜单项底部到面板顶部之间的空隙。
-            var gap = Math.max(0, rect.top - item.getBoundingClientRect().bottom);
+            var gap = Math.max(0, rect.top - anchor.bottom);
             panel.style.setProperty('--sky-panel-bridge', gap.toFixed(2) + 'px');
             var delta = Math.max(16 - rect.left, Math.min(0, document.documentElement.clientWidth - 16 - rect.right));
             if (Math.abs(delta) > 0.5) panel.style.setProperty('--sky-panel-shift', delta.toFixed(1) + 'px');
@@ -192,6 +208,12 @@
                 var el = e.target instanceof Element ? e.target : null;
                 if (!el) return;
                 closeOtherPanels(el);
+                // 无跳转目标的标题和右侧箭头控制同一开关，避免请求当前页面。
+                var heading = el.closest('.sky-nav-item > a[tabindex="-1"]:not([href])');
+                if (heading) {
+                    heading.parentElement?.querySelector<HTMLInputElement>(':scope > .sky-nav-panel-toggle, :scope > .sky-nav-sub-toggle')?.click();
+                    return;
+                }
                 var nav = el.closest<HTMLElement>('.sky-nav');
                 var link = nav ? el.closest<HTMLAnchorElement>('.sky-nav-list a[href]') : null;
                 if (nav && link) {
