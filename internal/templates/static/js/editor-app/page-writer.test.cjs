@@ -109,3 +109,29 @@ test('逐项核对构建器登记的入场、曲线、滚动和微交互', async
         }
     }
 });
+
+test('原生 button 叶子使用 advanced 配色且不输出废弃键', async () => {
+    const doc = await preview([
+        hero,
+        { tone: 'ink', children: [
+            { type: 'button', text: '预约咨询', href: '/contact', variant: 'solid', size: 'lg' },
+            { type: 'button', text: '查看参数', anchor: 'specs', variant: 'outline' },
+        ] },
+    ]);
+    const [solid, outline] = doc.root[0].children[1].children[0].children;
+    assert.equal(solid.type, 'core.button');
+    assert.equal(solid.props.action, 'internal');
+    assert.equal(solid.props.value, '/contact');
+    assert.equal(solid.props.variant, 'solid');
+    assert.equal(solid.props.size, 'lg');
+    assert.equal(solid.props.bg, undefined);
+    assert.equal(solid.props.textColor, undefined);
+    assert.ok(solid.props.advanced.backgroundColor.desktop);
+    assert.ok(solid.props.advanced.color.desktop);
+    assert.equal(outline.type, 'core.button');
+    assert.equal(outline.props.action, 'anchor');
+    assert.equal(outline.props.value, 'specs');
+    assert.equal(outline.props.variant, 'outline');
+    assert.equal(outline.props.advanced.backgroundColor, undefined);
+    assert.ok(outline.props.advanced.color.desktop);
+});

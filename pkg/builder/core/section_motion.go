@@ -51,7 +51,7 @@ func compileCardGlow(sel string, p InteractionProps, b *CSSBuckets) {
 	if cardTint.MatchString(p.HoverTint) {
 		tint = p.HoverTint
 	}
-	active := sel + ":focus-within"
+	active := sel + ":has(:focus-visible)"
 	b.AddLocal(BreakpointDesktop, sel, []string{"--sky-card-light: " + tint, "isolation: isolate"})
 	b.AddLocal(BreakpointDesktop, sel+"::after", []string{"content: ''", "position: absolute", "inset: 0", "z-index: 1", "pointer-events: none", "border-radius: inherit", "opacity: 0", "background: radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--sky-card-light) 34%, transparent), transparent 70%)"})
 	light := []string{"outline: 1px solid var(--sky-card-light)", "box-shadow: 0 26px 70px -28px color-mix(in srgb, var(--sky-card-light) 85%, transparent)"}

@@ -224,9 +224,14 @@ func TestEditorCanvasStatesAreDrawnOutsideTheBox(t *testing.T) {
 		}
 	}
 
-	for _, retired := range []string{"className = 'wb-sel-ring'", "function positionSelRing", "[data-sky-id].wb-selected{outline"} {
+	for _, retired := range []string{"className = 'wb-sel-ring'", "function positionSelRing", "[data-sky-id].wb-selected{outline", "querySelectorAll('[id]:not(dialog[data-dialog])')"} {
 		if strings.Contains(src, retired) {
-			t.Fatalf("旧选框仍存在: %s", retired)
+			t.Fatalf("旧选框或任意 [id] 自动打标仍存在: %s", retired)
+		}
+	}
+	for _, want := range []string{"function clearStaleFocus(", "clearStaleFocus(", ":focus:not(:focus-visible){outline:none;}"} {
+		if !strings.Contains(src, want) {
+			t.Fatalf("桥接脚本缺少编辑态滞留焦点清理 %q", want)
 		}
 	}
 }

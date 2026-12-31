@@ -186,7 +186,7 @@ func TestStageAndCardMotion(t *testing.T) {
 		}
 		CompileInteraction(".sample", p, b)
 	}
-	for _, want := range []string{"@media (hover: hover) and (prefers-reduced-motion: no-preference)", "view-timeline-name: --sky-section", "animation-timeline: --sky-section", "contain 0% contain 100%", ":focus-within", "scale(1.05)", "radial-gradient"} {
+	for _, want := range []string{"@media (hover: hover) and (prefers-reduced-motion: no-preference)", "view-timeline-name: --sky-section", "animation-timeline: --sky-section", "contain 0% contain 100%", ":focus-within", ":has(:focus-visible)", "scale(1.05)", "radial-gradient"} {
 		if !strings.Contains(b.String(), want) {
 			t.Fatalf("缺 %s\n%s", want, b.String())
 		}

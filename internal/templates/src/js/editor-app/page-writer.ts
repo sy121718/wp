@@ -176,6 +176,22 @@ function composePage(draft:ReturnType<typeof readDraft>,hasTitle:boolean) {
             case 'text':return copy(text(),fg,17,16);
             case 'lead':return copy(text(600),fg,22,18);
             case 'badge':return block('badge',{advanced:{alignSelf:'start',width:dim('fit-content')},text:text(50),color:dark?highlight:accent,textColor:dark?ink:white,variant:'solid'});
+            case 'button':{
+                const variant=typeof n.variant==='string'&&['solid','outline','soft','ghost'].includes(n.variant)?n.variant:'solid';
+                const size=typeof n.size==='string'&&['sm','md','lg'].includes(n.size)?n.size:'md';
+                const href=typeof n.href==='string'&&/^\/[A-Za-z0-9/-]{0,200}$/.test(n.href)?n.href:'';
+                const anchor=typeof n.anchor==='string'&&/^[A-Za-z][A-Za-z0-9_-]{0,63}$/.test(n.anchor)?n.anchor:'';
+                const action=href?'internal':anchor?'anchor':'internal';
+                const value=href||anchor||'/';
+                const advanced:Record<string,unknown>={alignSelf:'start'};
+                if (variant==='solid') {
+                    advanced.backgroundColor={desktop:dark?highlight:accent};
+                    advanced.color={desktop:dark?ink:white};
+                } else if (variant==='outline'||variant==='ghost') {
+                    advanced.color={desktop:fg};
+                }
+                return block('button',{text:text(60),action,value,variant,size,advanced});
+            }
             case 'divider':return block('divider',{style:'solid',color:dark?highlight:accent});
             case 'icon': {
                 const name=plain(n.name,40);
@@ -353,8 +369,8 @@ export function installPageWriter(dialog: HTMLDialogElement, editor: EditorInsta
                     editor.snapshot();
                     editor.doc.settings.seo = doc.settings.seo;
                     editor.doc.root.push(node);
-                    editor.selectedId = node.id;
-                    editor.selectedIds = [node.id];
+                    editor.selectedId = '';
+                    editor.selectedIds = [];
                     editor.renderTree();
                     editor.syncInspector();
                     editor.refreshCanvas();

@@ -192,7 +192,7 @@ body {
 }
 
 @media (hover: hover) {
-  .sky-c-cta:is(:hover,:focus) {
+  .sky-c-cta:is(:hover,:focus-visible) {
   background: var(--sky-btn-hover-bg, var(--sky-btn-bg, var(--sky-c-primary, #2563eb)));
   color: var(--sky-btn-hover-color, var(--sky-btn-color, #fff));
 
@@ -262,7 +262,7 @@ body {
 }
 
 @media (hover: hover) {
-  .sky-c-cta:hover, .sky-c-cta:focus {
+  .sky-c-cta:hover, .sky-c-cta:focus-visible {
   background: #333333;
 
 }

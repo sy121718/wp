@@ -234,12 +234,7 @@ function eventElement(target: EventTarget | null): Element | null {
       el.setAttribute('data-sky-id', cls.slice(WB_SKY_PREFIX.length));
     });
   });
-  // 原生弹窗和菜单开关的 DOM id 分别供访客触发器和 label 查找，画布选中的是外层组件。
-  document.querySelectorAll('[id]:not(dialog[data-dialog])').forEach(function(el){
-    if (el.matches('input.sky-nav-toggle,input.sky-nav-sub-toggle,input.sky-nav-panel-toggle') &&
-        el.closest('.sky-nav[data-sky-id]')) return;
-    if (!el.getAttribute('data-sky-id')) el.setAttribute('data-sky-id', el.id);
-  });
+  // 画布节点只由编译器产出的 .sky-c-<id> 与显式 data-sky-id 识别，不对任意内部 DOM id 自动打标。
   document.querySelectorAll('[data-sky-id]').forEach(function(el){ el.setAttribute('draggable', 'true'); });
 
   // 画布标记：站点增强脚本据此区分「编辑态」与「发布态」。
@@ -628,6 +623,16 @@ function eventElement(target: EventTarget | null): Element | null {
     'button,summary,label,input,select,textarea,' +
     '[role="switch"],[role="tab"],[role="radio"],[role="checkbox"],[role="slider"],[role="button"]';
 
+  // 编辑态切换选区或点选普通节点时释放滞留焦点，避免 preventDefault 阻断 blur 后旧按钮常驻异色焦点框。
+  function clearStaleFocus(keepEl?: Element | null): void {
+    if (editorState.preview) return;
+    var active = document.activeElement;
+    if (!(active instanceof HTMLElement) || active === document.body || active === document.documentElement) return;
+    if (active.isContentEditable) return;
+    if (keepEl && keepEl.contains(active)) return;
+    active.blur();
+  }
+
   document.addEventListener('click', function(ev: MouseEvent){
     if (editorState.preview) return;
     // 槽位优先：点页眉 / 页脚（含它们内部的内容）走的不是「选中本页节点」，
@@ -636,6 +641,7 @@ function eventElement(target: EventTarget | null): Element | null {
     var clickEl = emptyOwner(hit) || hit;
     if (clickEl?.closest('.wb-slot-bar-btn')) return;
     if (clickEl?.closest('.wb-slot-bar') && activeBarSlot) {
+      clearStaleFocus();
       ev.preventDefault(); ev.stopPropagation();
       send('wb-slot-select', slotPayloadOf('wb-slot-select',activeBarSlot));
       return;
@@ -645,13 +651,23 @@ function eventElement(target: EventTarget | null): Element | null {
     // 这里在 capture 阶段：一旦 preventDefault + stopPropagation，元素自身的 click
     // 监听永远收不到 —— 画布里的箭头就会「点了没反应」（用户报的那个现象）。
     // 仍然上报选中，作者点箭头时面板照常切到该轮播。
-    if (clickEl && clickEl.closest(CANVAS_INTERACTIVE)) {
-      var owner = clickEl.closest('[data-sky-id]');
+    var interactive = clickEl ? clickEl.closest(CANVAS_INTERACTIVE) : null;
+    if (interactive) {
+      var owner = clickEl!.closest('[data-sky-id]');
       if (owner) send('wb-select', { id: owner.getAttribute('data-sky-id'), shiftKey: ev.shiftKey, ctrlKey: ev.ctrlKey, metaKey: ev.metaKey });
+      // 鼠标点击非输入控件（按钮/标签等）后释放焦点，保留表单输入与键盘操作焦点。
+      if (ev.detail > 0 && !interactive.matches('input,select,textarea,[contenteditable]')) {
+        setTimeout(function () {
+          if (!editorState.preview && document.activeElement === interactive && interactive instanceof HTMLElement && !interactive.isContentEditable) {
+            interactive.blur();
+          }
+        }, 0);
+      }
       return;
     }
     var slotEl = clickEl ? clickEl.closest('[data-sky-slot]') : null;
     if (slotEl) {
+      clearStaleFocus();
       ev.preventDefault(); ev.stopPropagation();
       send('wb-slot-select', {
         slot: slotEl.getAttribute('data-sky-slot') || '',
@@ -663,7 +679,11 @@ function eventElement(target: EventTarget | null): Element | null {
       return;
     }
     var target = clickEl ? clickEl.closest('[data-sky-id]') : null;
-    if(!target) return;
+    if(!target) {
+      clearStaleFocus();
+      return;
+    }
+    clearStaleFocus();
     ev.preventDefault(); ev.stopPropagation();
     if (lockedTarget(target)) return;
     if(target.classList.contains('wb-empty-container')){
@@ -834,6 +854,7 @@ function eventElement(target: EventTarget | null): Element | null {
         if (marked) marked.classList.add('wb-selected');
       });
       if (d.id) setHover(null);
+      clearStaleFocus(d.id ? queryElement(String(d.id)) : null);
       syncFloatingTools();
     }
     // 父窗口切换「动效」页签时请求重播：见 replayAnimations 的说明。
@@ -1375,6 +1396,7 @@ function eventElement(target: EventTarget | null): Element | null {
     'html:not([data-wb-preview]) .wb-empty-container:not(.wb-selected){outline:1px dashed currentColor;outline-offset:2px;}',
     '.wb-empty-placeholder{position:fixed;z-index:99997;height:24px;overflow:clip;white-space:nowrap;border:1px dashed currentColor;border-radius:4px;background:var(--wb-surface,#fff);color:var(--wb-muted,#656565);font:12px system-ui;cursor:pointer;}',
     'html:not([data-wb-preview]) .wb-empty-container::after{content:"+ ' + bridgeText('bridge.insert', '插入组件') + '";position:absolute;inset:0;display:grid;place-items:center;overflow:clip;white-space:nowrap;font:12px system-ui;color:#888;pointer-events:none;}',
+    'html:not([data-wb-preview]) :is([data-sky-id],[data-sky-id] :is(button,a,.btn)):focus:not(:focus-visible){outline:none;}',
     '[data-wb-preview] [data-sky-id],[data-wb-preview] [data-sky-slot]{outline:none!important;cursor:revert!important;}',
     '[data-wb-preview] .wb-bridge-insert,[data-wb-preview] .wb-ctx-menu,[data-wb-preview] .wb-slot-bar{display:none!important;}'
   ].join('');

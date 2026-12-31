@@ -20,7 +20,7 @@ sections 1至12个，区块与内层容器支持 layout=stack(竖排)、split(�
 只有首区之后的外层区块可选一种滚动方式。entrance 可配 entranceEasing，用于整体进入视口；scrollStory 用于随滚动连续变化；motion="stagger" 用于同组子项依次入场。首屏立即可读。子项按需直接写 hoverEffect、activeEffect、pointerEffect 或 loopEffect，例如 {"type":"dialog","trigger":"查看冲煮建议","title":"冲煮建议","text":"按器具选择研磨度","activeEffect":"press"}。悬停和按压用于有操作的元素，指针跟随用于重点展示，循环仅用于小型装饰，避开正文和频闪。没有图片不选 img- 效果。避免同一节点叠加多个变换。无适用动效或要求静态时省略。只允许以下原生值，不输出其他动效字段或轨道。
 ` + pageMotionOptions() + `
 叶子 type 及必填字段如下，不要输出不在清单中的类型。
-headline + text 全文且仅一个，可在任意位置。heading、subheading、text、lead、badge、quote 各用 text，quote 可选 author。divider 无字段。icon 用 name，限 book-open、graduation-cap、cpu、briefcase、utensils、compass、palette、leaf、shopping-bag、landmark、building-2、stethoscope。
+headline + text 全文且仅一个，可在任意位置。heading、subheading、text、lead、badge、quote 各用 text，quote 可选 author。button 行动按钮用 text，可选 href（站内路径如 /contact）、anchor（合法元素 ID）、variant（solid/outline/soft/ghost）、size（sm/md/lg）。divider 无字段。icon 用 name，限 book-open、graduation-cap、cpu、briefcase、utensils、compass、palette、leaf、shopping-bag、landmark、building-2、stethoscope。
 statcard 用 label、value（字符串）；progress 用 label、value（0到100整数）；barlist 用 items:[{"label":"类别","value":数字}]。
 card 折角提示卡用 title、text。announcementbar 可关闭公告用 text（100字以内）。dialog 对话框、bottomsheet 底部抽屉均需 trigger（按钮文字）、title、text，仅用于用户主动查看补充信息。
 datalist 参数清单用 items:[{"label":"属性","text":"值及单位"}]，最多20项。glassmetrics 玻璃指标卡用 items:[{"title":"指标","value":"含单位的数值"}]，2至8项。pricingtoggle 月付年付切换用 plans:[{"name":"套餐名","monthlyPrice":"含币种的月价","yearlyPrice":"含币种的全年总价","features":"各权益以分号分隔"}]，2至4档。不得虚构价格、权益或指标，资料不足时改用文字。

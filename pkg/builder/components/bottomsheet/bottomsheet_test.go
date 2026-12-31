@@ -45,8 +45,11 @@ func TestValidateEmpty(t *testing.T) {
 func TestCompileCSS(t *testing.T) {
 	var b core.CSSBuckets
 	compileCSS("x", parseProps(t, `{}`), &b)
-	if !strings.Contains(b.String(), ".sky-c-x") || !strings.Contains(b.String(), ".sky-bs-body") {
-		t.Error("CSS 应输出实例作用域根规则与子组件容器规则")
+	css := b.String()
+	for _, want := range []string{".sky-c-x", ".sky-bs-body", "border: 0;", "border-color: transparent;"} {
+		if !strings.Contains(css, want) {
+			t.Errorf("CSS 缺少 %q: %s", want, css)
+		}
 	}
 }
 

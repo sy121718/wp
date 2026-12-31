@@ -461,7 +461,14 @@ func (c *replicaComposer) sectionContent(s reference.Section) []*core.Node {
 		copyBox := children[1]
 		for _, a := range s.Actions {
 			if url := replicaURL(a.URL); url != "" && a.Label != "" {
-				copyBox.Children = append(copyBox.Children, c.node("button", map[string]any{"text": replicaPlain(a.Label, 150), "action": "external", "value": url, "bg": replicaColor(s.Desktop.Color), "textColor": replicaColor(s.Desktop.Background), "advanced": map[string]any{"alignSelf": "start"}}))
+				adv := map[string]any{"alignSelf": "start"}
+				if bg := replicaColor(s.Desktop.Color); bg != "" {
+					adv["backgroundColor"] = map[string]string{"desktop": bg}
+				}
+				if fg := replicaColor(s.Desktop.Background); fg != "" {
+					adv["color"] = map[string]string{"desktop": fg}
+				}
+				copyBox.Children = append(copyBox.Children, c.node("button", map[string]any{"text": replicaPlain(a.Label, 150), "action": "external", "value": url, "advanced": adv}))
 			}
 		}
 		return children
@@ -478,7 +485,11 @@ func (c *replicaComposer) sectionContent(s reference.Section) []*core.Node {
 			continue
 		}
 		if raw := replicaURL(action.URL); raw != "" {
-			links = append(links, c.node("button", map[string]any{"text": replicaPlain(action.Label, 150), "action": "external", "value": raw, "size": "sm", "variant": "outline", "bg": "transparent", "textColor": replicaColor(s.Desktop.Color), "advanced": map[string]any{"alignSelf": "start"}}))
+			adv := map[string]any{"alignSelf": "start", "backgroundColor": map[string]string{"desktop": "transparent"}}
+			if fg := replicaColor(s.Desktop.Color); fg != "" {
+				adv["color"] = map[string]string{"desktop": fg}
+			}
+			links = append(links, c.node("button", map[string]any{"text": replicaPlain(action.Label, 150), "action": "external", "value": raw, "size": "sm", "variant": "outline", "advanced": adv}))
 		} else {
 			links = append(links, c.node("text", map[string]any{"mode": "plaintext", "text": replicaPlain(action.Label, 150)}))
 		}

@@ -36,10 +36,13 @@ func TestReplicaNativeDocument(t *testing.T) {
 			t.Errorf("缺少 %s", part)
 		}
 	}
-	for _, part := range []string{"unsafe.example.org", "javascript:", "<script>", "core.html", "rawHtml"} {
+	for _, part := range []string{"unsafe.example.org", "javascript:", "<script>", "core.html", "rawHtml", `"bg":`, `"textColor":`} {
 		if strings.Contains(string(raw), part) {
 			t.Errorf("包含 %s", part)
 		}
+	}
+	if !strings.Contains(string(raw), `"backgroundColor"`) {
+		t.Errorf("复刻按钮应通过 advanced.backgroundColor 传递背景色: %s", string(raw))
 	}
 }
 

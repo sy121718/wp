@@ -3,6 +3,7 @@
 & .sky-bs-trigger {
   white-space: normal;
   padding: 10px 20px;
+  border: 0;
   border-radius: var(--sky-radius-md, 6px);
   background: {{trigger_color}};
   color: var(--sky-c-on-primary, #fff);
@@ -10,7 +11,7 @@
   font-weight: 600;
   transition: filter var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
 }
-@hover & .sky-bs-trigger:hover { filter: brightness(.95); }
+@hover & .sky-bs-trigger:hover { filter: brightness(.95); border-color: transparent; }
 @active & .sky-bs-trigger:active { transform: scale(.97); }
 & .sky-bs {
   box-sizing: border-box;

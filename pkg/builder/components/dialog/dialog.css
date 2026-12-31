@@ -37,6 +37,7 @@
 & .sky-dlg-trigger {
   white-space: normal;
   padding: 10px 20px;
+  border: 0;
   border-radius: var(--sky-radius-md, 6px);
   background: {{trigger_color}};
   color: var(--sky-c-on-primary, #fff);
@@ -44,7 +45,7 @@
   font-weight: 500;
   transition: filter var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
 }
-@hover & .sky-dlg-trigger:hover { filter: brightness(.95); }
+@hover & .sky-dlg-trigger:hover { filter: brightness(.95); border-color: transparent; }
 @active & .sky-dlg-trigger:active { transform: scale(.97); }
 & .sky-dlg-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin: 0 0 12px; }
 & .sky-dlg-title { margin: 0; font-size: 1.125rem; font-weight: 700; line-height: 1.4; color: {{title_color}}; flex: 1 1 auto; min-width: 0; }

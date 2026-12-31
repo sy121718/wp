@@ -180,7 +180,7 @@ func TestEditorBridgeFieldEditInBrowser(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Chromium 执行失败: %v", err)
 	}
-	// 桥接会把 data-sky-id/draggable 挂到 <pre id="out"> 上，所以按 id 匹配而不是整串相等。
+	// 输出容器 <pre id="out"> 不会再被桥接自动打标，直接按 id 精确匹配。
 	m := regexp.MustCompile(`<pre[^>]*id="out"[^>]*>([\s\S]*?)</pre>`).FindStringSubmatch(string(out))
 	if m == nil {
 		t.Fatalf("页面没有输出容器：\n%s", string(out))

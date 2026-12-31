@@ -22,6 +22,7 @@
    - `POST /api/v1/pages/{id}/nodes/delete`：删除非根节点；禁止删除 `root` 或页面仅剩的唯一顶层根节点。
 3. **常见组件 `type` 与关键 `props`**：
    - 表格：`core.table`，props 示例 `{"caption":"表格标题","headers":["列1","列2"],"rows":[["值1","值2"]],"striped":true,"bordered":true}`
+   - 按钮：`core.button`，props 示例 `{"text":"立即咨询","action":"internal","value":"/contact","variant":"solid","size":"md","advanced":{"backgroundColor":{"desktop":"#125545"},"color":{"desktop":"#ffffff"}}}`（`variant` 支持 `solid`/`outline`/`soft`/`ghost`，`action` 支持 `internal`/`external`/`anchor`/`native`/`modal`/`link`；**禁止**写已废弃顶层键 `bg`/`textColor`，且不要无故预置 `advanced.border`）
    - 布局：`core.container`、`core.slot`、`core.divider`、`core.spacer`
    - 常用排版与内容：`core.heading`（`{"text":"...","tag":"h1"}`）、`core.text`（`{"text":"..."}`）、`core.list`、`core.quote`、`core.card`、`core.faq`、`core.button`、`core.image`
    - 复用与动态：`core.globalref`（引用可复用区块）、`core.collectionLoop`、`core.productList`

@@ -328,14 +328,26 @@ test('bridge: 检查器选中导航子树时仅展开对应路径，退出编辑
         </ul></nav>
       </div></li>
     </ul>
-  </nav><div id="outside">其它</div>`);
+  </nav><div id="outside" class="sky-c-outside">其它</div><dialog id="sky-bs-1"><button id="inner-btn" type="button">内部按钮</button></dialog><button id="focus-btn" type="button">可聚焦按钮</button>`);
   await page.addScriptTag({content:bridgeSource()});
-  const owners = await page.$$eval('nav > input, nav li > input, #outside', els =>
-    els.map(el => [el.id, el.closest('[data-sky-id]')?.dataset.skyId, el.draggable]));
+  const owners = await page.$$eval('nav > input, nav li > input, #outside, #sky-bs-1, #inner-btn, #focus-btn', els =>
+    els.map(el => [el.id, el.getAttribute('data-sky-id'), el.closest('[data-sky-id]')?.dataset.skyId || null, el.draggable]));
   assert.deepEqual(owners, [
-    ['drawer','navigation',false], ['sub','navigation',false], ['panel','navigation',false],
-    ['outside','outside',true],
+    ['drawer',null,'navigation',false], ['sub',null,'navigation',false], ['panel',null,'navigation',false],
+    ['outside','outside','outside',true],
+    ['sky-bs-1',null,null,false],
+    ['inner-btn',null,null,false],
+    ['focus-btn',null,null,false],
   ]);
+  const focusCleared = await page.evaluate(() => {
+    const btn = document.getElementById('focus-btn');
+    const outside = document.getElementById('outside');
+    btn.focus();
+    const hadFocus = document.activeElement === btn;
+    outside.dispatchEvent(new MouseEvent('click', {bubbles:true, cancelable:true}));
+    return {hadFocus, blurred: document.activeElement !== btn};
+  });
+  assert.deepEqual(focusCleared, {hadFocus:true, blurred:true});
   const result = await page.evaluate(() => {
     const send = data => window.dispatchEvent(new MessageEvent('message', {
       source:window, data:{wb:'editor-bridge',v:1,token:'nav-test',...data},

@@ -136,14 +136,14 @@ func TestButtonCSSHoverBranches(t *testing.T) {
 
 	exp := buttonCSSFor(&Props{HoverBg: "#f00"})
 
-	if !strings.Contains(exp, "@media (hover: hover) {\n  .sky-c-t:hover, .sky-c-t:focus {") {
-		t.Errorf("显式悬停色应进 (hover: hover) 桶并覆盖 :focus:\n%s", exp)
+	if !strings.Contains(exp, "@media (hover: hover) {\n  .sky-c-t:hover, .sky-c-t:focus-visible {") {
+		t.Errorf("显式悬停色应进 (hover: hover) 桶并仅覆盖键盘 :focus-visible:\n%s", exp)
 	}
 	if !strings.Contains(exp, ".sky-c-t {\n  transition: all var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);\n}") {
 		t.Errorf("悬停声明应有配套过渡:\n%s", exp)
 	}
-	if !strings.Contains(exp, ".sky-c-t:hover, .sky-c-t:focus {\n  background: #f00;") {
-		t.Errorf("悬停 / 聚焦态规则缺失:\n%s", exp)
+	if !strings.Contains(exp, ".sky-c-t:hover, .sky-c-t:focus-visible {\n  background: #f00;") {
+		t.Errorf("悬停 / 键盘聚焦态规则缺失:\n%s", exp)
 	}
 
 	full := buttonCSSFor(&Props{
@@ -163,7 +163,7 @@ func TestButtonCSSHoverBranches(t *testing.T) {
 	}
 
 	o := buttonCSSFor(&Props{Variant: "outline", Advanced: core.AdvancedProps{Color: core.ResponsiveString{Desktop: "#123"}}})
-	if !strings.Contains(o, ":hover, .sky-c-t:focus {\n  background: #123;") {
+	if !strings.Contains(o, ":hover, .sky-c-t:focus-visible {\n  background: #123;") {
 		t.Errorf("轮廓变体的悬停背景应回退文字色:\n%s", o)
 	}
 }
